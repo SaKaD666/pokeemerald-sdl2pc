@@ -755,7 +755,8 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         return VulkanCheck(acquire, "vkAcquireNextImageKHR");
     bool acquiredSuboptimal = acquire == VK_SUBOPTIMAL_KHR;
 
-    ConvertFrame(pixels);
+    if (pixels != NULL)
+        ConvertFrame(pixels);
     if (!VulkanCheck(vkResetFences(sVulkan.device, 1, &sVulkan.frameFence), "vkResetFences")
         || !VulkanCheck(vkResetCommandBuffer(sVulkan.commandBuffer, 0), "vkResetCommandBuffer"))
         return false;
@@ -767,43 +768,46 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     if (!VulkanCheck(vkBeginCommandBuffer(sVulkan.commandBuffer, &beginInfo), "vkBeginCommandBuffer"))
         return false;
 
-    VkImageMemoryBarrier frameToTransfer = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        .srcAccessMask = sVulkan.frameImageInitialized ? VK_ACCESS_TRANSFER_READ_BIT : 0,
-        .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        .oldLayout = sVulkan.frameImageInitialized ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
-                                                  : VK_IMAGE_LAYOUT_UNDEFINED,
-        .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = sVulkan.frameImage,
-        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-    };
-    vkCmdPipelineBarrier(sVulkan.commandBuffer,
-                         sVulkan.frameImageInitialized ? VK_PIPELINE_STAGE_TRANSFER_BIT
-                                                       : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                         VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToTransfer);
+    if (pixels != NULL || !sVulkan.frameImageInitialized)
+    {
+        VkImageMemoryBarrier frameToTransfer = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = sVulkan.frameImageInitialized ? VK_ACCESS_TRANSFER_READ_BIT : 0,
+            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .oldLayout = sVulkan.frameImageInitialized ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
+                                                      : VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.frameImage,
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(sVulkan.commandBuffer,
+                             sVulkan.frameImageInitialized ? VK_PIPELINE_STAGE_TRANSFER_BIT
+                                                           : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToTransfer);
 
-    VkBufferImageCopy copy = {
-        .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
-        .imageExtent = { DISPLAY_WIDTH, DISPLAY_HEIGHT, 1 },
-    };
-    vkCmdCopyBufferToImage(sVulkan.commandBuffer, sVulkan.stagingBuffer, sVulkan.frameImage,
-                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        VkBufferImageCopy copy = {
+            .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+            .imageExtent = { DISPLAY_WIDTH, DISPLAY_HEIGHT, 1 },
+        };
+        vkCmdCopyBufferToImage(sVulkan.commandBuffer, sVulkan.stagingBuffer, sVulkan.frameImage,
+                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
 
-    VkImageMemoryBarrier frameToBlit = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT,
-        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = sVulkan.frameImage,
-        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-    };
-    vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToBlit);
+        VkImageMemoryBarrier frameToBlit = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.frameImage,
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToBlit);
+    }
 
     VkImageMemoryBarrier swapToBlit = {
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,

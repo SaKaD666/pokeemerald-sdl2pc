@@ -192,12 +192,19 @@ int main(int argc, char **argv)
 
         if (!paused)
         {
-            double maxAccumulator = fixedTimestep * 2.0 * timeScale;
-            accumulator += deltaTime;
-            if (accumulator > maxAccumulator)
-                accumulator = maxAccumulator;
-
             isGameStepDrawn = false;
+
+            if (timeScale == 1.0 && deltaTime >= 0.010 && deltaTime <= 0.024 && accumulator < fixedTimestep)
+            {
+                accumulator = fixedTimestep;
+            }
+            else
+            {
+                double maxAccumulator = fixedTimestep * 2.0 * timeScale;
+                accumulator += deltaTime;
+                if (accumulator > maxAccumulator)
+                    accumulator = maxAccumulator;
+            }
 
             while (accumulator >= fixedTimestep)
             {
@@ -235,7 +242,7 @@ int main(int argc, char **argv)
         lastGameTime = curGameTime;
 
 #ifdef PLATFORM_VULKAN
-        if (!PlatformVulkan_RenderFrame(videoFrame))
+        if (!PlatformVulkan_RenderFrame(isGameStepDrawn ? videoFrame : NULL))
             isRunning = false;
 #else
         SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
