@@ -42,7 +42,11 @@ enum
 
 struct BerryTagScreenStruct
 {
+#ifdef PLATFORM_SDL2
+    u16 tilemapBuffers[3][0x800];
+#else
     u16 tilemapBuffers[3][0x400];
+#endif
     u16 berryId;
     u8 berrySpriteId;
     u8 flavorCircleIds[FLAVOR_COUNT];
@@ -58,8 +62,13 @@ static const struct BgTemplate sBackgroundTemplates[] =
   {
       .bg = 0,
       .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+      .mapBaseIndex = 30,
+      .screenSize = 1,
+#else
       .mapBaseIndex = 31,
       .screenSize = 0,
+#endif
       .paletteMode = 0,
       .priority = 0,
       .baseTile = 0
@@ -67,8 +76,13 @@ static const struct BgTemplate sBackgroundTemplates[] =
   {
       .bg = 1,
       .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+      .mapBaseIndex = 28,
+      .screenSize = 1,
+#else
       .mapBaseIndex = 30,
       .screenSize = 0,
+#endif
       .paletteMode = 0,
       .priority = 1,
       .baseTile = 0
@@ -76,8 +90,13 @@ static const struct BgTemplate sBackgroundTemplates[] =
   {
       .bg = 2,
       .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+      .mapBaseIndex = 26,
+      .screenSize = 1,
+#else
       .mapBaseIndex = 29,
       .screenSize = 0,
+#endif
       .paletteMode = 0,
       .priority = 2,
       .baseTile = 0
@@ -85,8 +104,13 @@ static const struct BgTemplate sBackgroundTemplates[] =
   {
       .bg = 3,
       .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+      .mapBaseIndex = 24,
+      .screenSize = 1,
+#else
       .mapBaseIndex = 28,
       .screenSize = 0,
+#endif
       .paletteMode = 0,
       .priority = 3,
       .baseTile = 0
@@ -217,9 +241,6 @@ static bool8 InitBerryTagScreen(void)
     switch (gMain.state)
     {
     case 0:
-#ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(TRUE);
-#endif
         SetVBlankHBlankCallbacksToNull();
         ResetVramOamAndBgCntRegs();
         ClearScheduledBgCopiesToVram();
@@ -306,6 +327,12 @@ static void HandleInitBackgrounds(void)
     SetBgTilemapBuffer(2, sBerryTag->tilemapBuffers[0]);
     SetBgTilemapBuffer(3, sBerryTag->tilemapBuffers[1]);
     ResetAllBgsCoordinates();
+#ifdef PLATFORM_SDL2
+    ChangeBgX(1, -((DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2) << 8, BG_COORD_SET);
+    ChangeBgY(1, -((DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2) << 8, BG_COORD_SET);
+    ChangeBgX(2, -((DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2) << 8, BG_COORD_SET);
+    ChangeBgY(2, -((DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2) << 8, BG_COORD_SET);
+#endif
     ScheduleBgCopyTilemapToVram(2);
     ScheduleBgCopyTilemapToVram(3);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON);
@@ -394,6 +421,8 @@ static void AddBerryTagTextToBg0(void)
 
     memcpy(tilemap, sBerryTag->tilemapBuffers[2], sizeof(sBerryTag->tilemapBuffers[2]));
 #ifdef PLATFORM_SDL2
+    FillBgTilemapBufferRect_Palette0(0, 0x4001, 30, 0, 10, 1);
+    FillBgTilemapBufferRect_Palette0(0, 0x4044, 30, 1, 10, 1);
     InvalidateBgTilemapRamRange(tilemap, sizeof(sBerryTag->tilemapBuffers[2]));
 #endif
     FillWindowPixelBuffer(WIN_BERRY_TAG, PIXEL_FILL(15));
@@ -469,7 +498,11 @@ static void PrintBerryDescription2(void)
 
 static void CreateBerrySprite(void)
 {
+#ifdef PLATFORM_SDL2
+    sBerryTag->berrySpriteId = CreateBerryTagSprite(sBerryTag->berryId - 1, 56 + (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2, 64 + (DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2);
+#else
     sBerryTag->berrySpriteId = CreateBerryTagSprite(sBerryTag->berryId - 1, 56, 64);
+#endif
 }
 
 static void DestroyBerrySprite(void)
@@ -480,11 +513,25 @@ static void DestroyBerrySprite(void)
 
 static void CreateFlavorCircleSprites(void)
 {
+#ifdef PLATFORM_SDL2
+    s16 xOffset = (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2;
+    s16 yOffset = (DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2;
+    u16 i;
+
+    sBerryTag->flavorCircleIds[FLAVOR_SPICY] = CreateBerryFlavorCircleSprite(64 + xOffset);
+    sBerryTag->flavorCircleIds[FLAVOR_DRY] = CreateBerryFlavorCircleSprite(104 + xOffset);
+    sBerryTag->flavorCircleIds[FLAVOR_SWEET] = CreateBerryFlavorCircleSprite(144 + xOffset);
+    sBerryTag->flavorCircleIds[FLAVOR_BITTER] = CreateBerryFlavorCircleSprite(184 + xOffset);
+    sBerryTag->flavorCircleIds[FLAVOR_SOUR] = CreateBerryFlavorCircleSprite(224 + xOffset);
+    for (i = 0; i < FLAVOR_COUNT; i++)
+        gSprites[sBerryTag->flavorCircleIds[i]].y += yOffset;
+#else
     sBerryTag->flavorCircleIds[FLAVOR_SPICY] = CreateBerryFlavorCircleSprite(64);
     sBerryTag->flavorCircleIds[FLAVOR_DRY] = CreateBerryFlavorCircleSprite(104);
     sBerryTag->flavorCircleIds[FLAVOR_SWEET] = CreateBerryFlavorCircleSprite(144);
     sBerryTag->flavorCircleIds[FLAVOR_BITTER] = CreateBerryFlavorCircleSprite(184);
     sBerryTag->flavorCircleIds[FLAVOR_SOUR] = CreateBerryFlavorCircleSprite(224);
+#endif
 }
 
 static void SetFlavorCirclesVisiblity(void)
@@ -544,9 +591,6 @@ static void Task_CloseBerryTagScreen(u8 taskId)
         UnsetBgTilemapBuffer(2);
         UnsetBgTilemapBuffer(3);
         FREE_AND_SET_NULL(sBerryTag);
-#ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(CB2_ReturnToBagMenuPocket);
         DestroyTask(taskId);
     }
