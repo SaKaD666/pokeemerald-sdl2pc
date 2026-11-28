@@ -878,13 +878,20 @@ void Platform_SetStatus(struct SiiRtcInfo *rtc)
 
 static void UpdateInternalClock(void)
 {
+    static time_t sLastRtcTime = (time_t)-1;
     time_t rawTime = time(NULL);
-    struct tm *time = localtime(&rawTime);
+    struct tm *time;
     int year;
     int sec;
 
+    if (rawTime == sLastRtcTime)
+        return;
+
+    time = localtime(&rawTime);
     if (time == NULL)
         return;
+
+    sLastRtcTime = rawTime;
 
     year = time->tm_year - 100;
     if (year < 0)
