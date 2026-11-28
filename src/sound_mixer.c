@@ -377,6 +377,10 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
             chan->current = current + 1;
         }
         else {
+            if (samplesLeftInWav <= 0 || (uintptr_t)current >= wav->size) {
+                chan->status = 0;
+                return;
+            }
             sf16 b = sub_82DF758(chan, (uintptr_t)current);
             sf16 m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
             current += 1;
