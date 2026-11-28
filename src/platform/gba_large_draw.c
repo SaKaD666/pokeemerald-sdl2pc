@@ -75,6 +75,7 @@ struct BgRowTileCache {
     uint16_t hoffs;
     uint32_t rowBase;
     uint8_t count;
+    bool hasNonEmpty;
     struct BgRowTileEntry tiles[BG_ROW_CACHE_MAX_TILES];
 };
 
@@ -92,25 +93,33 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
         uint8_t b3 = rowData[3];
         if (!hFlip)
         {
-            if (b0 & 0x0F) dst[0] = tilePal[b0 & 0x0F] | 0x8000;
-            if (b0 >> 4)   dst[1] = tilePal[b0 >> 4]   | 0x8000;
-            if (b1 & 0x0F) dst[2] = tilePal[b1 & 0x0F] | 0x8000;
-            if (b1 >> 4)   dst[3] = tilePal[b1 >> 4]   | 0x8000;
-            if (b2 & 0x0F) dst[4] = tilePal[b2 & 0x0F] | 0x8000;
-            if (b2 >> 4)   dst[5] = tilePal[b2 >> 4]   | 0x8000;
-            if (b3 & 0x0F) dst[6] = tilePal[b3 & 0x0F] | 0x8000;
-            if (b3 >> 4)   dst[7] = tilePal[b3 >> 4]   | 0x8000;
+            uint8_t p0 = b0 & 0x0F, p1 = b0 >> 4;
+            uint8_t p2 = b1 & 0x0F, p3 = b1 >> 4;
+            uint8_t p4 = b2 & 0x0F, p5 = b2 >> 4;
+            uint8_t p6 = b3 & 0x0F, p7 = b3 >> 4;
+            dst[0] = p0 ? (tilePal[p0] | 0x8000) : dst[0];
+            dst[1] = p1 ? (tilePal[p1] | 0x8000) : dst[1];
+            dst[2] = p2 ? (tilePal[p2] | 0x8000) : dst[2];
+            dst[3] = p3 ? (tilePal[p3] | 0x8000) : dst[3];
+            dst[4] = p4 ? (tilePal[p4] | 0x8000) : dst[4];
+            dst[5] = p5 ? (tilePal[p5] | 0x8000) : dst[5];
+            dst[6] = p6 ? (tilePal[p6] | 0x8000) : dst[6];
+            dst[7] = p7 ? (tilePal[p7] | 0x8000) : dst[7];
         }
         else
         {
-            if (b3 >> 4)   dst[0] = tilePal[b3 >> 4]   | 0x8000;
-            if (b3 & 0x0F) dst[1] = tilePal[b3 & 0x0F] | 0x8000;
-            if (b2 >> 4)   dst[2] = tilePal[b2 >> 4]   | 0x8000;
-            if (b2 & 0x0F) dst[3] = tilePal[b2 & 0x0F] | 0x8000;
-            if (b1 >> 4)   dst[4] = tilePal[b1 >> 4]   | 0x8000;
-            if (b1 & 0x0F) dst[5] = tilePal[b1 & 0x0F] | 0x8000;
-            if (b0 >> 4)   dst[6] = tilePal[b0 >> 4]   | 0x8000;
-            if (b0 & 0x0F) dst[7] = tilePal[b0 & 0x0F] | 0x8000;
+            uint8_t p0 = b3 >> 4, p1 = b3 & 0x0F;
+            uint8_t p2 = b2 >> 4, p3 = b2 & 0x0F;
+            uint8_t p4 = b1 >> 4, p5 = b1 & 0x0F;
+            uint8_t p6 = b0 >> 4, p7 = b0 & 0x0F;
+            dst[0] = p0 ? (tilePal[p0] | 0x8000) : dst[0];
+            dst[1] = p1 ? (tilePal[p1] | 0x8000) : dst[1];
+            dst[2] = p2 ? (tilePal[p2] | 0x8000) : dst[2];
+            dst[3] = p3 ? (tilePal[p3] | 0x8000) : dst[3];
+            dst[4] = p4 ? (tilePal[p4] | 0x8000) : dst[4];
+            dst[5] = p5 ? (tilePal[p5] | 0x8000) : dst[5];
+            dst[6] = p6 ? (tilePal[p6] | 0x8000) : dst[6];
+            dst[7] = p7 ? (tilePal[p7] | 0x8000) : dst[7];
         }
     }
     else
@@ -169,6 +178,8 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
         {
+            if (!rowCache->hasNonEmpty)
+                return;
             unsigned int x = 0;
             for (uint8_t t = 0; t < rowCache->count; t++)
             {
@@ -190,6 +201,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         }
         bool populateCache = canCacheRow;
         uint8_t cacheCount = 0;
+        bool cacheHasNonEmpty = false;
         bool tile0Empty = false;
         if (bitsPerPixel == 4
 #ifdef PLATFORM_SDL2
@@ -316,6 +328,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
                 if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
                 {
+                    cacheHasNonEmpty = true;
                     rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
                         .tileData = tileData,
                         .tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum],
@@ -390,6 +403,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             rowCache->hoffs = hoffs;
             rowCache->rowBase = rowBase;
             rowCache->count = cacheCount;
+            rowCache->hasNonEmpty = cacheHasNonEmpty;
         }
         return;
     }
