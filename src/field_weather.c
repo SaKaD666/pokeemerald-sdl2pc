@@ -601,6 +601,12 @@ u16 GetDisplayedFieldPaletteWeatherColor(u8 palette, u16 color)
     if (palette >= ARRAY_COUNT(sDisplayedFieldPaletteWeather))
         return color;
     map = &sDisplayedFieldPaletteWeather[palette];
+    if (map->type == COLOR_MAP_NONE
+     && map->blendCoeff == 0
+     && map->fastShift == 0
+     && map->fastFloor == 0
+     && map->fastCeilingDelta == 0)
+        return color;
 
     color = BlendRgbColor(MapWeatherPaletteColor(color, map->index, map->type), map->blendCoeff, map->blendColor);
     return RGB2(ApplyFieldFastFadeChannel(GET_R(color), map),
