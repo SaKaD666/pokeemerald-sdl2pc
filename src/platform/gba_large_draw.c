@@ -214,7 +214,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     hoffs &= 0x1FF;
     voffs &= 0x1FF;
 
-    if (!(control & BGCNT_MOSAIC))
+    if (!(control & BGCNT_MOSAIC) || (REG_MOSAIC & 0xFF) == 0)
     {
         unsigned int yy = (lineNum + voffs) & 0x1FF;
         unsigned int blockY = (mapHeight == 64) ? (yy >> 8) : 0;
