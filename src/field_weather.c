@@ -614,6 +614,23 @@ u16 GetDisplayedFieldPaletteWeatherColor(u8 palette, u16 color)
                 ApplyFieldFastFadeChannel(GET_B(color), map));
 }
 
+bool32 IsDisplayedFieldPaletteWeatherIdentity(void)
+{
+    u8 i;
+
+    for (i = 0; i < ARRAY_COUNT(sDisplayedFieldPaletteWeather); i++)
+    {
+        const struct FieldPaletteWeatherMap *map = &sDisplayedFieldPaletteWeather[i];
+        if (map->type != COLOR_MAP_NONE
+         || map->blendCoeff != 0
+         || map->fastShift != 0
+         || map->fastFloor != 0
+         || map->fastCeilingDelta != 0)
+            return FALSE;
+    }
+    return TRUE;
+}
+
 static u8 GetWeatherPaletteType(u8 bank, s8 colorMapIndex)
 {
     u8 type;

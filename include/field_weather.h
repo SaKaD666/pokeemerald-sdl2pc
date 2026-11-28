@@ -161,6 +161,7 @@ void RecordFieldPaletteFastFade(u8 mode, u8 amount);
 void RestoreFieldPaletteWeather(u32 selectedPalettes);
 void CopyFadedPaletteToUnfaded(void);
 u16 GetDisplayedFieldPaletteWeatherColor(u8 palette, u16 color);
+bool32 IsDisplayedFieldPaletteWeatherIdentity(void);
 void LoadCustomWeatherSpritePalette(const u16 *palette);
 void ResetDroughtWeatherPaletteLoading(void);
 bool8 LoadDroughtWeatherPalettes(void);

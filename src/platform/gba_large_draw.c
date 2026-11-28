@@ -95,6 +95,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         unsigned int cachedWeatherPalNum = 0xFF;
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
+        bool weatherIdentity = (fieldSources != NULL) ? IsDisplayedFieldPaletteWeatherIdentity() : TRUE;
 
         for (unsigned int x = 0; x < DISPLAY_WIDTH; )
         {
@@ -160,8 +161,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             const uint8_t *rowData = tileData + tileY * bitsPerPixel;
             if (bitsPerPixel == 4)
             {
-                bool useFieldWeatherPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
-                if (useFieldWeatherPal)
+                if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
+                {
+                    x += span;
+                    continue;
+                }
+                bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
+                if (!weatherIdentity && isFieldSecPal)
                 {
                     if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
                     {
@@ -188,7 +194,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 }
                 else
                 {
-                    const uint16_t *tilePal = &pal[16 * paletteNum];
+                    const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
                     for (unsigned int i = 0; i < span; i++)
                     {
                         unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
