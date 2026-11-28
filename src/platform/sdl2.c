@@ -925,12 +925,6 @@ void Platform_GetDateTime(struct SiiRtcInfo *rtc)
     rtc->hour = internalClock.hour;
     rtc->minute = internalClock.minute;
     rtc->second = internalClock.second;
-    DBGPRINTF("GetDateTime: %d-%02d-%02d %02d:%02d:%02d\n", ConvertBcdToBinary(rtc->year),
-                                                         ConvertBcdToBinary(rtc->month),
-                                                         ConvertBcdToBinary(rtc->day),
-                                                         ConvertBcdToBinary(rtc->hour),
-                                                         ConvertBcdToBinary(rtc->minute),
-                                                         ConvertBcdToBinary(rtc->second));
 }
 
 void Platform_SetDateTime(struct SiiRtcInfo *rtc)
@@ -950,9 +944,6 @@ void Platform_GetTime(struct SiiRtcInfo *rtc)
     rtc->hour = internalClock.hour;
     rtc->minute = internalClock.minute;
     rtc->second = internalClock.second;
-    DBGPRINTF("GetTime: %02d:%02d:%02d\n", ConvertBcdToBinary(rtc->hour),
-                                        ConvertBcdToBinary(rtc->minute),
-                                        ConvertBcdToBinary(rtc->second));
 }
 
 void Platform_SetTime(struct SiiRtcInfo *rtc)
