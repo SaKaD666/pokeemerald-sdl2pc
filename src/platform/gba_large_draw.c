@@ -567,13 +567,13 @@ static uint16_t alphaBrightnessDecrease(uint16_t targetA)
 }
 
 //outputs the blended pixel in colorOutput, the prxxx are the bg priority and subpriority, pixelpos is pixel offset in scanline
-static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, bool spriteBlendEnabled)
+static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, bool spriteBlendEnabled, uint8_t spritePriorityMask)
 {   
     //iterate trough every possible bg to blend with, starting from specified priorities from arguments
     for (unsigned int blndprnum = prnum; blndprnum <= 3; blndprnum++)
     {
         //check if sprite is available to blend with, if sprite blending is enabled
-        if (spriteBlendEnabled == true && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
+        if (spriteBlendEnabled && (spritePriorityMask & (1u << blndprnum)) && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
         {
             *colorOutput = scanline->spriteLayers[blndprnum][pixelpos];
             return true;
@@ -626,7 +626,7 @@ void SetFrameViewToGbaSize(bool8 enabled)
 }
 #endif
 
-static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool windowsEnabled, bool drawObjWindow)
+static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool windowsEnabled, bool drawObjWindow, uint8_t *spritePriorityMask)
 {
     int i;
     int viewWidth = DISPLAY_WIDTH;
@@ -709,6 +709,11 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
             continue;
 
         pixels = scanline->spriteLayers[oam->priority];
+        if (!drawObjWindow && !(*spritePriorityMask & (1u << oam->priority)))
+        {
+            memset(pixels, 0, sizeof(scanline->spriteLayers[oam->priority]));
+            *spritePriorityMask |= (uint8_t)(1u << oam->priority);
+        }
 
         if (isAffine)
         {
@@ -831,7 +836,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         {
                             uint16_t targetA = color;
                             uint16_t targetB = 0;
-                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false, 0))
                                 color = alphaBlendColor(targetA, targetB);
                         }
                         else if (REG_BLDCNT & BLDCNT_TGT1_OBJ && winShouldBlendPixel)
@@ -938,7 +943,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         {
                             uint16_t targetA = color;
                             uint16_t targetB = 0;
-                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false, 0))
                             {
                                 color = alphaBlendColor(targetA, targetB);
                             }
@@ -977,10 +982,9 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 
     //initialize priority bookkeeping data; zero layer buffers only when used
     bool hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
+    uint8_t spritePriorityMask = 0;
     if (hasWindows)
         memset(scanline.winMask, 0, sizeof(scanline.winMask));
-    if (REG_DISPCNT & DISPCNT_OBJ_ON)
-        memset(scanline.spriteLayers, 0, sizeof(scanline.spriteLayers));
     memset(scanline.prioritySortedBgsCount, 0, sizeof(scanline.prioritySortedBgsCount));
 
     for (bgnum = 0; bgnum < numOfBgs; bgnum++)
@@ -1119,9 +1123,11 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     if (REG_DISPCNT & DISPCNT_OBJ_ON)
     {
         if (REG_DISPCNT & DISPCNT_OBJWIN_ON)
-            DrawSprites(&scanline, vcount, windowsEnabled, true);
-        DrawSprites(&scanline, vcount, windowsEnabled, false);
+            DrawSprites(&scanline, vcount, windowsEnabled, true, &spritePriorityMask);
+        DrawSprites(&scanline, vcount, windowsEnabled, false, &spritePriorityMask);
     }
+
+    bool isSpriteBlendingEnabled = ((REG_DISPCNT & DISPCNT_OBJ_ON) && (REG_BLDCNT & BLDCNT_TGT2_OBJ));
 
     //iterate trough every priority in order
     for (prnum = 3; prnum >= 0; prnum--)
@@ -1133,6 +1139,16 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             if (isbgEnabled(bgnum))
             {
                 uint16_t *src = scanline.layers[bgnum];
+                if (!windowsEnabled && (blendMode == 0 || !(REG_BLDCNT & (1 << bgnum))))
+                {
+                    for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                    {
+                        uint16_t color = src[xpos];
+                        if (getAlphaBit(color))
+                            pixels[xpos] = color;
+                    }
+                    continue;
+                }
                 //copy all pixels to framebuffer 
                 for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
                 {
@@ -1155,14 +1171,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     {
                         uint16_t targetA = color;
                         uint16_t targetB = 0;
-                        char isSpriteBlendingEnabled;
                         
                         switch (blendMode)
                         {
                         case 1:
-                            isSpriteBlendingEnabled = ((REG_DISPCNT & DISPCNT_OBJ_ON) && (REG_BLDCNT & BLDCNT_TGT2_OBJ)) ? 1 : 0;
                             //find targetB and blend it
-                            if (alphaBlendSelectTargetB(&scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled))
+                            if (alphaBlendSelectTargetB(&scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled, spritePriorityMask))
                             {
                                 color = alphaBlendColor(targetA, targetB);
                             }
@@ -1181,18 +1195,30 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             }
         }
         //draw sprites on current priority
-        if (REG_DISPCNT & DISPCNT_OBJ_ON)
+        if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
         {
             uint16_t *src = scanline.spriteLayers[prnum];
-            for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+            if (!windowsEnabled)
             {
-                if (getAlphaBit(src[xpos]))
+                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
                 {
-                    //check if sprite pixel draws inside window
-                    if (windowsEnabled && !(scanline.winMask[xpos] & WINMASK_OBJ))
+                    uint16_t color = src[xpos];
+                    if (getAlphaBit(color))
+                        pixels[xpos] = color;
+                }
+            }
+            else
+            {
+                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                {
+                    if (getAlphaBit(src[xpos]))
+                    {
+                        //check if sprite pixel draws inside window
+                        if (!(scanline.winMask[xpos] & WINMASK_OBJ))
                             continue;
-                    //draw the pixel
-                    pixels[xpos] = src[xpos];
+                        //draw the pixel
+                        pixels[xpos] = src[xpos];
+                    }
                 }
             }
         }
