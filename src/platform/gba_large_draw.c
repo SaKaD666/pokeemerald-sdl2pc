@@ -96,6 +96,17 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
         bool weatherIdentity = (fieldSources != NULL) ? IsDisplayedFieldPaletteWeatherIdentity() : TRUE;
+        bool tile0Empty = false;
+        if (bitsPerPixel == 4
+#ifdef PLATFORM_SDL2
+         && charBaseBlock * BG_CHAR_SIZE + TILE_SIZE_4BPP <= BG_VRAM_SIZE
+#endif
+        )
+        {
+            uint64_t t0[4];
+            memcpy(t0, bgtiles, sizeof(t0));
+            tile0Empty = (t0[0] | t0[1] | t0[2] | t0[3]) == 0;
+        }
 
         for (unsigned int x = 0; x < DISPLAY_WIDTH; )
         {
@@ -116,13 +127,25 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 #endif
             uint16_t entry = bgmap[tileIndex];
             unsigned int tileNum = entry & 0x3FF;
-            unsigned int paletteNum = (entry >> 12) & 0xF;
 #ifdef PLATFORM_SDL2
             u8 banks = (packedBanks != NULL && tileIndex < packedBankCount)
                      ? ((packedBanks[tileIndex >> 2] >> ((tileIndex & 3) << 1)) & 3)
                      : 0;
+            if (tile0Empty && tileNum == 0 && !(banks & BG_TILEMAP_TILE_BANK))
+            {
+                x += span;
+                continue;
+            }
+            unsigned int paletteNum = (entry >> 12) & 0xF;
             if (banks & BG_TILEMAP_PALETTE_BANK)
                 paletteNum += BG_PLTT_SIZE / PLTT_SIZE_4BPP;
+#else
+            if (tile0Empty && tileNum == 0)
+            {
+                x += span;
+                continue;
+            }
+            unsigned int paletteNum = (entry >> 12) & 0xF;
 #endif
             unsigned int tileY = (entry & (1 << 11)) ? (7 - baseTileY) : baseTileY;
             bool hFlip = (entry & (1 << 10)) != 0;
