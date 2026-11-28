@@ -28,8 +28,15 @@
 #define STARTER_MON_COUNT   3
 
 // Position of the sprite of the selected starter Pokémon
+#ifdef PLATFORM_SDL2
+#define STARTER_VIEW_OFFSET_X ((DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2)
+#define STARTER_VIEW_OFFSET_Y ((DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2)
+#define STARTER_PKMN_POS_X (DISPLAY_WIDTH / 2)
+#define STARTER_PKMN_POS_Y (64 + STARTER_VIEW_OFFSET_Y)
+#else
 #define STARTER_PKMN_POS_X (GBA_DISPLAY_WIDTH / 2)
 #define STARTER_PKMN_POS_Y 64
+#endif
 
 #define TAG_POKEBALL_SELECT 0x1000
 #define TAG_STARTER_CIRCLE  0x1001
@@ -99,9 +106,15 @@ static const struct WindowTemplate sWindowTemplate_StarterLabel =
 
 static const u8 sPokeballCoords[STARTER_MON_COUNT][2] =
 {
+#ifdef PLATFORM_SDL2
+    {60 + STARTER_VIEW_OFFSET_X, 64 + STARTER_VIEW_OFFSET_Y},
+    {120 + STARTER_VIEW_OFFSET_X, 88 + STARTER_VIEW_OFFSET_Y},
+    {180 + STARTER_VIEW_OFFSET_X, 64 + STARTER_VIEW_OFFSET_Y},
+#else
     {60, 64},
     {120, 88},
     {180, 64},
+#endif
 };
 
 static const u8 sStarterLabelCoords[STARTER_MON_COUNT][2] =
@@ -123,8 +136,13 @@ static const struct BgTemplate sBgTemplates[3] =
     {
         .bg = 0,
         .charBaseIndex = 2,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 30,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 31,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -132,8 +150,13 @@ static const struct BgTemplate sBgTemplates[3] =
     {
         .bg = 2,
         .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 14,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 7,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -142,7 +165,11 @@ static const struct BgTemplate sBgTemplates[3] =
         .bg = 3,
         .charBaseIndex = 0,
         .mapBaseIndex = 6,
+#ifdef PLATFORM_SDL2
+        .screenSize = 1,
+#else
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -204,9 +231,15 @@ static const struct OamData sOam_StarterCircle =
 
 static const u8 sCursorCoords[][2] =
 {
+#ifdef PLATFORM_SDL2
+    {60 + STARTER_VIEW_OFFSET_X, 32 + STARTER_VIEW_OFFSET_Y},
+    {120 + STARTER_VIEW_OFFSET_X, 56 + STARTER_VIEW_OFFSET_Y},
+    {180 + STARTER_VIEW_OFFSET_X, 32 + STARTER_VIEW_OFFSET_Y},
+#else
     {60, 32},
     {120, 56},
     {180, 32},
+#endif
 };
 
 static const union AnimCmd sAnim_Hand[] =
@@ -372,14 +405,54 @@ static void VblankCB_StarterChoose(void)
 #define sTaskId data[0]
 #define sBallId data[1]
 
+#ifdef PLATFORM_SDL2
+static void ExpandBirchBagTilemap(u16 *map)
+{
+    u32 r, c;
+
+    for (r = 0; r < 20; r++)
+    {
+        for (c = 30; c < 32; c++)
+            map[r * 32 + c] = 0x0010;
+    }
+    for (r = 20; r < 32; r++)
+    {
+        for (c = 0; c < 32; c++)
+            map[r * 32 + c] = 0x0010;
+    }
+    for (r = 0; r < 1024; r++)
+        map[1024 + r] = 0x0010;
+}
+
+static void ExpandBirchGrassTilemap(u16 *map)
+{
+    u32 r, c;
+
+    for (r = 0; r < 20; r++)
+    {
+        u16 rightTile = (r < 14) ? 0x1080 : 0x1070;
+
+        for (c = 30; c < 32; c++)
+            map[r * 32 + c] = rightTile;
+    }
+    for (r = 20; r < 32; r++)
+    {
+        for (c = 0; c < 32; c++)
+            map[r * 32 + c] = 0x1070;
+    }
+    for (r = 0; r < 32; r++)
+    {
+        for (c = 0; c < 32; c++)
+            map[1024 + r * 32 + c] = (r < 14 && c < 4) ? 0x1080 : 0x1070;
+    }
+}
+#endif
+
 void CB2_ChooseStarter(void)
 {
     u8 taskId;
     u8 spriteId;
 
-#ifdef PLATFORM_SDL2
-    SetFrameViewToGbaSize(TRUE);
-#endif
     SetVBlankCallback(NULL);
 
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
@@ -388,6 +461,16 @@ void CB2_ChooseStarter(void)
     SetGpuReg(REG_OFFSET_BG1CNT, 0);
     SetGpuReg(REG_OFFSET_BG0CNT, 0);
 
+#ifdef PLATFORM_SDL2
+    ChangeBgX(0, -STARTER_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(0, -STARTER_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+    ChangeBgX(1, 0, BG_COORD_SET);
+    ChangeBgY(1, 0, BG_COORD_SET);
+    ChangeBgX(2, -STARTER_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(2, -STARTER_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+    ChangeBgX(3, -STARTER_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(3, -STARTER_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+#else
     ChangeBgX(0, 0, BG_COORD_SET);
     ChangeBgY(0, 0, BG_COORD_SET);
     ChangeBgX(1, 0, BG_COORD_SET);
@@ -396,6 +479,7 @@ void CB2_ChooseStarter(void)
     ChangeBgY(2, 0, BG_COORD_SET);
     ChangeBgX(3, 0, BG_COORD_SET);
     ChangeBgY(3, 0, BG_COORD_SET);
+#endif
 
     DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
     DmaFill32(3, 0, OAM, OAM_SIZE);
@@ -403,7 +487,13 @@ void CB2_ChooseStarter(void)
 
     LZ77UnCompVram(gBirchBagGrass_Gfx, (void *)VRAM);
     LZ77UnCompVram(gBirchBagTilemap, (void *)(BG_SCREEN_ADDR(6)));
+#ifdef PLATFORM_SDL2
+    ExpandBirchBagTilemap((u16 *)BG_SCREEN_ADDR(6));
+    LZ77UnCompVram(gBirchGrassTilemap, (void *)(BG_SCREEN_ADDR(14)));
+    ExpandBirchGrassTilemap((u16 *)BG_SCREEN_ADDR(14));
+#else
     LZ77UnCompVram(gBirchGrassTilemap, (void *)(BG_SCREEN_ADDR(7)));
+#endif
 
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
@@ -447,7 +537,11 @@ void CB2_ChooseStarter(void)
     gTasks[taskId].tStarterSelection = 1;
 
     // Create hand sprite
+#ifdef PLATFORM_SDL2
+    spriteId = CreateSprite(&sSpriteTemplate_Hand, 120 + STARTER_VIEW_OFFSET_X, 56 + STARTER_VIEW_OFFSET_Y, 2);
+#else
     spriteId = CreateSprite(&sSpriteTemplate_Hand, 120, 56, 2);
+#endif
     gSprites[spriteId].data[0] = taskId;
 
     // Create three Poké Ball sprites
@@ -584,7 +678,11 @@ static void CreateStarterPokemonLabel(u8 selection)
     struct WindowTemplate winTemplate;
     const u8 *speciesName;
     s32 width;
+#ifdef PLATFORM_SDL2
+    u16 labelLeft, labelRight, labelTop, labelBottom;
+#else
     u8 labelLeft, labelRight, labelTop, labelBottom;
+#endif
 
     u16 species = GetStarterPokemon(selection);
     CopyMonCategoryText(SpeciesToNationalPokedexNum(species), categoryText);
@@ -606,10 +704,17 @@ static void CreateStarterPokemonLabel(u8 selection)
     PutWindowTilemap(sStarterLabelWindowId);
     ScheduleBgCopyTilemapToVram(0);
 
+#ifdef PLATFORM_SDL2
+    labelLeft = max(sStarterLabelCoords[selection][0] * 8 - 4, 0) + STARTER_VIEW_OFFSET_X;
+    labelRight = (sStarterLabelCoords[selection][0] + 13) * 8 + 4 + STARTER_VIEW_OFFSET_X;
+    labelTop = sStarterLabelCoords[selection][1] * 8 + STARTER_VIEW_OFFSET_Y;
+    labelBottom = (sStarterLabelCoords[selection][1] + 4) * 8 + STARTER_VIEW_OFFSET_Y;
+#else
     labelLeft = max(sStarterLabelCoords[selection][0] * 8 - 4, 0);
     labelRight = (sStarterLabelCoords[selection][0] + 13) * 8 + 4;
     labelTop = sStarterLabelCoords[selection][1] * 8;
     labelBottom = (sStarterLabelCoords[selection][1] + 4) * 8;
+#endif
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, labelLeft, labelRight);
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(labelTop, labelBottom));
 }
