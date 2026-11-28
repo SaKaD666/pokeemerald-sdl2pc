@@ -946,8 +946,8 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
         if (y + half_height * 2 <= 0 || y >= viewHeight)
             continue;
 
-        int minX = x - half_width;
-        int maxX = x + half_width + 1;
+        int minX = x;
+        int maxX = x + half_width * 2;
         if (minX < 0)
             minX = 0;
         if (maxX > viewWidth)
