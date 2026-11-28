@@ -1745,7 +1745,28 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                                   && (!hasUniformWindow || ((uniformWinMask & WINMASK_CLR) != 0));
                 if ((!windowsEnabled || hasUniformWindow) && !bgBlendActive)
                 {
-                    for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                    for (xpos = 0; xpos + 4 <= DISPLAY_WIDTH; xpos += 4)
+                    {
+                        uint64_t v;
+                        memcpy(&v, &src[xpos], sizeof(v));
+                        uint64_t mask = v & 0x8000800080008000ULL;
+                        if (mask == 0)
+                            continue;
+                        if (mask == 0x8000800080008000ULL)
+                        {
+                            memcpy(&pixels[xpos], &v, sizeof(v));
+                            continue;
+                        }
+                        if (getAlphaBit(src[xpos]))
+                            pixels[xpos] = src[xpos];
+                        if (getAlphaBit(src[xpos + 1]))
+                            pixels[xpos + 1] = src[xpos + 1];
+                        if (getAlphaBit(src[xpos + 2]))
+                            pixels[xpos + 2] = src[xpos + 2];
+                        if (getAlphaBit(src[xpos + 3]))
+                            pixels[xpos + 3] = src[xpos + 3];
+                    }
+                    for (; xpos < DISPLAY_WIDTH; xpos++)
                     {
                         uint16_t color = src[xpos];
                         if (getAlphaBit(color))
