@@ -980,6 +980,9 @@ static void CB2_ShowFrontierPassFeature(void)
         PlayRecordedBattle(CB2_ReturnFromRecord);
         break;
     case CURSOR_AREA_CARD:
+#ifdef PLATFORM_SDL2
+        SetFrameViewToGbaSize(FALSE);
+#endif
         ShowPlayerTrainerCard(CB2_ReshowFrontierPass);
         break;
     }
