@@ -184,11 +184,18 @@ int main(int argc, char **argv)
 
         curGameTime = SDL_GetPerformanceCounter();
         deltaTime = (double)((curGameTime - lastGameTime) / (double)SDL_GetPerformanceFrequency());
+        if (deltaTime < 0.0)
+            deltaTime = 0.0;
+        else if (deltaTime > fixedTimestep * 2.0)
+            deltaTime = fixedTimestep * 2.0;
         deltaTime *= timeScale; //apply speedup
 
         if (!paused)
         {
+            double maxAccumulator = fixedTimestep * 2.0 * timeScale;
             accumulator += deltaTime;
+            if (accumulator > maxAccumulator)
+                accumulator = maxAccumulator;
 
             isGameStepDrawn = false;
 
