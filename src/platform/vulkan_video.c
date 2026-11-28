@@ -44,6 +44,23 @@ struct VulkanVideo
 };
 
 static struct VulkanVideo sVulkan;
+static uint32_t sRgb555ToRgba8[32768];
+static bool sRgb555LutInitialized = false;
+
+static void InitRgb555Lut(void)
+{
+    if (sRgb555LutInitialized)
+        return;
+
+    for (uint32_t color = 0; color < 32768; color++)
+    {
+        uint32_t r = ((color >> 0) & 0x1F) * 255u / 31u;
+        uint32_t g = ((color >> 5) & 0x1F) * 255u / 31u;
+        uint32_t b = ((color >> 10) & 0x1F) * 255u / 31u;
+        sRgb555ToRgba8[color] = r | (g << 8) | (b << 16) | 0xFF000000u;
+    }
+    sRgb555LutInitialized = true;
+}
 
 static bool VulkanCheck(VkResult result, const char *operation)
 {
@@ -601,6 +618,7 @@ static bool CreateCommandResources(void)
 
 bool PlatformVulkan_Init(SDL_Window *window)
 {
+    InitRgb555Lut();
     memset(&sVulkan, 0, sizeof(sVulkan));
     sVulkan.window = window;
 
@@ -621,15 +639,9 @@ bool PlatformVulkan_Init(SDL_Window *window)
 
 static void ConvertFrame(const uint16_t *source)
 {
-    uint8_t *destination = sVulkan.stagingMapping;
+    uint32_t *destination = (uint32_t *)sVulkan.stagingMapping;
     for (size_t i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++)
-    {
-        uint16_t pixel = source[i];
-        destination[i * 4 + 0] = ((pixel >> 0) & 0x1f) * 255 / 31;
-        destination[i * 4 + 1] = ((pixel >> 5) & 0x1f) * 255 / 31;
-        destination[i * 4 + 2] = ((pixel >> 10) & 0x1f) * 255 / 31;
-        destination[i * 4 + 3] = 255;
-    }
+        destination[i] = sRgb555ToRgba8[source[i] & 0x7FFF];
 }
 
 static void GetAspectFitRect(VkExtent2D extent, VkOffset3D *topLeft, VkOffset3D *bottomRight)

@@ -80,12 +80,119 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     if ((control >> 14) == 1 && bitsPerPixel == 4)
         fieldSources = GetDisplayedFieldTileSources(bgNum, screenBaseBlock);
 
-     
-    if (control & BGCNT_MOSAIC)
-        lineNum = applyBGVerticalMosaicEffect(lineNum);
-
     hoffs &= 0x1FF;
     voffs &= 0x1FF;
+
+    if (!(control & BGCNT_MOSAIC))
+    {
+        unsigned int yy = (lineNum + voffs) & 0x1FF;
+        unsigned int blockY = (mapHeight == 64) ? (yy >> 8) : 0;
+        unsigned int rowBase = blockY * (mapWidth >> 5) * 0x400 + ((yy & 0xFF) >> 3) * 32;
+        unsigned int baseTileY = yy & 7;
+
+        for (unsigned int x = 0; x < DISPLAY_WIDTH; )
+        {
+            unsigned int xx = (x + hoffs) & 0x1FF;
+            unsigned int tileXStart = xx & 7;
+            unsigned int span = 8 - tileXStart;
+            if (x + span > DISPLAY_WIDTH)
+                span = DISPLAY_WIDTH - x;
+
+            unsigned int blockX = (mapWidth == 64) ? (xx >> 8) : 0;
+            unsigned int tileIndex = rowBase + blockX * 0x400 + ((xx & 0xFF) >> 3);
+#ifdef PLATFORM_SDL2
+            if (tileIndex >= mapEntryLimit)
+            {
+                x += span;
+                continue;
+            }
+#endif
+            uint16_t entry = bgmap[tileIndex];
+            unsigned int tileNum = entry & 0x3FF;
+            unsigned int paletteNum = (entry >> 12) & 0xF;
+#ifdef PLATFORM_SDL2
+            u8 banks = GetPublishedBgTilemapEntryBanks(bgNum, control, sizeof(*bgmap), tileIndex);
+            if (banks & BG_TILEMAP_PALETTE_BANK)
+                paletteNum += BG_PLTT_SIZE / PLTT_SIZE_4BPP;
+#endif
+            unsigned int tileY = (entry & (1 << 11)) ? (7 - baseTileY) : baseTileY;
+            bool hFlip = (entry & (1 << 10)) != 0;
+            uint32_t tileLoc = tileNum * (bitsPerPixel * 8);
+            const struct FieldTileSource *source = fieldSources == NULL ? NULL : GetDisplayedFieldTileSource(fieldSources, tileIndex);
+            const uint8_t *tileData;
+#ifdef PLATFORM_SDL2
+            if (banks & BG_TILEMAP_TILE_BANK)
+            {
+                u32 offset = charBaseBlock * BG_CHAR_SIZE + tileLoc;
+                if (offset + bitsPerPixel * 8 > BG_VRAM_EXT_SIZE)
+                {
+                    x += span;
+                    continue;
+                }
+                tileData = (const u8 *)(BG_VRAM_EXT + offset);
+            }
+            else if (fieldUi && tileLoc >= BG_CHAR_SIZE)
+                tileData = gFieldUiUpperTiles + tileLoc - BG_CHAR_SIZE;
+            else
+#endif
+            if (source != NULL && tileNum >= NUM_TILES_IN_PRIMARY)
+                tileData = source->tiles + (tileNum - NUM_TILES_IN_PRIMARY) * TILE_SIZE_4BPP;
+            else
+            {
+#ifdef PLATFORM_SDL2
+                if (charBaseBlock * BG_CHAR_SIZE + tileLoc + bitsPerPixel * 8 > BG_VRAM_SIZE)
+                {
+                    x += span;
+                    continue;
+                }
+#endif
+                tileData = bgtiles + tileLoc;
+            }
+
+            const uint8_t *rowData = tileData + tileY * bitsPerPixel;
+            if (bitsPerPixel == 4)
+            {
+                bool useFieldWeatherPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
+                const uint16_t *tilePal = &pal[16 * paletteNum];
+                for (unsigned int i = 0; i < span; i++)
+                {
+                    unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                    uint8_t pixel = rowData[tileX >> 1];
+                    pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
+                    if (pixel != 0)
+                    {
+                        if (useFieldWeatherPal)
+                            line[x + i] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
+                        else
+                            line[x + i] = tilePal[pixel] | 0x8000;
+                    }
+                }
+            }
+            else
+            {
+#ifdef PLATFORM_SDL2
+                const uint16_t *tilePal = (banks & BG_TILEMAP_PALETTE_BANK) ? &pal[BG_PLTT_SIZE / sizeof(*pal)] : pal;
+                for (unsigned int i = 0; i < span; i++)
+                {
+                    unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                    uint8_t pixel = rowData[tileX];
+                    if (pixel != 0)
+                        line[x + i] = tilePal[pixel] | 0x8000;
+                }
+#else
+                for (unsigned int i = 0; i < span; i++)
+                {
+                    unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                    line[x + i] = pal[rowData[tileX]] | 0x8000;
+                }
+#endif
+            }
+            x += span;
+        }
+        return;
+    }
+
+    lineNum = applyBGVerticalMosaicEffect(lineNum);
 
     for (unsigned int x = 0; x < DISPLAY_WIDTH; x++)
     {
@@ -759,10 +866,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     unsigned int xpos;
 
 
-    //initialize all priority bookkeeping data
-    memset(scanline.layers, 0, sizeof(scanline.layers));
-    memset(scanline.winMask, 0, sizeof(scanline.winMask));
-    memset(scanline.spriteLayers, 0, sizeof(scanline.spriteLayers));
+    //initialize priority bookkeeping data; zero layer buffers only when used
+    bool hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
+    if (hasWindows)
+        memset(scanline.winMask, 0, sizeof(scanline.winMask));
+    if (REG_DISPCNT & DISPCNT_OBJ_ON)
+        memset(scanline.spriteLayers, 0, sizeof(scanline.spriteLayers));
     memset(scanline.prioritySortedBgsCount, 0, sizeof(scanline.prioritySortedBgsCount));
 
     for (bgnum = 0; bgnum < numOfBgs; bgnum++)
@@ -775,6 +884,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         char priorityCount = scanline.prioritySortedBgsCount[priority];
         scanline.prioritySortedBgs[priority][priorityCount] = bgnum;
         scanline.prioritySortedBgsCount[priority]++;
+        if (isbgEnabled(bgnum))
+            memset(scanline.layers[bgnum], 0, sizeof(scanline.layers[bgnum]));
     }
     
     switch (mode)
@@ -940,7 +1051,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                         switch (blendMode)
                         {
                         case 1:
-                            isSpriteBlendingEnabled = REG_BLDCNT & BLDCNT_TGT2_OBJ ? 1 : 0;
+                            isSpriteBlendingEnabled = ((REG_DISPCNT & DISPCNT_OBJ_ON) && (REG_BLDCNT & BLDCNT_TGT2_OBJ)) ? 1 : 0;
                             //find targetB and blend it
                             if (alphaBlendSelectTargetB(&scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled))
                             {
@@ -961,16 +1072,19 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             }
         }
         //draw sprites on current priority
-        uint16_t *src = scanline.spriteLayers[prnum];
-        for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+        if (REG_DISPCNT & DISPCNT_OBJ_ON)
         {
-            if (getAlphaBit(src[xpos]))
+            uint16_t *src = scanline.spriteLayers[prnum];
+            for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
             {
-                //check if sprite pixel draws inside window
-                if (windowsEnabled && !(scanline.winMask[xpos] & WINMASK_OBJ))
-                        continue;
-                //draw the pixel
-                pixels[xpos] = src[xpos];
+                if (getAlphaBit(src[xpos]))
+                {
+                    //check if sprite pixel draws inside window
+                    if (windowsEnabled && !(scanline.winMask[xpos] & WINMASK_OBJ))
+                            continue;
+                    //draw the pixel
+                    pixels[xpos] = src[xpos];
+                }
             }
         }
     }

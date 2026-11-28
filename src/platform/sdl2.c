@@ -597,7 +597,6 @@ u16 Platform_GetKeyInput(void)
 
 void VDraw(void)
 {
-    memset(videoFrame, 0, sizeof(videoFrame));
     DrawFrame(videoFrame);
 #ifndef PLATFORM_VULKAN
     SDL_UpdateTexture(sdlTexture, NULL, videoFrame, DISPLAY_WIDTH * sizeof (Uint16));
