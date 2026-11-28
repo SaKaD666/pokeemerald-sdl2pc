@@ -341,9 +341,13 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
     if(wav->type != 0) { // is compressed
         chan->blockCount = 0xFF000000;
         if(chan->type & 0x10) { // is reverse
+            if (samplesLeftInWav <= 0 || (uintptr_t)current == 0) {
+                chan->status = 0;
+                return;
+            }
             current -= 1;
             sf16 b = sub_82DF758(chan, (uintptr_t)current);
-            sf16 m = sub_82DF758(chan, (uintptr_t)current - 1) - b;
+            sf16 m = ((uintptr_t)current > 0 ? sub_82DF758(chan, (uintptr_t)current - 1) : b) - b;
 
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
@@ -356,14 +360,14 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
                 if (newCoarsePos != 0) {
                     finePos -= (int)finePos;
                     samplesLeftInWav -= newCoarsePos;
-                    if (samplesLeftInWav <= 0) {
+                    if (samplesLeftInWav <= 0 || (uintptr_t)current < (uintptr_t)newCoarsePos) {
                         chan->status = 0;
                         break;
                     }
                     else {
                         current -= newCoarsePos;
                         b = sub_82DF758(chan, (uintptr_t)current);
-                        m = sub_82DF758(chan, (uintptr_t)current - 1) - b;
+                        m = ((uintptr_t)current > 0 ? sub_82DF758(chan, (uintptr_t)current - 1) : b) - b;
                     }
                 }
             }
@@ -374,7 +378,7 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
         }
         else {
             sf16 b = sub_82DF758(chan, (uintptr_t)current);
-            sf16 m = sub_82DF758(chan, (uintptr_t)current + 1) - b;
+            sf16 m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
             current += 1;
         
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
@@ -399,7 +403,7 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
                             }
                             current += newCoarsePos;
                             b = sub_82DF758(chan, (uintptr_t)current);
-                            m = sub_82DF758(chan, (uintptr_t)current + 1) - b;
+                            m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
                             current += 1;
                         } else {
                             chan->status = 0;
@@ -408,7 +412,7 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
                     } else {
                         current += newCoarsePos - 1;
                         b = sub_82DF758(chan, (uintptr_t)current);
-                        m = sub_82DF758(chan, (uintptr_t)current + 1) - b;    
+                        m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
                         current += 1;
                     }
                 }
@@ -462,11 +466,9 @@ static s8 sub_82DF758(struct MixerSource *chan, u32 current) {
     u32 blockOffset = current >> 6; // current / 64
     u8 * blockPtr;
     int i;
-    //In route 102 lotad wild battle when it growls crashes the game because it decompresses out of bounds data
-    //I gave it its own printf error so it wouldn't get forgotten as this needs a more proper fix
-    if (chan->wav->size < blockOffset * 0x21) {
-            DBGPRINTF("Out of bounds decompress in %s wav->size = %u blockPtr = %u\n", __func__, chan->wav->size, blockOffset * 0x21);
-            return gBDPCMBlockBuffer[current & 63];
+    if (chan->wav->size == 0 || current >= chan->wav->size) {
+            DBGPRINTF("Out of bounds decompress in %s wav->size = %u current = %u\n", __func__, chan->wav->size, current);
+            return 0;
     }
     
     if(chan->blockCount != blockOffset) { // decode block if not decoded
