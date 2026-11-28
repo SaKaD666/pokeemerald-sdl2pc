@@ -663,8 +663,6 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
         int half_width = width / 2;
         int half_height = height / 2;
 
-        pixels = scanline->spriteLayers[oam->priority];
-
         int32_t x = oam->x;
         int32_t y = oam->y;
 
@@ -672,6 +670,18 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
             x -= 512;
         if (y >= viewHeight)
             y -= 256;
+
+        if (isAffine && doubleSizeOrDisabled) // double size for affine
+        {
+            half_width *= 2;
+            half_height *= 2;
+        }
+
+        // Does this sprite actually draw on this scanline?
+        if (vcount < y || vcount >= (y + half_height * 2))
+            continue;
+
+        pixels = scanline->spriteLayers[oam->priority];
 
         if (isAffine)
         {
@@ -702,27 +712,11 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
             matrix[1][0] = oam3->affineParam;
             matrix[1][1] = oam4->affineParam;
 #endif
-
-            if (doubleSizeOrDisabled) // double size for affine
-            {
-                half_width *= 2;
-                half_height *= 2;
-            }
-        }
-        else
-        {
-            // Identity
-            matrix[0][0] = 0x100;
-            matrix[0][1] = 0;
-            matrix[1][0] = 0;
-            matrix[1][1] = 0x100;
         }
 
         x += half_width;
         y += half_height;
 
-        // Does this sprite actually draw on this scanline?
-        if (vcount >= (y - half_height) && vcount < (y + half_height))
         {
             int local_y = (oam->mosaic == 1) ? applySpriteVerticalMosaicEffect(vcount) - y : vcount - y;
             bool flipX  = !isAffine && ((oam->matrixNum >> 3) & 1);
@@ -744,19 +738,108 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
             }
             unsigned int tileLimit = (tileNum / LEGACY_OBJ_TILE_COUNT + 1) * LEGACY_OBJ_TILE_COUNT;
 #endif
+            const uint8_t *tiledata = (const uint8_t *)objtiles;
+            const uint16_t *palette = (const uint16_t *)OBJ_PLTT + (is8BPP ? 0 : paletteNum * 16);
+            unsigned int tilesPerRow = (REG_DISPCNT & 0x40) ? (width >> 3) : 16;
 
-            for (int local_x = -half_width; local_x <= half_width; local_x++)
+            int min_local_x = -half_width;
+            int max_local_x = half_width;
+            if (min_local_x + x < 0)
+                min_local_x = -x;
+            if (max_local_x + x >= viewWidth)
+                max_local_x = viewWidth - 1 - x;
+
+            if (!isAffine && oam->mosaic == 0)
             {
-                uint8_t *tiledata = (uint8_t *)objtiles;
-                uint16_t *palette = (uint16_t *)OBJ_PLTT;
+                int tex_y = local_y + half_height;
+                if (tex_y < 0 || tex_y >= (int)height)
+                    continue;
+                if (flipY)
+                    tex_y = height - tex_y - 1;
+
+                unsigned int block_y = (unsigned int)tex_y >> 3;
+                unsigned int tile_y = (unsigned int)tex_y & 7;
+                unsigned int row_block_offset = block_y * tilesPerRow;
+
+                if (max_local_x >= (int)half_width)
+                    max_local_x = (int)half_width - 1;
+
+                for (int local_x = min_local_x; local_x <= max_local_x; local_x++)
+                {
+                    int global_x = local_x + x;
+                    int tex_x = local_x + half_width;
+                    if (flipX)
+                        tex_x = width - tex_x - 1;
+
+                    unsigned int block_x = (unsigned int)tex_x >> 3;
+                    unsigned int tile_x = (unsigned int)tex_x & 7;
+                    unsigned int pixelTile = tileNum + (row_block_offset + block_x) * (is8BPP ? 2 : 1);
+#ifdef PLATFORM_SDL2
+                    if (!handles->hasHandles)
+                        pixelTile %= LEGACY_OBJ_TILE_COUNT;
+                    if (pixelTile + (is8BPP ? 1 : 0) >= tileLimit)
+                        continue;
+#endif
+                    uint16_t pixel;
+                    if (!is8BPP)
+                    {
+                        pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 4) + (tile_x >> 1)];
+                        pixel = (tile_x & 1) ? (pixel >> 4) : (pixel & 0xF);
+                    }
+                    else
+                    {
+                        pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 8) + tile_x];
+                    }
+
+                    if (pixel != 0)
+                    {
+                        uint16_t color = palette[pixel];
+                        if (drawObjWindow)
+                        {
+                            if (scanline->winMask[global_x] & WINMASK_WINOUT)
+                                scanline->winMask[global_x] = (REG_WINOUT >> 8) & 0x3F;
+                            continue;
+                        }
+                        if (isSemiTransparent && (REG_BLDCNT & BLDCNT_TGT2_BG0 || REG_BLDCNT & BLDCNT_TGT2_BG1 || REG_BLDCNT & BLDCNT_TGT2_BG2 || REG_BLDCNT & BLDCNT_TGT2_BG3 || REG_BLDCNT & BLDCNT_TGT2_BD))
+                        {
+                            uint16_t targetA = color;
+                            uint16_t targetB = 0;
+                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false))
+                                color = alphaBlendColor(targetA, targetB);
+                        }
+                        else if (REG_BLDCNT & BLDCNT_TGT1_OBJ && winShouldBlendPixel)
+                        {
+                            switch (blendMode)
+                            {
+                            case 2:
+                                color = alphaBrightnessIncrease(color);
+                                break;
+                            case 3:
+                                color = alphaBrightnessDecrease(color);
+                                break;
+                            }
+                        }
+                        pixels[global_x] = color | (1 << 15);
+                    }
+                }
+                continue;
+            }
+
+            if (!isAffine)
+            {
+                matrix[0][0] = 0x100;
+                matrix[0][1] = 0;
+                matrix[1][0] = 0;
+                matrix[1][1] = 0x100;
+            }
+
+            for (int local_x = min_local_x; local_x <= max_local_x; local_x++)
+            {
                 int local_mosaicX;
                 int tex_x;
                 int tex_y;
 
                 unsigned int global_x = local_x + x;
-
-                if (global_x >= viewWidth)
-                    continue;
 
                 if (oam->mosaic == 1)
                 {
@@ -783,7 +866,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                 int tile_y = tex_y % 8;
                 int block_x = tex_x / 8;
                 int block_y = tex_y / 8;
-                int block_offset = ((block_y * (REG_DISPCNT & 0x40 ? (width / 8) : 16)) + block_x);
+                int block_offset = ((block_y * tilesPerRow) + block_x);
                 uint16_t pixel = 0;
                 unsigned int pixelTile = tileNum + block_offset * (is8BPP ? 2 : 1);
 
@@ -800,7 +883,6 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         pixel >>= 4;
                     else
                         pixel &= 0xF;
-                    palette += paletteNum * 16;
                 }
                 else
                 {
