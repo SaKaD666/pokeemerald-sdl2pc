@@ -25,6 +25,9 @@ struct PerfDrawStats {
     uint32_t winFrames;
     uint32_t blendFrames;
     uint32_t semiFrames;
+    uint32_t weatherIdFrames;
+    uint32_t bgCacheHits;
+    uint32_t bgCacheMisses;
 };
 struct PerfDrawStats gPerfDrawStats;
 #endif
@@ -227,6 +230,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
         {
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.bgCacheHits++;
+#endif
             if (!rowCache->hasNonEmpty)
                 return;
             unsigned int x = 0;
@@ -251,6 +257,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             return;
         }
         bool populateCache = canCacheRow;
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.bgCacheMisses++;
+#endif
         uint8_t cacheCount = 0;
         bool cacheHasNonEmpty = false;
         bool tile0Empty = false;
@@ -1848,6 +1857,10 @@ void DrawFrame(uint16_t *pixels)
     int i;
     int scanlineCount = DISPLAY_HEIGHT;
     sFrameWeatherIdentity = IsDisplayedFieldPaletteWeatherIdentity();
+#ifdef PERF_PROFILE_LOG
+    if (sFrameWeatherIdentity)
+        gPerfDrawStats.weatherIdFrames++;
+#endif
 #ifdef PLATFORM_SDL2
     const bool8 gbaView = sGbaSizedFrameView;
     const int viewX = GBA_VIEW_X;

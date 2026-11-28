@@ -18,6 +18,9 @@ struct PerfDrawStats {
     uint32_t winFrames;
     uint32_t blendFrames;
     uint32_t semiFrames;
+    uint32_t weatherIdFrames;
+    uint32_t bgCacheHits;
+    uint32_t bgCacheMisses;
 };
 extern struct PerfDrawStats gPerfDrawStats;
 #endif
@@ -373,9 +376,10 @@ int main(int argc, char **argv)
                 {
                     double invD = perfFreqInvMs / (double)perfDraws;
                     fprintf(perfFile,
-                            "[1s-draw] direct=%u slowPath=%u (win=%u blend=%u semi=%u) | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f comp=%.2f dma=%.2f)\n",
+                            "[1s-draw] direct=%u slowPath=%u (win=%u blend=%u semi=%u wId=%u hit=%u miss=%u) | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f comp=%.2f dma=%.2f)\n",
                             gPerfDrawStats.directFrames, gPerfDrawStats.slowFrames,
                             gPerfDrawStats.winFrames, gPerfDrawStats.blendFrames, gPerfDrawStats.semiFrames,
+                            gPerfDrawStats.weatherIdFrames, gPerfDrawStats.bgCacheHits, gPerfDrawStats.bgCacheMisses,
                             (double)gPerfDrawStats.oamTicks * invD,
                             (double)gPerfDrawStats.backdropTicks * invD,
                             (double)gPerfDrawStats.bgTicks[0] * invD,
