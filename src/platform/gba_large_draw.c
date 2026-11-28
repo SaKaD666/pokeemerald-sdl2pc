@@ -81,6 +81,7 @@ struct BgRowTileCache {
 
 static uint32_t sCurrentFrameId;
 static struct BgRowTileCache sBgRowTileCache[4];
+static bool sFrameWeatherIdentity;
 
 static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
                                     unsigned int tileXStart, unsigned int span, bool hFlip)
@@ -97,14 +98,14 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint8_t p2 = b1 & 0x0F, p3 = b1 >> 4;
             uint8_t p4 = b2 & 0x0F, p5 = b2 >> 4;
             uint8_t p6 = b3 & 0x0F, p7 = b3 >> 4;
-            dst[0] = p0 ? (tilePal[p0] | 0x8000) : dst[0];
-            dst[1] = p1 ? (tilePal[p1] | 0x8000) : dst[1];
-            dst[2] = p2 ? (tilePal[p2] | 0x8000) : dst[2];
-            dst[3] = p3 ? (tilePal[p3] | 0x8000) : dst[3];
-            dst[4] = p4 ? (tilePal[p4] | 0x8000) : dst[4];
-            dst[5] = p5 ? (tilePal[p5] | 0x8000) : dst[5];
-            dst[6] = p6 ? (tilePal[p6] | 0x8000) : dst[6];
-            dst[7] = p7 ? (tilePal[p7] | 0x8000) : dst[7];
+            if (p0) dst[0] = tilePal[p0] | 0x8000;
+            if (p1) dst[1] = tilePal[p1] | 0x8000;
+            if (p2) dst[2] = tilePal[p2] | 0x8000;
+            if (p3) dst[3] = tilePal[p3] | 0x8000;
+            if (p4) dst[4] = tilePal[p4] | 0x8000;
+            if (p5) dst[5] = tilePal[p5] | 0x8000;
+            if (p6) dst[6] = tilePal[p6] | 0x8000;
+            if (p7) dst[7] = tilePal[p7] | 0x8000;
         }
         else
         {
@@ -112,14 +113,14 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint8_t p2 = b2 >> 4, p3 = b2 & 0x0F;
             uint8_t p4 = b1 >> 4, p5 = b1 & 0x0F;
             uint8_t p6 = b0 >> 4, p7 = b0 & 0x0F;
-            dst[0] = p0 ? (tilePal[p0] | 0x8000) : dst[0];
-            dst[1] = p1 ? (tilePal[p1] | 0x8000) : dst[1];
-            dst[2] = p2 ? (tilePal[p2] | 0x8000) : dst[2];
-            dst[3] = p3 ? (tilePal[p3] | 0x8000) : dst[3];
-            dst[4] = p4 ? (tilePal[p4] | 0x8000) : dst[4];
-            dst[5] = p5 ? (tilePal[p5] | 0x8000) : dst[5];
-            dst[6] = p6 ? (tilePal[p6] | 0x8000) : dst[6];
-            dst[7] = p7 ? (tilePal[p7] | 0x8000) : dst[7];
+            if (p0) dst[0] = tilePal[p0] | 0x8000;
+            if (p1) dst[1] = tilePal[p1] | 0x8000;
+            if (p2) dst[2] = tilePal[p2] | 0x8000;
+            if (p3) dst[3] = tilePal[p3] | 0x8000;
+            if (p4) dst[4] = tilePal[p4] | 0x8000;
+            if (p5) dst[5] = tilePal[p5] | 0x8000;
+            if (p6) dst[6] = tilePal[p6] | 0x8000;
+            if (p7) dst[7] = tilePal[p7] | 0x8000;
         }
     }
     else
@@ -171,7 +172,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         unsigned int cachedWeatherPalNum = 0xFF;
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
-        bool weatherIdentity = (fieldSources != NULL) ? IsDisplayedFieldPaletteWeatherIdentity() : TRUE;
+        bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
         bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity
                          && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR)));
         struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
@@ -829,42 +830,77 @@ static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
 static int sActiveObjWinSpriteCount;
 static bool sUseActiveOamList;
 static bool sHasSemiTransparentOam;
+static uint16_t sSpriteSpanMinX[4];
+static uint16_t sSpriteSpanMaxX[4];
 
-static void CollectActiveOams(int viewHeight)
+static void CollectActiveOams(int viewWidth, int viewHeight)
 {
     sActiveSpriteCount = 0;
     sActiveObjWinSpriteCount = 0;
     sHasSemiTransparentOam = false;
+    for (int p = 0; p < 4; p++)
+    {
+        sSpriteSpanMinX[p] = (uint16_t)viewWidth;
+        sSpriteSpanMaxX[p] = 0;
+    }
 
     for (int i = OAM_ENTRY_COUNT - 1; i >= 0; i--)
     {
         struct OamData *oam = &((struct OamData *)OAM)[i];
         bool isAffine = oam->affineMode & 1;
         bool doubleSizeOrDisabled = (oam->affineMode >> 1) & 1;
+        unsigned int width;
         unsigned int height;
+        int32_t x;
         int32_t y;
+        int half_width;
         int half_height;
 
         if (!isAffine && doubleSizeOrDisabled)
             continue;
 
         if (oam->shape == 0)
-            height = (1 << oam->size) * 8;
+        {
+            width = (1 << oam->size) * 8;
+            height = width;
+        }
         else if (oam->shape == 1)
+        {
+            width = spriteSizes[oam->size][1];
             height = spriteSizes[oam->size][0];
+        }
         else if (oam->shape == 2)
+        {
+            width = spriteSizes[oam->size][0];
             height = spriteSizes[oam->size][1];
+        }
         else
             continue;
 
+        half_width = width / 2;
         half_height = height / 2;
+        x = oam->x;
         y = oam->y;
+        if (x >= viewWidth)
+            x -= 512;
         if (y >= viewHeight)
             y -= 256;
         if (isAffine && doubleSizeOrDisabled)
+        {
+            half_width *= 2;
             half_height *= 2;
+        }
 
         if (y + half_height * 2 <= 0 || y >= viewHeight)
+            continue;
+
+        int minX = x - half_width;
+        int maxX = x + half_width + 1;
+        if (minX < 0)
+            minX = 0;
+        if (maxX > viewWidth)
+            maxX = viewWidth;
+        if (minX >= maxX)
             continue;
 
         struct ActiveOamEntry entry = {
@@ -878,6 +914,10 @@ static void CollectActiveOams(int viewHeight)
         {
             if (oam->objMode == 1)
                 sHasSemiTransparentOam = true;
+            if ((uint16_t)minX < sSpriteSpanMinX[oam->priority])
+                sSpriteSpanMinX[oam->priority] = (uint16_t)minX;
+            if ((uint16_t)maxX > sSpriteSpanMaxX[oam->priority])
+                sSpriteSpanMaxX[oam->priority] = (uint16_t)maxX;
             sActiveSprites[sActiveSpriteCount++] = entry;
         }
     }
@@ -988,7 +1028,10 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
         pixels = scanline->spriteLayers[oam->priority];
         if (!drawObjWindow && !(*spritePriorityMask & (1u << oam->priority)))
         {
-            memset(pixels, 0, sizeof(scanline->spriteLayers[oam->priority]));
+            uint16_t minX = sSpriteSpanMinX[oam->priority];
+            uint16_t maxX = sSpriteSpanMaxX[oam->priority];
+            if (minX < maxX)
+                memset(pixels + minX, 0, (size_t)(maxX - minX) * sizeof(uint16_t));
             *spritePriorityMask |= (uint8_t)(1u << oam->priority);
         }
 
@@ -1394,7 +1437,9 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
             {
                 uint16_t *src = scanline.spriteLayers[prnum];
-                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                uint16_t minX = sSpriteSpanMinX[prnum];
+                uint16_t maxX = sSpriteSpanMaxX[prnum];
+                for (xpos = minX; xpos < maxX; xpos++)
                 {
                     uint16_t color = src[xpos];
                     if (getAlphaBit(color))
@@ -1649,6 +1694,7 @@ void DrawFrame(uint16_t *pixels)
 {
     int i;
     int scanlineCount = DISPLAY_HEIGHT;
+    sFrameWeatherIdentity = IsDisplayedFieldPaletteWeatherIdentity();
 #ifdef PLATFORM_SDL2
     const bool8 gbaView = sGbaSizedFrameView;
     const int viewX = GBA_VIEW_X;
@@ -1660,17 +1706,34 @@ void DrawFrame(uint16_t *pixels)
         memset(pixels, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(*pixels));
         scanlineCount = GBA_DISPLAY_HEIGHT;
     }
+    int activeViewWidth = gbaView ? GBA_DISPLAY_WIDTH : DISPLAY_WIDTH;
     sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
                      && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
     sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
-        CollectActiveOams(scanlineCount);
+        CollectActiveOams(activeViewWidth, scanlineCount);
+    else
+    {
+        for (int p = 0; p < 4; p++)
+        {
+            sSpriteSpanMinX[p] = 0;
+            sSpriteSpanMaxX[p] = (uint16_t)activeViewWidth;
+        }
+    }
 #else
     sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
                      && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
     sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
-        CollectActiveOams(scanlineCount);
+        CollectActiveOams(DISPLAY_WIDTH, scanlineCount);
+    else
+    {
+        for (int p = 0; p < 4; p++)
+        {
+            sSpriteSpanMinX[p] = 0;
+            sSpriteSpanMaxX[p] = DISPLAY_WIDTH;
+        }
+    }
 #endif
 
     sCurrentFrameId++;
