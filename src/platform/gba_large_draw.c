@@ -977,7 +977,36 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
 
                         uint16_t *dst = &pixels[local_x + x];
                         unsigned int startTileX = src_tex_x & 7;
-                        if (!flipX)
+                        if (span == 8)
+                        {
+                            uint8_t b0 = rowData[0];
+                            uint8_t b1 = rowData[1];
+                            uint8_t b2 = rowData[2];
+                            uint8_t b3 = rowData[3];
+                            if (!flipX)
+                            {
+                                if (b0 & 0x0F) dst[0] = palette[b0 & 0x0F] | (1 << 15);
+                                if (b0 >> 4)   dst[1] = palette[b0 >> 4]   | (1 << 15);
+                                if (b1 & 0x0F) dst[2] = palette[b1 & 0x0F] | (1 << 15);
+                                if (b1 >> 4)   dst[3] = palette[b1 >> 4]   | (1 << 15);
+                                if (b2 & 0x0F) dst[4] = palette[b2 & 0x0F] | (1 << 15);
+                                if (b2 >> 4)   dst[5] = palette[b2 >> 4]   | (1 << 15);
+                                if (b3 & 0x0F) dst[6] = palette[b3 & 0x0F] | (1 << 15);
+                                if (b3 >> 4)   dst[7] = palette[b3 >> 4]   | (1 << 15);
+                            }
+                            else
+                            {
+                                if (b3 >> 4)   dst[0] = palette[b3 >> 4]   | (1 << 15);
+                                if (b3 & 0x0F) dst[1] = palette[b3 & 0x0F] | (1 << 15);
+                                if (b2 >> 4)   dst[2] = palette[b2 >> 4]   | (1 << 15);
+                                if (b2 & 0x0F) dst[3] = palette[b2 & 0x0F] | (1 << 15);
+                                if (b1 >> 4)   dst[4] = palette[b1 >> 4]   | (1 << 15);
+                                if (b1 & 0x0F) dst[5] = palette[b1 & 0x0F] | (1 << 15);
+                                if (b0 >> 4)   dst[6] = palette[b0 >> 4]   | (1 << 15);
+                                if (b0 & 0x0F) dst[7] = palette[b0 & 0x0F] | (1 << 15);
+                            }
+                        }
+                        else if (!flipX)
                         {
                             for (unsigned int k = 0; k < span; k++)
                             {
