@@ -89,6 +89,10 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         unsigned int blockY = (mapHeight == 64) ? (yy >> 8) : 0;
         unsigned int rowBase = blockY * (mapWidth >> 5) * 0x400 + ((yy & 0xFF) >> 3) * 32;
         unsigned int baseTileY = yy & 7;
+        const struct Tileset *cachedWeatherTileset = NULL;
+        unsigned int cachedWeatherPalNum = 0xFF;
+        uint16_t cachedWeatherMask = 0;
+        uint16_t cachedWeatherPal[16];
 
         for (unsigned int x = 0; x < DISPLAY_WIDTH; )
         {
@@ -153,17 +157,40 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             if (bitsPerPixel == 4)
             {
                 bool useFieldWeatherPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
-                const uint16_t *tilePal = &pal[16 * paletteNum];
-                for (unsigned int i = 0; i < span; i++)
+                if (useFieldWeatherPal)
                 {
-                    unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
-                    uint8_t pixel = rowData[tileX >> 1];
-                    pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
-                    if (pixel != 0)
+                    if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
                     {
-                        if (useFieldWeatherPal)
-                            line[x + i] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
-                        else
+                        cachedWeatherTileset = source->tileset;
+                        cachedWeatherPalNum = paletteNum;
+                        cachedWeatherMask = 0;
+                    }
+                    for (unsigned int i = 0; i < span; i++)
+                    {
+                        unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                        uint8_t pixel = rowData[tileX >> 1];
+                        pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
+                        if (pixel != 0)
+                        {
+                            uint16_t bit = (uint16_t)(1u << pixel);
+                            if (!(cachedWeatherMask & bit))
+                            {
+                                cachedWeatherPal[pixel] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
+                                cachedWeatherMask |= bit;
+                            }
+                            line[x + i] = cachedWeatherPal[pixel];
+                        }
+                    }
+                }
+                else
+                {
+                    const uint16_t *tilePal = &pal[16 * paletteNum];
+                    for (unsigned int i = 0; i < span; i++)
+                    {
+                        unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                        uint8_t pixel = rowData[tileX >> 1];
+                        pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
+                        if (pixel != 0)
                             line[x + i] = tilePal[pixel] | 0x8000;
                     }
                 }
