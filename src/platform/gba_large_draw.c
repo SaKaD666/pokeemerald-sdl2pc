@@ -6,6 +6,7 @@
 #include "fieldmap.h"
 #include "field_weather.h"
 #include "gpu_regs.h"
+#include "main.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
 #ifdef PLATFORM_SDL2
@@ -99,6 +100,13 @@ struct BgRowTileCache {
 static uint32_t sCurrentFrameId;
 static struct BgRowTileCache sBgRowTileCache[4];
 static bool sFrameWeatherIdentity;
+
+static inline bool HasMidFrameGraphicsIntr(void)
+{
+    if (REG_DISPSTAT & DISPSTAT_HBLANK_INTR)
+        return true;
+    return (REG_DISPSTAT & DISPSTAT_VCOUNT_INTR) && gMain.vcountCallback != NULL;
+}
 
 static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
                                     unsigned int tileXStart, unsigned int span, bool hFlip, uint32_t packed)
@@ -214,8 +222,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
         bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
-        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity
-                         && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR)));
+        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity && !HasMidFrameGraphicsIntr());
         struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
@@ -1853,8 +1860,7 @@ void DrawFrame(uint16_t *pixels)
         scanlineCount = GBA_DISPLAY_HEIGHT;
     }
     int activeViewWidth = gbaView ? GBA_DISPLAY_WIDTH : DISPLAY_WIDTH;
-    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
-                     && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
     sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
     {
@@ -1875,8 +1881,7 @@ void DrawFrame(uint16_t *pixels)
         }
     }
 #else
-    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
-                     && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
     sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
         CollectActiveOams(DISPLAY_WIDTH, scanlineCount);
