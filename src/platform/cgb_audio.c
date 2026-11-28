@@ -139,6 +139,15 @@ void cgb_audio_generate(u16 samplesPerFrame){
         break;
     }
 
+    const float invSampleRate = 1.0f / (float)sampleRate;
+    const float invSampleRate32 = 32.0f * invSampleRate;
+    const float inv60 = 1.0f / 60.0f;
+    const float inv16 = 1.0f / 16.0f;
+    float ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
+    const float ch2Inc = freqTable[REG_SOUND2CNT_H & 0x7FF] * invSampleRate32;
+    const float ch3Inc = freqTable[REG_SOUND3CNT_X & 0x7FF] * invSampleRate32;
+    const float ch4Inc = freqTableNSE[REG_SOUND4CNT_H & 0xFF] * invSampleRate;
+
     for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
         apuFrame += 512;
         if(apuFrame >= sampleRate){
@@ -191,35 +200,39 @@ void cgb_audio_generate(u16 samplesPerFrame){
                         REG_NR14 &= 0xF8;
                         REG_NR14 += (gb.ch1Freq >> 8) & 0x07;
                         gb.ch1SweepCounter = gb.ch1SweepCounterI;
+                        ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
                     }
                 }
             }
         }
         //Sound generation loop
-        soundChannelPos[0] += freqTable[REG_SOUND1CNT_X & 0x7FF] / (sampleRate / 32);
-        soundChannelPos[1] += freqTable[REG_SOUND2CNT_H & 0x7FF] / (sampleRate / 32);
-        soundChannelPos[2] += freqTable[REG_SOUND3CNT_X & 0x7FF] / (sampleRate / 32);
+        soundChannelPos[0] += ch1Inc;
+        soundChannelPos[1] += ch2Inc;
+        soundChannelPos[2] += ch3Inc;
         while(soundChannelPos[0] >= 32) soundChannelPos[0] -= 32;
         while(soundChannelPos[1] >= 32) soundChannelPos[1] -= 32;
         while(soundChannelPos[2] >= 32) soundChannelPos[2] -= 32;
-        float outputL = 0;
-        float outputR = 0;
+        float outputL = 0.0f;
+        float outputR = 0.0f;
         if(REG_NR52 & 0x80){
-            if((gb.DAC[0]) && (REG_NR52 & 0x01)){
-                if(REG_NR51 & 0x10) outputL += gb.Vol[0] * PU1Table[(int)(soundChannelPos[0])] / 15.0f;
-                if(REG_NR51 & 0x01) outputR += gb.Vol[0] * PU1Table[(int)(soundChannelPos[0])] / 15.0f;
+            if((gb.DAC[0]) && (REG_NR52 & 0x01) && gb.Vol[0]){
+                float s = gb.Vol[0] * PU1Table[(int)(soundChannelPos[0])] * inv60;
+                if(REG_NR51 & 0x10) outputL += s;
+                if(REG_NR51 & 0x01) outputR += s;
             }
-            if((gb.DAC[1]) && (REG_NR52 & 0x02)){
-                if(REG_NR51 & 0x20) outputL += gb.Vol[1] * PU2Table[(int)(soundChannelPos[1])] / 15.0f;
-                if(REG_NR51 & 0x02) outputR += gb.Vol[1] * PU2Table[(int)(soundChannelPos[1])] / 15.0f;
+            if((gb.DAC[1]) && (REG_NR52 & 0x02) && gb.Vol[1]){
+                float s = gb.Vol[1] * PU2Table[(int)(soundChannelPos[1])] * inv60;
+                if(REG_NR51 & 0x20) outputL += s;
+                if(REG_NR51 & 0x02) outputR += s;
             }
-            if((REG_NR30 & 0x80) && (REG_NR52 & 0x04)){
-                if(REG_NR51 & 0x40) outputL += gb.Vol[2] * gb.WAVRAM[(int)(soundChannelPos[2])] / 4.0f;
-                if(REG_NR51 & 0x04) outputR += gb.Vol[2] * gb.WAVRAM[(int)(soundChannelPos[2])] / 4.0f;
+            if((REG_NR30 & 0x80) && (REG_NR52 & 0x04) && gb.Vol[2]){
+                float s = gb.Vol[2] * gb.WAVRAM[(int)(soundChannelPos[2])] * inv16;
+                if(REG_NR51 & 0x40) outputL += s;
+                if(REG_NR51 & 0x04) outputR += s;
             }
             if((gb.DAC[3]) && (REG_NR52 & 0x08)){
                 bool32 lfsrMode = ((REG_NR43 & 0x08) == 8);
-                ch4Samples += freqTableNSE[REG_SOUND4CNT_H & 0xFF] / sampleRate;
+                ch4Samples += ch4Inc;
                 int ch4Out = 0;
                 if(gb.ch4LFSR[lfsrMode] & 1){
                     ch4Out++;
@@ -241,14 +254,17 @@ void cgb_audio_generate(u16 samplesPerFrame){
                     }
                     ch4Samples--;
                 }
-                float sample = ch4Out;
-                if(avgDiv > 1) sample /= avgDiv;
-                if(REG_NR51 & 0x80) outputL += gb.Vol[3] * sample / 15.0f;
-                if(REG_NR51 & 0x08) outputR += gb.Vol[3] * sample / 15.0f;
+                if(gb.Vol[3]){
+                    float sample = (float)ch4Out * inv60;
+                    if(avgDiv > 1) sample /= avgDiv;
+                    float s = gb.Vol[3] * sample;
+                    if(REG_NR51 & 0x80) outputL += s;
+                    if(REG_NR51 & 0x08) outputR += s;
+                }
             }
         }
-        outBuffer[0] = outputL / 4.0f;
-        outBuffer[1] = outputR / 4.0f;
+        outBuffer[0] = outputL;
+        outBuffer[1] = outputR;
     }
 }
 

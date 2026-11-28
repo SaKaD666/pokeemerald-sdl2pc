@@ -236,6 +236,8 @@ static inline void GenerateAudio(struct SoundMixerState *mixer, struct MixerSour
     s8 *current = chan->current;
     signed envR = chan->envelopeVolR;
     signed envL = chan->envelopeVolL;
+    const float gainR = envR * (1.0f / 32768.0f);
+    const float gainL = envL * (1.0f / 32768.0f);
 #ifdef POKEMON_EXTENSIONS
     if (chan->type & 0x30) {
         GeneratePokemonSampleAudio(mixer, chan, current, outBuffer, samplesPerFrame, sampleRateReciprocal, samplesLeftInWav, envR, envL, loopLen);
@@ -246,8 +248,8 @@ static inline void GenerateAudio(struct SoundMixerState *mixer, struct MixerSour
         for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
             sf8 c = *(current++);
             
-            outBuffer[1] += (c * envR) / 32768.0f;
-            outBuffer[0] += (c * envL) / 32768.0f;
+            outBuffer[1] += c * gainR;
+            outBuffer[0] += c * gainL;
             if (--samplesLeftInWav == 0) {
                 samplesLeftInWav = loopLen;
                 if (loopLen != 0) {
@@ -274,8 +276,8 @@ static inline void GenerateAudio(struct SoundMixerState *mixer, struct MixerSour
             // and the next sample. Also cancel out the 9.23 stuff
             float sample = (finePos * m) + b;
             
-            outBuffer[1] += (sample * envR) / 32768.0f;
-            outBuffer[0] += (sample * envL) / 32768.0f;
+            outBuffer[1] += sample * gainR;
+            outBuffer[0] += sample * gainL;
             
             finePos += romSamplesPerOutputSample;
             u32 newCoarsePos = finePos;
@@ -323,6 +325,8 @@ struct WaveData
 };
 
 void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSource *chan, s8 *current, float *outBuffer, u16 samplesPerFrame, float sampleRateReciprocal, s32 samplesLeftInWav, signed envR, signed envL, s32 loopLen) {
+    const float gainR = envR * (1.0f / 32768.0f);
+    const float gainL = envL * (1.0f / 32768.0f);
     struct WaveData *wav = chan->wav; // r6
     float finePos = chan->fw;
     if((chan->status & 0x20) == 0) {
@@ -354,8 +358,8 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
                 
-                outBuffer[1] += (sample * envR) / 32768.0f;
-                outBuffer[0] += (sample * envL) / 32768.0f;
+                outBuffer[1] += sample * gainR;
+                outBuffer[0] += sample * gainL;
                 
                 finePos += romSamplesPerOutputSample;
                 int newCoarsePos = finePos;
@@ -390,8 +394,8 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
                 
-                outBuffer[1] += (sample * envR) / 32768.0f;
-                outBuffer[0] += (sample * envL) / 32768.0f;
+                outBuffer[1] += sample * gainR;
+                outBuffer[0] += sample * gainL;
                 
                 finePos += romSamplesPerOutputSample;
                 u32 newCoarsePos = finePos; // lr
@@ -438,8 +442,8 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
                 
-                outBuffer[1] += (sample * envR) / 32768.0f;
-                outBuffer[0] += (sample * envL) / 32768.0f;
+                outBuffer[1] += sample * gainR;
+                outBuffer[0] += sample * gainL;
                 
                 finePos += romSamplesPerOutputSample;
                 int newCoarsePos = finePos;
