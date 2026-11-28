@@ -125,12 +125,20 @@ static const struct BgTemplate sBgTemplates[] =
         .bg = 2,
         .charBaseIndex = 1,
         .mapBaseIndex = 8,
+#ifdef PLATFORM_SDL2
+        .screenSize = 1,
+#endif
         .priority = 1
     },
     {
         .bg = 3,
         .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 6,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 7,
+#endif
         .priority = 2
     }
 };
@@ -630,17 +638,47 @@ static void VBlankCB_WallClock(void)
     TransferPlttBuffer();
 }
 
+#ifdef PLATFORM_SDL2
+#define WALLCLOCK_VIEW_OFFSET_X ((DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2)
+#define WALLCLOCK_VIEW_OFFSET_Y ((DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2)
+
+static void ExpandWallClockBgTilemap(u16 *map)
+{
+    u32 r, c;
+
+    for (r = 0; r < 20; r++)
+    {
+        for (c = 30; c < 32; c++)
+            map[r * 32 + c] = 0x0001;
+    }
+    for (r = 20; r < 32; r++)
+    {
+        for (c = 0; c < 32; c++)
+            map[r * 32 + c] = 0x0001;
+    }
+    for (r = 0; r < 1024; r++)
+        map[1024 + r] = 0x0001;
+}
+#endif
+
 static void LoadWallClockGraphics(void)
 {
     SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
-    SetFrameViewToGbaSize(TRUE);
-#endif
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetGpuReg(REG_OFFSET_BG3CNT, 0);
     SetGpuReg(REG_OFFSET_BG2CNT, 0);
     SetGpuReg(REG_OFFSET_BG1CNT, 0);
     SetGpuReg(REG_OFFSET_BG0CNT, 0);
+#ifdef PLATFORM_SDL2
+    ChangeBgX(0, -WALLCLOCK_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(0, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+    ChangeBgX(1, 0, BG_COORD_SET);
+    ChangeBgY(1, 0, BG_COORD_SET);
+    ChangeBgX(2, -WALLCLOCK_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(2, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+    ChangeBgX(3, -WALLCLOCK_VIEW_OFFSET_X << 8, BG_COORD_SET);
+    ChangeBgY(3, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
+#else
     ChangeBgX(0, 0, BG_COORD_SET);
     ChangeBgY(0, 0, BG_COORD_SET);
     ChangeBgX(1, 0, BG_COORD_SET);
@@ -649,6 +687,7 @@ static void LoadWallClockGraphics(void)
     ChangeBgY(2, 0, BG_COORD_SET);
     ChangeBgX(3, 0, BG_COORD_SET);
     ChangeBgY(3, 0, BG_COORD_SET);
+#endif
     DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
     DmaClear32(3, (void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
@@ -693,7 +732,11 @@ static void WallClockInit(void)
 
 static u8 CreateWallClockHand(const struct SpriteTemplate *template, u8 taskId, u8 subpriority, u8 matrix)
 {
+#ifdef PLATFORM_SDL2
+    u8 spriteId = CreateSprite(template, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, subpriority);
+#else
     u8 spriteId = CreateSprite(template, 120, 80, subpriority);
+#endif
 
     gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
@@ -712,10 +755,16 @@ static void CreateWallClockSprites(u8 taskId, u8 pmAngle, u8 amAngle)
         CreateWallClockHand(&sSpriteTemplate_MinuteHand, taskId, 1, 0);
         CreateWallClockHand(&sSpriteTemplate_HourHand, taskId, 0, 1);
     }
+    spriteId = CreateSprite(&sSpriteTemplate_PM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].data[1] = pmAngle;
+
+    spriteId = CreateSprite(&sSpriteTemplate_AM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].data[1] = amAngle;
 #else
     CreateWallClockHand(&sSpriteTemplate_MinuteHand, taskId, 1, 0);
     CreateWallClockHand(&sSpriteTemplate_HourHand, taskId, 0, 1);
-#endif
 
     spriteId = CreateSprite(&sSpriteTemplate_PM, 120, 80, 2);
     gSprites[spriteId].sTaskId = taskId;
@@ -724,6 +773,7 @@ static void CreateWallClockSprites(u8 taskId, u8 pmAngle, u8 amAngle)
     spriteId = CreateSprite(&sSpriteTemplate_AM, 120, 80, 2);
     gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].data[1] = amAngle;
+#endif
 }
 
 void CB2_StartWallClock(void)
@@ -731,7 +781,12 @@ void CB2_StartWallClock(void)
     u8 taskId;
 
     LoadWallClockGraphics();
+#ifdef PLATFORM_SDL2
+    LZ77UnCompVram(gWallClockStart_Tilemap, (u16 *)BG_SCREEN_ADDR(6));
+    ExpandWallClockBgTilemap((u16 *)BG_SCREEN_ADDR(6));
+#else
     LZ77UnCompVram(gWallClockStart_Tilemap, (u16 *)BG_SCREEN_ADDR(7));
+#endif
 
     taskId = CreateTask(Task_SetClock_WaitFadeIn, 0);
     gTasks[taskId].tHours = 10;
@@ -758,7 +813,12 @@ void CB2_ViewWallClock(void)
     u8 angle2;
 
     LoadWallClockGraphics();
+#ifdef PLATFORM_SDL2
+    LZ77UnCompVram(gWallClockView_Tilemap, (u16 *)BG_SCREEN_ADDR(6));
+    ExpandWallClockBgTilemap((u16 *)BG_SCREEN_ADDR(6));
+#else
     LZ77UnCompVram(gWallClockView_Tilemap, (u16 *)BG_SCREEN_ADDR(7));
+#endif
 
     taskId = CreateTask(Task_ViewClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);
@@ -898,9 +958,6 @@ static void Task_WallClock_Exit(u8 taskId)
             ReleaseOamMatrices(0, 2);
 #endif
         DestroyTask(taskId);
-#ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(gMain.savedCallback);
     }
 }
