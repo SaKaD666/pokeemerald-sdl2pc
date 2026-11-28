@@ -647,14 +647,14 @@ static void CB2_InitBattleInternal(void)
 
         for (i = 0; i < DISPLAY_HEIGHT / 2; i++)
         {
-            gScanlineEffectRegBuffers[0][i] = 0xF0;
-            gScanlineEffectRegBuffers[1][i] = 0xF0;
+            gScanlineEffectRegBuffers[0][i] = DISPLAY_WIDTH;
+            gScanlineEffectRegBuffers[1][i] = DISPLAY_WIDTH;
         }
 
         for (; i < DISPLAY_HEIGHT; i++)
         {
-            gScanlineEffectRegBuffers[0][i] = 0xFF10;
-            gScanlineEffectRegBuffers[1][i] = 0xFF10;
+            gScanlineEffectRegBuffers[0][i] = (u16)(-DISPLAY_WIDTH);
+            gScanlineEffectRegBuffers[1][i] = (u16)(-DISPLAY_WIDTH);
         }
 
         ScanlineEffect_SetParams(sIntroScanlineParams16Bit);
