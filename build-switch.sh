@@ -16,14 +16,17 @@ trap cleanup EXIT
 
 CLEAN_BUILD=0
 DEPS_ONLY=0
+PERF_LOG=0
 for arg in "$@"; do
     case "$arg" in
         --clean) CLEAN_BUILD=1 ;;
         --deps-only) DEPS_ONLY=1 ;;
+        --perf) PERF_LOG=1 ;;
         --help|-h)
-            printf 'Usage: %s [--clean] [--deps-only]\n' "${0##*/}"
+            printf 'Usage: %s [--clean] [--deps-only] [--perf]\n' "${0##*/}"
             printf '  --clean: clear Switch object cache and NRO before building.\n'
             printf '  --deps-only: fetch Switch toolchain/libs into build/deps/switch without compiling.\n'
+            printf '  --perf: build separate pokeemerald-perf.nro with per-subsystem timing logs.\n'
             exit 0
             ;;
         *)
@@ -173,5 +176,6 @@ fi
 
 export DEVKITPRO="$DEVKITPRO_STAGE"
 exec make switch -j"$JOBS" \
+    PERF_LOG="$PERF_LOG" \
     SWITCH_DEPS_DIR="$SWITCH_DEPS_DIR" \
     SWITCH_VULKAN_DIR="$SWITCH_VULKAN_DIR"

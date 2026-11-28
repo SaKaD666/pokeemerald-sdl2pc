@@ -4,9 +4,14 @@ PORTABLE    ?= 0
 IS64BIT     ?= 1
 TARGET_OS       ?= NONE
 TILE_RENDERER   ?= RENDERER_LARGE_DRAW
+PERF_LOG        ?= 0
 
 # Executable base name
+ifeq ($(PERF_LOG),1)
+FILE_NAME := pokeemerald-perf
+else
 FILE_NAME := pokeemerald
+endif
 BUILD_DIR := build
 SDL2_DIR ?= build/deps/SDL2
 VULKAN_DIR ?= build/deps/Vulkan
@@ -215,6 +220,8 @@ PORTABLE_EXECUTABLE_NAME := $(FILE_NAME)$(BIT_WIDTH)$(BUILD_FEXTENSION)
 PORTABLE_CACHE_VARIANT := $(TARGET_OS)/$(TILE_RENDERER)
 ifeq ($(DINFO),1)
   PORTABLE_CACHE_VARIANT := $(PORTABLE_CACHE_VARIANT)/debug
+else ifeq ($(PERF_LOG),1)
+  PORTABLE_CACHE_VARIANT := $(PORTABLE_CACHE_VARIANT)/perf
 else
   PORTABLE_CACHE_VARIANT := $(PORTABLE_CACHE_VARIANT)/release
 endif
@@ -273,6 +280,9 @@ ifeq ($(MODERN),0)
   override CFLAGS += -mthumb-interwork -Wimplicit -Wparentheses -Werror -O$(O_LEVEL) -fhex-asm -g
 else ifeq ($(PORTABLE),1)
   CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES)
+  ifeq ($(PERF_LOG),1)
+    CPPFLAGS += -DPERF_PROFILE_LOG
+  endif
   ifneq ($(SDL_DIR),)
     CPPFLAGS += -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
   endif

@@ -176,11 +176,40 @@ int main(int argc, char **argv)
     UpdateInternalClock();
 
     bool isGameStepDrawn = false;
+#ifdef PERF_PROFILE_LOG
+#ifdef __SWITCH__
+    FILE *perfFile = fopen("sdmc:/pokeemerald_perf.log", "w");
+#else
+    FILE *perfFile = fopen("pokeemerald_perf.log", "w");
+#endif
+    const double perfFreqInvMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
+    double perfWinStart = 0.0;
+    uint32_t perfFrames = 0, perfTicks = 0, perfDraws = 0, perfAudios = 0, perfSlow = 0;
+    double sumDt = 0, sumEvents = 0, sumMain = 0, sumDraw = 0, sumVBlank = 0, sumAudio = 0, sumVk = 0, sumCpu = 0;
+    double maxDt = 0, maxEvents = 0, maxMain = 0, maxDraw = 0, maxVBlank = 0, maxAudio = 0, maxVk = 0, maxCpu = 0;
+    uint32_t minAudioQ = UINT32_MAX, maxAudioQ = 0;
+    if (perfFile != NULL)
+    {
+        fprintf(perfFile, "# pokeemerald-perf log (times in ms)\n");
+        fflush(perfFile);
+    }
+#endif
     while (isRunning)
     {
         double deltaTime;
+#ifdef PERF_PROFILE_LOG
+        uint64_t tFrame0 = SDL_GetPerformanceCounter();
+        double fEvents = 0, fMain = 0, fDraw = 0, fVBlank = 0, fAudio = 0, fVk = 0;
+        uint32_t fTicks = 0, fAudioQ = 0;
+        if (perfWinStart == 0.0)
+            perfWinStart = (double)tFrame0 * perfFreqInvMs;
+#endif
 
         ProcessEvents();
+#ifdef PERF_PROFILE_LOG
+        uint64_t tAfterEvents = SDL_GetPerformanceCounter();
+        fEvents = (double)(tAfterEvents - tFrame0) * perfFreqInvMs;
+#endif
 
         curGameTime = SDL_GetPerformanceCounter();
         deltaTime = (double)((curGameTime - lastGameTime) / (double)SDL_GetPerformanceFrequency());
@@ -209,15 +238,35 @@ int main(int argc, char **argv)
             while (accumulator >= fixedTimestep)
             {
                 //run game logic, draw frame and process DMAs and vblank
+#ifdef PERF_PROFILE_LOG
+                uint64_t t0 = SDL_GetPerformanceCounter();
+#endif
                 ENTER_VBLANK(); //you must be in VBlank before running a game tick
                 BeginDma3Frame();
                 MainLoop();
+#ifdef PERF_PROFILE_LOG
+                uint64_t t1 = SDL_GetPerformanceCounter();
+                fMain += (double)(t1 - t0) * perfFreqInvMs;
+                fTicks++;
+#endif
                 if (!isGameStepDrawn)
                 {
                     VDraw();
+#ifdef PERF_PROFILE_LOG
+                    uint64_t t2 = SDL_GetPerformanceCounter();
+                    fDraw += (double)(t2 - t1) * perfFreqInvMs;
+                    perfDraws++;
+#endif
                     isGameStepDrawn = true;
                 }
+#ifdef PERF_PROFILE_LOG
+                uint64_t tVb0 = SDL_GetPerformanceCounter();
+#endif
                 RunDMAsAndVBlank();
+#ifdef PERF_PROFILE_LOG
+                uint64_t tVb1 = SDL_GetPerformanceCounter();
+                fVBlank += (double)(tVb1 - tVb0) * perfFreqInvMs;
+#endif
 
                 accumulator -= fixedTimestep;
             }
@@ -225,10 +274,23 @@ int main(int argc, char **argv)
             //samples per frame is 701, that gets multipled by two when being queued and then multipled by four because samples are float32 which are 4 bytes long hence the divide by 8
             //this number is then checked against samples per frame multipled by three rounded down to 2000 to give it enough margin of error while not desyncing
             //this is all done to sync audio to gameplay
+#ifdef PERF_PROFILE_LOG
+            uint64_t tAud0 = SDL_GetPerformanceCounter();
+            fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
+            if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
+            if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
+            if (fAudioQ < 2000)
+            {
+                AudioUpdate();
+                perfAudios++;
+            }
+            fAudio = (double)(SDL_GetPerformanceCounter() - tAud0) * perfFreqInvMs;
+#else
             if (SDL_GetQueuedAudioSize(1)/8 < 2000)
             {
                 AudioUpdate();
             }
+#endif
 
 #ifndef PLATFORM_VULKAN
             if (videoScaleChanged)
@@ -241,6 +303,9 @@ int main(int argc, char **argv)
 
         lastGameTime = curGameTime;
 
+#ifdef PERF_PROFILE_LOG
+        uint64_t tVk0 = SDL_GetPerformanceCounter();
+#endif
 #ifdef PLATFORM_VULKAN
         if (!PlatformVulkan_RenderFrame(isGameStepDrawn ? videoFrame : NULL))
             isRunning = false;
@@ -248,7 +313,60 @@ int main(int argc, char **argv)
         SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
         SDL_RenderPresent(sdlRenderer);
 #endif
+#ifdef PERF_PROFILE_LOG
+        uint64_t tFrameEnd = SDL_GetPerformanceCounter();
+        fVk = (double)(tFrameEnd - tVk0) * perfFreqInvMs;
+        double fDtMs = deltaTime * 1000.0;
+        double fCpuMs = fEvents + fMain + fDraw + fVBlank + fAudio;
+        perfFrames++;
+        perfTicks += fTicks;
+        sumDt += fDtMs; sumEvents += fEvents; sumMain += fMain; sumDraw += fDraw;
+        sumVBlank += fVBlank; sumAudio += fAudio; sumVk += fVk; sumCpu += fCpuMs;
+        if (fDtMs > maxDt) maxDt = fDtMs;
+        if (fEvents > maxEvents) maxEvents = fEvents;
+        if (fMain > maxMain) maxMain = fMain;
+        if (fDraw > maxDraw) maxDraw = fDraw;
+        if (fVBlank > maxVBlank) maxVBlank = fVBlank;
+        if (fAudio > maxAudio) maxAudio = fAudio;
+        if (fVk > maxVk) maxVk = fVk;
+        if (fCpuMs > maxCpu) maxCpu = fCpuMs;
+        if (fCpuMs >= 12.0 || fDtMs >= 22.0 || fTicks > 1)
+        {
+            perfSlow++;
+            if (perfFile != NULL)
+            {
+                fprintf(perfFile,
+                        "[SPIKE] dt=%.2f cpu=%.2f (ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f) vk=%.2f ticks=%u audQ=%u\n",
+                        fDtMs, fCpuMs, fEvents, fMain, fDraw, fVBlank, fAudio, fVk, fTicks, fAudioQ);
+            }
+        }
+        double nowMs = (double)tFrameEnd * perfFreqInvMs;
+        if (nowMs - perfWinStart >= 1000.0)
+        {
+            if (perfFile != NULL)
+            {
+                double invF = 1.0 / (double)(perfFrames ? perfFrames : 1);
+                fprintf(perfFile,
+                        "[1s] fps=%u ticks=%u draws=%u auds=%u slow=%u | avg(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f) | max(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f) | audQ=[%u..%u]\n",
+                        perfFrames, perfTicks, perfDraws, perfAudios, perfSlow,
+                        sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF,
+                        maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk,
+                        minAudioQ, maxAudioQ);
+                fflush(perfFile);
+            }
+            perfWinStart = nowMs;
+            perfFrames = perfTicks = perfDraws = perfAudios = perfSlow = 0;
+            sumDt = sumEvents = sumMain = sumDraw = sumVBlank = sumAudio = sumVk = sumCpu = 0;
+            maxDt = maxEvents = maxMain = maxDraw = maxVBlank = maxAudio = maxVk = maxCpu = 0;
+            minAudioQ = UINT32_MAX; maxAudioQ = 0;
+        }
+#endif
     }
+
+#ifdef PERF_PROFILE_LOG
+    if (perfFile != NULL)
+        fclose(perfFile);
+#endif
 
     CloseSaveFile();
 
