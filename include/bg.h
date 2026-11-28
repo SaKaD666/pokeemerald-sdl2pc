@@ -94,6 +94,7 @@ void ProcessPendingBgTilemapPublications(void);
 void ClearPendingBgTilemapPublications(void);
 void NotifyBgDma3WriteQueued(const void *dest, u32 size, const struct Dma3Transfer *transfer);
 u8 GetPublishedBgTilemapEntryBanks(u8 bg, u16 control, u8 entrySize, u32 entry);
+const u8 *GetPublishedBgTilemapPackedBanks(u8 bg, u16 control, u8 entrySize, u32 *count);
 #endif
 s32 ChangeBgX(u8 bg, s32 value, u8 op);
 s32 GetBgX(u8 bg);

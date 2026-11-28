@@ -350,11 +350,6 @@ const struct FieldTileSource *const *GetDisplayedFieldTileSources(u8 bg, u8 base
     return sDisplayedFieldSources;
 }
 
-const struct FieldTileSource *GetDisplayedFieldTileSource(const struct FieldTileSource *const *sources, u16 tileIndex)
-{
-    return sources[GetFieldTileSourceIndex(tileIndex)];
-}
-
 static void AddCameraTileOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
 {
     cameraOffset->xTileOffset = (cameraOffset->xTileOffset + xOffset) & (GetFieldTilemapWidth() - 1);

@@ -585,6 +585,22 @@ void ProcessPendingBgTilemapPublications(void)
     }
 }
 
+const u8 *GetPublishedBgTilemapPackedBanks(u8 bg, u16 control, u8 entrySize, u32 *count)
+{
+    const struct PublishedBgTilemapBanks *published;
+
+    if (IsInvalidBg(bg))
+        return NULL;
+
+    published = &sPublishedBgTilemapBanks[bg];
+    if (published->packed == NULL || published->control != (control & BG_TILEMAP_CONTROL_MASK)
+     || published->entrySize != entrySize)
+        return NULL;
+
+    *count = published->count;
+    return published->packed;
+}
+
 u8 GetPublishedBgTilemapEntryBanks(u8 bg, u16 control, u8 entrySize, u32 entry)
 {
     const struct PublishedBgTilemapBanks *published;

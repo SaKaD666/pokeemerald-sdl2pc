@@ -45,6 +45,10 @@ bool32 QueueFieldTilemapCopy(u8 bg, const void *buffer, u16 size);
 void TransferFieldTilemaps(void);
 void CancelPendingFieldTilemapCopy(void);
 const struct FieldTileSource *const *GetDisplayedFieldTileSources(u8 bg, u8 base);
-const struct FieldTileSource *GetDisplayedFieldTileSource(const struct FieldTileSource *const *sources, u16 tileIndex);
+
+static inline const struct FieldTileSource *GetDisplayedFieldTileSource(const struct FieldTileSource *const *sources, u16 tileIndex)
+{
+    return sources[((tileIndex >> 6) << 4) + ((tileIndex & 31) >> 1)];
+}
 
 #endif //GUARD_FIELD_CAMERA_H

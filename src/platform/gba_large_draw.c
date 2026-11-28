@@ -72,6 +72,8 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     const struct FieldTileSource *const *fieldSources = NULL;
 #ifdef PLATFORM_SDL2
     u32 mapEntryLimit = (BG_VRAM_SIZE - screenBaseBlock * BG_SCREEN_SIZE) / sizeof(*bgmap);
+    u32 packedBankCount = 0;
+    const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
     bool fieldUi = bgNum == 0 && screenBaseBlock == FIELD_UI_MAP_BASE
                 && charBaseBlock == FIELD_UI_CHAR_BASE && (control >> 14) == FIELD_UI_SCREEN_SIZE
                 && bitsPerPixel == 4 && IsWideFieldUi();
@@ -115,7 +117,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             unsigned int tileNum = entry & 0x3FF;
             unsigned int paletteNum = (entry >> 12) & 0xF;
 #ifdef PLATFORM_SDL2
-            u8 banks = GetPublishedBgTilemapEntryBanks(bgNum, control, sizeof(*bgmap), tileIndex);
+            u8 banks = (packedBanks != NULL && tileIndex < packedBankCount)
+                     ? ((packedBanks[tileIndex >> 2] >> ((tileIndex & 3) << 1)) & 3)
+                     : 0;
             if (banks & BG_TILEMAP_PALETTE_BANK)
                 paletteNum += BG_PLTT_SIZE / PLTT_SIZE_4BPP;
 #endif
@@ -246,7 +250,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         unsigned int tileNum = entry & 0x3FF;
         unsigned int paletteNum = (entry >> 12) & 0xF;
 #ifdef PLATFORM_SDL2
-        u8 banks = GetPublishedBgTilemapEntryBanks(bgNum, control, sizeof(*bgmap), tileIndex);
+        u8 banks = (packedBanks != NULL && tileIndex < packedBankCount)
+                 ? ((packedBanks[tileIndex >> 2] >> ((tileIndex & 3) << 1)) & 3)
+                 : 0;
         if (banks & BG_TILEMAP_PALETTE_BANK)
             paletteNum += BG_PLTT_SIZE / PLTT_SIZE_4BPP;
 #endif
@@ -1227,9 +1233,17 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 
 static void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
 {
-    for (int i = 0; i < count; i++)
+    uint64_t fill64 = (uint64_t)fill * 0x0001000100010001ULL;
+    size_t i = 0;
+
+    while (i + 4 <= count)
     {
-        *dst++ = fill;
+        memcpy(dst + i, &fill64, sizeof(fill64));
+        i += 4;
+    }
+    while (i < count)
+    {
+        dst[i++] = fill;
     }
 }
 
