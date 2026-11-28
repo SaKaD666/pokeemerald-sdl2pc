@@ -116,36 +116,22 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
 {
     if (span == 8)
     {
-        uint32_t p0_low = packed & 0x0Fu;
-        if (packed == p0_low * 0x11111111u)
-        {
-            uint64_t c = (uint16_t)(tilePal[p0_low] | 0x8000);
-            uint64_t c4 = c * 0x0001000100010001ULL;
-            memcpy(&dst[0], &c4, sizeof(c4));
-            memcpy(&dst[4], &c4, sizeof(c4));
-            return;
-        }
-        bool allOpaque = (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0);
         if (!hFlip)
         {
-            uint32_t p0 = p0_low, p1 = (packed >> 4) & 0x0Fu;
+            uint32_t p0 = packed & 0x0Fu, p1 = (packed >> 4) & 0x0Fu;
             uint32_t p2 = (packed >> 8) & 0x0Fu, p3 = (packed >> 12) & 0x0Fu;
             uint32_t p4 = (packed >> 16) & 0x0Fu, p5 = (packed >> 20) & 0x0Fu;
             uint32_t p6 = (packed >> 24) & 0x0Fu, p7 = (packed >> 28) & 0x0Fu;
-            if (allOpaque)
+            if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
             {
-                uint64_t lo = ((uint64_t)tilePal[p0])
-                            | ((uint64_t)tilePal[p1] << 16)
-                            | ((uint64_t)tilePal[p2] << 32)
-                            | ((uint64_t)tilePal[p3] << 48)
-                            | 0x8000800080008000ULL;
-                uint64_t hi = ((uint64_t)tilePal[p4])
-                            | ((uint64_t)tilePal[p5] << 16)
-                            | ((uint64_t)tilePal[p6] << 32)
-                            | ((uint64_t)tilePal[p7] << 48)
-                            | 0x8000800080008000ULL;
-                memcpy(&dst[0], &lo, sizeof(lo));
-                memcpy(&dst[4], &hi, sizeof(hi));
+                dst[0] = tilePal[p0] | 0x8000;
+                dst[1] = tilePal[p1] | 0x8000;
+                dst[2] = tilePal[p2] | 0x8000;
+                dst[3] = tilePal[p3] | 0x8000;
+                dst[4] = tilePal[p4] | 0x8000;
+                dst[5] = tilePal[p5] | 0x8000;
+                dst[6] = tilePal[p6] | 0x8000;
+                dst[7] = tilePal[p7] | 0x8000;
             }
             else
             {
@@ -164,21 +150,17 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint32_t p0 = (packed >> 28) & 0x0Fu, p1 = (packed >> 24) & 0x0Fu;
             uint32_t p2 = (packed >> 20) & 0x0Fu, p3 = (packed >> 16) & 0x0Fu;
             uint32_t p4 = (packed >> 12) & 0x0Fu, p5 = (packed >> 8) & 0x0Fu;
-            uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = p0_low;
-            if (allOpaque)
+            uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = packed & 0x0Fu;
+            if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
             {
-                uint64_t lo = ((uint64_t)tilePal[p0])
-                            | ((uint64_t)tilePal[p1] << 16)
-                            | ((uint64_t)tilePal[p2] << 32)
-                            | ((uint64_t)tilePal[p3] << 48)
-                            | 0x8000800080008000ULL;
-                uint64_t hi = ((uint64_t)tilePal[p4])
-                            | ((uint64_t)tilePal[p5] << 16)
-                            | ((uint64_t)tilePal[p6] << 32)
-                            | ((uint64_t)tilePal[p7] << 48)
-                            | 0x8000800080008000ULL;
-                memcpy(&dst[0], &lo, sizeof(lo));
-                memcpy(&dst[4], &hi, sizeof(hi));
+                dst[0] = tilePal[p0] | 0x8000;
+                dst[1] = tilePal[p1] | 0x8000;
+                dst[2] = tilePal[p2] | 0x8000;
+                dst[3] = tilePal[p3] | 0x8000;
+                dst[4] = tilePal[p4] | 0x8000;
+                dst[5] = tilePal[p5] | 0x8000;
+                dst[6] = tilePal[p6] | 0x8000;
+                dst[7] = tilePal[p7] | 0x8000;
             }
             else
             {
