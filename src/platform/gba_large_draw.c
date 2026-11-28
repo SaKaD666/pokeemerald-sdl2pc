@@ -106,7 +106,7 @@ static bool sFrameWeatherIdentity;
 
 static inline bool HasMidFrameGraphicsIntr(void)
 {
-    if (REG_DISPSTAT & DISPSTAT_HBLANK_INTR)
+    if ((REG_DISPSTAT & DISPSTAT_HBLANK_INTR) && gMain.hblankCallback != NULL)
         return true;
     return (REG_DISPSTAT & DISPSTAT_VCOUNT_INTR) && gMain.vcountCallback != NULL;
 }
