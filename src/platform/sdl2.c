@@ -35,6 +35,7 @@ extern struct PerfDrawStats gPerfDrawStats;
 
 #include <SDL2/SDL.h>
 #ifdef PLATFORM_VULKAN
+#include "platform/vulkan_shader.h"
 #include "platform/vulkan_video.h"
 #endif
 
@@ -135,6 +136,7 @@ int main(int argc, char **argv)
     }
 
 #ifdef PLATFORM_VULKAN
+    VulkanShader_SetExecutablePath(argc > 0 ? argv[0] : NULL);
     if (!PlatformVulkan_Init(sdlWindow))
     {
         SDL_DestroyWindow(sdlWindow);

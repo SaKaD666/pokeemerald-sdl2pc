@@ -157,24 +157,52 @@ ifeq ($(PORTABLE),1)
   BUILD_FEXTENSION :=
   OS_LFLAGS :=
 
+  LIBRASHADER_DIR ?= build/deps/librashader
+  LIBRASHADER_ARCH :=
+  LIBRASHADER_LFLAGS :=
+
   ifeq ($(TARGET_OS),WINDOWS)
     OS_LFLAGS := -lwinmm -lxinput
     BUILD_FEXTENSION := .exe
     ifeq ($(IS64BIT),1)
       VULKAN_MINGW_ARCH := x86_64-w64-mingw32
+      LIBRASHADER_ARCH := win64
     else
       VULKAN_MINGW_ARCH := i686-w64-mingw32
+      LIBRASHADER_ARCH := win32
     endif
     PLATFORM_INCLUDES += -D PLATFORM_VULKAN -I$(VULKAN_DIR)/include
     PLATFORM_LFLAGS += -L$(VULKAN_DIR)/$(VULKAN_MINGW_ARCH)/lib -lvulkan-1
+    LIBRASHADER_LFLAGS := -Wl,-Bstatic -lstdc++ -Wl,-Bdynamic -lws2_32 -luserenv -lbcrypt -lntdll -lkernel32 -ladvapi32
   else ifeq ($(TARGET_OS),SWITCH)
     BUILD_FEXTENSION := .elf
+    LIBRASHADER_ARCH := switch
     PLATFORM_INCLUDES += -D__SWITCH__ -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -ftls-model=local-exec -isystem $(DEVKITPRO_SWITCH)/libnx/include -I$(DEVKITPRO_SWITCH)/portlibs/switch/include -I$(DEVKITPRO_SWITCH)/portlibs/switch/include/SDL2 -I$(SWITCH_VULKAN_DIR)/include -D PLATFORM_VULKAN -D_REENTRANT
-    PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
+    LIBRASHADER_LIB := $(LIBRASHADER_DIR)/lib/$(LIBRASHADER_ARCH)/liblibrashader_capi.a
+    ifneq ($(wildcard $(LIBRASHADER_LIB)),)
+      PLATFORM_INCLUDES += -DUSE_LIBRASHADER -I$(LIBRASHADER_DIR)/include
+      PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 $(LIBRASHADER_LIB) -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
+    else
+      PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
+    endif
   else
     OS_LFLAGS := -no-pie
+    ifeq ($(IS64BIT),1)
+      LIBRASHADER_ARCH := linux64
+    else
+      LIBRASHADER_ARCH := linux32
+    endif
     PLATFORM_INCLUDES += -D PLATFORM_VULKAN
     PLATFORM_LFLAGS += -lvulkan
+    LIBRASHADER_LFLAGS := -lstdc++ -ldl -lpthread -lm
+  endif
+
+  ifneq ($(TARGET_OS),SWITCH)
+    LIBRASHADER_LIB := $(LIBRASHADER_DIR)/lib/$(LIBRASHADER_ARCH)/liblibrashader_capi.a
+    ifneq ($(wildcard $(LIBRASHADER_LIB)),)
+      PLATFORM_INCLUDES += -DUSE_LIBRASHADER -I$(LIBRASHADER_DIR)/include
+      PLATFORM_LFLAGS += $(LIBRASHADER_LIB) $(LIBRASHADER_LFLAGS)
+    endif
   endif
 
   # Required by SDL2's MinGW entry point.

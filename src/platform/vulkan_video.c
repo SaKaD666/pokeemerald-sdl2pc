@@ -12,7 +12,10 @@
 #endif
 
 #include "gba/defines.h"
+#include "platform/vulkan_shader.h"
 #include "platform/vulkan_video.h"
+
+#define VULKAN_FRAMES_IN_FLIGHT 2
 
 struct VulkanVideo
 {
@@ -31,13 +34,14 @@ struct VulkanVideo
     uint32_t swapchainImageCount;
     VkImage frameImage;
     VkDeviceMemory frameImageMemory;
-    VkBuffer stagingBuffer;
-    VkDeviceMemory stagingMemory;
-    void *stagingMapping;
+    VkBuffer stagingBuffer[VULKAN_FRAMES_IN_FLIGHT];
+    VkDeviceMemory stagingMemory[VULKAN_FRAMES_IN_FLIGHT];
+    void *stagingMapping[VULKAN_FRAMES_IN_FLIGHT];
     VkCommandPool commandPool;
-    VkCommandBuffer commandBuffer;
-    VkSemaphore imageAvailable;
-    VkFence frameFence;
+    VkCommandBuffer commandBuffer[VULKAN_FRAMES_IN_FLIGHT];
+    VkSemaphore imageAvailable[VULKAN_FRAMES_IN_FLIGHT];
+    VkFence frameFence[VULKAN_FRAMES_IN_FLIGHT];
+    uint32_t currentFrame;
     bool frameImageInitialized;
     bool recreateSwapchain;
     bool initialized;
@@ -220,7 +224,7 @@ static bool CreateFrameResources(void)
         .arrayLayers = 1,
         .samples = VK_SAMPLE_COUNT_1_BIT,
         .tiling = VK_IMAGE_TILING_OPTIMAL,
-        .usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+        .usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
     };
@@ -252,24 +256,27 @@ static bool CreateFrameResources(void)
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
     };
-    if (!VulkanCheck(vkCreateBuffer(sVulkan.device, &bufferInfo, NULL,
-                                    &sVulkan.stagingBuffer), "vkCreateBuffer"))
-        return false;
+    for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
+    {
+        if (!VulkanCheck(vkCreateBuffer(sVulkan.device, &bufferInfo, NULL,
+                                        &sVulkan.stagingBuffer[i]), "vkCreateBuffer"))
+            return false;
 
-    vkGetBufferMemoryRequirements(sVulkan.device, sVulkan.stagingBuffer, &requirements);
-    if (!FindMemoryType(requirements.memoryTypeBits,
-                        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                        &memoryType))
-        return false;
-    allocation.allocationSize = requirements.size;
-    allocation.memoryTypeIndex = memoryType;
-    if (!VulkanCheck(vkAllocateMemory(sVulkan.device, &allocation, NULL,
-                                      &sVulkan.stagingMemory), "vkAllocateMemory")
-        || !VulkanCheck(vkBindBufferMemory(sVulkan.device, sVulkan.stagingBuffer,
-                                          sVulkan.stagingMemory, 0), "vkBindBufferMemory")
-        || !VulkanCheck(vkMapMemory(sVulkan.device, sVulkan.stagingMemory, 0,
-                                   VK_WHOLE_SIZE, 0, &sVulkan.stagingMapping), "vkMapMemory"))
-        return false;
+        vkGetBufferMemoryRequirements(sVulkan.device, sVulkan.stagingBuffer[i], &requirements);
+        if (!FindMemoryType(requirements.memoryTypeBits,
+                            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                            &memoryType))
+            return false;
+        allocation.allocationSize = requirements.size;
+        allocation.memoryTypeIndex = memoryType;
+        if (!VulkanCheck(vkAllocateMemory(sVulkan.device, &allocation, NULL,
+                                          &sVulkan.stagingMemory[i]), "vkAllocateMemory")
+            || !VulkanCheck(vkBindBufferMemory(sVulkan.device, sVulkan.stagingBuffer[i],
+                                              sVulkan.stagingMemory[i], 0), "vkBindBufferMemory")
+            || !VulkanCheck(vkMapMemory(sVulkan.device, sVulkan.stagingMemory[i], 0,
+                                       VK_WHOLE_SIZE, 0, &sVulkan.stagingMapping[i]), "vkMapMemory"))
+            return false;
+    }
 
     return true;
 }
@@ -417,6 +424,12 @@ static bool RecreateSwapchain(void)
         }
     }
 
+    VkImageUsageFlags imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    if ((capabilities.supportedUsageFlags & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0)
+        imageUsage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    else if (VulkanShader_IsActive())
+        VulkanShader_Shutdown();
+
     VkSwapchainCreateInfoKHR createInfo = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
         .surface = sVulkan.surface,
@@ -425,7 +438,7 @@ static bool RecreateSwapchain(void)
         .imageColorSpace = selected.colorSpace,
         .imageExtent = extent,
         .imageArrayLayers = 1,
-        .imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+        .imageUsage = imageUsage,
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .preTransform = capabilities.currentTransform,
         .compositeAlpha = compositeAlpha,
@@ -597,23 +610,26 @@ static bool CreateCommandResources(void)
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
         .commandPool = sVulkan.commandPool,
         .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-        .commandBufferCount = 1,
+        .commandBufferCount = VULKAN_FRAMES_IN_FLIGHT,
     };
     if (!VulkanCheck(vkAllocateCommandBuffers(sVulkan.device, &commandInfo,
-                                              &sVulkan.commandBuffer), "vkAllocateCommandBuffers"))
+                                              sVulkan.commandBuffer), "vkAllocateCommandBuffers"))
         return false;
 
     VkSemaphoreCreateInfo semaphoreInfo = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
-    if (!VulkanCheck(vkCreateSemaphore(sVulkan.device, &semaphoreInfo, NULL,
-                                       &sVulkan.imageAvailable), "vkCreateSemaphore"))
-        return false;
-
     VkFenceCreateInfo fenceInfo = {
         .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
         .flags = VK_FENCE_CREATE_SIGNALED_BIT,
     };
-    return VulkanCheck(vkCreateFence(sVulkan.device, &fenceInfo, NULL, &sVulkan.frameFence),
-                       "vkCreateFence");
+    for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
+    {
+        if (!VulkanCheck(vkCreateSemaphore(sVulkan.device, &semaphoreInfo, NULL,
+                                           &sVulkan.imageAvailable[i]), "vkCreateSemaphore")
+            || !VulkanCheck(vkCreateFence(sVulkan.device, &fenceInfo, NULL,
+                                          &sVulkan.frameFence[i]), "vkCreateFence"))
+            return false;
+    }
+    return true;
 }
 
 bool PlatformVulkan_Init(SDL_Window *window)
@@ -634,12 +650,12 @@ bool PlatformVulkan_Init(SDL_Window *window)
     }
 
     sVulkan.initialized = true;
+    VulkanShader_Init(sVulkan.instance, sVulkan.physicalDevice, sVulkan.device, sVulkan.queue);
     return true;
 }
 
-static void ConvertFrame(const uint16_t *source)
+static void ConvertFrame(const uint16_t *source, uint32_t *destination)
 {
-    uint32_t *destination = (uint32_t *)sVulkan.stagingMapping;
     const size_t total = DISPLAY_WIDTH * DISPLAY_HEIGHT;
     size_t i = 0;
 
@@ -691,7 +707,7 @@ static void GetAspectFitRect(VkExtent2D extent, VkOffset3D *topLeft, VkOffset3D 
     *bottomRight = (VkOffset3D){ (int32_t)(x + width), (int32_t)(y + height), 1 };
 }
 
-static void RecordFrameBlit(VkImage destination)
+static void RecordFrameBlit(VkCommandBuffer cmd, VkImage destination)
 {
     VkOffset3D destinationOffsets[2];
     GetAspectFitRect(sVulkan.swapchainExtent, &destinationOffsets[0], &destinationOffsets[1]);
@@ -701,7 +717,7 @@ static void RecordFrameBlit(VkImage destination)
     {
         VkClearColorValue background = { .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } };
         VkImageSubresourceRange colorRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-        vkCmdClearColorImage(sVulkan.commandBuffer, destination,
+        vkCmdClearColorImage(cmd, destination,
                              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &background, 1, &colorRange);
 
         VkMemoryBarrier clearToBlit = {
@@ -709,7 +725,7 @@ static void RecordFrameBlit(VkImage destination)
             .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
             .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
         };
-        vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
                              VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &clearToBlit, 0, NULL, 0, NULL);
     }
 
@@ -723,7 +739,7 @@ static void RecordFrameBlit(VkImage destination)
         .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
         .dstOffsets = { destinationOffsets[0], destinationOffsets[1] },
     };
-    vkCmdBlitImage(sVulkan.commandBuffer, sVulkan.frameImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+    vkCmdBlitImage(cmd, sVulkan.frameImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                    destination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                    1, &blit, VK_FILTER_NEAREST);
 }
@@ -753,13 +769,16 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
             return false;
     }
 
-    if (!VulkanCheck(vkWaitForFences(sVulkan.device, 1, &sVulkan.frameFence, VK_TRUE, UINT64_MAX),
+    uint32_t frameIdx = sVulkan.currentFrame;
+    VkCommandBuffer cmd = sVulkan.commandBuffer[frameIdx];
+
+    if (!VulkanCheck(vkWaitForFences(sVulkan.device, 1, &sVulkan.frameFence[frameIdx], VK_TRUE, UINT64_MAX),
                      "vkWaitForFences"))
         return false;
 
     uint32_t imageIndex;
     VkResult acquire = vkAcquireNextImageKHR(sVulkan.device, sVulkan.swapchain, UINT64_MAX,
-                                             sVulkan.imageAvailable, VK_NULL_HANDLE, &imageIndex);
+                                             sVulkan.imageAvailable[frameIdx], VK_NULL_HANDLE, &imageIndex);
     if (acquire == VK_ERROR_OUT_OF_DATE_KHR)
     {
         sVulkan.recreateSwapchain = true;
@@ -770,106 +789,163 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     bool acquiredSuboptimal = acquire == VK_SUBOPTIMAL_KHR;
 
     if (pixels != NULL)
-        ConvertFrame(pixels);
-    if (!VulkanCheck(vkResetFences(sVulkan.device, 1, &sVulkan.frameFence), "vkResetFences")
-        || !VulkanCheck(vkResetCommandBuffer(sVulkan.commandBuffer, 0), "vkResetCommandBuffer"))
+        ConvertFrame(pixels, (uint32_t *)sVulkan.stagingMapping[frameIdx]);
+    if (!VulkanCheck(vkResetFences(sVulkan.device, 1, &sVulkan.frameFence[frameIdx]), "vkResetFences")
+        || !VulkanCheck(vkResetCommandBuffer(cmd, 0), "vkResetCommandBuffer"))
         return false;
 
     VkCommandBufferBeginInfo beginInfo = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
         .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
     };
-    if (!VulkanCheck(vkBeginCommandBuffer(sVulkan.commandBuffer, &beginInfo), "vkBeginCommandBuffer"))
+    if (!VulkanCheck(vkBeginCommandBuffer(cmd, &beginInfo), "vkBeginCommandBuffer"))
         return false;
 
+    bool useShader = VulkanShader_IsActive();
     if (pixels != NULL || !sVulkan.frameImageInitialized)
     {
         VkImageMemoryBarrier frameToTransfer = {
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-            .srcAccessMask = sVulkan.frameImageInitialized ? VK_ACCESS_TRANSFER_READ_BIT : 0,
+            .srcAccessMask = sVulkan.frameImageInitialized
+                ? (useShader ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT)
+                : 0,
             .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .oldLayout = sVulkan.frameImageInitialized ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
-                                                      : VK_IMAGE_LAYOUT_UNDEFINED,
+            .oldLayout = sVulkan.frameImageInitialized
+                ? (useShader ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+                : VK_IMAGE_LAYOUT_UNDEFINED,
             .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .image = sVulkan.frameImage,
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
         };
-        vkCmdPipelineBarrier(sVulkan.commandBuffer,
-                             sVulkan.frameImageInitialized ? VK_PIPELINE_STAGE_TRANSFER_BIT
-                                                           : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+        vkCmdPipelineBarrier(cmd,
+                             sVulkan.frameImageInitialized
+                                 ? (useShader ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT)
+                                 : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                              VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToTransfer);
 
         VkBufferImageCopy copy = {
             .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
             .imageExtent = { DISPLAY_WIDTH, DISPLAY_HEIGHT, 1 },
         };
-        vkCmdCopyBufferToImage(sVulkan.commandBuffer, sVulkan.stagingBuffer, sVulkan.frameImage,
+        vkCmdCopyBufferToImage(cmd, sVulkan.stagingBuffer[frameIdx], sVulkan.frameImage,
                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
 
-        VkImageMemoryBarrier frameToBlit = {
+        VkImageMemoryBarrier frameToRead = {
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
             .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT,
+            .dstAccessMask = useShader ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT,
             .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            .newLayout = useShader ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                   : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .image = sVulkan.frameImage,
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
         };
-        vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToBlit);
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             useShader ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             0, 0, NULL, 0, NULL, 1, &frameToRead);
     }
 
-    VkImageMemoryBarrier swapToBlit = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        .srcAccessMask = 0,
-        .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-        .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = sVulkan.swapchainImages[imageIndex],
-        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-    };
-    vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                         VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &swapToBlit);
+    if (useShader)
+    {
+        VkOffset3D destinationOffsets[2];
+        GetAspectFitRect(sVulkan.swapchainExtent, &destinationOffsets[0], &destinationOffsets[1]);
 
-    RecordFrameBlit(sVulkan.swapchainImages[imageIndex]);
+        VkImageMemoryBarrier swapToColor = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = 0,
+            .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.swapchainImages[imageIndex],
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                             VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, NULL, 0, NULL,
+                             1, &swapToColor);
 
-    VkImageMemoryBarrier swapToPresent = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        .dstAccessMask = 0,
-        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = sVulkan.swapchainImages[imageIndex],
-        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-    };
-    vkCmdPipelineBarrier(sVulkan.commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, NULL, 0, NULL, 1,
-                         &swapToPresent);
-    if (!VulkanCheck(vkEndCommandBuffer(sVulkan.commandBuffer), "vkEndCommandBuffer"))
+        VulkanShader_RenderFrame(cmd,
+                                 sVulkan.frameImage, VK_FORMAT_R8G8B8A8_UNORM,
+                                 DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                 sVulkan.swapchainImages[imageIndex], sVulkan.swapchainFormat,
+                                 sVulkan.swapchainExtent.width, sVulkan.swapchainExtent.height,
+                                 (float)destinationOffsets[0].x, (float)destinationOffsets[0].y,
+                                 (uint32_t)(destinationOffsets[1].x - destinationOffsets[0].x),
+                                 (uint32_t)(destinationOffsets[1].y - destinationOffsets[0].y));
+
+        VkImageMemoryBarrier swapToPresent = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+            .dstAccessMask = 0,
+            .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.swapchainImages[imageIndex],
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                             VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, NULL, 0, NULL, 1,
+                             &swapToPresent);
+    }
+    else
+    {
+        VkImageMemoryBarrier swapToBlit = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = 0,
+            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.swapchainImages[imageIndex],
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &swapToBlit);
+
+        RecordFrameBlit(cmd, sVulkan.swapchainImages[imageIndex]);
+
+        VkImageMemoryBarrier swapToPresent = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+            .dstAccessMask = 0,
+            .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = sVulkan.swapchainImages[imageIndex],
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, NULL, 0, NULL, 1,
+                             &swapToPresent);
+    }
+    if (!VulkanCheck(vkEndCommandBuffer(cmd), "vkEndCommandBuffer"))
         return false;
 
-    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    VkPipelineStageFlags waitStage = useShader
+        ? (VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT)
+        : VK_PIPELINE_STAGE_TRANSFER_BIT;
     VkSubmitInfo submit = {
         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
         .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &sVulkan.imageAvailable,
+        .pWaitSemaphores = &sVulkan.imageAvailable[frameIdx],
         .pWaitDstStageMask = &waitStage,
         .commandBufferCount = 1,
-        .pCommandBuffers = &sVulkan.commandBuffer,
+        .pCommandBuffers = &cmd,
         .signalSemaphoreCount = 1,
         .pSignalSemaphores = &sVulkan.renderFinishedSemaphores[imageIndex],
     };
-    if (!VulkanCheck(vkQueueSubmit(sVulkan.queue, 1, &submit, sVulkan.frameFence), "vkQueueSubmit"))
+    if (!VulkanCheck(vkQueueSubmit(sVulkan.queue, 1, &submit, sVulkan.frameFence[frameIdx]), "vkQueueSubmit"))
         return false;
     sVulkan.frameImageInitialized = true;
+    sVulkan.currentFrame = (frameIdx + 1) % VULKAN_FRAMES_IN_FLIGHT;
 
     VkPresentInfoKHR present = {
         .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
@@ -892,19 +968,25 @@ void PlatformVulkan_Shutdown(void)
 {
     if (sVulkan.device != VK_NULL_HANDLE)
         vkDeviceWaitIdle(sVulkan.device);
+    if (sVulkan.device != VK_NULL_HANDLE)
+        vkDeviceWaitIdle(sVulkan.device);
+    VulkanShader_Shutdown();
     DestroySwapchain();
-    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMapping != NULL)
-        vkUnmapMemory(sVulkan.device, sVulkan.stagingMemory);
-    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameFence != VK_NULL_HANDLE)
-        vkDestroyFence(sVulkan.device, sVulkan.frameFence, NULL);
-    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.imageAvailable != VK_NULL_HANDLE)
-        vkDestroySemaphore(sVulkan.device, sVulkan.imageAvailable, NULL);
+    for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
+    {
+        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMapping[i] != NULL)
+            vkUnmapMemory(sVulkan.device, sVulkan.stagingMemory[i]);
+        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameFence[i] != VK_NULL_HANDLE)
+            vkDestroyFence(sVulkan.device, sVulkan.frameFence[i], NULL);
+        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.imageAvailable[i] != VK_NULL_HANDLE)
+            vkDestroySemaphore(sVulkan.device, sVulkan.imageAvailable[i], NULL);
+        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingBuffer[i] != VK_NULL_HANDLE)
+            vkDestroyBuffer(sVulkan.device, sVulkan.stagingBuffer[i], NULL);
+        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMemory[i] != VK_NULL_HANDLE)
+            vkFreeMemory(sVulkan.device, sVulkan.stagingMemory[i], NULL);
+    }
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.commandPool != VK_NULL_HANDLE)
         vkDestroyCommandPool(sVulkan.device, sVulkan.commandPool, NULL);
-    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingBuffer != VK_NULL_HANDLE)
-        vkDestroyBuffer(sVulkan.device, sVulkan.stagingBuffer, NULL);
-    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMemory != VK_NULL_HANDLE)
-        vkFreeMemory(sVulkan.device, sVulkan.stagingMemory, NULL);
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameImage != VK_NULL_HANDLE)
         vkDestroyImage(sVulkan.device, sVulkan.frameImage, NULL);
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameImageMemory != VK_NULL_HANDLE)
