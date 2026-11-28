@@ -101,20 +101,16 @@ static struct BgRowTileCache sBgRowTileCache[4];
 static bool sFrameWeatherIdentity;
 
 static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
-                                    unsigned int tileXStart, unsigned int span, bool hFlip)
+                                    unsigned int tileXStart, unsigned int span, bool hFlip, uint32_t packed)
 {
     if (span == 8)
     {
-        uint8_t b0 = rowData[0];
-        uint8_t b1 = rowData[1];
-        uint8_t b2 = rowData[2];
-        uint8_t b3 = rowData[3];
         if (!hFlip)
         {
-            uint8_t p0 = b0 & 0x0F, p1 = b0 >> 4;
-            uint8_t p2 = b1 & 0x0F, p3 = b1 >> 4;
-            uint8_t p4 = b2 & 0x0F, p5 = b2 >> 4;
-            uint8_t p6 = b3 & 0x0F, p7 = b3 >> 4;
+            uint32_t p0 = packed & 0x0Fu, p1 = (packed >> 4) & 0x0Fu;
+            uint32_t p2 = (packed >> 8) & 0x0Fu, p3 = (packed >> 12) & 0x0Fu;
+            uint32_t p4 = (packed >> 16) & 0x0Fu, p5 = (packed >> 20) & 0x0Fu;
+            uint32_t p6 = (packed >> 24) & 0x0Fu, p7 = (packed >> 28) & 0x0Fu;
             if (p0) dst[0] = tilePal[p0] | 0x8000;
             if (p1) dst[1] = tilePal[p1] | 0x8000;
             if (p2) dst[2] = tilePal[p2] | 0x8000;
@@ -126,10 +122,10 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
         }
         else
         {
-            uint8_t p0 = b3 >> 4, p1 = b3 & 0x0F;
-            uint8_t p2 = b2 >> 4, p3 = b2 & 0x0F;
-            uint8_t p4 = b1 >> 4, p5 = b1 & 0x0F;
-            uint8_t p6 = b0 >> 4, p7 = b0 & 0x0F;
+            uint32_t p0 = (packed >> 28) & 0x0Fu, p1 = (packed >> 24) & 0x0Fu;
+            uint32_t p2 = (packed >> 20) & 0x0Fu, p3 = (packed >> 16) & 0x0Fu;
+            uint32_t p4 = (packed >> 12) & 0x0Fu, p5 = (packed >> 8) & 0x0Fu;
+            uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = packed & 0x0Fu;
             if (p0) dst[0] = tilePal[p0] | 0x8000;
             if (p1) dst[1] = tilePal[p1] | 0x8000;
             if (p2) dst[2] = tilePal[p2] | 0x8000;
@@ -206,11 +202,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 {
                     unsigned int tileY = (cached->flags & 2) ? (7 - baseTileY) : baseTileY;
                     const uint8_t *rowData = cached->tileData + tileY * 4;
-                    if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) != 0)
+                    uint32_t packed;
+                    memcpy(&packed, rowData, sizeof(packed));
+                    if (packed != 0)
                     {
                         Draw4bppTileSpan(&line[x], rowData, cached->tilePal,
                                          cached->tileXStart, cached->span,
-                                         (cached->flags & 1) != 0);
+                                         (cached->flags & 1) != 0, packed);
                     }
                 }
                 x += cached->span;
@@ -356,7 +354,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                     };
                 }
                 const uint8_t *rowData = tileData + tileY * 4;
-                if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
+                uint32_t packed;
+                memcpy(&packed, rowData, sizeof(packed));
+                if (packed == 0)
                 {
                     x += span;
                     continue;
@@ -389,7 +389,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 else
                 {
                     const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
-                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip);
+                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip, packed);
                 }
             }
             else
@@ -1618,18 +1618,41 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     }
     
     //draw to pixel mask
+    bool hasUniformWindow = false;
+    uint8_t uniformWinMask = 0x3F;
     if (windowsEnabled)
     {
-        for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+        if (!(REG_DISPCNT & DISPCNT_OBJWIN_ON))
         {
-            //win0 checks
-            if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
-                scanline.winMask[xpos] = REG_WININ & 0x3F;
-            //win1 checks
-            else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
-                scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
-            else
-                scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            if (!WIN0enable && !WIN1enable)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            }
+            else if (WIN0enable && WIN0left == 0 && WIN0right >= DISPLAY_WIDTH)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = REG_WININ & 0x3F;
+            }
+            else if (!WIN0enable && WIN1enable && WIN1left == 0 && WIN1right >= DISPLAY_WIDTH)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = (REG_WININ >> 8) & 0x3F;
+            }
+        }
+        if (!hasUniformWindow)
+        {
+            for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+            {
+                //win0 checks
+                if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
+                    scanline.winMask[xpos] = REG_WININ & 0x3F;
+                //win1 checks
+                else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
+                    scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+                else
+                    scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            }
         }
     }
 
@@ -1640,7 +1663,20 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     {
         if (REG_DISPCNT & DISPCNT_OBJWIN_ON)
             DrawSprites(&scanline, vcount, windowsEnabled, true, &spritePriorityMask);
-        DrawSprites(&scanline, vcount, windowsEnabled, false, &spritePriorityMask);
+        if (hasUniformWindow)
+        {
+            if (uniformWinMask & WINMASK_CLR)
+                DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
+            else
+            {
+                memset(scanline.winMask, uniformWinMask, sizeof(scanline.winMask));
+                DrawSprites(&scanline, vcount, true, false, &spritePriorityMask);
+            }
+        }
+        else
+        {
+            DrawSprites(&scanline, vcount, windowsEnabled, false, &spritePriorityMask);
+        }
     }
 #ifdef PERF_PROFILE_LOG
     uint64_t tComp0 = SDL_GetPerformanceCounter();
@@ -1658,8 +1694,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             //if background is enabled then draw it
             if (isbgEnabled(bgnum))
             {
+                if (hasUniformWindow && !(uniformWinMask & (1 << bgnum)))
+                    continue;
                 uint16_t *src = scanline.layers[bgnum];
-                if (!windowsEnabled && (blendMode == 0 || !(REG_BLDCNT & (1 << bgnum))))
+                bool bgBlendActive = (blendMode != 0) && (REG_BLDCNT & (1 << bgnum))
+                                  && (!hasUniformWindow || ((uniformWinMask & WINMASK_CLR) != 0));
+                if ((!windowsEnabled || hasUniformWindow) && !bgBlendActive)
                 {
                     for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
                     {
@@ -1717,10 +1757,14 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         //draw sprites on current priority
         if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
         {
+            if (hasUniformWindow && !(uniformWinMask & WINMASK_OBJ))
+                continue;
             uint16_t *src = scanline.spriteLayers[prnum];
-            if (!windowsEnabled)
+            uint16_t minX = sSpriteSpanMinX[prnum];
+            uint16_t maxX = sSpriteSpanMaxX[prnum];
+            if (!windowsEnabled || hasUniformWindow)
             {
-                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                for (xpos = minX; xpos < maxX; xpos++)
                 {
                     uint16_t color = src[xpos];
                     if (getAlphaBit(color))
@@ -1729,7 +1773,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             }
             else
             {
-                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                for (xpos = minX; xpos < maxX; xpos++)
                 {
                     if (getAlphaBit(src[xpos]))
                     {
