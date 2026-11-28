@@ -84,3 +84,10 @@ void StartWallClock(void)
     SetMainCallback2(CB2_StartWallClock);
     gMain.savedCallback = ReturnFromStartWallClock;
 }
+
+void InitWallClockFromRtc(void)
+{
+    RtcCalcLocalTime();
+    RtcInitLocalTimeOffset(gLocalTime.hours, gLocalTime.minutes);
+    InitTimeBasedEvents();
+}

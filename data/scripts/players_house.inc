@@ -103,8 +103,11 @@ PlayersHouse_2F_EventScript_CheckWallClock::
 	end
 
 PlayersHouse_2F_EventScript_SetWallClock::
-	fadescreen FADE_TO_BLACK
-	special StartWallClock
+	playse SE_SWITCH
+	waitse
+	special InitWallClockFromRtc
+	msgbox PlayersHouse_2F_Text_InsertedBatteries, MSGBOX_DEFAULT
+	closemessage
 	return
 
 PlayersHouse_2F_Movement_MomEntersMale:
