@@ -640,7 +640,21 @@ bool PlatformVulkan_Init(SDL_Window *window)
 static void ConvertFrame(const uint16_t *source)
 {
     uint32_t *destination = (uint32_t *)sVulkan.stagingMapping;
-    for (size_t i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++)
+    const size_t total = DISPLAY_WIDTH * DISPLAY_HEIGHT;
+    size_t i = 0;
+
+    for (; i + 4 <= total; i += 4)
+    {
+        uint32_t p0 = sRgb555ToRgba8[source[i] & 0x7FFF];
+        uint32_t p1 = sRgb555ToRgba8[source[i + 1] & 0x7FFF];
+        uint32_t p2 = sRgb555ToRgba8[source[i + 2] & 0x7FFF];
+        uint32_t p3 = sRgb555ToRgba8[source[i + 3] & 0x7FFF];
+        destination[i] = p0;
+        destination[i + 1] = p1;
+        destination[i + 2] = p2;
+        destination[i + 3] = p3;
+    }
+    for (; i < total; i++)
         destination[i] = sRgb555ToRgba8[source[i] & 0x7FFF];
 }
 

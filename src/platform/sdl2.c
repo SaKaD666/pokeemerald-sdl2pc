@@ -194,7 +194,7 @@ int main(int argc, char **argv)
         {
             isGameStepDrawn = false;
 
-            if (timeScale == 1.0 && deltaTime >= 0.010 && deltaTime <= 0.024 && accumulator < fixedTimestep)
+            if (timeScale == 1.0 && deltaTime >= 0.010 && accumulator < fixedTimestep)
             {
                 accumulator = fixedTimestep;
             }
