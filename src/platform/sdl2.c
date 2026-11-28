@@ -71,6 +71,7 @@ bool videoScaleChanged = false;
 #endif
 bool isRunning = true;
 bool paused = false;
+bool windowMinimized = false;
 double simTime = 0;
 double lastGameTime = 0;
 double curGameTime = 0;
@@ -239,7 +240,7 @@ int main(int argc, char **argv)
             deltaTime = fixedTimestep * 2.0;
         deltaTime *= timeScale; //apply speedup
 
-        if (!paused)
+        if (!paused && !windowMinimized)
         {
             isGameStepDrawn = false;
 
@@ -320,8 +321,18 @@ int main(int argc, char **argv)
             }
 #endif
         }
+        else
+        {
+            accumulator = 0.0;
+        }
 
         lastGameTime = curGameTime;
+
+        if (windowMinimized)
+        {
+            SDL_Delay(16);
+            continue;
+        }
 
 #ifdef PERF_PROFILE_LOG
         uint64_t tVk0 = SDL_GetPerformanceCounter();
@@ -507,6 +518,18 @@ case KEY_##key:  keys |= key; break;
 
 static u16 keys;
 
+static void ClearHeldInputs(void)
+{
+    keys = 0;
+    speedUp = false;
+    timeScale = 1.0;
+}
+
+static void UpdateAudioPauseState(void)
+{
+    SDL_PauseAudio((paused || windowMinimized) ? 1 : 0);
+}
+
 void ProcessEvents(void)
 {
     SDL_Event event;
@@ -577,6 +600,7 @@ void ProcessEvents(void)
                 if (event.key.keysym.mod & (KMOD_LCTRL | KMOD_RCTRL))
                 {
                     paused = !paused;
+                    UpdateAudioPauseState();
                 }
                 else
                 {
@@ -594,8 +618,23 @@ void ProcessEvents(void)
             }
             break;
         case SDL_WINDOWEVENT:
+            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            {
+                ClearHeldInputs();
+            }
+            else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED)
+            {
+                windowMinimized = true;
+                ClearHeldInputs();
+                UpdateAudioPauseState();
+            }
+            else if (event.window.event == SDL_WINDOWEVENT_RESTORED)
+            {
+                windowMinimized = false;
+                UpdateAudioPauseState();
+            }
 #ifndef PLATFORM_VULKAN
-            if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+            else if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
             {
                 unsigned int w = event.window.data1;
                 unsigned int h = event.window.data2;
@@ -611,6 +650,15 @@ void ProcessEvents(void)
                 videoScaleChanged = true;
             }
 #endif
+            break;
+        case SDL_APP_WILLENTERBACKGROUND:
+            windowMinimized = true;
+            ClearHeldInputs();
+            UpdateAudioPauseState();
+            break;
+        case SDL_APP_DIDENTERFOREGROUND:
+            windowMinimized = false;
+            UpdateAudioPauseState();
             break;
         }
     }
