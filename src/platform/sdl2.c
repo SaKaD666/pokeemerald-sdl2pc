@@ -71,7 +71,7 @@ bool videoScaleChanged = false;
 #endif
 bool isRunning = true;
 bool paused = false;
-bool windowMinimized = false;
+bool windowPaused = false;
 double simTime = 0;
 double lastGameTime = 0;
 double curGameTime = 0;
@@ -240,7 +240,7 @@ int main(int argc, char **argv)
             deltaTime = fixedTimestep * 2.0;
         deltaTime *= timeScale; //apply speedup
 
-        if (!paused && !windowMinimized)
+        if (!paused && !windowPaused)
         {
             isGameStepDrawn = false;
 
@@ -328,7 +328,7 @@ int main(int argc, char **argv)
 
         lastGameTime = curGameTime;
 
-        if (windowMinimized)
+        if (windowPaused)
         {
             SDL_Delay(16);
             continue;
@@ -527,7 +527,7 @@ static void ClearHeldInputs(void)
 
 static void UpdateAudioPauseState(void)
 {
-    SDL_PauseAudio((paused || windowMinimized) ? 1 : 0);
+    SDL_PauseAudio((paused || windowPaused) ? 1 : 0);
 }
 
 void ProcessEvents(void)
@@ -618,14 +618,27 @@ void ProcessEvents(void)
             }
             break;
         case SDL_WINDOWEVENT:
+#ifndef __SWITCH__
             if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
             {
+                windowPaused = true;
                 ClearHeldInputs();
+                UpdateAudioPauseState();
             }
-            else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED
-                  || event.window.event == SDL_WINDOWEVENT_HIDDEN)
+            else if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
             {
-                windowMinimized = true;
+                if ((SDL_GetWindowFlags(sdlWindow) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) == 0)
+                {
+                    windowPaused = false;
+                    UpdateAudioPauseState();
+                }
+            }
+            else
+#endif
+            if (event.window.event == SDL_WINDOWEVENT_MINIMIZED
+             || event.window.event == SDL_WINDOWEVENT_HIDDEN)
+            {
+                windowPaused = true;
                 ClearHeldInputs();
                 UpdateAudioPauseState();
             }
@@ -635,7 +648,7 @@ void ProcessEvents(void)
             {
                 if ((SDL_GetWindowFlags(sdlWindow) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) == 0)
                 {
-                    windowMinimized = false;
+                    windowPaused = false;
                     UpdateAudioPauseState();
                 }
             }
@@ -658,12 +671,12 @@ void ProcessEvents(void)
 #endif
             break;
         case SDL_APP_WILLENTERBACKGROUND:
-            windowMinimized = true;
+            windowPaused = true;
             ClearHeldInputs();
             UpdateAudioPauseState();
             break;
         case SDL_APP_DIDENTERFOREGROUND:
-            windowMinimized = false;
+            windowPaused = false;
             UpdateAudioPauseState();
             break;
         }
