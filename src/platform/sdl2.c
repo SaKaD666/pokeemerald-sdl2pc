@@ -622,16 +622,22 @@ void ProcessEvents(void)
             {
                 ClearHeldInputs();
             }
-            else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED)
+            else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED
+                  || event.window.event == SDL_WINDOWEVENT_HIDDEN)
             {
                 windowMinimized = true;
                 ClearHeldInputs();
                 UpdateAudioPauseState();
             }
-            else if (event.window.event == SDL_WINDOWEVENT_RESTORED)
+            else if (event.window.event == SDL_WINDOWEVENT_RESTORED
+                  || event.window.event == SDL_WINDOWEVENT_SHOWN
+                  || event.window.event == SDL_WINDOWEVENT_EXPOSED)
             {
-                windowMinimized = false;
-                UpdateAudioPauseState();
+                if ((SDL_GetWindowFlags(sdlWindow) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) == 0)
+                {
+                    windowMinimized = false;
+                    UpdateAudioPauseState();
+                }
             }
 #ifndef PLATFORM_VULKAN
             else if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
