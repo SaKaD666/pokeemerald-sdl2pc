@@ -1476,10 +1476,77 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 
     //initialize priority bookkeeping data; zero layer buffers only when used
     bool hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
-    bool directBgRender = (!hasWindows && blendMode == 0 && !sHasSemiTransparentOam && (mode == 0 || mode == 1));
-    uint8_t spritePriorityMask = 0;
+    bool windowsEnabled = false;
+    uint16_t WIN0bottom = 0, WIN0top = 0, WIN0right = 0, WIN0left = 0;
+    uint16_t WIN1bottom = 0, WIN1top = 0, WIN1right = 0, WIN1left = 0;
+    bool WIN0enable = false;
+    bool WIN1enable = false;
+    bool hasUniformWindow = false;
+    uint8_t uniformWinMask = 0x3F;
+
     if (hasWindows)
-        memset(scanline.winMask, 0, sizeof(scanline.winMask));
+    {
+        if (REG_DISPCNT & DISPCNT_WIN0_ON)
+        {
+#ifdef PLATFORM_SDL2
+            u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
+            WIN0left = horizontalBounds >> 16;
+            WIN0right = horizontalBounds & 0xFFFF;
+#else
+            WIN0left = REG_WIN0H >> 8;
+            WIN0right = REG_WIN0H & 0xFF;
+#endif
+            WIN0bottom = (REG_WIN0V & 0xFF);
+            WIN0top = (REG_WIN0V & 0xFF00) >> 8;
+            if (WIN0top > WIN0bottom)
+                WIN0enable = (vcount >= WIN0top || vcount < WIN0bottom);
+            else
+                WIN0enable = (vcount >= WIN0top && vcount < WIN0bottom);
+            windowsEnabled = true;
+        }
+        if (REG_DISPCNT & DISPCNT_WIN1_ON)
+        {
+#ifdef PLATFORM_SDL2
+            u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
+            WIN1left = horizontalBounds >> 16;
+            WIN1right = horizontalBounds & 0xFFFF;
+#else
+            WIN1left = REG_WIN1H >> 8;
+            WIN1right = REG_WIN1H & 0xFF;
+#endif
+            WIN1bottom = (REG_WIN1V & 0xFF);
+            WIN1top = (REG_WIN1V & 0xFF00) >> 8;
+            if (WIN1top > WIN1bottom)
+                WIN1enable = (vcount >= WIN1top || vcount < WIN1bottom);
+            else
+                WIN1enable = (vcount >= WIN1top && vcount < WIN1bottom);
+            windowsEnabled = true;
+        }
+        if ((REG_DISPCNT & DISPCNT_OBJWIN_ON) && (REG_DISPCNT & DISPCNT_OBJ_ON))
+            windowsEnabled = true;
+
+        if (windowsEnabled && !(REG_DISPCNT & DISPCNT_OBJWIN_ON))
+        {
+            if (!WIN0enable && !WIN1enable)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+            }
+            else if (WIN0enable && WIN0left == 0 && WIN0right >= DISPLAY_WIDTH)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = REG_WININ & 0x3F;
+            }
+            else if (!WIN0enable && WIN1enable && WIN1left == 0 && WIN1right >= DISPLAY_WIDTH)
+            {
+                hasUniformWindow = true;
+                uniformWinMask = (REG_WININ >> 8) & 0x3F;
+            }
+        }
+    }
+
+    bool directBgRender = ((!windowsEnabled || hasUniformWindow) && blendMode == 0 && !sHasSemiTransparentOam && (mode == 0 || mode == 1));
+    uint8_t spritePriorityMask = 0;
     memset(scanline.prioritySortedBgsCount, 0, sizeof(scanline.prioritySortedBgsCount));
 
     for (bgnum = 0; bgnum < numOfBgs; bgnum++)
@@ -1503,7 +1570,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             gPerfDrawStats.directFrames++;
         uint64_t tSpr0 = SDL_GetPerformanceCounter();
 #endif
-        if (REG_DISPCNT & DISPCNT_OBJ_ON)
+        if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ))
             DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
@@ -1514,7 +1581,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             for (char prsub = scanline.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
             {
                 char bg = scanline.prioritySortedBgs[prnum][prsub];
-                if (!(isbgEnabled(bg)))
+                if (!(isbgEnabled(bg)) || !(uniformWinMask & (1 << bg)))
                     continue;
 #ifdef PERF_PROFILE_LOG
                 uint64_t tBg0 = SDL_GetPerformanceCounter();
@@ -1623,105 +1690,18 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         break;
     }
     
-    bool windowsEnabled = false;
-    uint16_t WIN0bottom, WIN0top, WIN0right, WIN0left;
-    uint16_t WIN1bottom, WIN1top, WIN1right, WIN1left;
-    bool WIN0enable, WIN1enable;
-    WIN0enable = false;
-    WIN1enable = false;
-
-    //figure out if WIN0 masks on this scanline
-    if (REG_DISPCNT & DISPCNT_WIN0_ON)
+    if (windowsEnabled && !hasUniformWindow)
     {
-#ifdef PLATFORM_SDL2
-        u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
-        WIN0left = horizontalBounds >> 16;
-        WIN0right = horizontalBounds & 0xFFFF;
-#else
-        WIN0left = REG_WIN0H >> 8;
-        WIN0right = REG_WIN0H & 0xFF;
-#endif
-        //acquire the window coordinates
-        WIN0bottom = (REG_WIN0V & 0xFF); //y2;
-        WIN0top = (REG_WIN0V & 0xFF00) >> 8; //y1;
-        
-        //figure out WIN Y wraparound and check bounds accordingly
-        if (WIN0top > WIN0bottom) {
-            if (vcount >= WIN0top || vcount < WIN0bottom)
-                WIN0enable = true;
-        } else {
-            if (vcount >= WIN0top && vcount < WIN0bottom)
-                WIN0enable = true;
-        }
-        
-        windowsEnabled = true;
-    }
-    //figure out if WIN1 masks on this scanline
-    if (REG_DISPCNT & DISPCNT_WIN1_ON)
-    {
-#ifdef PLATFORM_SDL2
-        u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
-        WIN1left = horizontalBounds >> 16;
-        WIN1right = horizontalBounds & 0xFFFF;
-#else
-        WIN1left = REG_WIN1H >> 8;
-        WIN1right = REG_WIN1H & 0xFF;
-#endif
-        WIN1bottom = (REG_WIN1V & 0xFF); //y2;
-        WIN1top = (REG_WIN1V & 0xFF00) >> 8; //y1;
-        
-        if (WIN1top > WIN1bottom) {
-            if (vcount >= WIN1top || vcount < WIN1bottom)
-                WIN1enable = true;
-        } else {
-            if (vcount >= WIN1top && vcount < WIN1bottom)
-                WIN1enable = true;
-        }
-        
-        windowsEnabled = true;
-    }
-    //enable windows if OBJwin is enabled
-    if (REG_DISPCNT & DISPCNT_OBJWIN_ON && REG_DISPCNT & DISPCNT_OBJ_ON)
-    {
-        windowsEnabled = true;
-    }
-    
-    //draw to pixel mask
-    bool hasUniformWindow = false;
-    uint8_t uniformWinMask = 0x3F;
-    if (windowsEnabled)
-    {
-        if (!(REG_DISPCNT & DISPCNT_OBJWIN_ON))
+        for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
         {
-            if (!WIN0enable && !WIN1enable)
-            {
-                hasUniformWindow = true;
-                uniformWinMask = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
-            }
-            else if (WIN0enable && WIN0left == 0 && WIN0right >= DISPLAY_WIDTH)
-            {
-                hasUniformWindow = true;
-                uniformWinMask = REG_WININ & 0x3F;
-            }
-            else if (!WIN0enable && WIN1enable && WIN1left == 0 && WIN1right >= DISPLAY_WIDTH)
-            {
-                hasUniformWindow = true;
-                uniformWinMask = (REG_WININ >> 8) & 0x3F;
-            }
-        }
-        if (!hasUniformWindow)
-        {
-            for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
-            {
-                //win0 checks
-                if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
-                    scanline.winMask[xpos] = REG_WININ & 0x3F;
-                //win1 checks
-                else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
-                    scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
-                else
-                    scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
-            }
+            //win0 checks
+            if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
+                scanline.winMask[xpos] = REG_WININ & 0x3F;
+            //win1 checks
+            else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
+                scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+            else
+                scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
         }
     }
 
