@@ -944,6 +944,66 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                 if (max_local_x >= (int)half_width)
                     max_local_x = (int)half_width - 1;
 
+                if (!is8BPP && !drawObjWindow && !isSemiTransparent
+                 && (blendMode == 0 || !(REG_BLDCNT & BLDCNT_TGT1_OBJ)))
+                {
+                    const uint8_t *rowOffsetData = tiledata + tile_y * 4;
+                    for (int local_x = min_local_x; local_x <= max_local_x; )
+                    {
+                        unsigned int tex_x = (unsigned int)(local_x + half_width);
+                        unsigned int span = 8 - (tex_x & 7);
+                        int rem = max_local_x - local_x + 1;
+                        if ((int)span > rem)
+                            span = (unsigned int)rem;
+
+                        unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
+                        unsigned int block_x = src_tex_x >> 3;
+                        unsigned int pixelTile = tileNum + row_block_offset + block_x;
+#ifdef PLATFORM_SDL2
+                        if (!handles->hasHandles)
+                            pixelTile %= LEGACY_OBJ_TILE_COUNT;
+                        if (pixelTile >= tileLimit)
+                        {
+                            local_x += (int)span;
+                            continue;
+                        }
+#endif
+                        const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
+                        if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
+                        {
+                            local_x += (int)span;
+                            continue;
+                        }
+
+                        uint16_t *dst = &pixels[local_x + x];
+                        unsigned int startTileX = src_tex_x & 7;
+                        if (!flipX)
+                        {
+                            for (unsigned int k = 0; k < span; k++)
+                            {
+                                unsigned int tx = startTileX + k;
+                                uint8_t pixel = rowData[tx >> 1];
+                                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                                if (pixel != 0)
+                                    dst[k] = palette[pixel] | (1 << 15);
+                            }
+                        }
+                        else
+                        {
+                            for (unsigned int k = 0; k < span; k++)
+                            {
+                                unsigned int tx = startTileX - k;
+                                uint8_t pixel = rowData[tx >> 1];
+                                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                                if (pixel != 0)
+                                    dst[k] = palette[pixel] | (1 << 15);
+                            }
+                        }
+                        local_x += (int)span;
+                    }
+                    continue;
+                }
+
                 for (int local_x = min_local_x; local_x <= max_local_x; local_x++)
                 {
                     int global_x = local_x + x;
