@@ -705,11 +705,13 @@ static int sActiveSpriteCount;
 static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
 static int sActiveObjWinSpriteCount;
 static bool sUseActiveOamList;
+static bool sHasSemiTransparentOam;
 
 static void CollectActiveOams(int viewHeight)
 {
     sActiveSpriteCount = 0;
     sActiveObjWinSpriteCount = 0;
+    sHasSemiTransparentOam = false;
 
     for (int i = OAM_ENTRY_COUNT - 1; i >= 0; i--)
     {
@@ -750,7 +752,11 @@ static void CollectActiveOams(int viewHeight)
         if (oam->objMode == 2)
             sActiveObjWinSprites[sActiveObjWinSpriteCount++] = entry;
         else
+        {
+            if (oam->objMode == 1)
+                sHasSemiTransparentOam = true;
             sActiveSprites[sActiveSpriteCount++] = entry;
+        }
     }
 }
 
@@ -1219,6 +1225,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 
     //initialize priority bookkeeping data; zero layer buffers only when used
     bool hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
+    bool directBgRender = (!hasWindows && blendMode == 0 && !sHasSemiTransparentOam && (mode == 0 || mode == 1));
     uint8_t spritePriorityMask = 0;
     if (hasWindows)
         memset(scanline.winMask, 0, sizeof(scanline.winMask));
@@ -1234,8 +1241,45 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         char priorityCount = scanline.prioritySortedBgsCount[priority];
         scanline.prioritySortedBgs[priority][priorityCount] = bgnum;
         scanline.prioritySortedBgsCount[priority]++;
-        if (isbgEnabled(bgnum))
+        if (!directBgRender && isbgEnabled(bgnum))
             memset(scanline.layers[bgnum], 0, sizeof(scanline.layers[bgnum]));
+    }
+
+    if (directBgRender)
+    {
+        if (REG_DISPCNT & DISPCNT_OBJ_ON)
+            DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
+
+        for (prnum = 3; prnum >= 0; prnum--)
+        {
+            for (char prsub = scanline.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+            {
+                char bg = scanline.prioritySortedBgs[prnum][prsub];
+                if (!(isbgEnabled(bg)))
+                    continue;
+                if (mode == 1 && bg == 2)
+                {
+                    RenderRotScaleBGScanline(bg, scanline.bgcnts[bg], REG_BG2X, REG_BG2Y, vcount, pixels);
+                }
+                else
+                {
+                    uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bg * 4);
+                    uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
+                    RenderBGScanline(bg, scanline.bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
+                }
+            }
+            if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
+            {
+                uint16_t *src = scanline.spriteLayers[prnum];
+                for (xpos = 0; xpos < DISPLAY_WIDTH; xpos++)
+                {
+                    uint16_t color = src[xpos];
+                    if (getAlphaBit(color))
+                        pixels[xpos] = color;
+                }
+            }
+        }
+        return;
     }
     
     switch (mode)
@@ -1495,11 +1539,13 @@ void DrawFrame(uint16_t *pixels)
     }
     sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
                      && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
         CollectActiveOams(scanlineCount);
 #else
     sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
                      && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
         CollectActiveOams(scanlineCount);
 #endif
