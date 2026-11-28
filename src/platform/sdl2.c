@@ -5,6 +5,20 @@
 #include <stdlib.h>
 #include <time.h>
 
+#ifdef PERF_PROFILE_LOG
+struct PerfDrawStats {
+    uint64_t oamTicks;
+    uint64_t bgTicks[4];
+    uint64_t sprTicks;
+    uint64_t dmaTicks;
+    uint64_t backdropTicks;
+    uint64_t compTicks;
+    uint32_t directFrames;
+    uint32_t slowFrames;
+};
+extern struct PerfDrawStats gPerfDrawStats;
+#endif
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -352,6 +366,22 @@ int main(int argc, char **argv)
                         sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF,
                         maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk,
                         minAudioQ, maxAudioQ);
+                if (perfDraws > 0)
+                {
+                    double invD = perfFreqInvMs / (double)perfDraws;
+                    fprintf(perfFile,
+                            "[1s-draw] direct=%u slowPath=%u | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f dma=%.2f)\n",
+                            gPerfDrawStats.directFrames, gPerfDrawStats.slowFrames,
+                            (double)gPerfDrawStats.oamTicks * invD,
+                            (double)gPerfDrawStats.backdropTicks * invD,
+                            (double)gPerfDrawStats.bgTicks[0] * invD,
+                            (double)gPerfDrawStats.bgTicks[1] * invD,
+                            (double)gPerfDrawStats.bgTicks[2] * invD,
+                            (double)gPerfDrawStats.bgTicks[3] * invD,
+                            (double)gPerfDrawStats.sprTicks * invD,
+                            (double)gPerfDrawStats.dmaTicks * invD);
+                }
+                memset(&gPerfDrawStats, 0, sizeof(gPerfDrawStats));
                 fflush(perfFile);
             }
             perfWinStart = nowMs;

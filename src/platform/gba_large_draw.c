@@ -10,6 +10,20 @@
 #include "platform/framedraw.h"
 #ifdef PLATFORM_SDL2
 #include "sprite.h"
+#ifdef PERF_PROFILE_LOG
+extern uint64_t SDL_GetPerformanceCounter(void);
+struct PerfDrawStats {
+    uint64_t oamTicks;
+    uint64_t bgTicks[4];
+    uint64_t sprTicks;
+    uint64_t dmaTicks;
+    uint64_t backdropTicks;
+    uint64_t compTicks;
+    uint32_t directFrames;
+    uint32_t slowFrames;
+};
+struct PerfDrawStats gPerfDrawStats;
+#endif
 #endif
 
 #define mosaicBGEffectX (REG_MOSAIC & 0xF)
@@ -1413,8 +1427,16 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 
     if (directBgRender)
     {
+#ifdef PERF_PROFILE_LOG
+        if (vcount == 0)
+            gPerfDrawStats.directFrames++;
+        uint64_t tSpr0 = SDL_GetPerformanceCounter();
+#endif
         if (REG_DISPCNT & DISPCNT_OBJ_ON)
             DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
+#endif
 
         for (prnum = 3; prnum >= 0; prnum--)
         {
@@ -1423,6 +1445,9 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 char bg = scanline.prioritySortedBgs[prnum][prsub];
                 if (!(isbgEnabled(bg)))
                     continue;
+#ifdef PERF_PROFILE_LOG
+                uint64_t tBg0 = SDL_GetPerformanceCounter();
+#endif
                 if (mode == 1 && bg == 2)
                 {
                     RenderRotScaleBGScanline(bg, scanline.bgcnts[bg], REG_BG2X, REG_BG2Y, vcount, pixels);
@@ -1433,9 +1458,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
                     RenderBGScanline(bg, scanline.bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
                 }
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
+#endif
             }
             if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
             {
+#ifdef PERF_PROFILE_LOG
+                uint64_t tSc0 = SDL_GetPerformanceCounter();
+#endif
                 uint16_t *src = scanline.spriteLayers[prnum];
                 uint16_t minX = sSpriteSpanMinX[prnum];
                 uint16_t maxX = sSpriteSpanMaxX[prnum];
@@ -1445,10 +1476,17 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     if (getAlphaBit(color))
                         pixels[xpos] = color;
                 }
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
+#endif
             }
         }
         return;
     }
+#ifdef PERF_PROFILE_LOG
+    if (vcount == 0)
+        gPerfDrawStats.slowFrames++;
+#endif
     
     switch (mode)
     {
@@ -1711,7 +1749,15 @@ void DrawFrame(uint16_t *pixels)
                      && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
     sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
+    {
+#ifdef PERF_PROFILE_LOG
+        uint64_t tOam0 = SDL_GetPerformanceCounter();
+#endif
         CollectActiveOams(activeViewWidth, scanlineCount);
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.oamTicks += SDL_GetPerformanceCounter() - tOam0;
+#endif
+    }
     else
     {
         for (int p = 0; p < 4; p++)
@@ -1783,10 +1829,19 @@ void DrawFrame(uint16_t *pixels)
         else
 #endif
         {
+#ifdef PERF_PROFILE_LOG
+            uint64_t tBd0 = SDL_GetPerformanceCounter();
+#endif
             memsetu16(row, backdropColor, DISPLAY_WIDTH);
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
+#endif
             DrawScanline(row, i);
         }
         
+#ifdef PERF_PROFILE_LOG
+        uint64_t tDma0 = SDL_GetPerformanceCounter();
+#endif
         REG_DISPSTAT |= INTR_FLAG_HBLANK;
 
         RunDMAs(DMA_HBLANK);
@@ -1796,6 +1851,9 @@ void DrawFrame(uint16_t *pixels)
 
         REG_DISPSTAT &= ~INTR_FLAG_HBLANK;
         REG_DISPSTAT &= ~INTR_FLAG_VCOUNT;
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.dmaTicks += SDL_GetPerformanceCounter() - tDma0;
+#endif
     }
 }
 #endif
