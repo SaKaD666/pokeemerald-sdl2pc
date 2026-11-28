@@ -1084,7 +1084,7 @@ static u8 SetUpCopyrightScreen(void)
     {
     case COPYRIGHT_INITIALIZE:
 #ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(TRUE);
+        SetFrameViewToGbaSize(FALSE);
 #endif
         SetVBlankCallback(NULL);
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
@@ -1092,8 +1092,13 @@ static u8 SetUpCopyrightScreen(void)
         SetGpuReg(REG_OFFSET_BLDY, 0);
         *(u16 *)PLTT = RGB_WHITE;
         SetGpuReg(REG_OFFSET_DISPCNT, 0);
+#ifdef PLATFORM_SDL2
+        SetGpuReg(REG_OFFSET_BG0HOFS, 512 - GBA_VIEW_X);
+        SetGpuReg(REG_OFFSET_BG0VOFS, 256 - GBA_VIEW_Y);
+#else
         SetGpuReg(REG_OFFSET_BG0HOFS, 0);
         SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+#endif
         CpuFill32(0, (void *)VRAM, VRAM_SIZE);
         CpuFill32(0, (void *)OAM, OAM_SIZE);
         CpuFill16(0, (void *)(PLTT + 2), PLTT_SIZE - 2);
@@ -1108,7 +1113,11 @@ static u8 SetUpCopyrightScreen(void)
                                    | BGCNT_CHARBASE(0)
                                    | BGCNT_SCREENBASE(7)
                                    | BGCNT_16COLOR
+#ifdef PLATFORM_SDL2
+                                   | BGCNT_TXT512x256);
+#else
                                    | BGCNT_TXT256x256);
+#endif
         EnableInterrupts(INTR_FLAG_VBLANK);
         SetVBlankCallback(VBlankCB_Intro);
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
@@ -1182,6 +1191,9 @@ void CB2_InitCopyrightScreenAfterTitleScreen(void)
 
 static void Task_Scene1_Load(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    SetFrameViewToGbaSize(TRUE);
+#endif
     SetVBlankCallback(NULL);
     sIntroCharacterGender = MOD(Random(), GENDER_COUNT);
     IntroResetGpuRegs();
