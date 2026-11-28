@@ -2597,7 +2597,6 @@ static void HandleChooseActionAfterDma3(void)
     if (!IsDma3ManagerBusyWithBgCopy())
     {
 #ifdef PLATFORM_SDL2
-        BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
 #else
         gBattle_BG0_X = 0;
@@ -2621,6 +2620,9 @@ static void PlayerHandleChooseAction(void)
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
+#ifdef PLATFORM_SDL2
+    BattleActionMenuPrepareViewport();
+#endif
 }
 
 static void PlayerHandleYesNoBox(void)
@@ -2644,7 +2646,6 @@ static void HandleChooseMoveAfterDma3(void)
     if (!IsDma3ManagerBusyWithBgCopy())
     {
 #ifdef PLATFORM_SDL2
-        BattleMoveMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
 #else
         gBattle_BG0_X = 0;
@@ -2676,6 +2677,9 @@ static void PlayerHandleChooseMove(void)
     else
     {
         InitMoveSelectionsVarsAndStrings();
+#ifdef PLATFORM_SDL2
+        BattleMoveMenuPrepareViewport();
+#endif
         gBattlerControllerFuncs[gActiveBattler] = HandleChooseMoveAfterDma3;
     }
 }

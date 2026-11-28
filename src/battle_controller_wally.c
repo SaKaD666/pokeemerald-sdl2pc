@@ -1206,7 +1206,6 @@ static void HandleChooseActionAfterDma3(void)
     if (!IsDma3ManagerBusyWithBgCopy())
     {
 #ifdef PLATFORM_SDL2
-        BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
 #else
         gBattle_BG0_X = 0;
@@ -1229,6 +1228,9 @@ static void WallyHandleChooseAction(void)
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillWallyDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
+#ifdef PLATFORM_SDL2
+    BattleActionMenuPrepareViewport();
+#endif
 }
 
 static void WallyHandleYesNoBox(void)
@@ -1242,6 +1244,9 @@ static void WallyHandleChooseMove(void)
     {
     case 0:
         InitMoveSelectionsVarsAndStrings();
+#ifdef PLATFORM_SDL2
+        BattleMoveMenuPrepareViewport();
+#endif
         gBattleStruct->wallyMovesState++;
         gBattleStruct->wallyMoveFrames = 80;
         break;
@@ -1249,7 +1254,6 @@ static void WallyHandleChooseMove(void)
         if (!IsDma3ManagerBusyWithBgCopy())
         {
 #ifdef PLATFORM_SDL2
-            BattleMoveMenuPrepareViewport();
             gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
 #else
             gBattle_BG0_X = 0;
