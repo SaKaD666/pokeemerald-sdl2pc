@@ -794,6 +794,15 @@ void CB2_StartWallClock(void)
 #endif
 
     taskId = CreateTask(Task_SetClock_WaitFadeIn, 0);
+#ifdef PORTABLE
+    InitClockWithRtc(taskId);
+    gTasks[taskId].tMoveDir = 0;
+    gTasks[taskId].tMoveSpeed = 0;
+    if (gTasks[taskId].tPeriod == PERIOD_AM)
+        CreateWallClockSprites(taskId, 45, 90);
+    else
+        CreateWallClockSprites(taskId, 90, 45);
+#else
     gTasks[taskId].tHours = 10;
     gTasks[taskId].tMinutes = 0;
     gTasks[taskId].tMoveDir = 0;
@@ -803,6 +812,7 @@ void CB2_StartWallClock(void)
     gTasks[taskId].tHourHandAngle = 300;
 
     CreateWallClockSprites(taskId, 45, 90);
+#endif
 
     WallClockInit();
 

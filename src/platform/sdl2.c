@@ -880,14 +880,31 @@ static void UpdateInternalClock(void)
 {
     time_t rawTime = time(NULL);
     struct tm *time = localtime(&rawTime);
+    int year;
+    int sec;
 
-    internalClock.year = BinToBcd(time->tm_year - 100);
-    internalClock.month = BinToBcd(time->tm_mon + 1);
-    internalClock.day = BinToBcd(time->tm_mday);
-    internalClock.dayOfWeek = BinToBcd(time->tm_wday);
-    internalClock.hour = BinToBcd(time->tm_hour);
-    internalClock.minute = BinToBcd(time->tm_min);
-    internalClock.second = BinToBcd(time->tm_sec);
+    if (time == NULL)
+        return;
+
+    year = time->tm_year - 100;
+    if (year < 0)
+        year = 0;
+    else if (year > 99)
+        year = 99;
+
+    sec = time->tm_sec;
+    if (sec < 0)
+        sec = 0;
+    else if (sec > 59)
+        sec = 59;
+
+    internalClock.year = BinToBcd((u8)year);
+    internalClock.month = BinToBcd((u8)(time->tm_mon + 1));
+    internalClock.day = BinToBcd((u8)time->tm_mday);
+    internalClock.dayOfWeek = BinToBcd((u8)time->tm_wday);
+    internalClock.hour = BinToBcd((u8)time->tm_hour);
+    internalClock.minute = BinToBcd((u8)time->tm_min);
+    internalClock.second = BinToBcd((u8)sec);
 }
 
 void Platform_GetDateTime(struct SiiRtcInfo *rtc)

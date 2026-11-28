@@ -177,9 +177,8 @@ bool8 SiiRtcReset(void)
 
     GPIO_PORT_DATA = SCK_HI;
     GPIO_PORT_DATA = SCK_HI;
-
-    sLocked = FALSE;
 #endif
+    sLocked = FALSE;
 
     rtc.status = SIIRTCINFO_24HOUR;
 
