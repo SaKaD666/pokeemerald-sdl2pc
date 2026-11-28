@@ -188,7 +188,7 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
     }
 }
 
-static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line)
+static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line)
 {
     unsigned int charBaseBlock = (control >> 2) & 3;
     unsigned int screenBaseBlock = (control >> 8) & 0x1F;
@@ -234,7 +234,8 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             gPerfDrawStats.bgCacheHits++;
 #endif
             if (!rowCache->hasNonEmpty)
-                return;
+                return false;
+            bool hasPixels = false;
             unsigned int x = 0;
             for (uint8_t t = 0; t < rowCache->count; t++)
             {
@@ -247,6 +248,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                     memcpy(&packed, rowData, sizeof(packed));
                     if (packed != 0)
                     {
+                        hasPixels = true;
                         Draw4bppTileSpan(&line[x], rowData, cached->tilePal,
                                          cached->tileXStart, cached->span,
                                          (cached->flags & 1) != 0, packed);
@@ -254,8 +256,9 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 }
                 x += cached->span;
             }
-            return;
+            return hasPixels;
         }
+        bool hasPixels = false;
         bool populateCache = canCacheRow;
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.bgCacheMisses++;
@@ -405,6 +408,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                     x += span;
                     continue;
                 }
+                hasPixels = true;
                 if (!weatherIdentity && isFieldSecPal)
                 {
                     if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
@@ -446,9 +450,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                     unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
                     uint8_t pixel = rowData[tileX];
                     if (pixel != 0)
+                    {
+                        hasPixels = true;
                         line[x + i] = tilePal[pixel] | 0x8000;
+                    }
                 }
 #else
+                hasPixels = true;
                 for (unsigned int i = 0; i < span; i++)
                 {
                     unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
@@ -467,8 +475,10 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             rowCache->count = cacheCount;
             rowCache->hasNonEmpty = cacheHasNonEmpty;
         }
-        return;
+        return hasPixels;
     }
+
+    bool hasPixels = false;
 
     lineNum = applyBGVerticalMosaicEffect(lineNum);
 
@@ -556,6 +566,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 
             if (pixel != 0)
             {
+                hasPixels = true;
                 if (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL)
                     line[x] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
                 else
@@ -570,12 +581,15 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 continue;
             if (banks & BG_TILEMAP_PALETTE_BANK)
                 colorIndex += BG_PLTT_SIZE / sizeof(*pal);
+            hasPixels = true;
             line[x] = pal[colorIndex] | 0x8000;
 #else
+            hasPixels = true;
             line[x] = pal[pixel] | 0x8000;
 #endif
         }
     }
+    return hasPixels;
 }
 
 static inline uint32_t getBgX(int bgNumber)
@@ -1447,7 +1461,17 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     int bgnum, prnum;
     struct scanlineData scanline;
     unsigned int blendMode = (REG_BLDCNT >> 6) & 3;
+    if (blendMode == 1)
+    {
+        if ((REG_BLDCNT & 0x3F) == 0 || ((REG_BLDALPHA & 0x1F) >= 16 && ((REG_BLDALPHA >> 8) & 0x1F) == 0))
+            blendMode = 0;
+    }
+    else if ((blendMode == 2 || blendMode == 3) && (REG_BLDY & 0x1F) == 0)
+    {
+        blendMode = 0;
+    }
     unsigned int xpos;
+    bool bgHasPixels[4] = {false, false, false, false};
 
 
     //initialize priority bookkeeping data; zero layer buffers only when used
@@ -1554,7 +1578,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -1571,6 +1595,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             uint64_t tBg0 = SDL_GetPerformanceCounter();
 #endif
             RenderRotScaleBGScanline(bgnum, scanline.bgcnts[bgnum], REG_BG2X, REG_BG2Y, vcount, scanline.layers[bgnum]);
+            bgHasPixels[bgnum] = true;
 #ifdef PERF_PROFILE_LOG
             gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -1586,7 +1611,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -1736,7 +1761,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         {
             char bgnum = scanline.prioritySortedBgs[prnum][prsub];
             //if background is enabled then draw it
-            if (isbgEnabled(bgnum))
+            if (isbgEnabled(bgnum) && bgHasPixels[bgnum])
             {
                 if (hasUniformWindow && !(uniformWinMask & (1 << bgnum)))
                     continue;
