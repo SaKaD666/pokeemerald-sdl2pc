@@ -1232,8 +1232,13 @@ static void ExecuteMatchCall(u8 taskId)
 static const struct WindowTemplate sMatchCallTextWindow =
 {
     .bg = 0,
+#ifdef PLATFORM_SDL2
+    .tilemapLeft = (DISPLAY_WIDTH / TILE_WIDTH - 28) / 2,
+    .tilemapTop = DISPLAY_HEIGHT / TILE_HEIGHT - 5,
+#else
     .tilemapLeft = 1,
     .tilemapTop = 15,
+#endif
     .width = 28,
     .height = 4,
     .paletteNum = 15,
@@ -1282,7 +1287,7 @@ static bool32 MatchCall_DrawWindow(u8 taskId)
 
     PutWindowTilemap(tWindowId);
     DrawMatchCallTextBoxBorder_Internal(tWindowId, TILE_MC_WINDOW, 14);
-    WriteSequenceToBgTilemapBuffer(0, (0xF << 12) | TILE_POKENAV_ICON, 1, 15, 4, 4, 17, 1);
+    WriteSequenceToBgTilemapBuffer(0, (0xF << 12) | TILE_POKENAV_ICON, sMatchCallTextWindow.tilemapLeft, sMatchCallTextWindow.tilemapTop, 4, 4, 17, 1);
     tIconTaskId = CreateTask(Task_SpinPokenavIcon, 10);
     CopyWindowToVram(tWindowId, COPYWIN_GFX);
     CopyBgTilemapBufferToVram(0);
@@ -1349,7 +1354,7 @@ static bool32 MatchCall_SlideWindowOut(u8 taskId)
     s16 *data = gTasks[taskId].data;
     if (ChangeBgY(0, 0x600, BG_COORD_SUB) <= -0x2000)
     {
-        FillBgTilemapBufferRect_Palette0(0, 0, 0, 14, 30, 6);
+        FillBgTilemapBufferRect_Palette0(0, 0, sMatchCallTextWindow.tilemapLeft - 1, sMatchCallTextWindow.tilemapTop - 1, sMatchCallTextWindow.width + 2, sMatchCallTextWindow.height + 2);
         DestroyTask(tIconTaskId);
         RemoveWindow(tWindowId);
         CopyBgTilemapBufferToVram(0);
@@ -1449,7 +1454,7 @@ static void Task_SpinPokenavIcon(u8 taskId)
             tSpinStage = 0;
 
         tTileNum = (tSpinStage * 16) + TILE_POKENAV_ICON;
-        WriteSequenceToBgTilemapBuffer(0, tTileNum | ~0xFFF, 1, 15, 4, 4, 17, 1);
+        WriteSequenceToBgTilemapBuffer(0, tTileNum | ~0xFFF, sMatchCallTextWindow.tilemapLeft, sMatchCallTextWindow.tilemapTop, 4, 4, 17, 1);
         CopyBgTilemapBufferToVram(0);
     }
 }
