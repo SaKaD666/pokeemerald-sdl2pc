@@ -21,6 +21,9 @@ struct PerfDrawStats {
     uint64_t compTicks;
     uint32_t directFrames;
     uint32_t slowFrames;
+    uint32_t winFrames;
+    uint32_t blendFrames;
+    uint32_t semiFrames;
 };
 struct PerfDrawStats gPerfDrawStats;
 #endif
@@ -1485,7 +1488,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     }
 #ifdef PERF_PROFILE_LOG
     if (vcount == 0)
+    {
         gPerfDrawStats.slowFrames++;
+        if (hasWindows) gPerfDrawStats.winFrames++;
+        if (blendMode != 0) gPerfDrawStats.blendFrames++;
+        if (sHasSemiTransparentOam) gPerfDrawStats.semiFrames++;
+    }
 #endif
     
     switch (mode)
@@ -1496,10 +1504,16 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         {
             if (isbgEnabled(bgnum))
             {
+#ifdef PERF_PROFILE_LOG
+                uint64_t tBg0 = SDL_GetPerformanceCounter();
+#endif
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
                 RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+#endif
             }
         }
         
@@ -1509,17 +1523,29 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         bgnum = 2;
         if (isbgEnabled(bgnum))
         {
+#ifdef PERF_PROFILE_LOG
+            uint64_t tBg0 = SDL_GetPerformanceCounter();
+#endif
             RenderRotScaleBGScanline(bgnum, scanline.bgcnts[bgnum], REG_BG2X, REG_BG2Y, vcount, scanline.layers[bgnum]);
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+#endif
         }
         // BG0 and BG1 are text mode
         for (bgnum = 1; bgnum >= 0; bgnum--)
         {
             if (isbgEnabled(bgnum))
             {
+#ifdef PERF_PROFILE_LOG
+                uint64_t tBg0 = SDL_GetPerformanceCounter();
+#endif
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
                 RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+#endif
             }
         }
         break;
@@ -1607,12 +1633,19 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         }
     }
 
+#ifdef PERF_PROFILE_LOG
+    uint64_t tSpr0 = SDL_GetPerformanceCounter();
+#endif
     if (REG_DISPCNT & DISPCNT_OBJ_ON)
     {
         if (REG_DISPCNT & DISPCNT_OBJWIN_ON)
             DrawSprites(&scanline, vcount, windowsEnabled, true, &spritePriorityMask);
         DrawSprites(&scanline, vcount, windowsEnabled, false, &spritePriorityMask);
     }
+#ifdef PERF_PROFILE_LOG
+    uint64_t tComp0 = SDL_GetPerformanceCounter();
+    gPerfDrawStats.sprTicks += tComp0 - tSpr0;
+#endif
 
     bool isSpriteBlendingEnabled = ((REG_DISPCNT & DISPCNT_OBJ_ON) && (REG_BLDCNT & BLDCNT_TGT2_OBJ));
 
@@ -1710,6 +1743,9 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             }
         }
     }
+#ifdef PERF_PROFILE_LOG
+    gPerfDrawStats.compTicks += SDL_GetPerformanceCounter() - tComp0;
+#endif
 }
 
 static void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
