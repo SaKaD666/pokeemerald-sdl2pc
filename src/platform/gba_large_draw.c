@@ -111,14 +111,28 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint32_t p2 = (packed >> 8) & 0x0Fu, p3 = (packed >> 12) & 0x0Fu;
             uint32_t p4 = (packed >> 16) & 0x0Fu, p5 = (packed >> 20) & 0x0Fu;
             uint32_t p6 = (packed >> 24) & 0x0Fu, p7 = (packed >> 28) & 0x0Fu;
-            if (p0) dst[0] = tilePal[p0] | 0x8000;
-            if (p1) dst[1] = tilePal[p1] | 0x8000;
-            if (p2) dst[2] = tilePal[p2] | 0x8000;
-            if (p3) dst[3] = tilePal[p3] | 0x8000;
-            if (p4) dst[4] = tilePal[p4] | 0x8000;
-            if (p5) dst[5] = tilePal[p5] | 0x8000;
-            if (p6) dst[6] = tilePal[p6] | 0x8000;
-            if (p7) dst[7] = tilePal[p7] | 0x8000;
+            if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
+            {
+                dst[0] = tilePal[p0] | 0x8000;
+                dst[1] = tilePal[p1] | 0x8000;
+                dst[2] = tilePal[p2] | 0x8000;
+                dst[3] = tilePal[p3] | 0x8000;
+                dst[4] = tilePal[p4] | 0x8000;
+                dst[5] = tilePal[p5] | 0x8000;
+                dst[6] = tilePal[p6] | 0x8000;
+                dst[7] = tilePal[p7] | 0x8000;
+            }
+            else
+            {
+                if (p0) dst[0] = tilePal[p0] | 0x8000;
+                if (p1) dst[1] = tilePal[p1] | 0x8000;
+                if (p2) dst[2] = tilePal[p2] | 0x8000;
+                if (p3) dst[3] = tilePal[p3] | 0x8000;
+                if (p4) dst[4] = tilePal[p4] | 0x8000;
+                if (p5) dst[5] = tilePal[p5] | 0x8000;
+                if (p6) dst[6] = tilePal[p6] | 0x8000;
+                if (p7) dst[7] = tilePal[p7] | 0x8000;
+            }
         }
         else
         {
@@ -126,14 +140,28 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint32_t p2 = (packed >> 20) & 0x0Fu, p3 = (packed >> 16) & 0x0Fu;
             uint32_t p4 = (packed >> 12) & 0x0Fu, p5 = (packed >> 8) & 0x0Fu;
             uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = packed & 0x0Fu;
-            if (p0) dst[0] = tilePal[p0] | 0x8000;
-            if (p1) dst[1] = tilePal[p1] | 0x8000;
-            if (p2) dst[2] = tilePal[p2] | 0x8000;
-            if (p3) dst[3] = tilePal[p3] | 0x8000;
-            if (p4) dst[4] = tilePal[p4] | 0x8000;
-            if (p5) dst[5] = tilePal[p5] | 0x8000;
-            if (p6) dst[6] = tilePal[p6] | 0x8000;
-            if (p7) dst[7] = tilePal[p7] | 0x8000;
+            if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
+            {
+                dst[0] = tilePal[p0] | 0x8000;
+                dst[1] = tilePal[p1] | 0x8000;
+                dst[2] = tilePal[p2] | 0x8000;
+                dst[3] = tilePal[p3] | 0x8000;
+                dst[4] = tilePal[p4] | 0x8000;
+                dst[5] = tilePal[p5] | 0x8000;
+                dst[6] = tilePal[p6] | 0x8000;
+                dst[7] = tilePal[p7] | 0x8000;
+            }
+            else
+            {
+                if (p0) dst[0] = tilePal[p0] | 0x8000;
+                if (p1) dst[1] = tilePal[p1] | 0x8000;
+                if (p2) dst[2] = tilePal[p2] | 0x8000;
+                if (p3) dst[3] = tilePal[p3] | 0x8000;
+                if (p4) dst[4] = tilePal[p4] | 0x8000;
+                if (p5) dst[5] = tilePal[p5] | 0x8000;
+                if (p6) dst[6] = tilePal[p6] | 0x8000;
+                if (p7) dst[7] = tilePal[p7] | 0x8000;
+            }
         }
     }
     else
