@@ -339,15 +339,17 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
     }
     float romSamplesPerOutputSample = chan->type & 8 ? 1.0f : chan->freq * sampleRateReciprocal;
     if(wav->type != 0) { // is compressed
+        u32 idx = (u32)(uintptr_t)current;
+
         chan->blockCount = 0xFF000000;
         if(chan->type & 0x10) { // is reverse
-            if (samplesLeftInWav <= 0 || (uintptr_t)current == 0) {
+            if (samplesLeftInWav <= 0 || idx == 0 || idx > wav->size) {
                 chan->status = 0;
                 return;
             }
-            current -= 1;
-            sf16 b = sub_82DF758(chan, (uintptr_t)current);
-            sf16 m = ((uintptr_t)current > 0 ? sub_82DF758(chan, (uintptr_t)current - 1) : b) - b;
+            idx -= 1;
+            sf16 b = sub_82DF758(chan, idx);
+            sf16 m = (idx > 0 ? sub_82DF758(chan, idx - 1) : b) - b;
 
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
@@ -360,30 +362,30 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
                 if (newCoarsePos != 0) {
                     finePos -= (int)finePos;
                     samplesLeftInWav -= newCoarsePos;
-                    if (samplesLeftInWav <= 0 || (uintptr_t)current < (uintptr_t)newCoarsePos) {
+                    if (samplesLeftInWav <= 0 || idx < (u32)newCoarsePos) {
                         chan->status = 0;
                         break;
                     }
                     else {
-                        current -= newCoarsePos;
-                        b = sub_82DF758(chan, (uintptr_t)current);
-                        m = ((uintptr_t)current > 0 ? sub_82DF758(chan, (uintptr_t)current - 1) : b) - b;
+                        idx -= (u32)newCoarsePos;
+                        b = sub_82DF758(chan, idx);
+                        m = (idx > 0 ? sub_82DF758(chan, idx - 1) : b) - b;
                     }
                 }
             }
             
             chan->fw = finePos;
             chan->ct = samplesLeftInWav;
-            chan->current = current + 1;
+            chan->current = (s8 *)(uintptr_t)(idx + 1);
         }
         else {
-            if (samplesLeftInWav <= 0 || (uintptr_t)current >= wav->size) {
+            if (samplesLeftInWav <= 0 || idx >= wav->size) {
                 chan->status = 0;
                 return;
             }
-            sf16 b = sub_82DF758(chan, (uintptr_t)current);
-            sf16 m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
-            current += 1;
+            sf16 b = sub_82DF758(chan, idx);
+            sf16 m = (idx + 1 < wav->size ? sub_82DF758(chan, idx + 1) : b) - b;
+            idx += 1;
         
             for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
                 float sample = (finePos * m) + b;
@@ -398,33 +400,33 @@ void GeneratePokemonSampleAudio(struct SoundMixerState *mixer, struct MixerSourc
                     samplesLeftInWav -= newCoarsePos;
                     if (samplesLeftInWav <= 0) {
                         if (loopLen != 0) {
-                            current = (s8 *)(uintptr_t)chan->wav->loopStart;
+                            idx = chan->wav->loopStart;
                             newCoarsePos = -samplesLeftInWav;
                             samplesLeftInWav += loopLen;
                             while (samplesLeftInWav <= 0) {
                                 newCoarsePos -= loopLen;
                                 samplesLeftInWav += loopLen;
                             }
-                            current += newCoarsePos;
-                            b = sub_82DF758(chan, (uintptr_t)current);
-                            m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
-                            current += 1;
+                            idx += newCoarsePos;
+                            b = sub_82DF758(chan, idx);
+                            m = (idx + 1 < wav->size ? sub_82DF758(chan, idx + 1) : b) - b;
+                            idx += 1;
                         } else {
                             chan->status = 0;
                             return;
                         }
                     } else {
-                        current += newCoarsePos - 1;
-                        b = sub_82DF758(chan, (uintptr_t)current);
-                        m = ((uintptr_t)current + 1 < wav->size ? sub_82DF758(chan, (uintptr_t)current + 1) : b) - b;
-                        current += 1;
+                        idx += newCoarsePos - 1;
+                        b = sub_82DF758(chan, idx);
+                        m = (idx + 1 < wav->size ? sub_82DF758(chan, idx + 1) : b) - b;
+                        idx += 1;
                     }
                 }
             }
             
             chan->fw = finePos;
             chan->ct = samplesLeftInWav;
-            chan->current = current - 1;
+            chan->current = (s8 *)(uintptr_t)(idx - 1);
         }
     }
     else {
