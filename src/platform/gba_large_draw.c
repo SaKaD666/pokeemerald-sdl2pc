@@ -1,4 +1,9 @@
 #ifdef RENDERER_LARGE_DRAW
+#ifdef PLATFORM_SDL2
+#include <SDL2/SDL_cpuinfo.h>
+#include <SDL2/SDL_mutex.h>
+#include <SDL2/SDL_thread.h>
+#endif
 #include "global.h"
 #include "bg.h"
 #include <stdbool.h>
@@ -96,8 +101,9 @@ struct BgRowTileCache {
     struct BgRowTileEntry tiles[BG_ROW_CACHE_MAX_TILES];
 };
 
+#define MAX_DRAW_THREADS 3
 static uint32_t sCurrentFrameId;
-static struct BgRowTileCache sBgRowTileCache[4];
+static struct BgRowTileCache sBgRowTileCache[MAX_DRAW_THREADS][4];
 static bool sFrameWeatherIdentity;
 
 static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
@@ -149,7 +155,7 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
     }
 }
 
-static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line)
+static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line, int threadIdx)
 {
     unsigned int charBaseBlock = (control >> 2) & 3;
     unsigned int screenBaseBlock = (control >> 8) & 0x1F;
@@ -188,7 +194,7 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
         bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity
                          && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR)));
-        struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
+        struct BgRowTileCache *rowCache = &sBgRowTileCache[threadIdx][bgNum];
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
         {
@@ -1396,7 +1402,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
     }
 }
 
-static void DrawScanline(uint16_t *pixels, uint16_t vcount)
+static void DrawScanline(uint16_t *pixels, uint16_t vcount, int threadIdx)
 {
     unsigned int mode = REG_DISPCNT & 3;
     unsigned char numOfBgs = (mode == 0 ? 4 : 3);
@@ -1431,14 +1437,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     if (directBgRender)
     {
 #ifdef PERF_PROFILE_LOG
-        if (vcount == 0)
+        if (vcount == 0 && threadIdx == 0)
             gPerfDrawStats.directFrames++;
-        uint64_t tSpr0 = SDL_GetPerformanceCounter();
+        uint64_t tSpr0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
         if (REG_DISPCNT & DISPCNT_OBJ_ON)
             DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
 #ifdef PERF_PROFILE_LOG
-        gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
+        if (threadIdx == 0)
+            gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
 #endif
 
         for (prnum = 3; prnum >= 0; prnum--)
@@ -1449,7 +1456,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 if (!(isbgEnabled(bg)))
                     continue;
 #ifdef PERF_PROFILE_LOG
-                uint64_t tBg0 = SDL_GetPerformanceCounter();
+                uint64_t tBg0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
                 if (mode == 1 && bg == 2)
                 {
@@ -1459,16 +1466,17 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 {
                     uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bg * 4);
                     uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
-                    RenderBGScanline(bg, scanline.bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
+                    RenderBGScanline(bg, scanline.bgcnts[bg], bghoffs, bgvoffs, vcount, pixels, threadIdx);
                 }
 #ifdef PERF_PROFILE_LOG
-                gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
+                if (threadIdx == 0)
+                    gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
 #endif
             }
             if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
             {
 #ifdef PERF_PROFILE_LOG
-                uint64_t tSc0 = SDL_GetPerformanceCounter();
+                uint64_t tSc0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
                 uint16_t *src = scanline.spriteLayers[prnum];
                 uint16_t minX = sSpriteSpanMinX[prnum];
@@ -1480,14 +1488,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                         pixels[xpos] = color;
                 }
 #ifdef PERF_PROFILE_LOG
-                gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
+                if (threadIdx == 0)
+                    gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
 #endif
             }
         }
         return;
     }
 #ifdef PERF_PROFILE_LOG
-    if (vcount == 0)
+    if (vcount == 0 && threadIdx == 0)
     {
         gPerfDrawStats.slowFrames++;
         if (hasWindows) gPerfDrawStats.winFrames++;
@@ -1505,14 +1514,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             if (isbgEnabled(bgnum))
             {
 #ifdef PERF_PROFILE_LOG
-                uint64_t tBg0 = SDL_GetPerformanceCounter();
+                uint64_t tBg0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum], threadIdx);
 #ifdef PERF_PROFILE_LOG
-                gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+                if (threadIdx == 0)
+                    gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
             }
         }
@@ -1524,11 +1534,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         if (isbgEnabled(bgnum))
         {
 #ifdef PERF_PROFILE_LOG
-            uint64_t tBg0 = SDL_GetPerformanceCounter();
+            uint64_t tBg0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
             RenderRotScaleBGScanline(bgnum, scanline.bgcnts[bgnum], REG_BG2X, REG_BG2Y, vcount, scanline.layers[bgnum]);
 #ifdef PERF_PROFILE_LOG
-            gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+            if (threadIdx == 0)
+                gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
         }
         // BG0 and BG1 are text mode
@@ -1537,14 +1548,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
             if (isbgEnabled(bgnum))
             {
 #ifdef PERF_PROFILE_LOG
-                uint64_t tBg0 = SDL_GetPerformanceCounter();
+                uint64_t tBg0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum], threadIdx);
 #ifdef PERF_PROFILE_LOG
-                gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
+                if (threadIdx == 0)
+                    gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
             }
         }
@@ -1657,7 +1669,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     }
 
 #ifdef PERF_PROFILE_LOG
-    uint64_t tSpr0 = SDL_GetPerformanceCounter();
+    uint64_t tSpr0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
 #endif
     if (REG_DISPCNT & DISPCNT_OBJ_ON)
     {
@@ -1679,8 +1691,9 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         }
     }
 #ifdef PERF_PROFILE_LOG
-    uint64_t tComp0 = SDL_GetPerformanceCounter();
-    gPerfDrawStats.sprTicks += tComp0 - tSpr0;
+    uint64_t tComp0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
+    if (threadIdx == 0)
+        gPerfDrawStats.sprTicks += tComp0 - tSpr0;
 #endif
 
     bool isSpriteBlendingEnabled = ((REG_DISPCNT & DISPCNT_OBJ_ON) && (REG_BLDCNT & BLDCNT_TGT2_OBJ));
@@ -1788,7 +1801,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         }
     }
 #ifdef PERF_PROFILE_LOG
-    gPerfDrawStats.compTicks += SDL_GetPerformanceCounter() - tComp0;
+    if (threadIdx == 0)
+        gPerfDrawStats.compTicks += SDL_GetPerformanceCounter() - tComp0;
 #endif
 }
 
@@ -1808,6 +1822,88 @@ static void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
     }
 }
 
+#ifdef PLATFORM_SDL2
+struct DrawWorker {
+    SDL_Thread *thread;
+    SDL_sem *startSem;
+    SDL_sem *doneSem;
+    uint16_t *pixels;
+    uint16_t backdropColor;
+    int yStart;
+    int yEnd;
+    int threadIdx;
+};
+
+static struct DrawWorker sDrawWorkers[MAX_DRAW_THREADS - 1];
+static int sDrawWorkerCount;
+static bool sDrawWorkersInitialized;
+
+static void RenderScanlineBand(uint16_t *pixels, uint16_t backdropColor, int yStart, int yEnd, int threadIdx)
+{
+    for (int y = yStart; y < yEnd; y++)
+    {
+        uint16_t *row = &pixels[y * DISPLAY_WIDTH];
+#ifdef PERF_PROFILE_LOG
+        uint64_t tBd0 = (threadIdx == 0) ? SDL_GetPerformanceCounter() : 0;
+#endif
+        memsetu16(row, backdropColor, DISPLAY_WIDTH);
+#ifdef PERF_PROFILE_LOG
+        if (threadIdx == 0)
+            gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
+#endif
+        DrawScanline(row, (uint16_t)y, threadIdx);
+    }
+}
+
+static int DrawWorkerMain(void *data)
+{
+    struct DrawWorker *worker = (struct DrawWorker *)data;
+    while (SDL_SemWait(worker->startSem) == 0)
+    {
+        if (worker->pixels == NULL)
+            break;
+        RenderScanlineBand(worker->pixels, worker->backdropColor,
+                           worker->yStart, worker->yEnd, worker->threadIdx);
+        SDL_SemPost(worker->doneSem);
+    }
+    return 0;
+}
+
+static void InitDrawWorkers(void)
+{
+    if (sDrawWorkersInitialized)
+        return;
+    sDrawWorkersInitialized = true;
+
+    int cores = SDL_GetCPUCount();
+    int wantedWorkers = (cores >= 3) ? 2 : (cores == 2 ? 1 : 0);
+    for (int w = 0; w < wantedWorkers; w++)
+    {
+        struct DrawWorker *worker = &sDrawWorkers[w];
+        worker->startSem = SDL_CreateSemaphore(0);
+        worker->doneSem = SDL_CreateSemaphore(0);
+        worker->threadIdx = w + 1;
+        if (worker->startSem != NULL && worker->doneSem != NULL)
+        {
+            worker->thread = SDL_CreateThread(DrawWorkerMain, "DrawWorker", worker);
+            if (worker->thread != NULL)
+            {
+                SDL_DetachThread(worker->thread);
+                sDrawWorkerCount++;
+                continue;
+            }
+        }
+        if (worker->startSem != NULL)
+            SDL_DestroySemaphore(worker->startSem);
+        if (worker->doneSem != NULL)
+            SDL_DestroySemaphore(worker->doneSem);
+        worker->startSem = NULL;
+        worker->doneSem = NULL;
+        break;
+    }
+}
+#endif
+
 void DrawFrame(uint16_t *pixels)
 {
     int i;
@@ -1819,6 +1915,7 @@ void DrawFrame(uint16_t *pixels)
     const int viewY = GBA_VIEW_Y;
     uint16_t scanlinePixels[DISPLAY_WIDTH];
 
+    InitDrawWorkers();
     if (gbaView)
     {
         memset(pixels, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(*pixels));
@@ -1865,10 +1962,51 @@ void DrawFrame(uint16_t *pixels)
     sCurrentFrameId++;
     if (sCurrentFrameId == 0)
     {
-        for (int b = 0; b < 4; b++)
-            sBgRowTileCache[b].frameId = 0;
+        for (int t = 0; t < MAX_DRAW_THREADS; t++)
+            for (int b = 0; b < 4; b++)
+                sBgRowTileCache[t][b].frameId = 0;
         sCurrentFrameId = 1;
     }
+
+#ifdef PLATFORM_SDL2
+    if (!gbaView && sDrawWorkerCount > 0 && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR))
+     && !HasActiveHBlankDma())
+    {
+        unsigned int blendMode = (REG_BLDCNT >> 6) & 3;
+        uint16_t backdropColor = *(uint16_t *)PLTT;
+        if (REG_BLDCNT & BLDCNT_TGT1_BD)
+        {
+            switch (blendMode)
+            {
+            case 2:
+                backdropColor = alphaBrightnessIncrease(backdropColor);
+                break;
+            case 3:
+                backdropColor = alphaBrightnessDecrease(backdropColor);
+                break;
+            }
+        }
+        int totalThreads = sDrawWorkerCount + 1;
+        int bandHeight = ((scanlineCount / totalThreads) + 7) & ~7;
+        for (int w = 0; w < sDrawWorkerCount; w++)
+        {
+            int yStart = (w + 1) * bandHeight;
+            int yEnd = (w + 1 == sDrawWorkerCount) ? scanlineCount : (w + 2) * bandHeight;
+            if (yStart > scanlineCount) yStart = scanlineCount;
+            if (yEnd > scanlineCount) yEnd = scanlineCount;
+            sDrawWorkers[w].pixels = pixels;
+            sDrawWorkers[w].backdropColor = backdropColor;
+            sDrawWorkers[w].yStart = yStart;
+            sDrawWorkers[w].yEnd = yEnd;
+            SDL_SemPost(sDrawWorkers[w].startSem);
+        }
+        RenderScanlineBand(pixels, backdropColor, 0, bandHeight < scanlineCount ? bandHeight : scanlineCount, 0);
+        for (int w = 0; w < sDrawWorkerCount; w++)
+            SDL_SemWait(sDrawWorkers[w].doneSem);
+        REG_VCOUNT = scanlineCount - 1;
+        return;
+    }
+#endif
 
     for (i = 0; i < scanlineCount; i++)
     {
@@ -1902,7 +2040,7 @@ void DrawFrame(uint16_t *pixels)
         if (gbaView)
         {
             memsetu16(scanlinePixels, backdropColor, GBA_DISPLAY_WIDTH);
-            DrawScanline(scanlinePixels, i);
+            DrawScanline(scanlinePixels, i, 0);
             memcpy(&pixels[(i + viewY) * DISPLAY_WIDTH + viewX], scanlinePixels,
                    GBA_DISPLAY_WIDTH * sizeof(*pixels));
         }
@@ -1916,7 +2054,7 @@ void DrawFrame(uint16_t *pixels)
 #ifdef PERF_PROFILE_LOG
             gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
 #endif
-            DrawScanline(row, i);
+            DrawScanline(row, i, 0);
         }
         
 #ifdef PERF_PROFILE_LOG
