@@ -59,6 +59,73 @@ static const uint16_t bgMapSizes[][2] =
     {64, 64},
 };
 
+#define BG_ROW_CACHE_MAX_TILES ((DISPLAY_WIDTH / 8) + 2)
+
+struct BgRowTileEntry {
+    const uint8_t *tileData;
+    const uint16_t *tilePal;
+    uint8_t span;
+    uint8_t tileXStart;
+    uint8_t flags; // bit 0: hFlip, bit 1: vFlip
+};
+
+struct BgRowTileCache {
+    uint32_t frameId;
+    uint16_t control;
+    uint16_t hoffs;
+    uint32_t rowBase;
+    uint8_t count;
+    struct BgRowTileEntry tiles[BG_ROW_CACHE_MAX_TILES];
+};
+
+static uint32_t sCurrentFrameId;
+static struct BgRowTileCache sBgRowTileCache[4];
+
+static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
+                                    unsigned int tileXStart, unsigned int span, bool hFlip)
+{
+    if (span == 8)
+    {
+        uint8_t b0 = rowData[0];
+        uint8_t b1 = rowData[1];
+        uint8_t b2 = rowData[2];
+        uint8_t b3 = rowData[3];
+        if (!hFlip)
+        {
+            if (b0 & 0x0F) dst[0] = tilePal[b0 & 0x0F] | 0x8000;
+            if (b0 >> 4)   dst[1] = tilePal[b0 >> 4]   | 0x8000;
+            if (b1 & 0x0F) dst[2] = tilePal[b1 & 0x0F] | 0x8000;
+            if (b1 >> 4)   dst[3] = tilePal[b1 >> 4]   | 0x8000;
+            if (b2 & 0x0F) dst[4] = tilePal[b2 & 0x0F] | 0x8000;
+            if (b2 >> 4)   dst[5] = tilePal[b2 >> 4]   | 0x8000;
+            if (b3 & 0x0F) dst[6] = tilePal[b3 & 0x0F] | 0x8000;
+            if (b3 >> 4)   dst[7] = tilePal[b3 >> 4]   | 0x8000;
+        }
+        else
+        {
+            if (b3 >> 4)   dst[0] = tilePal[b3 >> 4]   | 0x8000;
+            if (b3 & 0x0F) dst[1] = tilePal[b3 & 0x0F] | 0x8000;
+            if (b2 >> 4)   dst[2] = tilePal[b2 >> 4]   | 0x8000;
+            if (b2 & 0x0F) dst[3] = tilePal[b2 & 0x0F] | 0x8000;
+            if (b1 >> 4)   dst[4] = tilePal[b1 >> 4]   | 0x8000;
+            if (b1 & 0x0F) dst[5] = tilePal[b1 & 0x0F] | 0x8000;
+            if (b0 >> 4)   dst[6] = tilePal[b0 >> 4]   | 0x8000;
+            if (b0 & 0x0F) dst[7] = tilePal[b0 & 0x0F] | 0x8000;
+        }
+    }
+    else
+    {
+        for (unsigned int i = 0; i < span; i++)
+        {
+            unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+            uint8_t pixel = rowData[tileX >> 1];
+            pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
+            if (pixel != 0)
+                dst[i] = tilePal[pixel] | 0x8000;
+        }
+    }
+}
+
 static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line)
 {
     unsigned int charBaseBlock = (control >> 2) & 3;
@@ -96,6 +163,33 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
         bool weatherIdentity = (fieldSources != NULL) ? IsDisplayedFieldPaletteWeatherIdentity() : TRUE;
+        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity
+                         && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR)));
+        struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
+        if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
+         && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
+        {
+            unsigned int x = 0;
+            for (uint8_t t = 0; t < rowCache->count; t++)
+            {
+                const struct BgRowTileEntry *cached = &rowCache->tiles[t];
+                if (cached->tileData != NULL)
+                {
+                    unsigned int tileY = (cached->flags & 2) ? (7 - baseTileY) : baseTileY;
+                    const uint8_t *rowData = cached->tileData + tileY * 4;
+                    if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) != 0)
+                    {
+                        Draw4bppTileSpan(&line[x], rowData, cached->tilePal,
+                                         cached->tileXStart, cached->span,
+                                         (cached->flags & 1) != 0);
+                    }
+                }
+                x += cached->span;
+            }
+            return;
+        }
+        bool populateCache = canCacheRow;
+        uint8_t cacheCount = 0;
         bool tile0Empty = false;
         if (bitsPerPixel == 4
 #ifdef PLATFORM_SDL2
@@ -121,6 +215,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 #ifdef PLATFORM_SDL2
             if (tileIndex >= mapEntryLimit)
             {
+                if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                {
+                    rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                        .tileData = NULL,
+                        .span = (uint8_t)span,
+                    };
+                }
                 x += span;
                 continue;
             }
@@ -133,6 +234,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                      : 0;
             if (tile0Empty && tileNum == 0 && !(banks & BG_TILEMAP_TILE_BANK))
             {
+                if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                {
+                    rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                        .tileData = NULL,
+                        .span = (uint8_t)span,
+                    };
+                }
                 x += span;
                 continue;
             }
@@ -142,12 +250,20 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 #else
             if (tile0Empty && tileNum == 0)
             {
+                if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                {
+                    rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                        .tileData = NULL,
+                        .span = (uint8_t)span,
+                    };
+                }
                 x += span;
                 continue;
             }
             unsigned int paletteNum = (entry >> 12) & 0xF;
 #endif
-            unsigned int tileY = (entry & (1 << 11)) ? (7 - baseTileY) : baseTileY;
+            bool vFlip = (entry & (1 << 11)) != 0;
+            unsigned int tileY = vFlip ? (7 - baseTileY) : baseTileY;
             bool hFlip = (entry & (1 << 10)) != 0;
             uint32_t tileLoc = tileNum * (bitsPerPixel * 8);
             const struct FieldTileSource *source = fieldSources == NULL ? NULL : GetDisplayedFieldTileSource(fieldSources, tileIndex);
@@ -158,6 +274,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 u32 offset = charBaseBlock * BG_CHAR_SIZE + tileLoc;
                 if (offset + bitsPerPixel * 8 > BG_VRAM_EXT_SIZE)
                 {
+                    if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                    {
+                        rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                            .tileData = NULL,
+                            .span = (uint8_t)span,
+                        };
+                    }
                     x += span;
                     continue;
                 }
@@ -174,6 +297,13 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 #ifdef PLATFORM_SDL2
                 if (charBaseBlock * BG_CHAR_SIZE + tileLoc + bitsPerPixel * 8 > BG_VRAM_SIZE)
                 {
+                    if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                    {
+                        rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                            .tileData = NULL,
+                            .span = (uint8_t)span,
+                        };
+                    }
                     x += span;
                     continue;
                 }
@@ -181,15 +311,25 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 tileData = bgtiles + tileLoc;
             }
 
-            const uint8_t *rowData = tileData + tileY * bitsPerPixel;
             if (bitsPerPixel == 4)
             {
+                bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
+                if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
+                {
+                    rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
+                        .tileData = tileData,
+                        .tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum],
+                        .span = (uint8_t)span,
+                        .tileXStart = (uint8_t)tileXStart,
+                        .flags = (uint8_t)((hFlip ? 1 : 0) | (vFlip ? 2 : 0)),
+                    };
+                }
+                const uint8_t *rowData = tileData + tileY * 4;
                 if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
                 {
                     x += span;
                     continue;
                 }
-                bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
                 if (!weatherIdentity && isFieldSecPal)
                 {
                     if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
@@ -218,51 +358,12 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 else
                 {
                     const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
-                    if (span == 8)
-                    {
-                        uint8_t b0 = rowData[0];
-                        uint8_t b1 = rowData[1];
-                        uint8_t b2 = rowData[2];
-                        uint8_t b3 = rowData[3];
-                        uint16_t *dst = &line[x];
-                        if (!hFlip)
-                        {
-                            if (b0 & 0x0F) dst[0] = tilePal[b0 & 0x0F] | 0x8000;
-                            if (b0 >> 4)   dst[1] = tilePal[b0 >> 4]   | 0x8000;
-                            if (b1 & 0x0F) dst[2] = tilePal[b1 & 0x0F] | 0x8000;
-                            if (b1 >> 4)   dst[3] = tilePal[b1 >> 4]   | 0x8000;
-                            if (b2 & 0x0F) dst[4] = tilePal[b2 & 0x0F] | 0x8000;
-                            if (b2 >> 4)   dst[5] = tilePal[b2 >> 4]   | 0x8000;
-                            if (b3 & 0x0F) dst[6] = tilePal[b3 & 0x0F] | 0x8000;
-                            if (b3 >> 4)   dst[7] = tilePal[b3 >> 4]   | 0x8000;
-                        }
-                        else
-                        {
-                            if (b3 >> 4)   dst[0] = tilePal[b3 >> 4]   | 0x8000;
-                            if (b3 & 0x0F) dst[1] = tilePal[b3 & 0x0F] | 0x8000;
-                            if (b2 >> 4)   dst[2] = tilePal[b2 >> 4]   | 0x8000;
-                            if (b2 & 0x0F) dst[3] = tilePal[b2 & 0x0F] | 0x8000;
-                            if (b1 >> 4)   dst[4] = tilePal[b1 >> 4]   | 0x8000;
-                            if (b1 & 0x0F) dst[5] = tilePal[b1 & 0x0F] | 0x8000;
-                            if (b0 >> 4)   dst[6] = tilePal[b0 >> 4]   | 0x8000;
-                            if (b0 & 0x0F) dst[7] = tilePal[b0 & 0x0F] | 0x8000;
-                        }
-                    }
-                    else
-                    {
-                        for (unsigned int i = 0; i < span; i++)
-                        {
-                            unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
-                            uint8_t pixel = rowData[tileX >> 1];
-                            pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
-                            if (pixel != 0)
-                                line[x + i] = tilePal[pixel] | 0x8000;
-                        }
-                    }
+                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip);
                 }
             }
             else
             {
+                const uint8_t *rowData = tileData + tileY * bitsPerPixel;
 #ifdef PLATFORM_SDL2
                 const uint16_t *tilePal = (banks & BG_TILEMAP_PALETTE_BANK) ? &pal[BG_PLTT_SIZE / sizeof(*pal)] : pal;
                 for (unsigned int i = 0; i < span; i++)
@@ -281,6 +382,14 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
 #endif
             }
             x += span;
+        }
+        if (populateCache)
+        {
+            rowCache->frameId = sCurrentFrameId;
+            rowCache->control = control;
+            rowCache->hoffs = hoffs;
+            rowCache->rowBase = rowBase;
+            rowCache->count = cacheCount;
         }
         return;
     }
@@ -1549,6 +1658,14 @@ void DrawFrame(uint16_t *pixels)
     if (sUseActiveOamList)
         CollectActiveOams(scanlineCount);
 #endif
+
+    sCurrentFrameId++;
+    if (sCurrentFrameId == 0)
+    {
+        for (int b = 0; b < 4; b++)
+            sBgRowTileCache[b].frameId = 0;
+        sCurrentFrameId = 1;
+    }
 
     for (i = 0; i < scanlineCount; i++)
     {
