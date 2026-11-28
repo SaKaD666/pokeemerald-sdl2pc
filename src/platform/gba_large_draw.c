@@ -638,6 +638,66 @@ void SetFrameViewToGbaSize(bool8 enabled)
 }
 #endif
 
+struct ActiveOamEntry {
+    uint8_t index;
+    int16_t yStart;
+    int16_t yEnd;
+};
+
+static struct ActiveOamEntry sActiveSprites[OAM_ENTRY_COUNT];
+static int sActiveSpriteCount;
+static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
+static int sActiveObjWinSpriteCount;
+static bool sUseActiveOamList;
+
+static void CollectActiveOams(int viewHeight)
+{
+    sActiveSpriteCount = 0;
+    sActiveObjWinSpriteCount = 0;
+
+    for (int i = OAM_ENTRY_COUNT - 1; i >= 0; i--)
+    {
+        struct OamData *oam = &((struct OamData *)OAM)[i];
+        bool isAffine = oam->affineMode & 1;
+        bool doubleSizeOrDisabled = (oam->affineMode >> 1) & 1;
+        unsigned int height;
+        int32_t y;
+        int half_height;
+
+        if (!isAffine && doubleSizeOrDisabled)
+            continue;
+
+        if (oam->shape == 0)
+            height = (1 << oam->size) * 8;
+        else if (oam->shape == 1)
+            height = spriteSizes[oam->size][0];
+        else if (oam->shape == 2)
+            height = spriteSizes[oam->size][1];
+        else
+            continue;
+
+        half_height = height / 2;
+        y = oam->y;
+        if (y >= viewHeight)
+            y -= 256;
+        if (isAffine && doubleSizeOrDisabled)
+            half_height *= 2;
+
+        if (y + half_height * 2 <= 0 || y >= viewHeight)
+            continue;
+
+        struct ActiveOamEntry entry = {
+            .index = (uint8_t)i,
+            .yStart = (int16_t)y,
+            .yEnd = (int16_t)(y + half_height * 2),
+        };
+        if (oam->objMode == 2)
+            sActiveObjWinSprites[sActiveObjWinSpriteCount++] = entry;
+        else
+            sActiveSprites[sActiveSpriteCount++] = entry;
+    }
+}
+
 static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool windowsEnabled, bool drawObjWindow, uint8_t *spritePriorityMask)
 {
     int i;
@@ -661,8 +721,28 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
         puts("2-D OBJ Character mapping not supported.");
     }
 
-    for (i = OAM_ENTRY_COUNT - 1; i >= 0; i--)
+    const struct ActiveOamEntry *activeList = NULL;
+    int loopCount = OAM_ENTRY_COUNT;
+    if (sUseActiveOamList)
     {
+        activeList = drawObjWindow ? sActiveObjWinSprites : sActiveSprites;
+        loopCount = drawObjWindow ? sActiveObjWinSpriteCount : sActiveSpriteCount;
+        if (loopCount == 0)
+            return;
+    }
+
+    for (int iter = 0; iter < loopCount; iter++)
+    {
+        if (activeList != NULL)
+        {
+            if (vcount < activeList[iter].yStart || vcount >= activeList[iter].yEnd)
+                continue;
+            i = activeList[iter].index;
+        }
+        else
+        {
+            i = OAM_ENTRY_COUNT - 1 - iter;
+        }
         struct OamData *oam = &((struct OamData *)OAM)[i];
         unsigned int width;
         unsigned int height;
@@ -1268,6 +1348,15 @@ void DrawFrame(uint16_t *pixels)
         memset(pixels, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(*pixels));
         scanlineCount = GBA_DISPLAY_HEIGHT;
     }
+    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
+                     && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    if (sUseActiveOamList)
+        CollectActiveOams(scanlineCount);
+#else
+    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON)
+                     && !(REG_DISPSTAT & (DISPSTAT_HBLANK_INTR | DISPSTAT_VCOUNT_INTR));
+    if (sUseActiveOamList)
+        CollectActiveOams(scanlineCount);
 #endif
 
     for (i = 0; i < scanlineCount; i++)
