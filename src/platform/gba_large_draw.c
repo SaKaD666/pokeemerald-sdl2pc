@@ -218,13 +218,46 @@ static void RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 else
                 {
                     const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
-                    for (unsigned int i = 0; i < span; i++)
+                    if (span == 8)
                     {
-                        unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
-                        uint8_t pixel = rowData[tileX >> 1];
-                        pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
-                        if (pixel != 0)
-                            line[x + i] = tilePal[pixel] | 0x8000;
+                        uint8_t b0 = rowData[0];
+                        uint8_t b1 = rowData[1];
+                        uint8_t b2 = rowData[2];
+                        uint8_t b3 = rowData[3];
+                        uint16_t *dst = &line[x];
+                        if (!hFlip)
+                        {
+                            if (b0 & 0x0F) dst[0] = tilePal[b0 & 0x0F] | 0x8000;
+                            if (b0 >> 4)   dst[1] = tilePal[b0 >> 4]   | 0x8000;
+                            if (b1 & 0x0F) dst[2] = tilePal[b1 & 0x0F] | 0x8000;
+                            if (b1 >> 4)   dst[3] = tilePal[b1 >> 4]   | 0x8000;
+                            if (b2 & 0x0F) dst[4] = tilePal[b2 & 0x0F] | 0x8000;
+                            if (b2 >> 4)   dst[5] = tilePal[b2 >> 4]   | 0x8000;
+                            if (b3 & 0x0F) dst[6] = tilePal[b3 & 0x0F] | 0x8000;
+                            if (b3 >> 4)   dst[7] = tilePal[b3 >> 4]   | 0x8000;
+                        }
+                        else
+                        {
+                            if (b3 >> 4)   dst[0] = tilePal[b3 >> 4]   | 0x8000;
+                            if (b3 & 0x0F) dst[1] = tilePal[b3 & 0x0F] | 0x8000;
+                            if (b2 >> 4)   dst[2] = tilePal[b2 >> 4]   | 0x8000;
+                            if (b2 & 0x0F) dst[3] = tilePal[b2 & 0x0F] | 0x8000;
+                            if (b1 >> 4)   dst[4] = tilePal[b1 >> 4]   | 0x8000;
+                            if (b1 & 0x0F) dst[5] = tilePal[b1 & 0x0F] | 0x8000;
+                            if (b0 >> 4)   dst[6] = tilePal[b0 >> 4]   | 0x8000;
+                            if (b0 & 0x0F) dst[7] = tilePal[b0 & 0x0F] | 0x8000;
+                        }
+                    }
+                    else
+                    {
+                        for (unsigned int i = 0; i < span; i++)
+                        {
+                            unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
+                            uint8_t pixel = rowData[tileX >> 1];
+                            pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
+                            if (pixel != 0)
+                                line[x + i] = tilePal[pixel] | 0x8000;
+                        }
                     }
                 }
             }
