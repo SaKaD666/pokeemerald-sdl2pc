@@ -26,6 +26,11 @@ ifeq (linux,$(MAKECMDGOALS))
   PORTABLE := 1
   TARGET_OS := LINUX
 endif
+ifeq (switch,$(MAKECMDGOALS))
+  PORTABLE := 1
+  TARGET_OS := SWITCH
+  IS64BIT := 1
+endif
 
 #Enable MODERN if compiling portable version
 ifeq ($(PORTABLE), 1)
@@ -45,8 +50,20 @@ ifeq ($(PORTABLE),1)
   endif
 endif
 
+SWITCH_DEPS_DIR ?= $(CURDIR)/build/deps/switch
+SWITCH_VULKAN_DIR ?= $(CURDIR)/deps/switch-vulkan
+DEVKITPRO_SWITCH ?= $(SWITCH_DEPS_DIR)/opt/devkitpro
+
 # Toolchain selection
-TOOLCHAIN := $(DEVKITARM)
+ifeq ($(TARGET_OS),SWITCH)
+  export DEVKITPRO := $(DEVKITPRO_SWITCH)
+  TOOLCHAIN := $(DEVKITPRO_SWITCH)/devkitA64
+  ifneq ($(wildcard $(DEVKITPRO_SWITCH)/tools/bin),)
+    export PATH := $(DEVKITPRO_SWITCH)/tools/bin:$(PATH)
+  endif
+else
+  TOOLCHAIN := $(DEVKITARM)
+endif
 # don't use dkP's base_tools anymore
 # because the redefinition of $(CC) conflicts
 # with when we want to use $(CC) to preprocess files
@@ -79,6 +96,8 @@ ifeq ($(PORTABLE),1)
     else
       PREFIX := i686-w64-mingw32-
     endif # IS64BIT
+  else ifeq ($(TARGET_OS),SWITCH)
+    PREFIX := aarch64-none-elf-
   else # LINUX
     PREFIX :=
   endif # TARGET_OS
@@ -101,14 +120,22 @@ ifeq ($(PORTABLE),1)
     ifeq ($(TARGET_OS),WINDOWS)
       SDL_DIR := $(SDL2_DIR)/x86_64-w64-mingw32
     endif
-    ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g'
+    ifeq ($(TARGET_OS),SWITCH)
+      ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g;s/\.section[[:space:]]\+\.rodata/.section .data.rel.ro,"aw",@progbits/g'
+    else
+      ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g'
+    endif
     FIX_UNDERSCORE := $(OBJCOPY)
     LEADING_UNDERSCORE_FLAG :=
   else
     ifeq ($(TARGET_OS),WINDOWS)
       SDL_DIR := $(SDL2_DIR)/i686-w64-mingw32
     endif
-    ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g'
+    ifeq ($(TARGET_OS),SWITCH)
+      ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g;s/\.section[[:space:]]\+\.rodata/.section .data.rel.ro,"aw",@progbits/g'
+    else
+      ASM_PSEUDO_OP_CONV := sed -e 's/\.4byte/\.int/g;s/\.2byte/\.short/g'
+    endif
     #FIX_UNDERSCORE is required for 32 bit windows
     ifeq ($(TARGET_OS),WINDOWS)
       FIX_UNDERSCORE := $(OBJCOPY) --prefix-symbol _
@@ -135,6 +162,10 @@ ifeq ($(PORTABLE),1)
     endif
     PLATFORM_INCLUDES += -D PLATFORM_VULKAN -I$(VULKAN_DIR)/include
     PLATFORM_LFLAGS += -L$(VULKAN_DIR)/$(VULKAN_MINGW_ARCH)/lib -lvulkan-1
+  else ifeq ($(TARGET_OS),SWITCH)
+    BUILD_FEXTENSION := .elf
+    PLATFORM_INCLUDES += -D__SWITCH__ -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -ftls-model=local-exec -isystem $(DEVKITPRO_SWITCH)/libnx/include -I$(DEVKITPRO_SWITCH)/portlibs/switch/include -I$(DEVKITPRO_SWITCH)/portlibs/switch/include/SDL2 -I$(SWITCH_VULKAN_DIR)/include -D PLATFORM_VULKAN -D_REENTRANT
+    PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
   else
     OS_LFLAGS := -no-pie
     PLATFORM_INCLUDES += -D PLATFORM_VULKAN
@@ -150,7 +181,7 @@ ifeq ($(PORTABLE),1)
     PLATFORM_LFLAGS += -lSDL2main -Wl,-Bstatic -lSDL2 -Wl,-Bdynamic -lm \
       -ldinput8 -ldxguid -ldxerr8 -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid \
       -lgdi32 -lopengl32
-  else
+  else ifneq ($(TARGET_OS),SWITCH)
     PLATFORM_LFLAGS += -lSDL2main -lSDL2 -lm
   endif
   ifeq ($(IS64BIT),0)
@@ -187,7 +218,11 @@ ifeq ($(DINFO),1)
 else
   PORTABLE_CACHE_VARIANT := $(PORTABLE_CACHE_VARIANT)/release
 endif
-PORTABLE_OBJ_DIR_NAME := $(BUILD_DIR)/pc$(BIT_WIDTH)/$(PORTABLE_CACHE_VARIANT)
+ifeq ($(TARGET_OS),SWITCH)
+  PORTABLE_OBJ_DIR_NAME := $(BUILD_DIR)/switch$(BIT_WIDTH)/$(PORTABLE_CACHE_VARIANT)
+else
+  PORTABLE_OBJ_DIR_NAME := $(BUILD_DIR)/pc$(BIT_WIDTH)/$(PORTABLE_CACHE_VARIANT)
+endif
 PORTABLE_EXECUTABLE_NAME_OTHER := $(FILE_NAME)$(OTHER_BIT_WIDTH)$(BUILD_FEXTENSION)
 ASSETS_DIR_NAME := $(BUILD_DIR)/assets
 PORTABLE_EXECUTABLE := $(PORTABLE_EXECUTABLE_NAME)
@@ -217,7 +252,11 @@ SHELL := bash -o pipefail
 
 # Set flags for tools
 ifeq ($(PORTABLE),1)
-  ASFLAGS := --$(BIT_WIDTH) $(ASFLAGS64) --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
+  ifeq ($(TARGET_OS),SWITCH)
+    ASFLAGS := --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
+  else
+    ASFLAGS := --$(BIT_WIDTH) $(ASFLAGS64) --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
+  endif
 else
   ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN)
 endif
@@ -233,12 +272,21 @@ ifeq ($(MODERN),0)
   CC1 := tools/agbcc/bin/agbcc$(EXE)
   override CFLAGS += -mthumb-interwork -Wimplicit -Wparentheses -Werror -O$(O_LEVEL) -fhex-asm -g
 else ifeq ($(PORTABLE),1)
-  CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
+  CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES)
+  ifneq ($(SDL_DIR),)
+    CPPFLAGS += -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
+  endif
   MODERNCC := $(PREFIX)gcc
   PATH_MODERNCC := PATH="$(PATH)" $(MODERNCC)
-  CPP := $(PREFIX)cpp -m$(BIT_WIDTH)
+  ifeq ($(TARGET_OS),SWITCH)
+    CPP := $(PREFIX)cpp
+    PORTABLE_ARCH_CFLAG := -fPIE -fsigned-char
+  else
+    CPP := $(PREFIX)cpp -m$(BIT_WIDTH)
+    PORTABLE_ARCH_CFLAG := -m$(BIT_WIDTH)
+  endif
   CC1 	:= $(shell $(PREFIX)gcc --print-prog-name=cc1) -quiet
-  override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused -m$(BIT_WIDTH) -std=gnu99 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
+  override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused $(PORTABLE_ARCH_CFLAG) -std=gnu99 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
 else
   # Note: The makefile must be set up to not call these if modern == 0
   MODERNCC := $(PREFIX)gcc
@@ -282,7 +330,7 @@ MAKEFLAGS += --no-print-directory
 .DELETE_ON_ERROR:
 
 RULES_NO_SCAN += clean clean-assets clean-sdl2 clean-vulkan tidy tidyportable clean-platform generated clean-generated
-.PHONY: all winwsl linux
+.PHONY: all winwsl linux switch
 .PHONY: $(RULES_NO_SCAN)
 
 infoshell = $(foreach line, $(shell $1 | sed "s/ /__SPACE__/g"), $(info $(subst __SPACE__, ,$(line))))
@@ -351,6 +399,7 @@ $(shell mkdir -p $(SUBDIRS))
 all: linux
 winwsl: $(PORTABLE_EXECUTABLE)
 linux: $(PORTABLE_EXECUTABLE)
+switch: $(FILE_NAME).nro
 
 # Other rules
 clean: tidy clean-tools clean-generated clean-assets clean-sdl2 clean-vulkan
@@ -377,7 +426,8 @@ tidyportable:
 	rm -f $(PORTABLE_EXECUTABLE_NAME).exe
 	rm -f $(PORTABLE_EXECUTABLE_NAME_OTHER)
 	rm -f $(PORTABLE_EXECUTABLE_NAME_OTHER).exe
-	rm -rf $(BUILD_DIR)/pc32 $(BUILD_DIR)/pc64
+	rm -f $(FILE_NAME)64.elf $(FILE_NAME).nacp $(FILE_NAME).nro
+	rm -rf $(BUILD_DIR)/pc32 $(BUILD_DIR)/pc64 $(BUILD_DIR)/switch64
 
 clean-platform:
 	rm -f $(PORTABLE_EXECUTABLE_NAME)
@@ -488,5 +538,16 @@ $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win3
 	$(WINDRES) $< -o $@
 
 # Link the portable executable directly from the selected objects.
+ifeq ($(TARGET_OS),SWITCH)
+$(PORTABLE_EXECUTABLE): $(OBJS)
+	$(MODERNCC) $(CFLAGS) -Wl,--demangle $^ $(PLATFORM_LFLAGS) $(OS_LFLAGS) -o $@
+
+$(FILE_NAME).nacp: Makefile
+	nacptool --create "Pokemon Emerald" "pret / sdl2pc" "1.0.0" $@
+
+$(FILE_NAME).nro: $(PORTABLE_EXECUTABLE) $(FILE_NAME).nacp
+	elf2nro $< $@ --nacp=$(FILE_NAME).nacp
+else
 $(PORTABLE_EXECUTABLE): $(OBJS)
 	$(MODERNCC) $(CFLAGS) -Wl,--demangle $^ -static-libgcc -L$(SDL_DIR)/lib $(PLATFORM_LFLAGS) $(OS_LFLAGS) -o $@
+endif

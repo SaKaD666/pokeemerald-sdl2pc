@@ -34,6 +34,9 @@ extern void (*const gIntrTable[])(void);
 
 SDL_Thread *mainLoopThread;
 SDL_Window *sdlWindow;
+#ifdef __SWITCH__
+static SDL_Joystick *sdlJoystick = NULL;
+#endif
 #ifndef PLATFORM_VULKAN
 SDL_Renderer *sdlRenderer;
 SDL_Texture *sdlTexture;
@@ -82,17 +85,28 @@ int main(int argc, char **argv)
 
     ReadSaveFile("pokeemerald-v4.sav");
 
+#ifdef __SWITCH__
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) < 0)
+#else
     if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0)
+#endif
     {
         DBGPRINTF("SDL could not initialize! SDL_Error: %s\n", SDL_GetError());
         return 1;
     }
 
+#ifdef __SWITCH__
+    if (SDL_NumJoysticks() > 0)
+        sdlJoystick = SDL_JoystickOpen(0);
+    Uint32 windowFlags = SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP;
+    sdlWindow = SDL_CreateWindow("pokeemerald", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720, windowFlags);
+#else
     Uint32 windowFlags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
 #ifdef PLATFORM_VULKAN
     windowFlags |= SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI;
 #endif
     sdlWindow = SDL_CreateWindow("pokeemerald", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, DISPLAY_WIDTH * videoScale, DISPLAY_HEIGHT * videoScale, windowFlags);
+#endif
     if (sdlWindow == NULL)
     {
         DBGPRINTF("Window could not be created! SDL_Error: %s\n", SDL_GetError());
@@ -333,6 +347,19 @@ void ProcessEvents(void)
         case SDL_QUIT:
             isRunning = false;
             break;
+#ifdef __SWITCH__
+        case SDL_JOYDEVICEADDED:
+            if (sdlJoystick == NULL)
+                sdlJoystick = SDL_JoystickOpen(event.jdevice.which);
+            break;
+        case SDL_JOYDEVICEREMOVED:
+            if (sdlJoystick != NULL && event.jdevice.which == SDL_JoystickInstanceID(sdlJoystick))
+            {
+                SDL_JoystickClose(sdlJoystick);
+                sdlJoystick = NULL;
+            }
+            break;
+#endif
         case SDL_KEYUP:
             switch (event.key.keysym.sym)
             {
@@ -475,11 +502,94 @@ u16 GetXInputKeys()
 }
 #endif // _WIN32
 
+#ifdef __SWITCH__
+#define SWITCH_STICK_THRESHOLD 16000
+static u16 GetSwitchJoystickKeys(void)
+{
+    static u32 turboPhase = 0;
+    u16 joyKeys = 0;
+    bool turboX;
+    bool turboY;
+
+    if (sdlJoystick == NULL)
+        return 0;
+
+    if (SDL_JoystickGetButton(sdlJoystick, 0))  joyKeys |= A_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 1))  joyKeys |= B_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 6))  joyKeys |= L_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 7))  joyKeys |= R_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 10)) joyKeys |= START_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 11)) joyKeys |= SELECT_BUTTON;
+    if (SDL_JoystickGetButton(sdlJoystick, 12)) joyKeys |= DPAD_LEFT;
+    if (SDL_JoystickGetButton(sdlJoystick, 13)) joyKeys |= DPAD_UP;
+    if (SDL_JoystickGetButton(sdlJoystick, 14)) joyKeys |= DPAD_RIGHT;
+    if (SDL_JoystickGetButton(sdlJoystick, 15)) joyKeys |= DPAD_DOWN;
+
+    turboX = SDL_JoystickGetButton(sdlJoystick, 2);
+    turboY = SDL_JoystickGetButton(sdlJoystick, 3);
+    if (turboX || turboY)
+    {
+        if ((turboPhase++ & 1) == 0)
+        {
+            if (turboX) joyKeys |= A_BUTTON;
+            if (turboY) joyKeys |= B_BUTTON;
+        }
+    }
+    else
+    {
+        turboPhase = 0;
+    }
+
+    Sint16 lxAxis = SDL_JoystickGetAxis(sdlJoystick, 0);
+    Sint16 lyAxis = SDL_JoystickGetAxis(sdlJoystick, 1);
+    Sint16 rxAxis = SDL_JoystickGetAxis(sdlJoystick, 2);
+    Sint16 ryAxis = SDL_JoystickGetAxis(sdlJoystick, 3);
+    if (lxAxis < -SWITCH_STICK_THRESHOLD || rxAxis < -SWITCH_STICK_THRESHOLD) joyKeys |= DPAD_LEFT;
+    if (lxAxis >  SWITCH_STICK_THRESHOLD || rxAxis >  SWITCH_STICK_THRESHOLD) joyKeys |= DPAD_RIGHT;
+    if (lyAxis < -SWITCH_STICK_THRESHOLD || ryAxis < -SWITCH_STICK_THRESHOLD) joyKeys |= DPAD_UP;
+    if (lyAxis >  SWITCH_STICK_THRESHOLD || ryAxis >  SWITCH_STICK_THRESHOLD) joyKeys |= DPAD_DOWN;
+
+    timeScale = (SDL_JoystickGetButton(sdlJoystick, 8) || SDL_JoystickGetButton(sdlJoystick, 9) || speedUp) ? 5.0 : 1.0;
+
+    return joyKeys;
+}
+#endif // __SWITCH__
+
+#ifdef __SWITCH__
+// switch-sdl2 unconditionally calls SDL_EGL_CreateSurface inside SWITCH_CreateWindow
+// even when OpenGL is not used. Provide non-failing dummy EGL stubs so SDL_CreateWindow
+// succeeds without touching nwindowGetDefault() or pulling in old switch-mesa.
+void *eglGetDisplay(void *d) { (void)d; return (void *)(uintptr_t)1; }
+void *eglGetPlatformDisplay(unsigned int p, void *d, const intptr_t *a) { (void)p; (void)d; (void)a; return (void *)(uintptr_t)1; }
+unsigned int eglInitialize(void *d, int *maj, int *min) { (void)d; if (maj) *maj = 1; if (min) *min = 4; return 1; }
+unsigned int eglTerminate(void *d) { (void)d; return 1; }
+void *eglGetProcAddress(const char *p) { (void)p; return NULL; }
+unsigned int eglChooseConfig(void *d, const int *a, void **c, int s, int *n) { (void)d; (void)a; if (c && s > 0) c[0] = (void *)(uintptr_t)1; if (n) *n = 1; return 1; }
+unsigned int eglGetConfigAttrib(void *d, void *c, int a, int *v) { (void)d; (void)c; (void)a; if (v) *v = 0; return 1; }
+void *eglCreateContext(void *d, void *c, void *s, const int *a) { (void)d; (void)c; (void)s; (void)a; return (void *)(uintptr_t)1; }
+unsigned int eglDestroyContext(void *d, void *c) { (void)d; (void)c; return 1; }
+void *eglCreatePbufferSurface(void *d, void *c, const int *a) { (void)d; (void)c; (void)a; return (void *)(uintptr_t)1; }
+void *eglCreateWindowSurface(void *d, void *c, void *w, const int *a) { (void)d; (void)c; (void)w; (void)a; return (void *)(uintptr_t)1; }
+unsigned int eglDestroySurface(void *d, void *s) { (void)d; (void)s; return 1; }
+unsigned int eglMakeCurrent(void *d, void *dr, void *rd, void *c) { (void)d; (void)dr; (void)rd; (void)c; return 1; }
+unsigned int eglSwapBuffers(void *d, void *s) { (void)d; (void)s; return 1; }
+unsigned int eglSwapInterval(void *d, int i) { (void)d; (void)i; return 1; }
+unsigned int eglWaitNative(int e) { (void)e; return 1; }
+unsigned int eglWaitGL(void) { return 1; }
+unsigned int eglBindAPI(unsigned int a) { (void)a; return 1; }
+unsigned int eglQueryAPI(void) { return 0x30A0; }
+const char *eglQueryString(void *d, int n) { (void)d; (void)n; return ""; }
+int eglGetError(void) { return 0x3000; }
+#endif
+
 u16 Platform_GetKeyInput(void)
 {
 #ifdef _WIN32
     u16 gamepadKeys = GetXInputKeys();
     return (gamepadKeys != 0) ? gamepadKeys : keys;
+#endif
+#ifdef __SWITCH__
+    return GetSwitchJoystickKeys() | keys;
 #endif
 
     return keys;

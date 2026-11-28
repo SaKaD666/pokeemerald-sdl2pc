@@ -295,9 +295,10 @@ build_one() {
 
 if [[ "$CLEAN_BUILD" == 1 ]]; then
     printf 'Clearing all portable object caches and executables.\n'
-    rm -rf -- "$ROOT_DIR/build/pc32" "$ROOT_DIR/build/pc64"
+    rm -rf -- "$ROOT_DIR/build/pc32" "$ROOT_DIR/build/pc64" "$ROOT_DIR/build/switch64"
     rm -f -- "$ROOT_DIR/pokeemerald32" "$ROOT_DIR/pokeemerald32.exe" \
-        "$ROOT_DIR/pokeemerald64" "$ROOT_DIR/pokeemerald64.exe"
+        "$ROOT_DIR/pokeemerald64" "$ROOT_DIR/pokeemerald64.exe" \
+        "$ROOT_DIR/pokeemerald64.elf" "$ROOT_DIR/pokeemerald.nacp" "$ROOT_DIR/pokeemerald.nro"
 fi
 
 build_one linux 1 64
@@ -305,4 +306,7 @@ build_one winwsl 1 64
 build_one linux 0 32
 build_one winwsl 0 32
 
-printf '\nBuilds completed:\n  pokeemerald64\n  pokeemerald64.exe\n  pokeemerald32\n  pokeemerald32.exe\n'
+printf '\n==> Building switch 64-bit\n'
+JOBS="$JOBS" "$ROOT_DIR/build-switch.sh"
+
+printf '\nBuilds completed:\n  pokeemerald64\n  pokeemerald64.exe\n  pokeemerald32\n  pokeemerald32.exe\n  pokeemerald.nro\n'

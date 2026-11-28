@@ -6,6 +6,10 @@
 
 #include <SDL2/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#include <vulkan/vulkan_vi.h>
+#endif
 
 #include "gba/defines.h"
 #include "platform/vulkan_video.h"
@@ -276,7 +280,11 @@ static void DestroySwapchain(void)
 static bool RecreateSwapchain(void)
 {
     int drawableWidth, drawableHeight;
+#ifdef __SWITCH__
+    SDL_GetWindowSize(sVulkan.window, &drawableWidth, &drawableHeight);
+#else
     SDL_Vulkan_GetDrawableSize(sVulkan.window, &drawableWidth, &drawableHeight);
+#endif
     if (drawableWidth <= 0 || drawableHeight <= 0)
         return false;
 
@@ -470,6 +478,13 @@ static bool RecreateSwapchain(void)
 
 static bool CreateInstanceAndSurface(void)
 {
+#ifdef __SWITCH__
+    const char *extensions[] = {
+        VK_KHR_SURFACE_EXTENSION_NAME,
+        VK_NN_VI_SURFACE_EXTENSION_NAME,
+    };
+    unsigned int extensionCount = 2;
+#else
     unsigned int extensionCount = 0;
     if (!SDL_Vulkan_GetInstanceExtensions(sVulkan.window, &extensionCount, NULL))
     {
@@ -485,6 +500,7 @@ static bool CreateInstanceAndSurface(void)
         free(extensions);
         return false;
     }
+#endif
 
     VkApplicationInfo applicationInfo = {
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -501,15 +517,27 @@ static bool CreateInstanceAndSurface(void)
         .ppEnabledExtensionNames = extensions,
     };
     VkResult result = vkCreateInstance(&instanceInfo, NULL, &sVulkan.instance);
+#ifndef __SWITCH__
     free(extensions);
+#endif
     if (!VulkanCheck(result, "vkCreateInstance"))
         return false;
 
+#ifdef __SWITCH__
+    VkViSurfaceCreateInfoNN surfaceInfo = {
+        .sType = VK_STRUCTURE_TYPE_VI_SURFACE_CREATE_INFO_NN,
+        .window = nwindowGetDefault(),
+    };
+    if (!VulkanCheck(vkCreateViSurfaceNN(sVulkan.instance, &surfaceInfo, NULL, &sVulkan.surface),
+                     "vkCreateViSurfaceNN"))
+        return false;
+#else
     if (!SDL_Vulkan_CreateSurface(sVulkan.window, sVulkan.instance, &sVulkan.surface))
     {
         fprintf(stderr, "SDL Vulkan surface: %s\n", SDL_GetError());
         return false;
     }
+#endif
     return true;
 }
 
@@ -680,7 +708,11 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         return false;
 
     int drawableWidth, drawableHeight;
+#ifdef __SWITCH__
+    SDL_GetWindowSize(sVulkan.window, &drawableWidth, &drawableHeight);
+#else
     SDL_Vulkan_GetDrawableSize(sVulkan.window, &drawableWidth, &drawableHeight);
+#endif
     if (drawableWidth <= 0 || drawableHeight <= 0)
     {
         SDL_Delay(16);

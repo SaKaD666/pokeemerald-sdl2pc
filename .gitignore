@@ -46,3 +46,5 @@ prefabs.json
 *.js
 /pokeemerald-*.png
 /pokeemerald_modern-*.png
+*.nro
+*.nacp
