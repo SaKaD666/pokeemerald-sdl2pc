@@ -53,8 +53,13 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         ShowBg(2);
         ShowBg(3);
         ResetPaletteFade();
+#ifdef PLATFORM_SDL2
+        gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
+        gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
+#else
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = 0;
+#endif
         gBattle_BG1_X = 0;
         gBattle_BG1_Y = 0;
         gBattle_BG2_X = 0;
