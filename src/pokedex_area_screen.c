@@ -625,6 +625,7 @@ static void Task_ShowPokedexAreaScreen(u8 taskId)
         if (TryShowPokedexAreaMap() == TRUE)
             return;
 #ifdef PLATFORM_SDL2
+        HideBg(3);
         ChangeBgX(3, -(40 << 8), BG_COORD_SET);
         PokedexAreaMapChangeBgY(-24);
 #else
@@ -657,6 +658,19 @@ static void Task_ShowPokedexAreaScreen(u8 taskId)
         CreateAreaUnknownSprites();
         break;
     case 9:
+#ifdef PLATFORM_SDL2
+        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_ALL);
+        StartAreaGlow();
+        ShowBg(2);
+        ShowBg(3);
+        SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON);
+        BeginNormalPaletteFade(PALETTES_ALL_FULL & ~(PaletteMask)0x14, 0, 16, 0, RGB_BLACK);
+        break;
+    case 10:
+        gTasks[taskId].func = Task_HandlePokedexAreaScreenInput;
+        gTasks[taskId].tState = 0;
+        return;
+#else
         BeginNormalPaletteFade(PALETTES_ALL_FULL & ~(PaletteMask)0x14, 0, 16, 0, RGB_BLACK);
         break;
     case 10:
@@ -670,6 +684,7 @@ static void Task_ShowPokedexAreaScreen(u8 taskId)
         gTasks[taskId].func = Task_HandlePokedexAreaScreenInput;
         gTasks[taskId].tState = 0;
         return;
+#endif
     }
 
     gTasks[taskId].tState++;
