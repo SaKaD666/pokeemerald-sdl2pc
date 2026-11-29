@@ -523,15 +523,19 @@ u8 AddStartMenuWindow(u8 numActions)
     if (sStartMenuWindowId == WINDOW_NONE)
     {
         u8 left = 22;
+        u8 top = 1;
+        u8 height = (numActions * 2) + 2;
         u16 baseBlock = 0x139;
 #ifdef PLATFORM_SDL2
         if (IsWideFieldUi())
         {
+            u8 totalRows = DISPLAY_HEIGHT / TILE_HEIGHT;
             left = DISPLAY_WIDTH / TILE_WIDTH - 8;
+            top = (totalRows > height) ? (totalRows - height) / 2 : 1;
             baseBlock = 0x240;
         }
 #endif
-        sStartMenuWindowId = AddWindowParameterized(0, left, 1, 7, (numActions * 2) + 2, 15, baseBlock);
+        sStartMenuWindowId = AddWindowParameterized(0, left, top, 7, height, 15, baseBlock);
     }
     return sStartMenuWindowId;
 }
