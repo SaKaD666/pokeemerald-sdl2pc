@@ -6,6 +6,8 @@ cd "$ROOT_DIR"
 
 SWITCH_DEPS_DIR="${SWITCH_DEPS_DIR:-$ROOT_DIR/build/deps/switch}"
 SWITCH_VULKAN_DIR="${SWITCH_VULKAN_DIR:-$ROOT_DIR/deps/switch-vulkan}"
+LIBRASHADER_SRC_DIR="${LIBRASHADER_SRC_DIR:-$ROOT_DIR/deps/librashader}"
+LIBRASHADER_DIR="${LIBRASHADER_DIR:-$ROOT_DIR/build/deps/librashader}"
 DOWNLOAD_TMP=""
 cleanup() {
     if [[ -n "$DOWNLOAD_TMP" ]]; then
@@ -163,8 +165,30 @@ PY
     printf 'Switch dependencies ready in %s\n' "$SWITCH_DEPS_DIR"
 }
 
+ensure_librashader_switch() {
+    local src_hdr="$LIBRASHADER_SRC_DIR/include/librashader.h"
+    local dst_hdr="$LIBRASHADER_DIR/include/librashader.h"
+    local src_zst="$LIBRASHADER_SRC_DIR/lib/switch/liblibrashader_capi.a.zst"
+    local out_lib="$LIBRASHADER_DIR/lib/switch/liblibrashader_capi.a"
+
+    if [[ ! -f "$src_hdr" || ! -f "$src_zst" ]]; then
+        printf 'Missing staged Switch librashader dependency in %s\n' "$LIBRASHADER_SRC_DIR" >&2
+        exit 1
+    fi
+    if [[ ! -f "$dst_hdr" || "$src_hdr" -nt "$dst_hdr" ]]; then
+        mkdir -p "$LIBRASHADER_DIR/include"
+        cp -a "$src_hdr" "$dst_hdr"
+    fi
+    if [[ ! -f "$out_lib" || "$src_zst" -nt "$out_lib" ]]; then
+        mkdir -p "$LIBRASHADER_DIR/lib/switch"
+        printf 'Extracting Switch librashader static library...\n'
+        zstd -d -f -q "$src_zst" -o "$out_lib"
+    fi
+}
+
 ensure_switch_deps
 ensure_switch_vulkan
+ensure_librashader_switch
 
 if [[ "$DEPS_ONLY" -eq 1 ]]; then
     exit 0
@@ -178,4 +202,5 @@ export DEVKITPRO="$DEVKITPRO_STAGE"
 exec make switch -j"$JOBS" \
     PERF_LOG="$PERF_LOG" \
     SWITCH_DEPS_DIR="$SWITCH_DEPS_DIR" \
-    SWITCH_VULKAN_DIR="$SWITCH_VULKAN_DIR"
+    SWITCH_VULKAN_DIR="$SWITCH_VULKAN_DIR" \
+    LIBRASHADER_DIR="$LIBRASHADER_DIR"

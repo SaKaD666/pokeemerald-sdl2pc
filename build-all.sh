@@ -5,6 +5,8 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 SDL2_DIR="${SDL2_DIR:-$ROOT_DIR/build/deps/SDL2}"
 VULKAN_DIR="${VULKAN_DIR:-$ROOT_DIR/build/deps/Vulkan}"
+LIBRASHADER_SRC_DIR="${LIBRASHADER_SRC_DIR:-$ROOT_DIR/deps/librashader}"
+LIBRASHADER_DIR="${LIBRASHADER_DIR:-$ROOT_DIR/build/deps/librashader}"
 VULKAN_DOWNLOAD_TMP=""
 LINUX32_CHECK_TMP=""
 cleanup() {
@@ -185,6 +187,36 @@ fi
 
 ensure_mingw_vulkan
 
+ensure_librashader() {
+    local src_hdr="$LIBRASHADER_SRC_DIR/include/librashader.h"
+    local dst_hdr="$LIBRASHADER_DIR/include/librashader.h"
+
+    if [[ ! -f "$src_hdr" ]]; then
+        printf 'Missing staged librashader header in %s\n' "$LIBRASHADER_SRC_DIR" >&2
+        exit 1
+    fi
+    if [[ ! -f "$dst_hdr" || "$src_hdr" -nt "$dst_hdr" ]]; then
+        mkdir -p "$LIBRASHADER_DIR/include"
+        cp -a "$src_hdr" "$dst_hdr"
+    fi
+
+    for arch in linux64 linux32 win64 win32; do
+        local src_zst="$LIBRASHADER_SRC_DIR/lib/$arch/liblibrashader_capi.a.zst"
+        local out_lib="$LIBRASHADER_DIR/lib/$arch/liblibrashader_capi.a"
+        if [[ ! -f "$src_zst" ]]; then
+            printf 'Missing staged librashader library for %s: %s\n' "$arch" "$src_zst" >&2
+            exit 1
+        fi
+        if [[ ! -f "$out_lib" || "$src_zst" -nt "$out_lib" ]]; then
+            mkdir -p "$LIBRASHADER_DIR/lib/$arch"
+            printf 'Extracting %s librashader static library...\n' "$arch"
+            zstd -d -f -q "$src_zst" -o "$out_lib"
+        fi
+    done
+}
+
+ensure_librashader
+
 for arch in i686-w64-mingw32 x86_64-w64-mingw32; do
     if [[ ! -f "$VULKAN_DIR/$arch/lib/libvulkan-1.dll.a" ]]; then
         printf 'The MinGW Vulkan import library is missing for %s.\n' "$arch" >&2
@@ -287,7 +319,7 @@ build_one() {
     printf '%s\n' "$fingerprint" > "$config_stamp"
 
     if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" \
-        "SDL2_DIR=$SDL2_DIR" "VULKAN_DIR=$VULKAN_DIR" "$target"; then
+        "SDL2_DIR=$SDL2_DIR" "VULKAN_DIR=$VULKAN_DIR" "LIBRASHADER_DIR=$LIBRASHADER_DIR" "$target"; then
         rm -f -- "$executable"
         return 1
     fi
