@@ -6,6 +6,7 @@
 #include "event_object_movement.h"
 #include "field_screen_effect.h"
 #include "field_weather.h"
+#include "gpu_regs.h"
 #include "international_string_util.h"
 #include "item.h"
 #include "item_icon.h"
@@ -957,12 +958,55 @@ static void ItemStorage_Free(void)
     Free(sItemStorageMenu);
 }
 
+static struct WindowTemplate ItemStorage_GetWindowTemplate(u8 i)
+{
+    struct WindowTemplate template = sWindowTemplates_ItemStorage[i];
+    if (IsWideFieldUi())
+    {
+        switch (i)
+        {
+        case ITEMPC_WIN_LIST:
+            template.tilemapLeft = 22;
+            template.width = 17;
+            template.height = 19;
+            template.baseBlock = 0x0001;
+            break;
+        case ITEMPC_WIN_MESSAGE:
+            template.tilemapTop = 14;
+            template.width = 18;
+            template.height = 6;
+            template.baseBlock = 0x0144;
+            break;
+        case ITEMPC_WIN_ICON:
+            template.tilemapTop = 9;
+            template.baseBlock = 0x01B0;
+            break;
+        case ITEMPC_WIN_TITLE:
+            template.width = 18;
+            template.baseBlock = 0x01B9;
+            break;
+        case ITEMPC_WIN_QUANTITY:
+            template.tilemapLeft = 13;
+            template.tilemapTop = 10;
+            template.baseBlock = 0x01DD;
+            break;
+        case ITEMPC_WIN_YESNO:
+            template.tilemapLeft = 14;
+            template.tilemapTop = 8;
+            template.baseBlock = 0x01E9;
+            break;
+        }
+    }
+    return template;
+}
+
 static u8 ItemStorage_AddWindow(u8 i)
 {
     u8 *windowIdLoc = &sItemStorageMenu->windowIds[i];
     if (*windowIdLoc == WINDOW_NONE)
     {
-        *windowIdLoc = AddWindow(&sWindowTemplates_ItemStorage[i]);
+        struct WindowTemplate template = ItemStorage_GetWindowTemplate(i);
+        *windowIdLoc = AddWindow(&template);
         DrawStdFrameWithCustomTileAndPalette(*windowIdLoc, FALSE, 0x214, 0xE);
         ScheduleBgCopyTilemapToVram(0);
     }
@@ -1040,7 +1084,7 @@ static void ItemStorage_PrintMenuItem(u8 windowId, u32 id, u8 yOffset)
         }
         ConvertIntToDecimalStringN(gStringVar1, gSaveBlock1Ptr->pcItems[id].quantity, STR_CONV_MODE_RIGHT_ALIGN, 3);
         StringExpandPlaceholders(gStringVar4, gText_xVar1);
-        AddTextPrinterParameterized(windowId, FONT_NARROW, gStringVar4, GetStringRightAlignXOffset(FONT_NARROW, gStringVar4, 104), yOffset, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(windowId, FONT_NARROW, gStringVar4, GetStringRightAlignXOffset(FONT_NARROW, gStringVar4, IsWideFieldUi() ? 136 : 104), yOffset, TEXT_SKIP_DRAW, NULL);
     }
 }
 
@@ -1062,11 +1106,15 @@ static void ItemStorage_PrintDescription(s32 id)
 static void ItemStorage_AddScrollIndicator(void)
 {
     if (gPlayerPCItemPageInfo.scrollIndicatorTaskId == TASK_NONE)
-        gPlayerPCItemPageInfo.scrollIndicatorTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 176, 12, 148,
+    {
+        s16 x = IsWideFieldUi() ? 244 : 176;
+        s16 bottom = IsWideFieldUi() ? 156 : 148;
+        gPlayerPCItemPageInfo.scrollIndicatorTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, x, 12, bottom,
                                                                                                 gPlayerPCItemPageInfo.count - gPlayerPCItemPageInfo.pageItems,
                                                                                                 TAG_SCROLL_ARROW,
                                                                                                 TAG_SCROLL_ARROW,
                                                                                                 &gPlayerPCItemPageInfo.itemsAbove);
+    }
 }
 
 static void ItemStorage_RemoveScrollIndicator(void)
@@ -1107,7 +1155,7 @@ static void ItemStorage_DrawItemIcon(u16 itemId)
             *spriteIdLoc = spriteId;
             gSprites[spriteId].oam.priority = 0;
             gSprites[spriteId].x2 = 24;
-            gSprites[spriteId].y2 = 80;
+            gSprites[spriteId].y2 = IsWideFieldUi() ? 88 : 80;
         }
     }
 }
@@ -1149,7 +1197,7 @@ static void ItemStorage_CreateListMenu(u8 taskId)
     text = gText_TossItem;
     if (!toss)
         text = gText_WithdrawItem;
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 104);
+    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, IsWideFieldUi() ? 144 : 104);
     AddTextPrinterParameterized(sItemStorageMenu->windowIds[ITEMPC_WIN_TITLE], FONT_NORMAL, text, x, 1, 0, NULL);
     CopyWindowToVram(sItemStorageMenu->windowIds[ITEMPC_WIN_ICON], COPYWIN_GFX);
     ItemStorage_CompactList();
@@ -1338,7 +1386,8 @@ static void ItemStorage_FinishItemSwap(u8 taskId, bool8 canceled)
 
 static void ItemStorage_UpdateSwapLinePos(u8 y)
 {
-    UpdateSwapLineSpritesPos(sItemStorageMenu->swapLineSpriteIds, SWAP_LINE_LENGTH, 128, (y+1) * 16);
+    s16 x = IsWideFieldUi() ? 176 : 128;
+    UpdateSwapLineSpritesPos(sItemStorageMenu->swapLineSpriteIds, SWAP_LINE_LENGTH, x, (y+1) * 16);
 }
 
 static void ItemStorage_PrintItemQuantity(u8 windowId, u16 value, u32 mode, u8 x, u8 y, u8 n)
@@ -1453,7 +1502,10 @@ static void ItemStorage_DoItemToss(u8 taskId)
         CopyItemName(gSaveBlock1Ptr->pcItems[pos].itemId, gStringVar1);
         ConvertIntToDecimalStringN(gStringVar2, tQuantity, STR_CONV_MODE_LEFT_ALIGN, 3);
         ItemStorage_PrintMessage(ItemStorage_GetMessage(MSG_OKAY_TO_THROW_AWAY));
-        CreateYesNoMenuWithCallbacks(taskId, &sWindowTemplates_ItemStorage[ITEMPC_WIN_YESNO], 1, 0, 1, 0x214, 0xE, &ItemTossYesNoFuncs);
+        {
+            struct WindowTemplate yesNoTemplate = ItemStorage_GetWindowTemplate(ITEMPC_WIN_YESNO);
+            CreateYesNoMenuWithCallbacks(taskId, &yesNoTemplate, 1, 0, 1, 0x214, 0xE, &ItemTossYesNoFuncs);
+        }
     }
     else
     {
