@@ -1061,6 +1061,9 @@ static void MainCB2_EndIntro(void)
 {
     if (!UpdatePaletteFade())
     {
+#ifdef PLATFORM_SDL2
+        SetFrameViewGbaZoom(FALSE);
+#endif
         ScanlineEffect_Stop();
         SetMainCallback2(CB2_InitTitleScreen);
     }
@@ -1382,6 +1385,9 @@ static void Task_Scene1_End(u8 taskId)
 
 static void Task_Scene2_Load(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    SetFrameViewToGbaSize(FALSE);
+#endif
     IntroResetGpuRegs();
     SetVBlankCallback(NULL);
     ResetSpriteData();
@@ -1419,18 +1425,18 @@ static void Task_Scene2_CreateSprites(u8 taskId)
     LoadSpritePalettes(sSpritePalettes_RunningPokemon);
 
     // Create Pokémon and player sprites
-    CreateSprite(&sSpriteTemplate_Manectric, GBA_DISPLAY_WIDTH + 32, 128, 0);
-    CreateSprite(&sSpriteTemplate_Torchic, GBA_DISPLAY_WIDTH + 48, 110, 1);
+    CreateSprite(&sSpriteTemplate_Manectric, DISPLAY_WIDTH + 32, 128, 0);
+    CreateSprite(&sSpriteTemplate_Torchic, DISPLAY_WIDTH + 48, 110, 1);
 
     if (sIntroCharacterGender == MALE)
-        spriteId = CreateIntroBrendanSprite(GBA_DISPLAY_WIDTH + 32, 100);
+        spriteId = CreateIntroBrendanSprite(DISPLAY_WIDTH + 32, 100);
     else
-        spriteId = CreateIntroMaySprite(GBA_DISPLAY_WIDTH + 32, 100);
+        spriteId = CreateIntroMaySprite(DISPLAY_WIDTH + 32, 100);
 
     gSprites[spriteId].callback = SpriteCB_PlayerOnBicycle;
     gSprites[spriteId].anims = sAnims_PlayerBicycle;
     gTasks[taskId].tPlayerSpriteId = spriteId;
-    CreateSprite(&sSpriteTemplate_Volbeat, GBA_DISPLAY_WIDTH + 32, 80, 4);
+    CreateSprite(&sSpriteTemplate_Volbeat, DISPLAY_WIDTH + 32, 80, 4);
     spriteId = CreateIntroFlygonSprite(-64, 60);
     gSprites[spriteId].callback = SpriteCB_Flygon;
     gTasks[taskId].tFlygonSpriteId = spriteId;
@@ -1523,7 +1529,11 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
         // fallthrough
     case VOLBEAT_ENTER:
         sprite->x -= 4;
+#ifdef PLATFORM_SDL2
+        if (sprite->x == 60 + GBA_VIEW_X)
+#else
         if (sprite->x == 60)
+#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 20;
@@ -1533,7 +1543,11 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
     case VOLBEAT_ZIP_BACKWARD:
         sprite->x += 8;
         sprite->y -= 2;
+#ifdef PLATFORM_SDL2
+        if (sprite->x == 124 + GBA_VIEW_X)
+#else
         if (sprite->x == 124)
+#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 20;
@@ -1552,7 +1566,11 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
     case VOLBEAT_ZIP_FORWARD:
         sprite->x -= 8;
         sprite->y -= 2;
+#ifdef PLATFORM_SDL2
+        if (sprite->x == 60 + GBA_VIEW_X)
+#else
         if (sprite->x == 60)
+#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 10;
@@ -1672,7 +1690,7 @@ static void SpriteCB_Torchic(struct Sprite *sprite)
         if (sprite->animEnded)
             sprite->x += 4;
 
-        if (sprite->x > 336)
+        if (sprite->x > DISPLAY_WIDTH + 96)
         {
             StartSpriteAnim(sprite, TORCHIC_ANIM_RUN);
             sprite->sState++;
@@ -1746,6 +1764,9 @@ static void SpriteCB_Manectric(struct Sprite *sprite)
 
 static void Task_Scene3_Load(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    SetFrameViewToGbaSize(FALSE);
+#endif
     IntroResetGpuRegs();
     LZ77UnCompVram(sIntroPokeball_Gfx, (void *)VRAM);
     LZ77UnCompVram(sIntroPokeball_Tilemap, (void *)(BG_CHAR_ADDR(1)));
@@ -1754,7 +1775,7 @@ static void Task_Scene3_Load(u8 taskId)
     gTasks[taskId].tZoomDiv = 0;
     gTasks[taskId].tZoomDivSpeed = 0;
     gTasks[taskId].data[3] = 0;
-    PanFadeAndZoomScreen(GBA_DISPLAY_WIDTH / 2, GBA_DISPLAY_HEIGHT / 2, 0, 0);
+    PanFadeAndZoomScreen(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0, 0);
     ResetSpriteData();
     FreeAllSpritePalettes();
     BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_WHITEALPHA);
@@ -1778,7 +1799,7 @@ static void Task_Scene3_SpinPokeball(u8 taskId)
         gTasks[taskId].func = Task_Scene3_WaitGroudon;
     }
 
-    PanFadeAndZoomScreen(GBA_DISPLAY_WIDTH / 2, GBA_DISPLAY_HEIGHT / 2, SAFE_DIV(0x10000, gTasks[taskId].tZoomDiv), gTasks[taskId].tAlpha);
+    PanFadeAndZoomScreen(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, SAFE_DIV(0x10000, gTasks[taskId].tZoomDiv), gTasks[taskId].tAlpha);
 
     if (gIntroFrameCounter == TIMER_POKEBALL_FADE)
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
@@ -1818,10 +1839,22 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
 #define tScreenY data[2]
 #define tZoom    data[3]
 
+static void PanFadeAndZoomLegendaries(s16 screenX, s16 screenY, u16 zoom)
+{
+#ifdef PLATFORM_SDL2
+    s16 wideX = DISPLAY_WIDTH / 2 + (((s32)screenX - GBA_DISPLAY_WIDTH / 2) * 4) / 3;
+    s16 wideY = DISPLAY_HEIGHT / 2 + (((s32)screenY - GBA_DISPLAY_HEIGHT / 2) * 4) / 3;
+    u16 wideZoom = ((u32)zoom * 3) / 4;
+    PanFadeAndZoomScreen((u16)wideX, (u16)wideY, wideZoom, 0);
+#else
+    PanFadeAndZoomScreen((u16)screenX, (u16)screenY, zoom, 0);
+#endif
+}
+
 static void Task_Scene3_InitGroudonBg(u8 taskId)
 {
-    SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, GBA_DISPLAY_WIDTH);
-    SetGpuReg(REG_OFFSET_WIN0V, GBA_DISPLAY_HEIGHT);
+    SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, DISPLAY_WIDTH);
+    SetGpuReg(REG_OFFSET_WIN0V, DISPLAY_HEIGHT);
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_ALL);
     SetGpuReg(REG_OFFSET_WINOUT, 0);
     SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0)
@@ -1846,7 +1879,7 @@ static void Task_Scene3_InitGroudonBg(u8 taskId)
     gTasks[taskId].tScreenX = 0xFFA0;
     gTasks[taskId].tScreenY = 0xFF51;
     gTasks[taskId].tZoom = 0x100;
-    PanFadeAndZoomScreen(gTasks[taskId].tScreenX, gTasks[taskId].tScreenY, gTasks[taskId].tZoom, 0);
+    PanFadeAndZoomLegendaries(gTasks[taskId].tScreenX, gTasks[taskId].tScreenY, gTasks[taskId].tZoom);
     gTasks[taskId].func = Task_Scene3_NarrowWindow;
 }
 
@@ -1858,11 +1891,11 @@ static void Task_Scene3_NarrowWindow(u8 taskId)
     if (gTasks[taskId].tWinPos != NARROW_HEIGHT)
     {
         gTasks[taskId].tWinPos += 4;
-        SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(gTasks[taskId].tWinPos, GBA_DISPLAY_HEIGHT - gTasks[taskId].tWinPos));
+        SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(gTasks[taskId].tWinPos, DISPLAY_HEIGHT - gTasks[taskId].tWinPos));
     }
     else
     {
-        SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(NARROW_HEIGHT, GBA_DISPLAY_HEIGHT - NARROW_HEIGHT));
+        SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(NARROW_HEIGHT, DISPLAY_HEIGHT - NARROW_HEIGHT));
         gTasks[taskId].func = Task_Scene3_EndNarrowWindow;
     }
 }
@@ -1902,7 +1935,7 @@ static void Task_Scene3_Groudon(u8 taskId)
     tTimer++;
     if ((tState >= 1 && tState <= 7) && tTimer % 2 == 0)
         tYShake ^= 3;
-    PanFadeAndZoomScreen(tScreenX, tScreenY + tYShake, tZoom, 0);
+    PanFadeAndZoomLegendaries(tScreenX, tScreenY + tYShake, tZoom);
     switch (tState)
     {
     case 0:
@@ -2092,7 +2125,7 @@ static void Task_Scene3_LoadKyogre(u8 taskId)
     gTasks[taskId].tScreenY = 80;
     gTasks[taskId].tDelay = 16;
     gTasks[taskId].tZoom = 256;
-    PanFadeAndZoomScreen(gTasks[taskId].tScreenX, gTasks[taskId].tScreenY, gTasks[taskId].tZoom, 0);
+    PanFadeAndZoomLegendaries(gTasks[taskId].tScreenX, gTasks[taskId].tScreenY, gTasks[taskId].tZoom);
     ScanlineEffect_InitWave(0, DISPLAY_HEIGHT, 4, 4, 1, SCANLINE_EFFECT_REG_BG1VOFS, FALSE);
 }
 
@@ -2100,7 +2133,7 @@ static void Task_Scene3_Kyogre(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    PanFadeAndZoomScreen(tScreenX, tScreenY, tZoom, 0);
+    PanFadeAndZoomLegendaries(tScreenX, tScreenY, tZoom);
 
     switch (tState)
     {
@@ -2354,6 +2387,12 @@ static void SpriteCB_KyogreBubbles(struct Sprite *sprite)
 
 static void Task_Scene3_LoadClouds1(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    SetFrameViewToGbaSize(TRUE);
+    SetFrameViewGbaZoom(TRUE);
+    SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, GBA_DISPLAY_WIDTH);
+    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(NARROW_HEIGHT, GBA_DISPLAY_HEIGHT - NARROW_HEIGHT));
+#endif
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0
                                | BLDCNT_TGT1_BG1
                                | BLDCNT_TGT1_BG2
@@ -2377,9 +2416,11 @@ static void Task_Scene3_LoadClouds1(u8 taskId)
                                | BGCNT_TXT256x256);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
+#ifndef PLATFORM_SDL2
                                 | DISPCNT_BG0_ON
                                 | DISPCNT_BG1_ON
                                 | DISPCNT_BG2_ON
+#endif
                                 | DISPCNT_OBJ_ON
                                 | DISPCNT_WIN0_ON);
     SetGpuReg(REG_OFFSET_BG0HOFS, 80);
@@ -2398,6 +2439,15 @@ static void Task_Scene3_LoadClouds2(u8 taskId)
 {
     LZDecompressVram(gIntroCloudsLeft_Tilemap, (void *)(BG_CHAR_ADDR(3)));
     LZDecompressVram(gIntroCloudsRight_Tilemap, (void *)(BG_SCREEN_ADDR(26)));
+#ifdef PLATFORM_SDL2
+    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
+                                | DISPCNT_OBJ_1D_MAP
+                                | DISPCNT_BG0_ON
+                                | DISPCNT_BG1_ON
+                                | DISPCNT_BG2_ON
+                                | DISPCNT_OBJ_ON
+                                | DISPCNT_WIN0_ON);
+#endif
     gTasks[taskId].func = Task_Scene3_InitClouds;
 }
 
@@ -3135,7 +3185,11 @@ static void SpriteCB_PlayerOnBicycle(struct Sprite *sprite)
         break;
     case 2:
         // Move backwards
+#ifdef PLATFORM_SDL2
+        if (sprite->x <= 120 + GBA_VIEW_X || gIntroFrameCounter & 7)
+#else
         if (sprite->x <= 120 || gIntroFrameCounter & 7)
+#endif
             sprite->x++;
         break;
     case 3:
@@ -3186,13 +3240,17 @@ static void SpriteCB_Flygon(struct Sprite *sprite)
     case 0:
         break;
     case 1:
-        if (sprite->x2 + sprite->x < GBA_DISPLAY_WIDTH + 64)
+        if (sprite->x2 + sprite->x < DISPLAY_WIDTH + 64)
             sprite->x2 += 8;
         else
             sprite->sState = 2;
         break;
     case 2:
+#ifdef PLATFORM_SDL2
+        if (sprite->x2 + sprite->x > 120 + GBA_VIEW_X)
+#else
         if (sprite->x2 + sprite->x > 120)
+#endif
             sprite->x2 -= 1;
         else
             sprite->sState = 3;

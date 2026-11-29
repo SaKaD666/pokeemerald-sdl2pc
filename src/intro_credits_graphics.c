@@ -7,6 +7,9 @@
 #include "main.h"
 #include "graphics.h"
 #include "constants/rgb.h"
+#ifdef PLATFORM_SDL2
+#include "platform/framedraw.h"
+#endif
 
 /*
     The graphics here are used by both the second scene of the intro
@@ -1050,6 +1053,14 @@ static void SpriteCB_MovingScenery(struct Sprite *sprite)
             x = ((sprite->x << 16) | (u16)sprite->tXPos) + (u16)sprite->tXOffset;
             sprite->x = x >> 16;
             sprite->tXPos = x;
+#ifdef PLATFORM_SDL2
+            if (!IsFrameViewGbaSize())
+            {
+                if (sprite->x > DISPLAY_WIDTH + 16)
+                    sprite->x = -32;
+            }
+            else
+#endif
             if (sprite->x > 255)
                 sprite->x = -32;
             if (sprite->tHasVerticalMove)
@@ -1067,7 +1078,12 @@ static void CreateMovingScenerySprites(bool8 hasVerticalMove, const struct Intro
 
     for(i = 0; i < numSprites; i++)
     {
-        u8 sprite = CreateSprite(&sSpriteTemplate_MovingScenery, metadata[i].x, metadata[i].y, metadata[i].subpriority);
+        s16 x = metadata[i].x;
+#ifdef PLATFORM_SDL2
+        if (!IsFrameViewGbaSize())
+            x = (x * DISPLAY_WIDTH) / 256;
+#endif
+        u8 sprite = CreateSprite(&sSpriteTemplate_MovingScenery, x, metadata[i].y, metadata[i].subpriority);
         CalcCenterToCornerVec(&gSprites[sprite], metadata[i].shape, metadata[i].size, ST_OAM_AFFINE_OFF);
         gSprites[sprite].oam.priority = 3;
         gSprites[sprite].oam.shape = metadata[i].shape;
