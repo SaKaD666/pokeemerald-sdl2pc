@@ -1,6 +1,6 @@
-# PC Installation
+# Build & Installation
 
-This repository builds executables for Linux and Windows. The Windows build uses MinGW from Linux or WSL. Running `make` without arguments builds Linux 64-bit.
+This repository builds native executables for Linux (32/64-bit), Windows (32/64-bit via MinGW from Linux or WSL), and Nintendo Switch (`pokeemerald.nro`). Running `make` without arguments builds Linux 64-bit.
 
 ## Linux
 
@@ -8,8 +8,10 @@ On Debian or Ubuntu, install the required tools and libraries:
 
 ```sh
 sudo apt update
-sudo apt install build-essential git make libpng-dev libsdl2-dev libvulkan-dev
+sudo apt install build-essential git make zstd xxd libpng-dev libsdl2-dev libvulkan-dev
 ```
+
+(`xxd` is used at build time to embed the default shader; `zstd` is used by `./build-all.sh` and `./build-switch.sh` to extract the staged `librashader` static libraries from `deps/librashader/`.)
 
 Build and run the 64-bit Linux version:
 
@@ -59,17 +61,25 @@ make winwsl IS64BIT=0 -j"$(nproc)"
 
 The output executables are `pokeemerald64.exe` and `pokeemerald32.exe`. SDL2 is linked statically, so you do not need to copy `SDL2.dll` beside the executable.
 
+## Nintendo Switch
+
+`./build-switch.sh` builds `pokeemerald.nro` (using devkitA64, `libnx`, `switch-sdl2`, `deps/switch-vulkan/`, and `deps/librashader/`). It automatically stages the Switch SDK/dependencies under `build/deps/switch/` and extracts `liblibrashader_capi.a` into `build/deps/librashader/lib/switch/` before invoking `make switch`.
+
+```sh
+./build-switch.sh
+```
+
 ## Build all supported targets
 
-After installing the Linux 32/64-bit dependencies and MinGW tools for both architectures, and preparing the SDL2 SDK above, build all four Linux and Windows targets from the repository root with:
+After installing the Linux 32/64-bit dependencies and MinGW tools for both architectures, and preparing the SDL2 SDK above, build all five targets (`pokeemerald64`, `pokeemerald64.exe`, `pokeemerald32`, `pokeemerald32.exe`, and `pokeemerald.nro`) from the repository root with:
 
 ```sh
 ./build-all.sh
 ```
 
-The script uses all available CPU cores by default. Set `JOBS` to choose a different parallel build count, for example `JOBS=8 ./build-all.sh`. It checks that the Linux i386 libraries can be linked and that the i686 MinGW tools and SDL2 SDK are present before starting.
+The script automatically extracts `deps/librashader/` into `build/deps/librashader/`, uses all available CPU cores by default (set `JOBS` to override, e.g. `JOBS=8 ./build-all.sh`), and checks that the Linux i386 libraries, i686 MinGW tools, and SDL2 SDK are present before starting.
 
-By default, `build-all.sh` keeps separate object caches for Linux and Windows, each architecture, renderer, and debug/release mode. Make recompiles changed sources and their dependents; the script invalidates a target's cache if its compiler, build options, SDK libraries, or Makefile rules change. Use `./build-all.sh --clean` to clear all four caches and executables and force a full rebuild. `make tidy` also clears all portable caches. CI continues to build Linux and Windows 64-bit only.
+By default, `build-all.sh` keeps separate object caches for Linux, Windows, and Switch, each architecture, renderer, and debug/release mode. Make recompiles changed sources and their dependents; the script invalidates a target's cache if its compiler, build options, SDK libraries, or Makefile rules change. Use `./build-all.sh --clean` to clear all caches and executables and force a full rebuild. `make tidy` also clears all portable caches. CI continues to build Linux and Windows 64-bit only.
 
 ## Cleaning
 
