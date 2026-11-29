@@ -1402,7 +1402,7 @@ static void AnimTask_WaterSport_Step(u8 taskId)
     case 2:
         CreateWaterSportDroplet(task);
         task->data[5] += task->data[7] * 6;
-        if (!(task->data[5] >= -16 && task->data[5] <= 256))
+        if (!(task->data[5] >= -16 && task->data[5] <= DISPLAY_WIDTH + 16))
         {
             if (++task->data[12] > 2)
             {
@@ -1426,7 +1426,7 @@ static void AnimTask_WaterSport_Step(u8 taskId)
     case 4:
         CreateWaterSportDroplet(task);
         task->data[5] -= task->data[7] * 6;
-        if (!(task->data[5] >= -16 && task->data[5] <= 256))
+        if (!(task->data[5] >= -16 && task->data[5] <= DISPLAY_WIDTH + 16))
         {
             task->data[12]++;
             task->data[1] = 0;

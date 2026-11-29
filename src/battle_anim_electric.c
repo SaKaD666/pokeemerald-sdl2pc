@@ -1030,23 +1030,31 @@ void AnimTask_VoltTackleBolt(u8 taskId)
         case 0:
             task->data[3] = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_X_2);
             task->data[5] = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_Y_PIC_OFFSET);
+#ifdef PLATFORM_SDL2
+            task->data[4] = (task->data[1] * (DISPLAY_WIDTH / 2 + 8)) + DISPLAY_WIDTH / 2;
+#else
             task->data[4] = (task->data[1] * 128) + 120;
+#endif
             break;
         case 4:
+#ifdef PLATFORM_SDL2
+            task->data[3] = DISPLAY_WIDTH / 2 - (task->data[1] * (DISPLAY_WIDTH / 2 + 8));
+#else
             task->data[3] = 120 - (task->data[1] * 128);
+#endif
             task->data[5] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET);
             task->data[4] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) - (task->data[1] * 32);
             break;
         default:
             if ((gBattleAnimArgs[0] & 1) != 0)
             {
-                task->data[3] = 256;
+                task->data[3] = DISPLAY_WIDTH + 16;
                 task->data[4] = -16;
             }
             else
             {
                 task->data[3] = -16;
-                task->data[4] = 256;
+                task->data[4] = DISPLAY_WIDTH + 16;
             }
 
             if (task->data[1] == 1)

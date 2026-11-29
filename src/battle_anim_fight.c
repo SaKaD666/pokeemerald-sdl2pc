@@ -883,7 +883,11 @@ static void AnimSuperpowerRock_Step2(struct Sprite *sprite)
     sprite->y = sprite->data[3] >> 4;
 
     edgeX = sprite->x + 8;
+#ifdef PLATFORM_SDL2
+    if (edgeX > DISPLAY_WIDTH + 16 || sprite->y < -8 || sprite->y > DISPLAY_HEIGHT - 40)
+#else
     if (edgeX > 256 || sprite->y < -8 || sprite->y > 120)
+#endif
         DestroyAnimSprite(sprite);
 }
 

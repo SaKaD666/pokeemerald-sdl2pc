@@ -3369,7 +3369,7 @@ void AnimTask_AcidArmor(u8 taskId)
         bgY = gBattle_BG2_Y;
     }
 
-    for (y = 0, i = 0; y < 160; y++, i += 2)
+    for (y = 0, i = 0; y < DISPLAY_HEIGHT; y++, i += 2)
     {
         gScanlineEffectRegBuffers[0][i] = bgX;
         gScanlineEffectRegBuffers[1][i] = bgX;
