@@ -512,7 +512,7 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
     }
 
     dst[i] = EOS;
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y, TEXT_SKIP_DRAW, NULL);
 }
 
 static u8 TextSpeed_ProcessInput(u8 selection)
@@ -780,10 +780,10 @@ static void DrawHeaderText(u8 page)
     const u8 *pageText = (page == OPTION_PAGE_GENERAL) ? sText_Page1 : sText_Page2;
 
     FillWindowPixelBuffer(WIN_HEADER, PIXEL_FILL(1));
-    AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, gText_Option, 8, 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, gText_Option, 8, 0, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, pageText,
                                 GetStringRightAlignXOffset(FONT_NORMAL, pageText, OPTION_MENU_WINDOW_WIDTH * 8 - 8),
-                                1, TEXT_SKIP_DRAW, NULL);
+                                0, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_HEADER, COPYWIN_FULL);
 }
 
@@ -799,12 +799,12 @@ static void DrawOptionMenuTexts(u8 page)
     if (page == OPTION_PAGE_GENERAL)
     {
         for (i = 0; i < MENUITEM_COUNT; i++)
-            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
     else
     {
         for (i = 0; i < MENUITEM_P2_COUNT; i++)
-            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage2ItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage2ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }
