@@ -812,7 +812,7 @@ static void Task_TitleScreenPhase2(u8 taskId)
                                     | DISPCNT_BG2_ON
                                     | DISPCNT_OBJ_ON);
 #ifdef PLATFORM_SDL2
-        CreatePressStartBanner(START_BANNER_X + 16, 108 + 12);
+        CreatePressStartBanner(START_BANNER_X + 8, 108 + 12);
         CreateCopyrightBanner(START_BANNER_X, 148 + (DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT));
 #else
         CreatePressStartBanner(START_BANNER_X, 108);
