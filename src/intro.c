@@ -1196,6 +1196,7 @@ static void Task_Scene1_Load(u8 taskId)
 {
 #ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
+    SetFrameViewGbaZoom(TRUE);
 #endif
     SetVBlankCallback(NULL);
     sIntroCharacterGender = MOD(Random(), GENDER_COUNT);
