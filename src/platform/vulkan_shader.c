@@ -128,11 +128,6 @@ static bool PrepareEmbeddedPresetPath(char *outPresetPath, size_t outSize)
         && WriteEmbeddedFile(shaderPath, shader_slang, shader_slang_len);
 }
 
-void VulkanShader_SetExecutablePath(const char *argv0)
-{
-    (void)argv0;
-}
-
 static void ReportLibraError(const char *context, libra_error_t err)
 {
     fprintf(stderr, "librashader: %s failed: ", context);
@@ -264,11 +259,6 @@ bool VulkanShader_RenderFrame(VkCommandBuffer commandBuffer,
 }
 
 #else
-
-void VulkanShader_SetExecutablePath(const char *argv0)
-{
-    (void)argv0;
-}
 
 bool VulkanShader_Init(VkInstance instance, VkPhysicalDevice physicalDevice,
                        VkDevice device, VkQueue queue)

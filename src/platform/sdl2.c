@@ -155,7 +155,6 @@ int main(int argc, char **argv)
 #endif
 
 #ifdef PLATFORM_VULKAN
-    VulkanShader_SetExecutablePath(argc > 0 ? argv[0] : NULL);
     if (!PlatformVulkan_Init(sdlWindow))
     {
         SDL_DestroyWindow(sdlWindow);

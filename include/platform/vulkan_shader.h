@@ -7,7 +7,6 @@
 
 #include <vulkan/vulkan.h>
 
-void VulkanShader_SetExecutablePath(const char *argv0);
 bool VulkanShader_Init(VkInstance instance, VkPhysicalDevice physicalDevice,
                        VkDevice device, VkQueue queue);
 void VulkanShader_Shutdown(void);
