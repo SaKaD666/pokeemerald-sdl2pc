@@ -122,6 +122,7 @@ void DrawMainBattleBackground(void);
 void LoadBattleTextboxAndBackground(void);
 #ifdef PLATFORM_SDL2
 void BattleMessagePrepareViewport(void);
+void BattleActionMenuDeferViewportRows(void);
 void BattleActionMenuPrepareViewport(void);
 void BattleMoveMenuPrepareViewport(void);
 #endif

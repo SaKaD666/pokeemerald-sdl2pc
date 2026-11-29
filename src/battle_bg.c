@@ -1106,6 +1106,24 @@ void BattleMessagePrepareViewport(void)
         CopyBgTilemapBufferToVram(0);
 }
 
+void BattleActionMenuDeferViewportRows(void)
+{
+    u16 *tilemap = GetBgTilemapBuffer(0);
+    u16 row;
+
+    if (tilemap == NULL || !sBattleMoveMenuTopRowHidden)
+        return;
+
+    for (row = 0; row < ARRAY_COUNT(sBattleMoveMenuTopRows); row++)
+    {
+        u16 y = 36 + row;
+        u16 blockOffset = (y / 32) * 2048 + (y % 32) * 32;
+
+        CpuFill16(0, tilemap + blockOffset, 32 * sizeof(*tilemap));
+        CpuFill16(0, tilemap + blockOffset + 1024, 8 * sizeof(*tilemap));
+    }
+}
+
 void BattleActionMenuPrepareViewport(void)
 {
     u16 *tilemap = GetBgTilemapBuffer(0);

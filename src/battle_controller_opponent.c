@@ -1399,9 +1399,9 @@ static void OpponentHandleTrainerSlide(void)
     DecompressTrainerFrontPic(trainerPicId, gActiveBattler);
     SetMultiuseSpriteTemplateToTrainerBack(trainerPicId, GetBattlerPosition(gActiveBattler));
 #ifdef PLATFORM_SDL2
-    gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH - 32, (8 - gTrainerFrontPicCoords[trainerPicId].size) * 4 + 40 - BATTLE_TERRAIN_SCROLL_Y_OFFSET, 0x1E);
+    gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate, 176 + BATTLE_OPPONENT_TRAINER_X_SHIFT, (8 - gTrainerFrontPicCoords[trainerPicId].size) * 4 + 40 - BATTLE_TERRAIN_SCROLL_Y_OFFSET, 0x1E);
 
-    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = 96;
+    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = 120;
 #else
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate, 176 + BATTLE_OPPONENT_TRAINER_X_SHIFT, (8 - gTrainerFrontPicCoords[trainerPicId].size) * 4 + 40, 0x1E);
 

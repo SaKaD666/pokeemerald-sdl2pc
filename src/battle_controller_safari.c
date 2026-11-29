@@ -447,6 +447,7 @@ static void HandleChooseActionAfterDma3(void)
     if (!IsDma3ManagerBusyWithBgCopy())
     {
 #ifdef PLATFORM_SDL2
+        BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
 #else
         gBattle_BG0_X = 0;
@@ -470,7 +471,7 @@ static void SafariHandleChooseAction(void)
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo2);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
 #ifdef PLATFORM_SDL2
-    BattleActionMenuPrepareViewport();
+    BattleActionMenuDeferViewportRows();
 #endif
 }
 
