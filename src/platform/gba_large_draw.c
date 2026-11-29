@@ -833,6 +833,9 @@ static uint16_t alphaBrightnessDecrease(uint16_t targetA)
      return r | (g << 5) | (b << 10) | (1 << 15);
 }
 
+static uint16_t sSpriteSpanMinX[4];
+static uint16_t sSpriteSpanMaxX[4];
+
 //outputs the blended pixel in colorOutput, the prxxx are the bg priority and subpriority, pixelpos is pixel offset in scanline
 static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, bool spriteBlendEnabled, uint8_t spritePriorityMask)
 {   
@@ -840,7 +843,9 @@ static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* col
     for (unsigned int blndprnum = prnum; blndprnum <= 3; blndprnum++)
     {
         //check if sprite is available to blend with, if sprite blending is enabled
-        if (spriteBlendEnabled && (spritePriorityMask & (1u << blndprnum)) && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
+        if (spriteBlendEnabled && (spritePriorityMask & (1u << blndprnum))
+         && pixelpos >= sSpriteSpanMinX[blndprnum] && pixelpos < sSpriteSpanMaxX[blndprnum]
+         && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
         {
             *colorOutput = scanline->spriteLayers[blndprnum][pixelpos];
             return true;
@@ -905,8 +910,6 @@ static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
 static int sActiveObjWinSpriteCount;
 static bool sUseActiveOamList;
 static bool sHasSemiTransparentOam;
-static uint16_t sSpriteSpanMinX[4];
-static uint16_t sSpriteSpanMaxX[4];
 
 static void CollectActiveOams(int viewWidth, int viewHeight)
 {
