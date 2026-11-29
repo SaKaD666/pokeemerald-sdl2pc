@@ -578,6 +578,13 @@ $(ASSETS_DIR_NAME)/embedded_shader.h: shader.slangp shader.slang
 $(C_BUILDDIR)/platform/vulkan_shader.o: $(ASSETS_DIR_NAME)/embedded_shader.h
 $(C_BUILDDIR)/platform/vulkan_shader.d: $(ASSETS_DIR_NAME)/embedded_shader.h
 
+$(ASSETS_DIR_NAME)/embedded_icon.h: $(C_SUBDIR)/platform/win32res/icon.bmp
+	@mkdir -p $(dir $@)
+	(cd $(C_SUBDIR)/platform/win32res && xxd -i icon.bmp) > $(abspath $@)
+
+$(C_BUILDDIR)/platform/sdl2.o: $(ASSETS_DIR_NAME)/embedded_icon.h
+$(C_BUILDDIR)/platform/sdl2.d: $(ASSETS_DIR_NAME)/embedded_icon.h
+
 $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win32res/icon.ico
 	$(WINDRES) $< -o $@
 

@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <time.h>
 
+#ifndef __SWITCH__
+#include "embedded_icon.h"
+#endif
+
 #ifdef PERF_PROFILE_LOG
 struct PerfDrawStats {
     uint64_t oamTicks;
@@ -134,6 +138,21 @@ int main(int argc, char **argv)
         DBGPRINTF("Window could not be created! SDL_Error: %s\n", SDL_GetError());
         return 1;
     }
+
+#ifndef __SWITCH__
+    {
+        SDL_RWops *iconRw = SDL_RWFromConstMem(icon_bmp, icon_bmp_len);
+        if (iconRw != NULL)
+        {
+            SDL_Surface *iconSurface = SDL_LoadBMP_RW(iconRw, 1);
+            if (iconSurface != NULL)
+            {
+                SDL_SetWindowIcon(sdlWindow, iconSurface);
+                SDL_FreeSurface(iconSurface);
+            }
+        }
+    }
+#endif
 
 #ifdef PLATFORM_VULKAN
     VulkanShader_SetExecutablePath(argc > 0 ? argv[0] : NULL);
