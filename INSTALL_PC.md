@@ -30,7 +30,8 @@ make linux IS64BIT=0 -j"$(nproc)"
 ./pokeemerald32
 ```
 
-Linux 32-bit requires the matching 32-bit Vulkan loader and a 32-bit Vulkan driver/ICD for the installed GPU. Linux 32-bit and 64-bit both use Vulkan for presentation.
+Linux 32-bit requires the matching 32-bit Vulkan loader and a 32-bit Vulkan driver/ICD for the installed GPU. Linux 32-bit and 64-bit both use Vulkan for 
+presentation.
 
 ## Windows with WSL and MinGW
 
