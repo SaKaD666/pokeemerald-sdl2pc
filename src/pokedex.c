@@ -1,5 +1,6 @@
 #include "global.h"
 #include "platform/framedraw.h"
+#include "battle.h"
 #include "battle_main.h"
 #include "bg.h"
 #include "data.h"
@@ -4745,6 +4746,10 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON);
         ShowBg(2);
         ShowBg(3);
+#ifdef PLATFORM_SDL2
+        gBattle_BG2_Y = 2;
+        SetGpuReg(REG_OFFSET_BG2VOFS, 2);
+#endif
         gTasks[taskId].tState++;
         break;
     case 6:
@@ -4805,7 +4810,8 @@ static void Task_ExitCaughtMonPage(u8 taskId)
         if (ObjPaletteMask(paletteNum) != 0)
             LoadCompressedPalette(lzPaletteData, OBJ_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
 #ifdef PLATFORM_SDL2
-        gSprites[gTasks[taskId].tMonSpriteId].callback = SpriteCallbackDummy;
+        gBattle_BG2_Y = 0;
+        SetGpuReg(REG_OFFSET_BG2VOFS, 0);
 #endif
         DestroyTask(taskId);
     }
@@ -4863,13 +4869,13 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     else
         value = num;
     ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, 3);
-    PrintInfoScreenText(str, 0x70, 0x19);
+    PrintInfoScreenText(str, 0x70, 0x18);
     natNum = NationalPokedexNumToSpecies(num);
     if (natNum)
         name = gSpeciesNames[natNum];
     else
         name = sText_TenDashes2;
-    PrintInfoScreenText(name, 0x94, 0x19);
+    PrintInfoScreenText(name, 0x94, 0x18);
     if (owned)
     {
         CopyMonCategoryText(num, str2);
@@ -4879,18 +4885,18 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     {
         category = gText_5MarksPokemon;
     }
-    PrintInfoScreenText(category, 0x74, 0x29);
-    PrintInfoScreenText(gText_HTHeight, 0x70, 0x39);
-    PrintInfoScreenText(gText_WTWeight, 0x70, 0x49);
+    PrintInfoScreenText(category, 0x74, 0x28);
+    PrintInfoScreenText(gText_HTHeight, 0x70, 0x38);
+    PrintInfoScreenText(gText_WTWeight, 0x70, 0x48);
     if (owned)
     {
-        PrintMonHeight(gPokedexEntries[num].height, 0x91, 0x39);
-        PrintMonWeight(gPokedexEntries[num].weight, 0x91, 0x49);
+        PrintMonHeight(gPokedexEntries[num].height, 0x91, 0x38);
+        PrintMonWeight(gPokedexEntries[num].weight, 0x91, 0x48);
     }
     else
     {
-        PrintInfoScreenText(gText_UnkHeight, 0x91, 0x39);
-        PrintInfoScreenText(gText_UnkWeight, 0x91, 0x49);
+        PrintInfoScreenText(gText_UnkHeight, 0x91, 0x38);
+        PrintInfoScreenText(gText_UnkWeight, 0x91, 0x48);
     }
     if (owned)
         description = gPokedexEntries[num].description;
