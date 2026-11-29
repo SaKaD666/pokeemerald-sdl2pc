@@ -1790,9 +1790,10 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     
                     if (windowsEnabled)
                     {
-                        winEffectEnable = ((scanline.winMask[xpos] & WINMASK_CLR) >> 5);
+                        uint16_t mask = hasUniformWindow ? uniformWinMask : scanline.winMask[xpos];
+                        winEffectEnable = ((mask & WINMASK_CLR) >> 5);
                         //if bg is disabled inside the window then do not draw the pixel
-                        if ( !(scanline.winMask[xpos] & 1 << bgnum) )
+                        if (!(mask & (1 << bgnum)))
                             continue;
                     }
                     
