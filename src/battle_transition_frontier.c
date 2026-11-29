@@ -233,21 +233,23 @@ static void LoadLogoGfx(void)
 
 static u8 CreateSlidingLogoCircleSprite(s16 x, s16 y, u8 delayX, u8 delayY, s8 speedX, s8 speedY, u8 spriteAnimNum)
 {
-    u8 spriteId = CreateSprite(&sSpriteTemplate_LogoCircles, x, y, 0);
+    s16 xOff = IsWideFieldUi() ? GBA_VIEW_X : 0;
+    s16 yOff = IsWideFieldUi() ? GBA_VIEW_Y : 0;
+    u8 spriteId = CreateSprite(&sSpriteTemplate_LogoCircles, x + xOff, y + yOff, 0);
 
     switch (spriteAnimNum)
     {
     case 0:
-        gSprites[spriteId].sTargetX = 120;
-        gSprites[spriteId].sTargetY = 45;
+        gSprites[spriteId].sTargetX = 120 + xOff;
+        gSprites[spriteId].sTargetY = 45 + yOff;
         break;
     case 1:
-        gSprites[spriteId].sTargetX = 89;
-        gSprites[spriteId].sTargetY = 97;
+        gSprites[spriteId].sTargetX = 89 + xOff;
+        gSprites[spriteId].sTargetY = 97 + yOff;
         break;
     case 2:
-        gSprites[spriteId].sTargetX = 151;
-        gSprites[spriteId].sTargetY = 97;
+        gSprites[spriteId].sTargetX = 151 + xOff;
+        gSprites[spriteId].sTargetY = 97 + yOff;
         break;
     }
 
@@ -298,22 +300,24 @@ static void SpriteCB_LogoCircleSlide(struct Sprite *sprite)
 
 static u8 CreateSpiralingLogoCircleSprite(s16 x, s16 y, s16 angle, s16 rotateSpeed, s16 radiusStart, s16 radiusEnd, s16 radiusDelta, u8 spriteAnimNum)
 {
-    u8 spriteId = CreateSprite(&sSpriteTemplate_LogoCircles, x, y, 0);
+    s16 xOff = IsWideFieldUi() ? GBA_VIEW_X : 0;
+    s16 yOff = IsWideFieldUi() ? GBA_VIEW_Y : 0;
+    u8 spriteId = CreateSprite(&sSpriteTemplate_LogoCircles, x + xOff, y + yOff, 0);
 
     // Target coords are set but irrelevant
     switch (spriteAnimNum)
     {
     case 0:
-        gSprites[spriteId].sTargetX = 120;
-        gSprites[spriteId].sTargetY = 45;
+        gSprites[spriteId].sTargetX = 120 + xOff;
+        gSprites[spriteId].sTargetY = 45 + yOff;
         break;
     case 1:
-        gSprites[spriteId].sTargetX = 89;
-        gSprites[spriteId].sTargetY = 97;
+        gSprites[spriteId].sTargetX = 89 + xOff;
+        gSprites[spriteId].sTargetY = 97 + yOff;
         break;
     case 2:
-        gSprites[spriteId].sTargetX = 151;
-        gSprites[spriteId].sTargetY = 97;
+        gSprites[spriteId].sTargetX = 151 + xOff;
+        gSprites[spriteId].sTargetY = 97 + yOff;
         break;
     }
 
@@ -378,8 +382,8 @@ static bool8 Circles_Init(struct Task *task)
         LoadLogoGfx();
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
-        ChangeBgX(0, 0, BG_COORD_SET);
-        ChangeBgY(0, 0, BG_COORD_SET);
+        ChangeBgX(0, IsWideFieldUi() ? -(GBA_VIEW_X << 8) : 0, BG_COORD_SET);
+        ChangeBgY(0, IsWideFieldUi() ? -(GBA_VIEW_Y << 8) : 0, BG_COORD_SET);
         ChangeBgY(0, 0x500, BG_COORD_SUB);
 
         task->tTimer = 0;
