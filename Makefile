@@ -583,8 +583,8 @@ $(PORTABLE_EXECUTABLE): $(OBJS)
 $(FILE_NAME).nacp: Makefile
 	nacptool --create "Pokemon Emerald" "pret / sdl2pc" "1.0.0" $@
 
-$(FILE_NAME).nro: $(PORTABLE_EXECUTABLE) $(FILE_NAME).nacp
-	elf2nro $< $@ --nacp=$(FILE_NAME).nacp
+$(FILE_NAME).nro: $(PORTABLE_EXECUTABLE) $(FILE_NAME).nacp icon.jpg
+	elf2nro $< $@ --nacp=$(FILE_NAME).nacp --icon=icon.jpg
 else
 $(PORTABLE_EXECUTABLE): $(OBJS)
 	$(MODERNCC) $(CFLAGS) -Wl,--demangle $^ -static-libgcc -L$(SDL_DIR)/lib $(PLATFORM_LFLAGS) $(OS_LFLAGS) -o $@
