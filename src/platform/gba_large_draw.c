@@ -891,10 +891,24 @@ static bool winCheckHorizontalBounds(u16 left, u16 right, u16 xpos)
 // Parts of this code heavily borrowed from NanoboyAdvance.
 #ifdef PLATFORM_SDL2
 static bool8 sGbaSizedFrameView;
+static bool8 sGbaZoomedFrameView;
+static uint16_t sGbaZoomFrame[GBA_DISPLAY_HEIGHT * GBA_DISPLAY_WIDTH];
 
 void SetFrameViewToGbaSize(bool8 enabled)
 {
     sGbaSizedFrameView = enabled;
+    if (!enabled)
+        sGbaZoomedFrameView = FALSE;
+}
+
+void SetFrameViewGbaZoom(bool8 enabled)
+{
+    sGbaZoomedFrameView = enabled;
+}
+
+bool8 IsFrameViewGbaSize(void)
+{
+    return sGbaSizedFrameView;
 }
 #endif
 
@@ -1893,13 +1907,15 @@ void DrawFrame(uint16_t *pixels)
 #endif
 #ifdef PLATFORM_SDL2
     const bool8 gbaView = sGbaSizedFrameView;
+    const bool8 gbaZoom = gbaView && sGbaZoomedFrameView;
     const int viewX = GBA_VIEW_X;
     const int viewY = GBA_VIEW_Y;
     uint16_t scanlinePixels[DISPLAY_WIDTH];
 
     if (gbaView)
     {
-        memset(pixels, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(*pixels));
+        if (!gbaZoom)
+            memset(pixels, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(*pixels));
         scanlineCount = GBA_DISPLAY_HEIGHT;
     }
     int activeViewWidth = gbaView ? GBA_DISPLAY_WIDTH : DISPLAY_WIDTH;
@@ -1979,8 +1995,12 @@ void DrawFrame(uint16_t *pixels)
         {
             memsetu16(scanlinePixels, backdropColor, GBA_DISPLAY_WIDTH);
             DrawScanline(scanlinePixels, i);
-            memcpy(&pixels[(i + viewY) * DISPLAY_WIDTH + viewX], scanlinePixels,
-                   GBA_DISPLAY_WIDTH * sizeof(*pixels));
+            if (gbaZoom)
+                memcpy(&sGbaZoomFrame[i * GBA_DISPLAY_WIDTH], scanlinePixels,
+                       GBA_DISPLAY_WIDTH * sizeof(*pixels));
+            else
+                memcpy(&pixels[(i + viewY) * DISPLAY_WIDTH + viewX], scanlinePixels,
+                       GBA_DISPLAY_WIDTH * sizeof(*pixels));
         }
         else
 #endif
@@ -2011,5 +2031,18 @@ void DrawFrame(uint16_t *pixels)
         gPerfDrawStats.dmaTicks += SDL_GetPerformanceCounter() - tDma0;
 #endif
     }
+
+#ifdef PLATFORM_SDL2
+    if (gbaZoom)
+    {
+        for (int y = 0; y < DISPLAY_HEIGHT; y++)
+        {
+            const uint16_t *srcRow = &sGbaZoomFrame[(12 + (y * 3) / 4) * GBA_DISPLAY_WIDTH];
+            uint16_t *dstRow = &pixels[y * DISPLAY_WIDTH];
+            for (int x = 0; x < DISPLAY_WIDTH; x++)
+                dstRow[x] = srcRow[(x * 3) / 4];
+        }
+    }
+#endif
 }
 #endif
