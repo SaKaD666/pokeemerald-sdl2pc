@@ -228,8 +228,13 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     ResetPaletteFade();
 
+#ifdef PLATFORM_SDL2
+    gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
+    gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
+#else
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -241,6 +246,10 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
+#ifdef PLATFORM_SDL2
+    DrawCaughtMonBattleBackground();
+    gBattle_BG3_X = 0;
+#endif
     ResetSpriteData();
     ScanlineEffect_Stop();
     ResetTasks();
@@ -267,7 +276,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     SetMultiuseSpriteTemplateToPokemon(currSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
-    sEvoStructPtr->preEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, 120, 64, 30);
+    sEvoStructPtr->preEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH / 2, 64, 30);
 
     gSprites[id].callback = SpriteCallbackDummy_2;
     SetSpritePaletteHandle(&gSprites[id], 1);
@@ -282,7 +291,7 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
-    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, 120, 64, 30);
+    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH / 2, 64, 30);
     gSprites[id].callback = SpriteCallbackDummy_2;
     SetSpritePaletteHandle(&gSprites[id], 2);
     gSprites[id].invisible = TRUE;
@@ -334,8 +343,13 @@ static void CB2_EvolutionSceneLoadGraphics(void)
 
     ResetPaletteFade();
 
+#ifdef PLATFORM_SDL2
+    gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
+    gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
+#else
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -347,6 +361,10 @@ static void CB2_EvolutionSceneLoadGraphics(void)
 
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
+#ifdef PLATFORM_SDL2
+    DrawCaughtMonBattleBackground();
+    gBattle_BG3_X = 0;
+#endif
     ResetSpriteData();
     FreeAllSpritePalettes();
     gReservedSpritePaletteCount = 4;
@@ -360,7 +378,7 @@ static void CB2_EvolutionSceneLoadGraphics(void)
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_RIGHT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
-    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, 120, 64, 30);
+    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH / 2, 64, 30);
 
     gSprites[id].callback = SpriteCallbackDummy_2;
     SetSpritePaletteHandle(&gSprites[id], 2);
@@ -393,8 +411,13 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 4;
+#ifdef PLATFORM_SDL2
+        gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
+        gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
+#else
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = 0;
+#endif
         gBattle_BG1_X = 0;
         gBattle_BG1_Y = 0;
         gBattle_BG2_X = 0;
@@ -437,7 +460,7 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
 
             SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_LEFT);
             gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
-            sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, 120, 64, 30);
+            sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH / 2, 64, 30);
 
             gSprites[id].callback = SpriteCallbackDummy_2;
             SetSpritePaletteHandle(&gSprites[id], 2);
@@ -496,7 +519,7 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
 
     SetMultiuseSpriteTemplateToPokemon(postEvoSpecies, B_POSITION_OPPONENT_LEFT);
     gMultiuseSpriteTemplate.affineAnims = gDummySpriteAffineAnimTable;
-    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, 120, 64, 30);
+    sEvoStructPtr->postEvoSpriteId = id = CreateSprite(&gMultiuseSpriteTemplate, DISPLAY_WIDTH / 2, 64, 30);
 
     gSprites[id].callback = SpriteCallbackDummy_2;
     SetSpritePaletteHandle(&gSprites[id], 2);
@@ -512,8 +535,13 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
     gTasks[id].tEvoWasStopped = FALSE;
     gTasks[id].tPartyId = partyId;
 
+#ifdef PLATFORM_SDL2
+    gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
+    gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
+#else
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -1465,14 +1493,22 @@ static void EvoDummyFunc(void)
 
 static void VBlankCB_EvolutionScene(void)
 {
+#ifdef PLATFORM_SDL2
+    SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X - BATTLE_TEXTBOX_X_OFFSET);
+#else
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
+#endif
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BG1HOFS, gBattle_BG1_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
     SetGpuReg(REG_OFFSET_BG2HOFS, gBattle_BG2_X);
     SetGpuReg(REG_OFFSET_BG2VOFS, gBattle_BG2_Y);
     SetGpuReg(REG_OFFSET_BG3HOFS, gBattle_BG3_X);
+#ifdef PLATFORM_SDL2
+    SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y + BATTLE_TERRAIN_SCROLL_Y_OFFSET);
+#else
     SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y);
+#endif
 
     LoadOam();
     ProcessSpriteCopyRequests();
@@ -1482,14 +1518,22 @@ static void VBlankCB_EvolutionScene(void)
 
 static void VBlankCB_TradeEvolutionScene(void)
 {
+#ifdef PLATFORM_SDL2
+    SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X - BATTLE_TEXTBOX_X_OFFSET);
+#else
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
+#endif
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BG1HOFS, gBattle_BG1_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
     SetGpuReg(REG_OFFSET_BG2HOFS, gBattle_BG2_X);
     SetGpuReg(REG_OFFSET_BG2VOFS, gBattle_BG2_Y);
     SetGpuReg(REG_OFFSET_BG3HOFS, gBattle_BG3_X);
+#ifdef PLATFORM_SDL2
+    SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y + BATTLE_TERRAIN_SCROLL_Y_OFFSET);
+#else
     SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y);
+#endif
 
     LoadOam();
     ProcessSpriteCopyRequests();
@@ -1591,11 +1635,19 @@ static void Task_AnimateBg(u8 taskId)
     gTasks[taskId].data[0] = (gTasks[taskId].data[0] + 5) & 0xFF;
     gTasks[taskId].data[1] = (gTasks[taskId].data[0] + 0x80) & 0xFF;
 
+#ifdef PLATFORM_SDL2
+    *inner_X = (u16)(Cos(gTasks[taskId].data[0], 4) + 8 - GBA_VIEW_X);
+    *inner_Y = Sin(gTasks[taskId].data[0], 4) + 16;
+
+    *outer_X = (u16)(Cos(gTasks[taskId].data[1], 4) + 8 - GBA_VIEW_X);
+    *outer_Y = Sin(gTasks[taskId].data[1], 4) + 16;
+#else
     *inner_X = Cos(gTasks[taskId].data[0], 4) + 8;
     *inner_Y = Sin(gTasks[taskId].data[0], 4) + 16;
 
     *outer_X = Cos(gTasks[taskId].data[1], 4) + 8;
     *outer_Y = Sin(gTasks[taskId].data[1], 4) + 16;
+#endif
 
     if (!FuncIsActiveTask(Task_UpdateBgPalette))
     {
@@ -1604,7 +1656,11 @@ static void Task_AnimateBg(u8 taskId)
         *inner_X = 0;
         *inner_Y = 0;
 
+#ifdef PLATFORM_SDL2
+        *outer_X = gTasks[taskId].tIsLink ? 0 : 256;
+#else
         *outer_X = 256;
+#endif
         *outer_Y = 0;
     }
 }
@@ -1641,6 +1697,23 @@ static void StartBgAnimation(bool8 isLink)
     DecompressAndLoadBgGfxUsingHeap(1, sBgAnim_Gfx, FALSE, 0, 0);
     CopyToBgTilemapBuffer(innerBgId, sBgAnim_Inner_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(outerBgId, sBgAnim_Outer_Tilemap, 0, 0);
+#ifdef PLATFORM_SDL2
+    {
+        u16 *innerBuf = GetBgTilemapBuffer(innerBgId);
+        u16 *outerBuf = GetBgTilemapBuffer(outerBgId);
+
+        if (innerBuf != NULL)
+            CpuFill16(innerBuf[0], innerBuf + 1024, BG_SCREEN_SIZE);
+        if (outerBuf != NULL)
+            CpuFill16(outerBuf[0], outerBuf + 1024, BG_SCREEN_SIZE);
+
+        gBattle_BG1_X = (u16)(8 - GBA_VIEW_X);
+        if (!isLink)
+            gBattle_BG2_X = (u16)(8 - GBA_VIEW_X);
+        else
+            gBattle_BG3_X = (u16)(8 - GBA_VIEW_X);
+    }
+#endif
     CopyBgTilemapBufferToVram(innerBgId);
     CopyBgTilemapBufferToVram(outerBgId);
 

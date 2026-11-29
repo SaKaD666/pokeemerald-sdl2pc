@@ -105,6 +105,10 @@ static void DrawMultichoiceMenu(u8 left, u8 top, u8 multichoiceId, bool8 ignoreB
     }
 
     newWidth = ConvertPixelWidthToTileWidth(width);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi() && left >= 15)
+        left += (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / TILE_WIDTH - 1;
+#endif
     left = ScriptMenu_AdjustLeftCoordFromWidth(left, newWidth);
     windowId = CreateWindowFromRect(left, top, newWidth, count * 2);
     SetStandardWindowBorderStyle(windowId, FALSE);
