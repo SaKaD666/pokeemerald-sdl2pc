@@ -31,11 +31,19 @@ enum {
 };
 
 #define VERSION_BANNER_RIGHT_TILEOFFSET 64
+#ifdef PLATFORM_SDL2
+#define VERSION_BANNER_LEFT_X (98 + GBA_VIEW_X)
+#define VERSION_BANNER_RIGHT_X (162 + GBA_VIEW_X)
+#define VERSION_BANNER_Y 2
+#define VERSION_BANNER_Y_GOAL 66
+#define START_BANNER_X (128 + GBA_VIEW_X)
+#else
 #define VERSION_BANNER_LEFT_X 98
 #define VERSION_BANNER_RIGHT_X 162
 #define VERSION_BANNER_Y 2
 #define VERSION_BANNER_Y_GOAL 66
 #define START_BANNER_X 128
+#endif
 
 #define CLEAR_SAVE_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_UP)
 #define RESET_RTC_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_LEFT)
@@ -467,7 +475,7 @@ enum {
 
 static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
 {
-    if (sprite->x < GBA_DISPLAY_WIDTH + 32)
+    if (sprite->x < DISPLAY_WIDTH + 32)
     {
         // In any mode except SHINE_MODE_SINGLE_NO_BG_COLOR the background
         // color will change, in addition to the shine sprite moving.
@@ -475,7 +483,7 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
         {
             u16 backgroundColor;
 
-            if (sprite->x < GBA_DISPLAY_WIDTH / 2)
+            if (sprite->x < DISPLAY_WIDTH / 2)
             {
                 // Brighten background color
                 if (sprite->sBgColor < 31)
@@ -496,10 +504,10 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
 
             // Flash the background green for 4 frames of movement.
             // Otherwise use the updating color.
-            if (sprite->x == GBA_DISPLAY_WIDTH / 2 + (3 * SHINE_SPEED)
-             || sprite->x == GBA_DISPLAY_WIDTH / 2 + (4 * SHINE_SPEED)
-             || sprite->x == GBA_DISPLAY_WIDTH / 2 + (5 * SHINE_SPEED)
-             || sprite->x == GBA_DISPLAY_WIDTH / 2 + (6 * SHINE_SPEED))
+            if (sprite->x == DISPLAY_WIDTH / 2 + (3 * SHINE_SPEED)
+             || sprite->x == DISPLAY_WIDTH / 2 + (4 * SHINE_SPEED)
+             || sprite->x == DISPLAY_WIDTH / 2 + (5 * SHINE_SPEED)
+             || sprite->x == DISPLAY_WIDTH / 2 + (6 * SHINE_SPEED))
                 gPlttBufferFaded[0] = RGB(24, 31, 12);
             else
                 gPlttBufferFaded[0] = backgroundColor;
@@ -517,7 +525,7 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
 
 static void SpriteCB_PokemonLogoShine_Fast(struct Sprite *sprite)
 {
-    if (sprite->x < GBA_DISPLAY_WIDTH + 32)
+    if (sprite->x < DISPLAY_WIDTH + 32)
         sprite->x += SHINE_SPEED * 2;
     else
         DestroySprite(sprite);
@@ -526,6 +534,7 @@ static void SpriteCB_PokemonLogoShine_Fast(struct Sprite *sprite)
 static void StartPokemonLogoShine(u8 mode)
 {
     u8 spriteId;
+    s16 shineY = 68;
 
     switch (mode)
     {
@@ -533,23 +542,23 @@ static void StartPokemonLogoShine(u8 mode)
     case SHINE_MODE_SINGLE:
         // Create one regular shine sprite.
         // If mode is SHINE_MODE_SINGLE it will also change the background color.
-        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, 68, 0);
+        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, shineY, 0);
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
         gSprites[spriteId].sMode = mode;
         break;
     case SHINE_MODE_DOUBLE:
         // Create an invisible sprite with mode set to update the background color
-        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, 68, 0);
+        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, shineY, 0);
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
         gSprites[spriteId].sMode = mode;
         gSprites[spriteId].invisible = TRUE;
 
         // Create two faster shine sprites
-        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, 68, 0);
+        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, shineY, 0);
         gSprites[spriteId].callback = SpriteCB_PokemonLogoShine_Fast;
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
 
-        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, -80, 68, 0);
+        spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, -80, shineY, 0);
         gSprites[spriteId].callback = SpriteCB_PokemonLogoShine_Fast;
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
         break;
@@ -575,7 +584,7 @@ void CB2_InitTitleScreen(void)
     default:
     case 0:
 #ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(TRUE);
+        SetFrameViewToGbaSize(FALSE);
 #endif
         SetVBlankCallback(NULL);
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
@@ -590,8 +599,13 @@ void CB2_InitTitleScreen(void)
         SetGpuReg(REG_OFFSET_BG2VOFS, 0);
         SetGpuReg(REG_OFFSET_BG1HOFS, 0);
         SetGpuReg(REG_OFFSET_BG1VOFS, 0);
+#ifdef PLATFORM_SDL2
+        SetGpuReg(REG_OFFSET_BG0HOFS, -GBA_VIEW_X);
+        SetGpuReg(REG_OFFSET_BG0VOFS, -(DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT));
+#else
         SetGpuReg(REG_OFFSET_BG0HOFS, 0);
         SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+#endif
         DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
         DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
         DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
@@ -605,7 +619,32 @@ void CB2_InitTitleScreen(void)
         LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
         // bg3
         LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
+#ifdef PLATFORM_SDL2
+        LZ77UnCompVram(sTitleScreenRayquazaTilemap, (void *)(BG_SCREEN_ADDR(28)));
+        {
+            u16 *leftMap = (u16 *)BG_SCREEN_ADDR(28);
+            u16 *rightMap = (u16 *)BG_SCREEN_ADDR(29);
+            for (int r = 0; r < 20; r++)
+            {
+                u16 fillTile = leftMap[r * 32 + 29];
+                leftMap[r * 32 + 30] = fillTile;
+                leftMap[r * 32 + 31] = fillTile;
+                for (int c = 0; c < 32; c++)
+                    rightMap[r * 32 + c] = fillTile;
+            }
+            for (int r = 20; r < 32; r++)
+            {
+                u16 fillTile = leftMap[0 * 32 + 29];
+                for (int c = 0; c < 32; c++)
+                {
+                    leftMap[r * 32 + c] = fillTile;
+                    rightMap[r * 32 + c] = fillTile;
+                }
+            }
+        }
+#else
         LZ77UnCompVram(sTitleScreenRayquazaTilemap, (void *)(BG_SCREEN_ADDR(26)));
+#endif
         // bg1
         LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
         LZ77UnCompVram(gTitleScreenCloudsTilemap, (void *)(BG_SCREEN_ADDR(27)));
@@ -638,11 +677,19 @@ void CB2_InitTitleScreen(void)
         gMain.state = 4;
         break;
     case 4:
+#ifdef PLATFORM_SDL2
+        PanFadeAndZoomScreen(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0x100, 0);
+        SetGpuReg(REG_OFFSET_BG2X_L, (-29 - GBA_VIEW_X) * 256);
+        SetGpuReg(REG_OFFSET_BG2X_H, -1);
+        SetGpuReg(REG_OFFSET_BG2Y_L, -32 * 256);
+        SetGpuReg(REG_OFFSET_BG2Y_H, -1);
+#else
         PanFadeAndZoomScreen(GBA_DISPLAY_WIDTH / 2, GBA_DISPLAY_HEIGHT / 2, 0x100, 0);
         SetGpuReg(REG_OFFSET_BG2X_L, -29 * 256);
         SetGpuReg(REG_OFFSET_BG2X_H, -1);
         SetGpuReg(REG_OFFSET_BG2Y_L, -32 * 256);
         SetGpuReg(REG_OFFSET_BG2Y_H, -1);
+#endif
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
         SetGpuReg(REG_OFFSET_WIN1H, 0);
@@ -652,7 +699,11 @@ void CB2_InitTitleScreen(void)
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_LIGHTEN);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 12);
+#ifdef PLATFORM_SDL2
+        SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28) | BGCNT_16COLOR | BGCNT_TXT512x256);
+#else
         SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26) | BGCNT_16COLOR | BGCNT_TXT256x256);
+#endif
         SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(27) | BGCNT_16COLOR | BGCNT_TXT256x256);
         SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(9) | BGCNT_256COLOR | BGCNT_AFF256x256);
         EnableInterrupts(INTR_FLAG_VBLANK);
@@ -760,8 +811,13 @@ static void Task_TitleScreenPhase2(u8 taskId)
                                     | DISPCNT_BG1_ON
                                     | DISPCNT_BG2_ON
                                     | DISPCNT_OBJ_ON);
+#ifdef PLATFORM_SDL2
+        CreatePressStartBanner(START_BANNER_X + 16, 108 + 12);
+        CreateCopyrightBanner(START_BANNER_X, 148 + (DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT));
+#else
         CreatePressStartBanner(START_BANNER_X, 108);
         CreateCopyrightBanner(START_BANNER_X, 148);
+#endif
         gTasks[taskId].tBg1Y = 0;
         gTasks[taskId].func = Task_TitleScreenPhase3;
     }
