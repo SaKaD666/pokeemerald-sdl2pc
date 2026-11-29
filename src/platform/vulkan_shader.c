@@ -15,6 +15,7 @@
 #ifdef USE_LIBRASHADER
 #define LIBRA_RUNTIME_VULKAN
 #include "librashader.h"
+#include "embedded_shader.h"
 
 #ifdef __SWITCH__
 uint32_t __getrandom_v03_custom(void *dest, size_t len)
@@ -89,48 +90,47 @@ static struct
     bool active;
 } sShader;
 
-static void BuildPresetPathFromArgv0(const char *argv0, char *out, size_t outSize)
+static bool WriteEmbeddedFile(const char *path, const unsigned char *data, unsigned int len)
 {
-    if (argv0 != NULL && argv0[0] != '\0')
+    FILE *f = fopen(path, "wb");
+    if (f == NULL)
+        return false;
+    bool ok = (fwrite(data, 1, len, f) == len);
+    fclose(f);
+    return ok;
+}
+
+static bool PrepareEmbeddedPresetPath(char *outPresetPath, size_t outSize)
+{
+    char shaderPath[1024];
+    char *prefPath = SDL_GetPrefPath("pret", "pokeemerald");
+    const char *dir = prefPath;
+    if (dir == NULL)
     {
 #ifdef __SWITCH__
-        if (strncmp(argv0, "sdmc:/", 6) == 0)
-            argv0 += 5;
+        dir = "sdmc:/switch/";
+#elif defined(_WIN32)
+        dir = "";
+#else
+        dir = "/tmp/";
 #endif
-        const char *slash = strrchr(argv0, '/');
-        const char *backslash = strrchr(argv0, '\\');
-        const char *sep = slash;
-        if (backslash != NULL && (sep == NULL || backslash > sep))
-            sep = backslash;
-
-        if (sep != NULL)
-        {
-            size_t dirLen = (size_t)(sep - argv0 + 1);
-            if (dirLen + strlen("shader.slangp") + 1 <= outSize)
-            {
-                memcpy(out, argv0, dirLen);
-                strcpy(out + dirLen, "shader.slangp");
-                return;
-            }
-        }
     }
-    snprintf(out, outSize, "shader.slangp");
+
+    int n1 = snprintf(outPresetPath, outSize, "%sshader.slangp", dir);
+    int n2 = snprintf(shaderPath, sizeof(shaderPath), "%sshader.slang", dir);
+    if (prefPath != NULL)
+        SDL_free(prefPath);
+
+    if (n1 < 0 || (size_t)n1 >= outSize || n2 < 0 || (size_t)n2 >= sizeof(shaderPath))
+        return false;
+
+    return WriteEmbeddedFile(outPresetPath, shader_slangp, shader_slangp_len)
+        && WriteEmbeddedFile(shaderPath, shader_slang, shader_slang_len);
 }
 
 void VulkanShader_SetExecutablePath(const char *argv0)
 {
-#ifdef __SWITCH__
-    BuildPresetPathFromArgv0(argv0, sShader.presetPath, sizeof(sShader.presetPath));
-#else
-    char *basePath = SDL_GetBasePath();
-    if (basePath != NULL)
-    {
-        snprintf(sShader.presetPath, sizeof(sShader.presetPath), "%sshader.slangp", basePath);
-        SDL_free(basePath);
-        return;
-    }
-    BuildPresetPathFromArgv0(argv0, sShader.presetPath, sizeof(sShader.presetPath));
-#endif
+    (void)argv0;
 }
 
 static void ReportLibraError(const char *context, libra_error_t err)
@@ -145,13 +145,11 @@ bool VulkanShader_Init(VkInstance instance, VkPhysicalDevice physicalDevice,
 {
     VulkanShader_Shutdown();
 
-    if (sShader.presetPath[0] == '\0')
-        VulkanShader_SetExecutablePath(NULL);
-
-    FILE *probe = fopen(sShader.presetPath, "rb");
-    if (probe == NULL)
+    if (!PrepareEmbeddedPresetPath(sShader.presetPath, sizeof(sShader.presetPath)))
+    {
+        fprintf(stderr, "librashader: failed to stage embedded shader files\n");
         return false;
-    fclose(probe);
+    }
 
     libra_shader_preset_t preset = NULL;
     libra_error_t err = libra_preset_create_with_options(sShader.presetPath, NULL, NULL, &preset);

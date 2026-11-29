@@ -305,7 +305,7 @@ ifeq ($(MODERN),0)
   CC1 := tools/agbcc/bin/agbcc$(EXE)
   override CFLAGS += -mthumb-interwork -Wimplicit -Wparentheses -Werror -O$(O_LEVEL) -fhex-asm -g
 else ifeq ($(PORTABLE),1)
-  CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES)
+  CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(ASSETS_DIR_NAME)
   ifeq ($(PERF_LOG),1)
     CPPFLAGS += -DPERF_PROFILE_LOG
   endif
@@ -569,6 +569,14 @@ $(DATA_ASM_BUILDDIR)/%.d: $(DATA_ASM_SUBDIR)/%.s
 ifneq ($(NODEP),1)
 -include $(addprefix $(OBJ_DIR)/,$(DATA_ASM_SRCS:.s=.d))
 endif
+
+$(ASSETS_DIR_NAME)/embedded_shader.h: shader.slangp shader.slang
+	@mkdir -p $(dir $@)
+	xxd -i shader.slangp > $@
+	xxd -i shader.slang >> $@
+
+$(C_BUILDDIR)/platform/vulkan_shader.o: $(ASSETS_DIR_NAME)/embedded_shader.h
+$(C_BUILDDIR)/platform/vulkan_shader.d: $(ASSETS_DIR_NAME)/embedded_shader.h
 
 $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win32res/icon.ico
 	$(WINDRES) $< -o $@
