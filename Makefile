@@ -8,9 +8,9 @@ PERF_LOG        ?= 0
 
 # Executable base name
 ifeq ($(PERF_LOG),1)
-FILE_NAME := pokeemerald-perf
+FILE_NAME := Botis-perf
 else
-FILE_NAME := pokeemerald
+FILE_NAME := Botis
 endif
 BUILD_DIR := build
 SDL2_DIR ?= build/deps/SDL2
@@ -594,7 +594,7 @@ $(PORTABLE_EXECUTABLE): $(OBJS)
 	$(MODERNCC) $(CFLAGS) -Wl,--demangle $^ $(PLATFORM_LFLAGS) $(OS_LFLAGS) -o $@
 
 $(FILE_NAME).nacp: Makefile
-	nacptool --create "Pokemon Emerald" "pret / sdl2pc" "1.0.0" $@
+	nacptool --create "Botis" "pret / pokeemerald / sdl2pc" "6.6.6" $@
 
 $(FILE_NAME).nro: $(PORTABLE_EXECUTABLE) $(FILE_NAME).nacp icon.jpg
 	elf2nro $< $@ --nacp=$(FILE_NAME).nacp --icon=icon.jpg

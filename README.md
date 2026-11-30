@@ -5,7 +5,7 @@ This is a portable C port of Pokémon Emerald based on the [pret decompilation](
 Supported platforms:
 - **Linux** (32-bit and 64-bit, SDL2 + Vulkan)
 - **Windows** (32-bit and 64-bit MinGW with SDL2 + Vulkan, built from Linux or WSL)
-- **Nintendo Switch** (`pokeemerald.nro` via devkitA64, SDL2 + Vulkan)
+- **Nintendo Switch** (`Botis.nro` via devkitA64, SDL2 + Vulkan)
 
 Port highlights include 16:9 widescreen rendering (`320×180` via `RENDERER_LARGE_DRAW`) and Vulkan presentation with embedded `librashader` shader support (`shader.slangp` / `shader.slang`).
 

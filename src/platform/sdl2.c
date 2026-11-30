@@ -125,13 +125,13 @@ int main(int argc, char **argv)
     if (SDL_NumJoysticks() > 0)
         sdlJoystick = SDL_JoystickOpen(0);
     Uint32 windowFlags = SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP;
-    sdlWindow = SDL_CreateWindow("pokeemerald", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720, windowFlags);
+    sdlWindow = SDL_CreateWindow("Botis", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720, windowFlags);
 #else
     Uint32 windowFlags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
 #ifdef PLATFORM_VULKAN
     windowFlags |= SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI;
 #endif
-    sdlWindow = SDL_CreateWindow("pokeemerald", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, DISPLAY_WIDTH * videoScale, DISPLAY_HEIGHT * videoScale, windowFlags);
+    sdlWindow = SDL_CreateWindow("Botis", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, DISPLAY_WIDTH * videoScale, DISPLAY_HEIGHT * videoScale, windowFlags);
 #endif
     if (sdlWindow == NULL)
     {
@@ -219,9 +219,9 @@ int main(int argc, char **argv)
     bool isGameStepDrawn = false;
 #ifdef PERF_PROFILE_LOG
 #ifdef __SWITCH__
-    FILE *perfFile = fopen("sdmc:/pokeemerald_perf.log", "w");
+    FILE *perfFile = fopen("sdmc:/Botis_perf.log", "w");
 #else
-    FILE *perfFile = fopen("pokeemerald_perf.log", "w");
+    FILE *perfFile = fopen("Botis_perf.log", "w");
 #endif
     const double perfFreqInvMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
     double perfWinStart = 0.0;
@@ -231,7 +231,7 @@ int main(int argc, char **argv)
     uint32_t minAudioQ = UINT32_MAX, maxAudioQ = 0;
     if (perfFile != NULL)
     {
-        fprintf(perfFile, "# pokeemerald-perf log (times in ms)\n");
+        fprintf(perfFile, "# Botis-perf log (times in ms)\n");
         fflush(perfFile);
     }
 #endif

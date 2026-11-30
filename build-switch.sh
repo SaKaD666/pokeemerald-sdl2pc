@@ -28,7 +28,7 @@ for arg in "$@"; do
             printf 'Usage: %s [--clean] [--deps-only] [--perf]\n' "${0##*/}"
             printf '  --clean: clear Switch object cache and NRO before building.\n'
             printf '  --deps-only: fetch Switch toolchain/libs into build/deps/switch without compiling.\n'
-            printf '  --perf: build separate pokeemerald-perf.nro with per-subsystem timing logs.\n'
+            printf '  --perf: build separate Botis-perf.nro with per-subsystem timing logs.\n'
             exit 0
             ;;
         *)
@@ -195,7 +195,7 @@ if [[ "$DEPS_ONLY" -eq 1 ]]; then
 fi
 
 if [[ "$CLEAN_BUILD" -eq 1 ]]; then
-    rm -rf "$ROOT_DIR/build/switch64" "$ROOT_DIR/pokeemerald64.elf" "$ROOT_DIR/pokeemerald.nacp" "$ROOT_DIR/pokeemerald.nro"
+    rm -rf "$ROOT_DIR/build/switch64" "$ROOT_DIR/Botis64.elf" "$ROOT_DIR/Botis.nacp" "$ROOT_DIR/Botis.nro"
 fi
 
 export DEVKITPRO="$DEVKITPRO_STAGE"

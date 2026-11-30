@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
+# Must match FILE_NAME in the Makefile.
+EXECUTABLE_NAME="Botis"
 SDL2_DIR="${SDL2_DIR:-$ROOT_DIR/build/deps/SDL2}"
 VULKAN_DIR="${VULKAN_DIR:-$ROOT_DIR/build/deps/Vulkan}"
 LIBRASHADER_SRC_DIR="${LIBRASHADER_SRC_DIR:-$ROOT_DIR/deps/librashader}"
@@ -290,7 +292,7 @@ build_one() {
     local renderer="$TILE_RENDERER"
     local dinfo="${DINFO:-0}"
     local mode=release
-    local executable="$ROOT_DIR/pokeemerald$width"
+    local executable="$ROOT_DIR/${EXECUTABLE_NAME}$width"
     local object_dir
     local config_stamp
     local fingerprint
@@ -328,9 +330,9 @@ build_one() {
 if [[ "$CLEAN_BUILD" == 1 ]]; then
     printf 'Clearing all portable object caches and executables.\n'
     rm -rf -- "$ROOT_DIR/build/pc32" "$ROOT_DIR/build/pc64" "$ROOT_DIR/build/switch64"
-    rm -f -- "$ROOT_DIR/pokeemerald32" "$ROOT_DIR/pokeemerald32.exe" \
-        "$ROOT_DIR/pokeemerald64" "$ROOT_DIR/pokeemerald64.exe" \
-        "$ROOT_DIR/pokeemerald64.elf" "$ROOT_DIR/pokeemerald.nacp" "$ROOT_DIR/pokeemerald.nro"
+    rm -f -- "$ROOT_DIR/${EXECUTABLE_NAME}32" "$ROOT_DIR/${EXECUTABLE_NAME}32.exe" \
+        "$ROOT_DIR/${EXECUTABLE_NAME}64" "$ROOT_DIR/${EXECUTABLE_NAME}64.exe" \
+        "$ROOT_DIR/${EXECUTABLE_NAME}64.elf" "$ROOT_DIR/${EXECUTABLE_NAME}.nacp" "$ROOT_DIR/${EXECUTABLE_NAME}.nro"
 fi
 
 build_one linux 1 64
@@ -341,4 +343,5 @@ build_one winwsl 0 32
 printf '\n==> Building switch 64-bit\n'
 JOBS="$JOBS" "$ROOT_DIR/build-switch.sh"
 
-printf '\nBuilds completed:\n  pokeemerald64\n  pokeemerald64.exe\n  pokeemerald32\n  pokeemerald32.exe\n  pokeemerald.nro\n'
+printf '\nBuilds completed:\n  %s64\n  %s64.exe\n  %s32\n  %s32.exe\n  %s.nro\n' \
+    "$EXECUTABLE_NAME" "$EXECUTABLE_NAME" "$EXECUTABLE_NAME" "$EXECUTABLE_NAME" "$EXECUTABLE_NAME"

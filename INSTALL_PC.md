@@ -1,6 +1,6 @@
 # Build & Installation
 
-This repository builds native executables for Linux (32/64-bit), Windows (32/64-bit via MinGW from Linux or WSL), and Nintendo Switch (`pokeemerald.nro`). Running `make` without arguments builds Linux 64-bit.
+This repository builds native executables for Linux (32/64-bit), Windows (32/64-bit via MinGW from Linux or WSL), and Nintendo Switch (`Botis.nro`). Running `make` without arguments builds Linux 64-bit.
 
 ## Linux
 
@@ -17,7 +17,7 @@ Build and run the 64-bit Linux version:
 
 ```sh
 make -j"$(nproc)"
-./pokeemerald64
+./Botis64
 ```
 
 The equivalent explicit target is `make linux`. For 32-bit Linux, also install multilib support and SDL2 for i386:
@@ -27,7 +27,7 @@ sudo dpkg --add-architecture i386
 sudo apt update
 sudo apt install gcc-multilib g++-multilib libsdl2-dev:i386 libpng-dev:i386 libvulkan-dev:i386
 make linux IS64BIT=0 -j"$(nproc)"
-./pokeemerald32
+./Botis32
 ```
 
 Linux 32-bit requires the matching 32-bit Vulkan loader and a 32-bit Vulkan driver/ICD for the installed GPU. Linux 32-bit and 64-bit both use Vulkan for 
@@ -60,11 +60,11 @@ For 32-bit Windows:
 make winwsl IS64BIT=0 -j"$(nproc)"
 ```
 
-The output executables are `pokeemerald64.exe` and `pokeemerald32.exe`. SDL2 is linked statically, so you do not need to copy `SDL2.dll` beside the executable.
+The output executables are `Botis64.exe` and `Botis32.exe`. SDL2 is linked statically, so you do not need to copy `SDL2.dll` beside the executable.
 
 ## Nintendo Switch
 
-`./build-switch.sh` builds `pokeemerald.nro` (using devkitA64, `libnx`, `switch-sdl2`, `deps/switch-vulkan/`, and `deps/librashader/`). It automatically stages the Switch SDK/dependencies under `build/deps/switch/` and extracts `liblibrashader_capi.a` into `build/deps/librashader/lib/switch/` before invoking `make switch`.
+`./build-switch.sh` builds `Botis.nro` (using devkitA64, `libnx`, `switch-sdl2`, `deps/switch-vulkan/`, and `deps/librashader/`). It automatically stages the Switch SDK/dependencies under `build/deps/switch/` and extracts `liblibrashader_capi.a` into `build/deps/librashader/lib/switch/` before invoking `make switch`.
 
 ```sh
 ./build-switch.sh
@@ -72,7 +72,7 @@ The output executables are `pokeemerald64.exe` and `pokeemerald32.exe`. SDL2 is 
 
 ## Build all supported targets
 
-After installing the Linux 32/64-bit dependencies and MinGW tools for both architectures, and preparing the SDL2 SDK above, build all five targets (`pokeemerald64`, `pokeemerald64.exe`, `pokeemerald32`, `pokeemerald32.exe`, and `pokeemerald.nro`) from the repository root with:
+After installing the Linux 32/64-bit dependencies and MinGW tools for both architectures, and preparing the SDL2 SDK above, build all five targets (`Botis64`, `Botis64.exe`, `Botis32`, `Botis32.exe`, and `Botis.nro`) from the repository root with:
 
 ```sh
 ./build-all.sh
