@@ -140,6 +140,16 @@ void DebugLog(const char *fmt, ...)
     fflush(sDebugLogFile);
 }
 
+static void DebugWriteBinaryFile(const char *path, const void *data, size_t size)
+{
+    FILE *f = fopen(path, "wb");
+    if (f != NULL)
+    {
+        fwrite(data, 1, size, f);
+        fclose(f);
+    }
+}
+
 void DebugDumpSnapshot(void)
 {
     FILE *f;
@@ -189,7 +199,11 @@ void DebugDumpSnapshot(void)
         SDL_FreeSurface(surface);
     }
 
-    DebugLog("Snapshot saved to debug_dump/ (state.txt + screenshot.bmp)");
+    DebugWriteBinaryFile("debug_dump/vram.bin", (const void *)VRAM, VRAM_SIZE);
+    DebugWriteBinaryFile("debug_dump/pltt.bin", (const void *)PLTT, PLTT_SIZE);
+    DebugWriteBinaryFile("debug_dump/oam.bin", (const void *)OAM, OAM_SIZE);
+
+    DebugLog("Snapshot saved to debug_dump/ (state.txt, screenshot.bmp, vram.bin, pltt.bin, oam.bin)");
 }
 #endif
 

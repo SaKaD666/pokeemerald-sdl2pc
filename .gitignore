@@ -32,6 +32,7 @@ Thumbs.db
 build/
 /Botis32
 /Botis64
+/botisdebug
 .DS_Store
 *.ddump
 .idea/

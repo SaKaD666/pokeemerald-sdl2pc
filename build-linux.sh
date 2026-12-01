@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-EXECUTABLE_NAME="Botis"
+EXECUTABLE_NAME="${EXECUTABLE_NAME:-Botis}"
 LIBRASHADER_SRC_DIR="${LIBRASHADER_SRC_DIR:-$ROOT_DIR/deps/librashader}"
 LIBRASHADER_DIR="${LIBRASHADER_DIR:-$ROOT_DIR/build/deps/librashader}"
 LINUX32_CHECK_TMP=""
@@ -185,7 +185,7 @@ build_linux() {
     printf '%s\n' "$fingerprint" > "$config_stamp"
 
     if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" \
-        "LIBRASHADER_DIR=$LIBRASHADER_DIR" linux; then
+        "FILE_NAME=$EXECUTABLE_NAME" "LIBRASHADER_DIR=$LIBRASHADER_DIR" linux; then
         rm -f -- "$executable"
         return 1
     fi
