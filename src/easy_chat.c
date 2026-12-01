@@ -1329,6 +1329,10 @@ static void StartEasyChatScreen(u8 taskId, TaskFunc taskFunc)
 
 static void Task_InitEasyChatScreen(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    if (InitEasyChatScreen(taskId) == TRUE)
+        return;
+#else
     if (!IsOverworldLinkActive())
     {
         while (InitEasyChatScreen(taskId));
@@ -1338,6 +1342,7 @@ static void Task_InitEasyChatScreen(u8 taskId)
         if (InitEasyChatScreen(taskId) == TRUE)
             return;
     }
+#endif
     if (gMain.callback2 == CB2_EasyChatScreen)
         StartEasyChatScreen(taskId, Task_EasyChatScreen);
 }
