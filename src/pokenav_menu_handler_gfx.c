@@ -896,6 +896,10 @@ static void LoadPokenavOptionPalettes(void)
 {
     s32 i;
 
+    {
+        extern void PokenavMainMenu_EnsureSpinningIconTiles(void);
+        PokenavMainMenu_EnsureSpinningIconTiles();
+    }
     for (i = 0; i < ARRAY_COUNT(sPokenavOptionsSpriteSheets); i++)
         LoadCompressedSpriteSheet(&sPokenavOptionsSpriteSheets[i]);
     Pokenav_AllocAndLoadPalettes(sPokenavOptionsSpritePalettes);

@@ -664,6 +664,12 @@ static void InitPokenavMainMenuResources(void)
     menu->spinningPokenav = &gSprites[spriteId];
 }
 
+void PokenavMainMenu_EnsureSpinningIconTiles(void)
+{
+    if (GetSpriteTileStartByTag(0) == 0xFFFF)
+        LoadCompressedSpriteSheet(&sSpinningPokenavSpriteSheet[0]);
+}
+
 static void CleanupPokenavMainMenuResources(void)
 {
     struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
