@@ -637,7 +637,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .bg = 0,
         .tilemapLeft = 1,
 #ifdef PLATFORM_SDL2
-        .tilemapTop = 17,
+        .tilemapTop = 18,
         .width = 5,
         .height = 4,
         .paletteNum = 6,
@@ -1704,7 +1704,7 @@ static void InitBGs(void)
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 80, DISPLAY_WIDTH);
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN1H, 0, 80);
-    SetGpuReg(REG_OFFSET_WIN1V, WIN_RANGE(120, DISPLAY_HEIGHT));
+    SetGpuReg(REG_OFFSET_WIN1V, WIN_RANGE(128, DISPLAY_HEIGHT));
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ);
     SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ);
     display |= DISPCNT_WIN0_ON;
@@ -3581,7 +3581,8 @@ static void PutPageWindowTilemaps(u8 page)
     }
 
     for (i = 0; i < ARRAY_COUNT(sMonSummaryScreen->windowIds); i++)
-        PutWindowTilemap(sMonSummaryScreen->windowIds[i]);
+        if (sMonSummaryScreen->windowIds[i] != WINDOW_NONE)
+            PutWindowTilemap(sMonSummaryScreen->windowIds[i]);
 
     ScheduleBgCopyTilemapToVram(0);
 }
