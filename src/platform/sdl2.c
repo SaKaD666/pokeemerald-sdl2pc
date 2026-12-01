@@ -4,6 +4,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "platform/debug_tools.h"
+
+#ifdef BOTIS_DEBUG_TOOLS
+#include <stdarg.h>
+#include <sys/stat.h>
+#include "main.h"
+#include "gpu_regs.h"
+#include "platform/framedraw.h"
+#endif
 
 #ifndef __SWITCH__
 #include "embedded_icon.h"
@@ -100,8 +109,93 @@ static void CloseSaveFile(void);
 
 static void UpdateInternalClock(void);
 
+#ifdef BOTIS_DEBUG_TOOLS
+static FILE *sDebugLogFile = NULL;
+
+void DebugLogInit(void)
+{
+    if (sDebugLogFile != NULL)
+        fclose(sDebugLogFile);
+    sDebugLogFile = fopen("botis_debug.log", "w");
+    if (sDebugLogFile != NULL)
+    {
+        fprintf(sDebugLogFile, "=== Botis Debug Log Started ===\n");
+        fflush(sDebugLogFile);
+    }
+}
+
+void DebugLog(const char *fmt, ...)
+{
+    va_list args;
+
+    if (sDebugLogFile == NULL)
+        sDebugLogFile = fopen("botis_debug.log", "a");
+    if (sDebugLogFile == NULL)
+        return;
+
+    va_start(args, fmt);
+    vfprintf(sDebugLogFile, fmt, args);
+    va_end(args);
+    fputc('\n', sDebugLogFile);
+    fflush(sDebugLogFile);
+}
+
+void DebugDumpSnapshot(void)
+{
+    FILE *f;
+    SDL_Surface *surface;
+
+    mkdir("debug_dump", 0755);
+
+    f = fopen("debug_dump/state.txt", "w");
+    if (f != NULL)
+    {
+        fprintf(f, "=== Botis Snapshot ===\n");
+        fprintf(f, "FrameView: %dx%d gbaZoom=%d wideFieldUi=%d\n",
+                GetFrameViewWidth(), GetFrameViewHeight(),
+                IsFrameViewGbaZoom(), IsWideFieldUi());
+        fprintf(f, "DISPCNT=0x%04X\n", GetGpuReg(REG_OFFSET_DISPCNT));
+        fprintf(f, "BG0CNT=0x%04X HOFS=%u VOFS=%u\n",
+                GetGpuReg(REG_OFFSET_BG0CNT),
+                GetGpuReg(REG_OFFSET_BG0HOFS),
+                GetGpuReg(REG_OFFSET_BG0VOFS));
+        fprintf(f, "BG1CNT=0x%04X HOFS=%u VOFS=%u\n",
+                GetGpuReg(REG_OFFSET_BG1CNT),
+                GetGpuReg(REG_OFFSET_BG1HOFS),
+                GetGpuReg(REG_OFFSET_BG1VOFS));
+        fprintf(f, "BG2CNT=0x%04X HOFS=%u VOFS=%u\n",
+                GetGpuReg(REG_OFFSET_BG2CNT),
+                GetGpuReg(REG_OFFSET_BG2HOFS),
+                GetGpuReg(REG_OFFSET_BG2VOFS));
+        fprintf(f, "BG3CNT=0x%04X HOFS=%u VOFS=%u\n",
+                GetGpuReg(REG_OFFSET_BG3CNT),
+                GetGpuReg(REG_OFFSET_BG3HOFS),
+                GetGpuReg(REG_OFFSET_BG3VOFS));
+        fprintf(f, "Main: state=%u callback1=%p callback2=%p\n",
+                gMain.state, (void *)gMain.callback1, (void *)gMain.callback2);
+        fclose(f);
+    }
+
+    surface = SDL_CreateRGBSurfaceFrom(
+        videoFrame,
+        DISPLAY_WIDTH,
+        DISPLAY_HEIGHT,
+        16,
+        DISPLAY_WIDTH * (int)sizeof(Uint16),
+        0x001F, 0x03E0, 0x7C00, 0);
+    if (surface != NULL)
+    {
+        SDL_SaveBMP(surface, "debug_dump/screenshot.bmp");
+        SDL_FreeSurface(surface);
+    }
+
+    DebugLog("Snapshot saved to debug_dump/ (state.txt + screenshot.bmp)");
+}
+#endif
+
 int main(int argc, char **argv)
 {
+    DebugLogInit();
     // Open an output console on Windows
 #ifdef _WIN32
     AllocConsole() ;
@@ -635,6 +729,11 @@ void ProcessEvents(void)
                     //SDL_PauseAudio(1);
                 }
                 break;
+#ifdef BOTIS_DEBUG_TOOLS
+            case SDLK_F9:
+                DebugDumpSnapshot();
+                break;
+#endif
             }
             break;
         case SDL_WINDOWEVENT:

@@ -38,6 +38,8 @@ build/
 porymap.*.cfg
 prefabs.json
 .vscode/
+botis_debug.log
+debug_dump/
 *.a
 .fuse_hidden*
 *.sna
