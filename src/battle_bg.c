@@ -1103,7 +1103,10 @@ void BattleMessagePrepareViewport(void)
     u16 *tilemap = GetBgTilemapBuffer(0);
 
     if (tilemap != NULL && RestoreActiveBattleMenuViewport(tilemap))
+    {
         CopyBgTilemapBufferToVram(0);
+        ProcessDma3Requests();
+    }
 }
 
 void BattleActionMenuDeferViewportRows(void)
@@ -1143,6 +1146,7 @@ void BattleActionMenuPrepareViewport(void)
     HideBattleBg0Rows(tilemap, 19, sBattleActionMenuTopRows, ARRAY_COUNT(sBattleActionMenuTopRows));
     sBattleActionMenuTopRowHidden = TRUE;
     CopyBgTilemapBufferToVram(0);
+    ProcessDma3Requests();
 }
 
 void BattleMoveMenuPrepareViewport(void)
@@ -1164,6 +1168,7 @@ void BattleMoveMenuPrepareViewport(void)
     HideBattleBg0Rows(tilemap, 36, sBattleMoveMenuTopRows, ARRAY_COUNT(sBattleMoveMenuTopRows));
     sBattleMoveMenuTopRowHidden = TRUE;
     CopyBgTilemapBufferToVram(0);
+    ProcessDma3Requests();
 }
 #endif
 
