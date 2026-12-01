@@ -120,6 +120,7 @@ static bool8 InitEasyChatScreenControl_(void);
 static void LoadEasyChatPalettes(void);
 static void InitEasyChatBgs(void);
 static void AdjustBgTilemapForFooter(void);
+static inline void EasyChatSetTilemapTile(u16 *tilemap, int x, int y, u16 tile);
 static void BufferFrameTilemap(u16 *);
 static void AddPhraseWindow(void);
 static void AddMainScreenButtonWindow(void);
@@ -130,7 +131,7 @@ static void DrawLowerWindow(void);
 static void LoadEasyChatGfx(void);
 static void CreateMainCursorSprite(void);
 static void SpriteCB_Cursor(struct Sprite *);
-static void SetWindowDimensions(u8, u8, u8, u8);
+static void SetWindowDimensions(u16, u16, u16, u16);
 static void CreateScrollIndicatorSprites(void);
 static void CreateStartSelectButtonSprites(void);
 static void TryAddInterviewObjectEvents(void);
@@ -391,8 +392,13 @@ enum {
 };
 
 // Values for text frame tilemap
-#define FRAME_OFFSET_ORANGE 0x1000 // Orange frame, for phrase text
-#define FRAME_OFFSET_GREEN  0x4000 // Green frame, for keyboard/word select
+#ifdef PLATFORM_SDL2
+#define EC_BG1_BASE_TILE 0x100
+#else
+#define EC_BG1_BASE_TILE 0
+#endif
+#define FRAME_OFFSET_ORANGE (0x1000 + EC_BG1_BASE_TILE) // Orange frame, for phrase text
+#define FRAME_OFFSET_GREEN  (0x4000 + EC_BG1_BASE_TILE) // Green frame, for keyboard/word select
 
 #define FRAME_TILE_TRANSPARENT     0x0
 #define FRAME_TILE_TOP_L_CORNER    0x1
@@ -722,66 +728,78 @@ static const u32 sTextInputFrame_Gfx[] = INCGFX_U32("graphics/easy_chat/text_inp
 static const u16 sTitleText_Pal[] = INCGFX_U16("graphics/easy_chat/title_text.pal", ".gbapal");
 static const u16 sText_Pal[] = INCGFX_U16("graphics/easy_chat/text.pal", ".gbapal");
 
+#ifdef PLATFORM_SDL2
+#define EC_TILE_OFFSET_X 4
+#define EC_TILE_OFFSET_Y 1
+#define EC_PIXEL_OFFSET_X (EC_TILE_OFFSET_X * 8)
+#define EC_PIXEL_OFFSET_Y (EC_TILE_OFFSET_Y * 8)
+#else
+#define EC_TILE_OFFSET_X 0
+#define EC_TILE_OFFSET_Y 0
+#define EC_PIXEL_OFFSET_X 0
+#define EC_PIXEL_OFFSET_Y 0
+#endif
+
 static const struct EasyChatPhraseFrameDimensions sPhraseFrameDimensions[] = {
     [FRAMEID_GENERAL_2x2] = {
-        .left = 3,
-        .top = 4,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 4 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 4,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_GENERAL_2x3] = {
-        .left = 3,
-        .top = 3,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 3 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 6,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_MAIL] = {
-        .left = 3,
-        .top = 0,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 0 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 10,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_COMBINE_TWO_WORDS] = {
-        .left = 3,
-        .top = 5,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 5 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 2,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_INTERVIEW_SHOW_PERSON] = {
-        .left = 16,
-        .top = 5,
+        .left = 16 + EC_TILE_OFFSET_X,
+        .top = 5 + EC_TILE_OFFSET_Y,
         .width = 12,
         .height = 2,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_INTERVIEW] = {
-        .left = 3,
-        .top = 4,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 4 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 4,
         .footerId = FOOTER_NORMAL,
     },
     [FRAMEID_QUIZ_ANSWER] = {
-        .left = 9,
-        .top = 4,
+        .left = 9 + EC_TILE_OFFSET_X,
+        .top = 4 + EC_TILE_OFFSET_Y,
         .width = 12,
         .height = 2,
         .footerId = FOOTER_QUIZ,
     },
     [FRAMEID_QUIZ_QUESTION] = {
-        .left = 5,
-        .top = 3,
+        .left = 5 + EC_TILE_OFFSET_X,
+        .top = 3 + EC_TILE_OFFSET_Y,
         .width = 20,
         .height = 10,
         .footerId = NUM_FOOTER_TYPES,
     },
     [FRAMEID_QUIZ_SET_QUESTION] = {
-        .left = 3,
-        .top = 0,
+        .left = 3 + EC_TILE_OFFSET_X,
+        .top = 0 + EC_TILE_OFFSET_Y,
         .width = 24,
         .height = 10,
         .footerId = FOOTER_ANSWER,
@@ -792,26 +810,45 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
     {
         .bg = 0,
         .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 24,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 28,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
     },
     {
         .bg = 1,
+#ifdef PLATFORM_SDL2
+        .charBaseIndex = 2,
+        .mapBaseIndex = 26,
+        .screenSize = 1,
+        .paletteMode = 0,
+        .priority = 1,
+        .baseTile = 0x100,
+#else
         .charBaseIndex = 3,
         .mapBaseIndex = 29,
         .screenSize = 0,
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0,
+#endif
     },
     {
         .bg = 2,
         .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 28,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 30,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0x80,
@@ -819,8 +856,13 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
     {
         .bg = 3,
         .charBaseIndex = 2,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 30,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 31,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0,
@@ -830,8 +872,13 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
 static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     [WIN_TITLE] = {
         .bg = 1,
+#ifdef PLATFORM_SDL2
+        .tilemapLeft = 10,
+        .tilemapTop = 1,
+#else
         .tilemapLeft = 6,
         .tilemapTop = 0,
+#endif
         .width = 18,
         .height = 2,
         .paletteNum = 10,
@@ -839,8 +886,13 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     },
     [WIN_MSG] = {
         .bg = 0,
+#ifdef PLATFORM_SDL2
+        .tilemapLeft = 8,
+        .tilemapTop = 16,
+#else
         .tilemapLeft = 3,
         .tilemapTop = 15,
+#endif
         .width = 24,
         .height = 4,
         .paletteNum = 15,
@@ -848,8 +900,13 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     },
     [WIN_INPUT_SELECT] = {
         .bg = 2,
+#ifdef PLATFORM_SDL2
+        .tilemapLeft = 5,
+        .tilemapTop = 1,
+#else
         .tilemapLeft = 1,
         .tilemapTop = 0,
+#endif
         .width = 28,
         .height = 32,
         .paletteNum = 3,
@@ -860,8 +917,13 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
 
 static const struct WindowTemplate sEasyChatYesNoWindowTemplate = {
     .bg = 0,
+#ifdef PLATFORM_SDL2
+    .tilemapLeft = 26,
+    .tilemapTop = 10,
+#else
     .tilemapLeft = 22,
     .tilemapTop = 9,
+#endif
     .width = 5,
     .height = 4,
     .paletteNum = 15,
@@ -1413,9 +1475,6 @@ static bool8 InitEasyChatScreen(u8 taskId)
     switch (tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
-        SetFrameViewToGbaSize(TRUE);
-#endif
         SetVBlankCallback(NULL);
         ResetSpriteData();
         FreeAllSpritePalettes();
@@ -1478,9 +1537,6 @@ static void ExitEasyChatScreen(MainCallback callback)
     FreeEasyChatScreenControl();
     FreeEasyChatScreenStruct();
     FreeEasyChatScreenWordData();
-#ifdef PLATFORM_SDL2
-    SetFrameViewToGbaSize(FALSE);
-#endif
     SetMainCallback2(callback);
 }
 
@@ -3068,8 +3124,44 @@ static bool8 LoadEasyChatScreen(void)
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, gEasyChatWindow_Gfx, 0, 0, 0);
+#ifdef PLATFORM_SDL2
+        {
+            u16 *decompressed = Alloc(BG_SCREEN_SIZE);
+            if (decompressed != NULL)
+            {
+                int x, y;
+                LZDecompressWram(gEasyChatWindow_Tilemap, decompressed);
+                for (y = 0; y < 23; y++)
+                    for (x = 0; x < 40; x++)
+                        EasyChatSetTilemapTile(sScreenControl->bg3TilemapBuffer, x, y, decompressed[0]);
+                for (y = 0; y < 20; y++)
+                    for (x = 0; x < 30; x++)
+                        EasyChatSetTilemapTile(sScreenControl->bg3TilemapBuffer, x + EC_TILE_OFFSET_X, y + EC_TILE_OFFSET_Y, decompressed[y * 32 + x]);
+                switch (sPhraseFrameDimensions[GetEasyChatScreenFrameId()].footerId)
+                {
+                case FOOTER_ANSWER:
+                    for (y = 0; y < 2; y++)
+                        for (x = 0; x < 30; x++)
+                            EasyChatSetTilemapTile(sScreenControl->bg3TilemapBuffer, x + EC_TILE_OFFSET_X, y + 11 + EC_TILE_OFFSET_Y, decompressed[0x2A0 + y * 32 + x]);
+                    break;
+                case FOOTER_QUIZ:
+                    for (y = 0; y < 2; y++)
+                        for (x = 0; x < 30; x++)
+                            EasyChatSetTilemapTile(sScreenControl->bg3TilemapBuffer, x + EC_TILE_OFFSET_X, y + 11 + EC_TILE_OFFSET_Y, decompressed[0x300 + y * 32 + x]);
+                    break;
+                case NUM_FOOTER_TYPES:
+                    for (y = 0; y < 4; y++)
+                        for (x = 0; x < 30; x++)
+                            EasyChatSetTilemapTile(sScreenControl->bg3TilemapBuffer, x + EC_TILE_OFFSET_X, y + 10 + EC_TILE_OFFSET_Y, decompressed[y * 32 + x]);
+                    break;
+                }
+                Free(decompressed);
+            }
+        }
+#else
         CopyToBgTilemapBuffer(3, gEasyChatWindow_Tilemap, 0, 0);
         AdjustBgTilemapForFooter();
+#endif
         BufferFrameTilemap(sScreenControl->bg1TilemapBuffer);
         AddPhraseWindow();
         AddMainScreenButtonWindow();
@@ -3238,7 +3330,7 @@ static bool8 UpdateMainCursor(void)
 static bool8 UpdateMainCursorOnButtons(void)
 {
     u8 xOffset = GetFooterOptionXOffset(GetMainCursorColumn());
-    SetMainCursorPos(xOffset, 96);
+    SetMainCursorPos(xOffset + EC_PIXEL_OFFSET_X, 96 + EC_PIXEL_OFFSET_Y);
     return FALSE;
 }
 
@@ -4151,6 +4243,18 @@ static void PrintCurrentPhrase(void)
     CopyWindowToVram(sScreenControl->windowId, COPYWIN_FULL);
 }
 
+static inline void EasyChatSetTilemapTile(u16 *tilemap, int x, int y, u16 tile)
+{
+#ifdef PLATFORM_SDL2
+    if (x >= 32)
+        tilemap[0x400 + y * 32 + (x - 32)] = tile;
+    else
+        tilemap[y * 32 + x] = tile;
+#else
+    tilemap[y * 32 + x] = tile;
+#endif
+}
+
 static void BufferFrameTilemap(u16 *tilemap)
 {
     u8 frameId;
@@ -4158,7 +4262,11 @@ static void BufferFrameTilemap(u16 *tilemap)
     int x, y;
 
     frameId = GetEasyChatScreenFrameId();
+#ifdef PLATFORM_SDL2
+    CpuFastFill(0, tilemap, BG_SCREEN_SIZE * 2);
+#else
     CpuFastFill(0, tilemap, BG_SCREEN_SIZE);
+#endif
     if (frameId == FRAMEID_MAIL || frameId == FRAMEID_QUIZ_SET_QUESTION)
     {
         // These frames fill the screen, no need to draw top/bottom edges
@@ -4169,12 +4277,12 @@ static void BufferFrameTilemap(u16 *tilemap)
         for (y = sPhraseFrameDimensions[frameId].top; y < bottom; y++)
         {
             x = sPhraseFrameDimensions[frameId].left - 1;
-            tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_L_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_L_EDGE);
             x++;
             for (; x < right; x++)
-                tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_TRANSPARENT;
+                EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_TRANSPARENT);
 
-            tilemap[y* 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_R_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_R_EDGE);
         }
     }
     else
@@ -4185,34 +4293,34 @@ static void BufferFrameTilemap(u16 *tilemap)
         bottom = sPhraseFrameDimensions[frameId].top + sPhraseFrameDimensions[frameId].height;
 
         // Draw top edge
-        tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_L_CORNER;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_L_CORNER);
         x++;
         for (; x < right; x++)
-            tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_EDGE);
 
-        tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_R_CORNER;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_TOP_R_CORNER);
         y++;
 
         // Draw middle section
         for (; y < bottom; y++)
         {
             x = sPhraseFrameDimensions[frameId].left - 1;
-            tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_L_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_L_EDGE);
             x++;
             for (; x < right; x++)
-                tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_TRANSPARENT;
+                EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_TRANSPARENT);
 
-            tilemap[y* 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_R_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_R_EDGE);
         }
 
         // Draw bottom edge
         x = sPhraseFrameDimensions[frameId].left - 1;
-        tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_L_CORNER;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_L_CORNER);
         x++;
         for (; x < right; x++)
-            tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_EDGE;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_EDGE);
 
-        tilemap[y * 32 + x] = FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_R_CORNER;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_ORANGE + FRAME_TILE_BOTTOM_R_CORNER);
     }
 }
 
@@ -4227,14 +4335,14 @@ static void AdjustBgTilemapForFooter(void)
     {
     case FOOTER_ANSWER:
         tilemap += 0x2A0;
-        CopyToBgTilemapBufferRect(3, tilemap, 0, 11, 32, 2);
+        CopyToBgTilemapBufferRect(3, tilemap, EC_TILE_OFFSET_X, 11 + EC_TILE_OFFSET_Y, 32, 2);
         break;
     case FOOTER_QUIZ:
         tilemap += 0x300;
-        CopyToBgTilemapBufferRect(3, tilemap, 0, 11, 32, 2);
+        CopyToBgTilemapBufferRect(3, tilemap, EC_TILE_OFFSET_X, 11 + EC_TILE_OFFSET_Y, 32, 2);
         break;
     case NUM_FOOTER_TYPES:
-        CopyToBgTilemapBufferRect(3, tilemap, 0, 10, 32, 4);
+        CopyToBgTilemapBufferRect(3, tilemap, EC_TILE_OFFSET_X, 10 + EC_TILE_OFFSET_Y, 32, 4);
         break;
     }
 }
@@ -4561,39 +4669,46 @@ static void BufferLowerWindowFrame(int left, int top, int width, int height)
     int bottom;
     int x, y;
 
+    left += EC_TILE_OFFSET_X;
+    top += EC_TILE_OFFSET_Y;
     tilemap = sScreenControl->bg1TilemapBuffer;
+#ifdef PLATFORM_SDL2
+    for (y = 9; y < 23; y++)
+        for (x = 0; x < 40; x++)
+            EasyChatSetTilemapTile(tilemap, x, y, 0);
+#endif
     right = left + width - 1;
     bottom = top + height - 1;
     x = left;
     y = top;
 
     // Draw top edge
-    tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_TOP_L_CORNER;
+    EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_TOP_L_CORNER);
     x++;
     for (; x < right; x++)
-        tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_TOP_EDGE;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_TOP_EDGE);
 
-    tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_TOP_R_CORNER;
+    EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_TOP_R_CORNER);
     y++;
 
     // Draw middle section
     for (; y < bottom; y++)
     {
-        tilemap[y * 32 + left] = FRAME_OFFSET_GREEN + FRAME_TILE_L_EDGE;
+        EasyChatSetTilemapTile(tilemap, left, y, FRAME_OFFSET_GREEN + FRAME_TILE_L_EDGE);
         x = left + 1;
         for (; x < right; x++)
-            tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_TRANSPARENT;
+            EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_TRANSPARENT);
 
-        tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_R_EDGE;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_R_EDGE);
     }
 
     // Draw bottom edge
-    tilemap[y * 32 + left] = FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_L_CORNER;
+    EasyChatSetTilemapTile(tilemap, left, y, FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_L_CORNER);
     x = left + 1;
     for (; x < right; x++)
-        tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_EDGE;
+        EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_EDGE);
 
-    tilemap[y * 32 + x] = FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_R_CORNER;
+    EasyChatSetTilemapTile(tilemap, x, y, FRAME_OFFSET_GREEN + FRAME_TILE_BOTTOM_R_CORNER);
 
     SetWindowDimensions((left + 1) * 8, (top + 1) * 8, (width - 2) * 8, (height - 2) * 8);
 }
@@ -4647,7 +4762,7 @@ static int GetLowerWindowScrollOffset(void)
     return sScreenControl->scrollOffset;
 }
 
-static void SetWindowDimensions(u8 left, u8 top, u8 width, u8 height)
+static void SetWindowDimensions(u16 left, u16 top, u16 width, u16 height)
 {
     u16 horizontalDimensions = WIN_RANGE(left, left + width);
     u16 verticalDimensions = WIN_RANGE(top, top + height);
@@ -4755,23 +4870,23 @@ static void SetRectangleCursorPos_GroupMode(s8 column, s8 row)
     {
         // In group name window
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteRight, RECTCURSOR_ANIM_ON_GROUP);
-        sScreenControl->rectangleCursorSpriteRight->x = column * 84 + 58;
-        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 96;
+        sScreenControl->rectangleCursorSpriteRight->x = column * 84 + 58 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 96 + EC_PIXEL_OFFSET_Y;
 
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteLeft, RECTCURSOR_ANIM_ON_GROUP);
-        sScreenControl->rectangleCursorSpriteLeft->x = column * 84 + 58;
-        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 96;
+        sScreenControl->rectangleCursorSpriteLeft->x = column * 84 + 58 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 96 + EC_PIXEL_OFFSET_Y;
     }
     else
     {
         // In button window
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteRight, RECTCURSOR_ANIM_ON_BUTTON);
-        sScreenControl->rectangleCursorSpriteRight->x = 216;
-        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 112;
+        sScreenControl->rectangleCursorSpriteRight->x = 216 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 112 + EC_PIXEL_OFFSET_Y;
 
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteLeft, RECTCURSOR_ANIM_ON_BUTTON);
-        sScreenControl->rectangleCursorSpriteLeft->x = 216;
-        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 112;
+        sScreenControl->rectangleCursorSpriteLeft->x = 216 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 112 + EC_PIXEL_OFFSET_Y;
     }
 }
 
@@ -4798,23 +4913,23 @@ static void SetRectangleCursorPos_AlphabetMode(s8 column, s8 row)
         }
 
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteRight, anim);
-        sScreenControl->rectangleCursorSpriteRight->x = x;
-        sScreenControl->rectangleCursorSpriteRight->y = y;
+        sScreenControl->rectangleCursorSpriteRight->x = x + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteRight->y = y + EC_PIXEL_OFFSET_Y;
 
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteLeft, anim);
-        sScreenControl->rectangleCursorSpriteLeft->x = x;
-        sScreenControl->rectangleCursorSpriteLeft->y = y;
+        sScreenControl->rectangleCursorSpriteLeft->x = x + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteLeft->y = y + EC_PIXEL_OFFSET_Y;
     }
     else
     {
         // In button window
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteRight, RECTCURSOR_ANIM_ON_BUTTON);
-        sScreenControl->rectangleCursorSpriteRight->x = 216;
-        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 112;
+        sScreenControl->rectangleCursorSpriteRight->x = 216 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteRight->y = row * 16 + 112 + EC_PIXEL_OFFSET_Y;
 
         StartSpriteAnim(sScreenControl->rectangleCursorSpriteLeft, RECTCURSOR_ANIM_ON_BUTTON);
-        sScreenControl->rectangleCursorSpriteLeft->x = 216;
-        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 112;
+        sScreenControl->rectangleCursorSpriteLeft->x = 216 + EC_PIXEL_OFFSET_X;
+        sScreenControl->rectangleCursorSpriteLeft->y = row * 16 + 112 + EC_PIXEL_OFFSET_Y;
     }
 }
 
@@ -4854,8 +4969,8 @@ static void SetWordSelectCursorPos(u8 x, u8 y)
 {
     if (sScreenControl->wordSelectCursorSprite)
     {
-        sScreenControl->wordSelectCursorSprite->x = x;
-        sScreenControl->wordSelectCursorSprite->y = y;
+        sScreenControl->wordSelectCursorSprite->x = x + EC_PIXEL_OFFSET_X;
+        sScreenControl->wordSelectCursorSprite->y = y + EC_PIXEL_OFFSET_Y;
         sScreenControl->wordSelectCursorSprite->x2 = 0;
         sScreenControl->wordSelectCursorSprite->sDelayTimer = 0;
     }
@@ -4872,11 +4987,11 @@ static void DestroyWordSelectCursorSprite(void)
 
 static void CreateSideWindowSprites(void)
 {
-    u8 spriteId = CreateSprite(&sSpriteTemplate_ButtonWindow, 208, 128, 6);
+    u8 spriteId = CreateSprite(&sSpriteTemplate_ButtonWindow, 208 + EC_PIXEL_OFFSET_X, 128 + EC_PIXEL_OFFSET_Y, 6);
     sScreenControl->buttonWindowSprite = &gSprites[spriteId];
     sScreenControl->buttonWindowSprite->x2 = -64;
 
-    spriteId = CreateSprite(&sSpriteTemplate_ModeWindow, 208, 80, 5);
+    spriteId = CreateSprite(&sSpriteTemplate_ModeWindow, 208 + EC_PIXEL_OFFSET_X, 80 + EC_PIXEL_OFFSET_Y, 5);
     sScreenControl->modeWindowSprite = &gSprites[spriteId];
     sScreenControl->modeWindowState = 0;
 }
@@ -4966,11 +5081,11 @@ static bool8 IsModeWindowAnimActive(void)
 
 static void CreateScrollIndicatorSprites(void)
 {
-    u8 spriteId = CreateSprite(&sSpriteTemplate_ScrollIndicator, 96, 80, 0);
+    u8 spriteId = CreateSprite(&sSpriteTemplate_ScrollIndicator, 96 + EC_PIXEL_OFFSET_X, 80 + EC_PIXEL_OFFSET_Y, 0);
     if (spriteId != MAX_SPRITES)
         sScreenControl->scrollIndicatorUpSprite = &gSprites[spriteId];
 
-    spriteId = CreateSprite(&sSpriteTemplate_ScrollIndicator, 96, 156, 0);
+    spriteId = CreateSprite(&sSpriteTemplate_ScrollIndicator, 96 + EC_PIXEL_OFFSET_X, 156 + EC_PIXEL_OFFSET_Y, 0);
     if (spriteId != MAX_SPRITES)
     {
         sScreenControl->scrollIndicatorDownSprite = &gSprites[spriteId];
@@ -4997,25 +5112,25 @@ static void SetScrollIndicatorXPos(bool32 inWordSelect)
     if (!inWordSelect)
     {
         // Keyboard (only relevant for group mode, can't scroll in alphabet mode)
-        sScreenControl->scrollIndicatorUpSprite->x = 96;
-        sScreenControl->scrollIndicatorDownSprite->x = 96;
+        sScreenControl->scrollIndicatorUpSprite->x = 96 + EC_PIXEL_OFFSET_X;
+        sScreenControl->scrollIndicatorDownSprite->x = 96 + EC_PIXEL_OFFSET_X;
     }
     else
     {
         // Word select
-        sScreenControl->scrollIndicatorUpSprite->x = 120;
-        sScreenControl->scrollIndicatorDownSprite->x = 120;
+        sScreenControl->scrollIndicatorUpSprite->x = 120 + EC_PIXEL_OFFSET_X;
+        sScreenControl->scrollIndicatorDownSprite->x = 120 + EC_PIXEL_OFFSET_X;
     }
 }
 
 // The Start/Select buttons are used as page scroll indicators
 static void CreateStartSelectButtonSprites(void)
 {
-    u8 spriteId = CreateSprite(&sSpriteTemplate_StartSelectButton, 220, 84, 1);
+    u8 spriteId = CreateSprite(&sSpriteTemplate_StartSelectButton, 220 + EC_PIXEL_OFFSET_X, 84 + EC_PIXEL_OFFSET_Y, 1);
     if (spriteId != MAX_SPRITES)
         sScreenControl->startButtonSprite = &gSprites[spriteId];
 
-    spriteId = CreateSprite(&sSpriteTemplate_StartSelectButton, 220, 156, 1);
+    spriteId = CreateSprite(&sSpriteTemplate_StartSelectButton, 220 + EC_PIXEL_OFFSET_X, 156 + EC_PIXEL_OFFSET_Y, 1);
     if (spriteId != MAX_SPRITES)
     {
         sScreenControl->selectButtonSprite = &gSprites[spriteId];
@@ -5061,7 +5176,7 @@ static void TryAddInterviewObjectEvents(void)
         return;
 
     // Add object for reporter/interviewing fan (facing left)
-    spriteId = CreateObjectGraphicsSprite(graphicsId, SpriteCallbackDummy, 76, 40, 0);
+    spriteId = CreateObjectGraphicsSprite(graphicsId, SpriteCallbackDummy, 76 + EC_PIXEL_OFFSET_X, 40 + EC_PIXEL_OFFSET_Y, 0);
     if (spriteId != MAX_SPRITES)
     {
         gSprites[spriteId].oam.priority = 0;
@@ -5072,8 +5187,8 @@ static void TryAddInterviewObjectEvents(void)
     spriteId = CreateObjectGraphicsSprite(
         gSaveBlock2Ptr->playerGender == MALE ? OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL : OBJ_EVENT_GFX_RIVAL_MAY_NORMAL,
         SpriteCallbackDummy,
-        52,
-        40,
+        52 + EC_PIXEL_OFFSET_X,
+        40 + EC_PIXEL_OFFSET_Y,
         0);
 
     if (spriteId != MAX_SPRITES)
@@ -5118,8 +5233,13 @@ static void AddMainScreenButtonWindow(void)
         return;
 
     template.bg = 3;
+#ifdef PLATFORM_SDL2
+    template.tilemapLeft = 5;
+    template.tilemapTop = 12;
+#else
     template.tilemapLeft = 1;
     template.tilemapTop = 11;
+#endif
     template.width = 28;
     template.height = 2;
     template.paletteNum = 11;
