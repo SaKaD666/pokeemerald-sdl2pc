@@ -70,6 +70,17 @@ The output executables are `Botis64.exe` and `Botis32.exe`. SDL2 is linked stati
 ./build-switch.sh
 ```
 
+## Single-target builds
+
+For faster iteration on a single platform, use `./build-linux.sh` or `./build-windows.sh` (each defaults to `BITS=64`, and accepts `BITS=32`, `BITS=all`, and `--clean`):
+
+```sh
+./build-linux.sh          # builds Botis64
+BITS=32 ./build-linux.sh  # builds Botis32
+./build-windows.sh        # builds Botis64.exe (requires SDL2/Vulkan in build/deps/)
+BITS=32 ./build-windows.sh
+```
+
 ## Build all supported targets
 
 After installing the Linux 32/64-bit dependencies and MinGW tools for both architectures, and preparing the SDL2 SDK above, build all five targets (`Botis64`, `Botis64.exe`, `Botis32`, `Botis32.exe`, and `Botis.nro`) from the repository root with:
