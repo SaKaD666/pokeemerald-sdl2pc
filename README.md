@@ -9,6 +9,6 @@ Supported platforms:
 
 Port highlights include 16:9 widescreen rendering (`320×180` via `RENDERER_LARGE_DRAW`) and Vulkan presentation with embedded `librashader` shader support (`shader.slangp` / `shader.slang`).
 
-To set up the repository and build all targets, see [INSTALL_PC.md](INSTALL_PC.md).
+To set up the repository and build all targets, see [INSTALL.md](INSTALL.md).
 
 PokePorts Discord server: https://discord.gg/MSdkaXGT8e
