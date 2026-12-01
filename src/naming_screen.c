@@ -789,6 +789,15 @@ static void DisplaySentToPCMessage(void)
         stringToDisplay++;
 
     StringExpandPlaceholders(gStringVar4, sTransferredToPCMessages[stringToDisplay]);
+#ifdef PLATFORM_SDL2
+    gWindows[0].window.bg = 0;
+    gWindows[0].window.tilemapLeft = 2 + NAMING_X_OFFSET_TILES;
+    gWindows[0].window.tilemapTop = 16 + NAMING_Y_OFFSET_TILES;
+    gWindows[0].window.width = 26;
+    gWindows[0].window.height = 4;
+    gWindows[0].window.paletteNum = 15;
+    gWindows[0].window.baseBlock = 0x100;
+#endif
     DrawDialogueFrame(0, FALSE);
     gTextFlags.canABSpeedUpPrint = TRUE;
     AddTextPrinterParameterized2(0, FONT_NORMAL, gStringVar4, GetPlayerTextSpeedDelay(), 0, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
