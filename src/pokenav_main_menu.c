@@ -668,6 +668,8 @@ void PokenavMainMenu_EnsureSpinningIconTiles(void)
 {
     if (GetSpriteTileStartByTag(0) == 0xFFFF)
         LoadCompressedSpriteSheet(&sSpinningPokenavSpriteSheet[0]);
+    if (IndexOfSpritePaletteTag(0) == 0xFF)
+        Pokenav_AllocAndLoadPalettes(sSpinningNavgearPalettes);
 }
 
 static void CleanupPokenavMainMenuResources(void)
