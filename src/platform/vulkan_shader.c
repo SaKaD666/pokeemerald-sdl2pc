@@ -185,7 +185,6 @@ bool VulkanShader_Init(VkInstance instance, VkPhysicalDevice physicalDevice,
 
     sShader.frameCount = 0;
     sShader.active = true;
-    fprintf(stderr, "librashader: loaded %s\n", sShader.presetPath);
     return true;
 }
 
