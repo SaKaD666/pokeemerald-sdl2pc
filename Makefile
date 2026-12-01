@@ -333,7 +333,8 @@ endif
 
 # Enable debug info if set
 ifeq ($(DINFO),1)
-  override CFLAGS += -g -DBOTIS_DEBUG_TOOLS=1
+  override CFLAGS += -g
+  CPPFLAGS += -DBOTIS_DEBUG_TOOLS=1
 endif
 
 ifeq ($(PORTABLE),1)

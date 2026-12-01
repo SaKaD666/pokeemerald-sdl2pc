@@ -9,9 +9,6 @@
 #ifdef BOTIS_DEBUG_TOOLS
 #include <stdarg.h>
 #include <sys/stat.h>
-#include "main.h"
-#include "gpu_regs.h"
-#include "platform/framedraw.h"
 #endif
 
 #ifndef __SWITCH__
@@ -110,6 +107,9 @@ static void CloseSaveFile(void);
 static void UpdateInternalClock(void);
 
 #ifdef BOTIS_DEBUG_TOOLS
+#include "gpu_regs.h"
+bool32 IsWideFieldUi(void);
+
 static FILE *sDebugLogFile = NULL;
 
 void DebugLogInit(void)
@@ -161,9 +161,8 @@ void DebugDumpSnapshot(void)
     if (f != NULL)
     {
         fprintf(f, "=== Botis Snapshot ===\n");
-        fprintf(f, "FrameView: %dx%d gbaZoom=%d wideFieldUi=%d\n",
-                GetFrameViewWidth(), GetFrameViewHeight(),
-                IsFrameViewGbaZoom(), IsWideFieldUi());
+        fprintf(f, "Display: %dx%d wideFieldUi=%u\n",
+                DISPLAY_WIDTH, DISPLAY_HEIGHT, IsWideFieldUi());
         fprintf(f, "DISPCNT=0x%04X\n", GetGpuReg(REG_OFFSET_DISPCNT));
         fprintf(f, "BG0CNT=0x%04X HOFS=%u VOFS=%u\n",
                 GetGpuReg(REG_OFFSET_BG0CNT),
@@ -181,8 +180,6 @@ void DebugDumpSnapshot(void)
                 GetGpuReg(REG_OFFSET_BG3CNT),
                 GetGpuReg(REG_OFFSET_BG3HOFS),
                 GetGpuReg(REG_OFFSET_BG3VOFS));
-        fprintf(f, "Main: state=%u callback1=%p callback2=%p\n",
-                gMain.state, (void *)gMain.callback1, (void *)gMain.callback2);
         fclose(f);
     }
 
@@ -744,7 +741,7 @@ void ProcessEvents(void)
                 }
                 break;
 #ifdef BOTIS_DEBUG_TOOLS
-            case SDLK_F9:
+            case SDLK_o:
                 DebugDumpSnapshot();
                 break;
 #endif
