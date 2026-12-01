@@ -949,7 +949,7 @@ static const struct WindowTemplate sInfoScreenPage_WindowTemplates_SDL2[] =
         .tilemapLeft = 0,
         .tilemapTop = 0,
         .width = 40,
-        .height = 21,
+        .height = 23,
         .paletteNum = 0,
         .baseBlock = 1,
     },
@@ -959,9 +959,9 @@ static const struct WindowTemplate sInfoScreenPage_WindowTemplates_SDL2[] =
         .tilemapLeft = 35,
         .tilemapTop = 8,
         .width = 2,
-        .height = 2,
+        .height = 3,
         .paletteNum = 15,
-        .baseBlock = 841,
+        .baseBlock = 921,
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -984,7 +984,7 @@ static const struct WindowTemplate sCryScreen_WindowTemplates_SDL2[] =
         .tilemapLeft = 35,
         .tilemapTop = 8,
         .width = 2,
-        .height = 2,
+        .height = 3,
         .paletteNum = 15,
         .baseBlock = 441,
     },
@@ -1113,7 +1113,7 @@ static const struct WindowTemplate sNewEntryInfoScreen_WindowTemplates[] =
         .tilemapLeft = 35,
         .tilemapTop = 8,
         .width = 2,
-        .height = 2,
+        .height = 3,
         .paletteNum = 15,
         .baseBlock = 841,
 #else
@@ -3629,13 +3629,22 @@ static void LoadPokedexInfoScreenBgTilemap_SDL2(void)
     {
         if (y <= 1)
         {
-            WritePokedexListTilemapEntry(bg3, 0, y, src[y * 32 + 0]);
-            for (x = 1; x <= 37; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, src[y * 32 + 1]);
-            WritePokedexListTilemapEntry(bg3, 38, y, src[y * 32 + 28]);
-            WritePokedexListTilemapEntry(bg3, 39, y, src[y * 32 + 29]);
+            WritePokedexListTilemapEntry(bg3, 0, y, 0x30fb);
+            WritePokedexListTilemapEntry(bg3, 1, y, 0x30dd);
+            for (x = 2; x <= 37; x++)
+                WritePokedexListTilemapEntry(bg3, x, y, src[13 * 32 + 2]);
+            WritePokedexListTilemapEntry(bg3, 38, y, 0x34dd);
+            WritePokedexListTilemapEntry(bg3, 39, y, 0x34fb);
         }
         else if (y == 2)
+        {
+            WritePokedexListTilemapEntry(bg3, 0, y, src[1 * 32 + 0]);
+            for (x = 1; x <= 37; x++)
+                WritePokedexListTilemapEntry(bg3, x, y, src[1 * 32 + 1]);
+            WritePokedexListTilemapEntry(bg3, 38, y, src[1 * 32 + 28]);
+            WritePokedexListTilemapEntry(bg3, 39, y, src[1 * 32 + 29]);
+        }
+        else if (y == 3)
         {
             WritePokedexListTilemapEntry(bg3, 0, y, 0x0001);
             WritePokedexListTilemapEntry(bg3, 1, y, 0x0c1f);
@@ -3644,22 +3653,23 @@ static void LoadPokedexInfoScreenBgTilemap_SDL2(void)
             WritePokedexListTilemapEntry(bg3, 38, y, 0x081f);
             WritePokedexListTilemapEntry(bg3, 39, y, 0x0001);
         }
-        else if (y <= 10)
+        else if (y <= 11)
         {
+            u16 sy = y - 1;
             // Keep portrait card + left padding, widen divider/stats across 12..33, align footprint/ball at 34..38.
             for (x = 0; x <= 10; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, src[y * 32 + x]);
-            WritePokedexListTilemapEntry(bg3, 11, y, src[y * 32 + 3]);
+                WritePokedexListTilemapEntry(bg3, x, y, src[sy * 32 + x]);
+            WritePokedexListTilemapEntry(bg3, 11, y, src[sy * 32 + 3]);
             for (x = 12; x <= 14; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, src[y * 32 + x - 1]);
+                WritePokedexListTilemapEntry(bg3, x, y, src[sy * 32 + x - 1]);
             for (x = 15; x <= 32; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, src[y * 32 + 22]);
-            WritePokedexListTilemapEntry(bg3, 33, y, src[y * 32 + 23]);
+                WritePokedexListTilemapEntry(bg3, x, y, src[sy * 32 + 22]);
+            WritePokedexListTilemapEntry(bg3, 33, y, src[sy * 32 + 23]);
             for (x = 34; x <= 38; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, src[y * 32 + x - 10]);
+                WritePokedexListTilemapEntry(bg3, x, y, src[sy * 32 + x - 10]);
             WritePokedexListTilemapEntry(bg3, 39, y, 0x0001);
         }
-        else if (y == 11)
+        else if (y == 12)
         {
             WritePokedexListTilemapEntry(bg3, 0, y, 0x30ec);
             WritePokedexListTilemapEntry(bg3, 1, y, 0x00cc);
@@ -3668,23 +3678,15 @@ static void LoadPokedexInfoScreenBgTilemap_SDL2(void)
             for (x = 36; x <= 39; x++)
                 WritePokedexListTilemapEntry(bg3, x, y, src[11 * 32 + x - 10]);
         }
-        else if (y <= 20)
+        else if (y <= 22)
         {
-            u16 sr = (y == 12) ? 12 : 13;
+            u16 sr = (y == 13) ? 12 : 13;
             WritePokedexListTilemapEntry(bg3, 0, y, 0x30fb);
             WritePokedexListTilemapEntry(bg3, 1, y, 0x30dd);
             for (x = 2; x <= 37; x++)
                 WritePokedexListTilemapEntry(bg3, x, y, src[sr * 32 + 2]);
             WritePokedexListTilemapEntry(bg3, 38, y, 0x34dd);
             WritePokedexListTilemapEntry(bg3, 39, y, 0x34fb);
-        }
-        else if (y == 21)
-        {
-            WritePokedexListTilemapEntry(bg3, 0, y, 0x38eb);
-            for (x = 1; x <= 37; x++)
-                WritePokedexListTilemapEntry(bg3, x, y, 0x38dc);
-            WritePokedexListTilemapEntry(bg3, 38, y, 0x3cdc);
-            WritePokedexListTilemapEntry(bg3, 39, y, 0x3ceb);
         }
         else
         {
@@ -4732,7 +4734,11 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 4:
+#ifdef PLATFORM_SDL2
+        spriteId = CreateMonSpriteFromNationalDexNumber(dexNum, MON_PAGE_X, MON_PAGE_Y + 4, 0);
+#else
         spriteId = CreateMonSpriteFromNationalDexNumber(dexNum, MON_PAGE_X, MON_PAGE_Y, 0);
+#endif
         gSprites[spriteId].oam.priority = 0;
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
         SetVBlankCallback(gPokedexVBlankCB);
@@ -4746,10 +4752,6 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON);
         ShowBg(2);
         ShowBg(3);
-#ifdef PLATFORM_SDL2
-        gBattle_BG2_Y = 2;
-        SetGpuReg(REG_OFFSET_BG2VOFS, 2);
-#endif
         gTasks[taskId].tState++;
         break;
     case 6:
@@ -4809,10 +4811,6 @@ static void Task_ExitCaughtMonPage(u8 taskId)
         lzPaletteData = GetMonSpritePalFromSpeciesAndPersonality(species, otId, personality);
         if (ObjPaletteMask(paletteNum) != 0)
             LoadCompressedPalette(lzPaletteData, OBJ_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
-#ifdef PLATFORM_SDL2
-        gBattle_BG2_Y = 0;
-        SetGpuReg(REG_OFFSET_BG2VOFS, 0);
-#endif
         DestroyTask(taskId);
     }
 }
@@ -4869,13 +4867,13 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     else
         value = num;
     ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, 3);
-    PrintInfoScreenText(str, 0x70, 0x18);
+    PrintInfoScreenText(str, 0x70, 0x1C);
     natNum = NationalPokedexNumToSpecies(num);
     if (natNum)
         name = gSpeciesNames[natNum];
     else
         name = sText_TenDashes2;
-    PrintInfoScreenText(name, 0x94, 0x18);
+    PrintInfoScreenText(name, 0x94, 0x1C);
     if (owned)
     {
         CopyMonCategoryText(num, str2);
@@ -4885,24 +4883,24 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     {
         category = gText_5MarksPokemon;
     }
-    PrintInfoScreenText(category, 0x74, 0x28);
-    PrintInfoScreenText(gText_HTHeight, 0x70, 0x38);
-    PrintInfoScreenText(gText_WTWeight, 0x70, 0x48);
+    PrintInfoScreenText(category, 0x74, 0x2C);
+    PrintInfoScreenText(gText_HTHeight, 0x70, 0x3E);
+    PrintInfoScreenText(gText_WTWeight, 0x70, 0x4E);
     if (owned)
     {
-        PrintMonHeight(gPokedexEntries[num].height, 0x91, 0x38);
-        PrintMonWeight(gPokedexEntries[num].weight, 0x91, 0x48);
+        PrintMonHeight(gPokedexEntries[num].height, 0x91, 0x3E);
+        PrintMonWeight(gPokedexEntries[num].weight, 0x91, 0x4E);
     }
     else
     {
-        PrintInfoScreenText(gText_UnkHeight, 0x91, 0x38);
-        PrintInfoScreenText(gText_UnkWeight, 0x91, 0x48);
+        PrintInfoScreenText(gText_UnkHeight, 0x91, 0x3E);
+        PrintInfoScreenText(gText_UnkWeight, 0x91, 0x4E);
     }
     if (owned)
         description = gPokedexEntries[num].description;
     else
         description = sExpandedPlaceholder_PokedexDescription;
-    PrintInfoScreenText(description, GetStringCenterAlignXOffset(FONT_NORMAL, description, DISPLAY_WIDTH), 103);
+    PrintInfoScreenText(description, GetStringCenterAlignXOffset(FONT_NORMAL, description, DISPLAY_WIDTH), 105);
 #else
     if (newEntry)
         PrintInfoScreenText(gText_PokedexRegistration, GetStringCenterAlignXOffset(FONT_NORMAL, gText_PokedexRegistration, GBA_DISPLAY_WIDTH), 0);
@@ -5406,7 +5404,15 @@ static void DrawFootprint(u8 windowId, u16 dexNum)
             tileIdx++;
         }
     }
-    CopyToWindowPixelBuffer(windowId, footprint4bpp, sizeof(footprint4bpp), 0);
+    if (GetWindowAttribute(windowId, WINDOW_HEIGHT) == 3)
+    {
+        FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+        BlitBitmapToWindow(windowId, footprint4bpp, 0, 4, 16, 16);
+    }
+    else
+    {
+        CopyToWindowPixelBuffer(windowId, footprint4bpp, sizeof(footprint4bpp), 0);
+    }
 }
 
 // Ruby/Sapphire function.
