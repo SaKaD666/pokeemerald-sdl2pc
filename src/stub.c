@@ -13,7 +13,7 @@ STUB_FUNC_QUIET_BLOCK(bool8 HandleLinkConnection(), return 0;)
 STUB_FUNC_QUIET(void Task_InitUnionRoom(u8 taskId))
 STUB_FUNC(int MultiBoot(struct MultiBootParam *mp))
 STUB_FUNC(void RegisterRamReset(u32 resetFlags))
-STUB_FUNC(void IntrMain())
+u32 IntrMain[0x200] = {0};
 STUB_FUNC_QUIET(void GameCubeMultiBoot_Hash())
 STUB_FUNC_QUIET(void GameCubeMultiBoot_Main())
 STUB_FUNC_QUIET(void GameCubeMultiBoot_ExecuteProgram())
