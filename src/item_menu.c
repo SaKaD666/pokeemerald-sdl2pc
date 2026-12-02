@@ -1516,10 +1516,13 @@ static void Task_SwitchBagPocket(u8 taskId)
         DrawItemListBgRow(tPocketSwitchTimer);
         if (!(++tPocketSwitchTimer & 1))
         {
+            u8 step = tPocketSwitchTimer >> 1;
+            if (step > 8)
+                step = 8;
             if (tPocketSwitchDir == MENU_CURSOR_DELTA_RIGHT)
-                CopyPocketNameToWindow((u8)(tPocketSwitchTimer >> 1));
+                CopyPocketNameToWindow(step);
             else
-                CopyPocketNameToWindow((u8)(8 - (tPocketSwitchTimer >> 1)));
+                CopyPocketNameToWindow(8 - step);
         }
         if (tPocketSwitchTimer == BAG_LIST_HEIGHT)
             tPocketSwitchState++;
