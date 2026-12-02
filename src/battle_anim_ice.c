@@ -997,7 +997,11 @@ void AnimTask_HazeScrollingFog(u8 taskId)
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL);
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
     SetAnimBgAttribute(1, BG_ANIM_PRIORITY, 1);
+#ifdef PLATFORM_SDL2
+    SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, IsContest() ? 0 : 1);
+#else
     SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
+#endif
 
     if (!IsContest())
         SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
@@ -1010,6 +1014,16 @@ void AnimTask_HazeScrollingFog(u8 taskId)
     GetBattleAnimBg1Data(&animBg);
     LoadBgTiles(animBg.bgId, gWeatherFogHorizontalTiles, 0x800, animBg.tilesOffset);
     AnimLoadCompressedBgTilemapHandleContest(&animBg, gBattleAnimFogTilemap, FALSE);
+#ifdef PLATFORM_SDL2
+    if (!IsContest())
+    {
+        u16 *tilemap = GetBgTilemapBuffer(animBg.bgId);
+        s32 y, x;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 32; x++)
+                tilemap[1024 + y * 32 + x] = tilemap[y * 32 + (31 - x)] ^ 0x400;
+    }
+#endif
     LoadPalette(&gFogPalette, BG_PLTT_ID(animBg.paletteId), PLTT_SIZE_4BPP);
 
     gTasks[taskId].func = AnimTask_HazeScrollingFog_Step;
@@ -1065,6 +1079,9 @@ static void AnimTask_HazeScrollingFog_Step(u8 taskId)
         ClearBattleAnimBg(1);
         ClearBattleAnimBg(2);
         gTasks[taskId].data[12]++;
+#ifdef PLATFORM_SDL2
+        break;
+#endif
         // fall through
     case 4:
         if (!IsContest())
@@ -1102,7 +1119,11 @@ void AnimTask_MistBallFog(u8 taskId)
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL);
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
     SetAnimBgAttribute(1, BG_ANIM_PRIORITY, 1);
+#ifdef PLATFORM_SDL2
+    SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, IsContest() ? 0 : 1);
+#else
     SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
+#endif
 
     if (!IsContest())
         SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
@@ -1115,6 +1136,16 @@ void AnimTask_MistBallFog(u8 taskId)
     GetBattleAnimBg1Data(&animBg);
     LoadBgTiles(animBg.bgId, gWeatherFogHorizontalTiles, 0x800, animBg.tilesOffset);
     AnimLoadCompressedBgTilemapHandleContest(&animBg, gBattleAnimFogTilemap, FALSE);
+#ifdef PLATFORM_SDL2
+    if (!IsContest())
+    {
+        u16 *tilemap = GetBgTilemapBuffer(animBg.bgId);
+        s32 y, x;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 32; x++)
+                tilemap[1024 + y * 32 + x] = tilemap[y * 32 + (31 - x)] ^ 0x400;
+    }
+#endif
     LoadPalette(&gFogPalette, BG_PLTT_ID(animBg.paletteId), PLTT_SIZE_4BPP);
 
     gTasks[taskId].data[15] = -1;
@@ -1166,6 +1197,9 @@ static void AnimTask_MistBallFog_Step(u8 taskId)
         ClearBattleAnimBg(2);
 
         gTasks[taskId].data[12]++;
+#ifdef PLATFORM_SDL2
+        break;
+#endif
 
         // fall through
     case 4:

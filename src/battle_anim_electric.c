@@ -953,7 +953,11 @@ static void AnimVoltTackleOrbSlide_Step(struct Sprite *sprite)
     case 1:
         sprite->x += sprite->data[7];
         gSprites[sprite->data[6]].x2 += sprite->data[7];
+#ifdef PLATFORM_SDL2
+        if ((u16)(sprite->x + 80) > DISPLAY_WIDTH + 160)
+#else
         if ((u16)(sprite->x + 80) > 400)
+#endif
             DestroySpriteAndMatrix(sprite);
     }
 }

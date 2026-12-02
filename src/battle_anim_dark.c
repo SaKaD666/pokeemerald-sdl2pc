@@ -613,8 +613,8 @@ void AnimTask_MoveTargetMementoShadow(u8 taskId)
 
         for (i = 0; i < 112; i++)
         {
-            gScanlineEffectRegBuffers[0][i] = task->data[10] + (159 - i);
-            gScanlineEffectRegBuffers[1][i] = task->data[10] + (159 - i);
+            gScanlineEffectRegBuffers[0][i] = task->data[10] + ((DISPLAY_HEIGHT - 1) - i);
+            gScanlineEffectRegBuffers[1][i] = task->data[10] + ((DISPLAY_HEIGHT - 1) - i);
         }
 
         scanlineParams.dmaControl = SCANLINE_EFFECT_DMACNT_16BIT;
@@ -730,7 +730,7 @@ static void DoMementoShadowEffect(struct Task *task)
 
         for (i = 0; i < task->data[4]; i++)
         {
-            gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer][i] = task->data[10] - (i - 159);
+            gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer][i] = task->data[10] - (i - (DISPLAY_HEIGHT - 1));
         }
 
         for (i = task->data[4]; i <= task->data[5]; i++)
@@ -744,7 +744,7 @@ static void DoMementoShadowEffect(struct Task *task)
             var1 += var0;
         }
 
-        var4 = task->data[10] - (i - 159);
+        var4 = task->data[10] - (i - (DISPLAY_HEIGHT - 1));
         for (i = i; i < task->data[7]; i++)
         {
             if (i >= 0)
@@ -756,7 +756,7 @@ static void DoMementoShadowEffect(struct Task *task)
     }
     else
     {
-        var4 = task->data[10] + 159;
+        var4 = task->data[10] + (DISPLAY_HEIGHT - 1);
         for (i = 0; i < 112; i++)
         {
             gScanlineEffectRegBuffers[0][i] = var4;

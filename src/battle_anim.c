@@ -523,6 +523,13 @@ static void Cmd_end(void)
         {
             InitPrioritiesForVisibleBattlers();
             UpdateOamPriorityInAllHealthboxes(1);
+#ifdef PLATFORM_SDL2
+            SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
+            gBattle_BG1_X = 0;
+            gBattle_BG1_Y = 0;
+            gBattle_BG2_X = 0;
+            gBattle_BG2_Y = 0;
+#endif
         }
         gAnimScriptActive = FALSE;
     }
@@ -1219,7 +1226,17 @@ static void LoadMoveBg(u16 bgId)
         LZDecompressVram(tilemap, destination);
 #ifdef PLATFORM_SDL2
         if (size <= BG_SCREEN_SIZE)
-            CpuCopy16(destination, (void *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE + 1), BG_SCREEN_SIZE);
+        {
+            const u16 *src = (const u16 *)destination;
+            u16 *right = (u16 *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE + 1);
+            u32 y, x;
+
+            for (y = 0; y < 32; y++)
+            {
+                for (x = 0; x < 32; x++)
+                    right[y * 32 + x] = src[y * 32 + (31 - x)] ^ 0x400;
+            }
+        }
 #endif
         LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_CHAR_ADDR(2));
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(2), PLTT_SIZE_4BPP);

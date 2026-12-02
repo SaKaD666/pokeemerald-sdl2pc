@@ -1023,7 +1023,12 @@ void ClearBattleAnimBg(u32 bgId)
     GetBattleAnimBgData(&bgAnimData, bgId);
     CpuFill32(0, bgAnimData.bgTiles, 0x2000);
     LoadBgTiles(bgAnimData.bgId, bgAnimData.bgTiles, 0x2000, bgAnimData.tilesOffset);
-    FillBgTilemapBufferRect(bgAnimData.bgId, 0, 0, 0, 32, 64, 17);
+#ifdef PLATFORM_SDL2
+    if (GetBgAttribute(bgAnimData.bgId, BG_ATTR_SCREENSIZE) == 1)
+        FillBgTilemapBufferRect(bgAnimData.bgId, 0, 0, 0, 64, 32, 17);
+    else
+#endif
+        FillBgTilemapBufferRect(bgAnimData.bgId, 0, 0, 0, 32, 64, 17);
     CopyBgTilemapBufferToVram(bgAnimData.bgId);
 }
 
@@ -1036,7 +1041,12 @@ void AnimLoadCompressedBgGfx(u32 bgId, const u32 *src, u32 tilesOffset)
 
 static void InitAnimBgTilemapBuffer(u32 bgId, const void *src)
 {
-    FillBgTilemapBufferRect(bgId, 0, 0, 0, 32, 64, 17);
+#ifdef PLATFORM_SDL2
+    if (GetBgAttribute(bgId, BG_ATTR_SCREENSIZE) == 1)
+        FillBgTilemapBufferRect(bgId, 0, 0, 0, 64, 32, 17);
+    else
+#endif
+        FillBgTilemapBufferRect(bgId, 0, 0, 0, 32, 64, 17);
     CopyToBgTilemapBuffer(bgId, src, 0, 0);
 }
 

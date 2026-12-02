@@ -1686,7 +1686,11 @@ void AnimTask_CreateSpotlight(u8 taskId)
     {
         SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ);
         gBattle_WIN1H = GPU_WINDOW_H_RANGE(0, DISPLAY_WIDTH);
+#ifdef PLATFORM_SDL2
+        gBattle_WIN1V = WIN_RANGE(DISPLAY_HEIGHT - 48, DISPLAY_HEIGHT);
+#else
         gBattle_WIN1V = WIN_RANGE(120, DISPLAY_HEIGHT);
+#endif
         SetBattleWindowHorizontal(REG_OFFSET_WIN1H, gBattle_WIN1H);
         SetGpuReg(REG_OFFSET_WIN1V, gBattle_WIN1V);
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
@@ -2382,7 +2386,12 @@ void AnimTask_MorningSunLightBeam(u8 taskId)
     case 0:
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG1);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
-        SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
+#ifdef PLATFORM_SDL2
+        if (!IsContest())
+            SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
+        else
+#endif
+            SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
         SetAnimBgAttribute(1, BG_ANIM_PRIORITY, 1);
         if (!IsContest())
             SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
@@ -2460,6 +2469,11 @@ void AnimTask_MorningSunLightBeam(u8 taskId)
     case 4:
         GetBattleAnimBg1Data(&animBg);
         ClearBattleAnimBg(animBg.bgId);
+#ifdef PLATFORM_SDL2
+        gTasks[taskId].data[0]++;
+        break;
+    case 5:
+#endif
         if (!IsContest())
             SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 0);
 
@@ -2571,7 +2585,12 @@ void AnimTask_DoomDesireLightBeam(u8 taskId)
     case 0:
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG1);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(3, 13));
-        SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
+#ifdef PLATFORM_SDL2
+        if (!IsContest())
+            SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
+        else
+#endif
+            SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
         SetAnimBgAttribute(1, BG_ANIM_PRIORITY, 1);
         if (!IsContest())
             SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
@@ -2668,6 +2687,11 @@ void AnimTask_DoomDesireLightBeam(u8 taskId)
     case 5:
         GetBattleAnimBg1Data(&animBg);
         ClearBattleAnimBg(animBg.bgId);
+#ifdef PLATFORM_SDL2
+        gTasks[taskId].data[0]++;
+        break;
+    case 6:
+#endif
         if (!IsContest())
             SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 0);
 
@@ -2830,7 +2854,11 @@ static void AnimSweetScentPetal(struct Sprite *sprite)
     if (GetBattlerSide(gBattleAnimAttacker) == B_SIDE_PLAYER)
     {
         sprite->x = 0;
+#ifdef PLATFORM_SDL2
+        sprite->y = gBattleAnimArgs[0] + 16;
+#else
         sprite->y = gBattleAnimArgs[0];
+#endif
     }
     else
     {

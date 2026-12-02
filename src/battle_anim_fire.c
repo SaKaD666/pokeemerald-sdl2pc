@@ -606,8 +606,13 @@ static void AnimSunlight(struct Sprite *sprite)
     sprite->x = 0;
     sprite->y = 0;
     sprite->data[0] = 60;
+#ifdef PLATFORM_SDL2
+    sprite->data[2] = DISPLAY_WIDTH / 2 + 20;
+    sprite->data[4] = DISPLAY_HEIGHT / 2;
+#else
     sprite->data[2] = 140;
     sprite->data[4] = 80;
+#endif
     sprite->callback = StartAnimLinearTranslation;
     StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
 }
