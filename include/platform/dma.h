@@ -13,4 +13,5 @@ enum {
 };
 
 void RunDMAs(u32 type);
+bool8 HasEnabledDma(u32 type);
 #endif

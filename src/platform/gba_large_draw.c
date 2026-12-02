@@ -1471,12 +1471,23 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
     }
 }
 
-static void DrawScanline(uint16_t *pixels, uint16_t vcount)
+static struct scanlineData sScanlineData;
+
+struct FrameRenderState {
+    unsigned int mode;
+    unsigned char numOfBgs;
+    unsigned int blendMode;
+    uint16_t backdropColor;
+    bool hasWindows;
+    bool win0On;
+    bool win1On;
+    bool objWinOn;
+    uint16_t win0Left, win0Right, win0Top, win0Bottom;
+    uint16_t win1Left, win1Right, win1Top, win1Bottom;
+};
+
+static unsigned int ComputeEffectiveBlendMode(void)
 {
-    unsigned int mode = REG_DISPCNT & 3;
-    unsigned char numOfBgs = (mode == 0 ? 4 : 3);
-    int bgnum, prnum;
-    struct scanlineData scanline;
     unsigned int blendMode = (REG_BLDCNT >> 6) & 3;
     if (blendMode == 1)
     {
@@ -1487,12 +1498,94 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     {
         blendMode = 0;
     }
+    return blendMode;
+}
+
+static uint16_t ComputeBackdropColor(void)
+{
+    unsigned int blendMode = (REG_BLDCNT >> 6) & 3;
+    uint16_t backdropColor = *(uint16_t *)PLTT;
+    if (REG_BLDCNT & BLDCNT_TGT1_BD)
+    {
+        switch (blendMode)
+        {
+        case 2:
+            backdropColor = alphaBrightnessIncrease(backdropColor);
+            break;
+        case 3:
+            backdropColor = alphaBrightnessDecrease(backdropColor);
+            break;
+        }
+    }
+    return backdropColor;
+}
+
+static void InitFrameRenderState(struct FrameRenderState *state, struct scanlineData *scanline)
+{
+    int bgnum;
+
+    state->mode = REG_DISPCNT & 3;
+    state->numOfBgs = (state->mode == 0 ? 4 : 3);
+    state->blendMode = ComputeEffectiveBlendMode();
+    state->backdropColor = ComputeBackdropColor();
+
+    state->win0On = (REG_DISPCNT & DISPCNT_WIN0_ON) != 0;
+    state->win1On = (REG_DISPCNT & DISPCNT_WIN1_ON) != 0;
+    state->objWinOn = ((REG_DISPCNT & DISPCNT_OBJWIN_ON) && (REG_DISPCNT & DISPCNT_OBJ_ON));
+    state->hasWindows = state->win0On || state->win1On || state->objWinOn;
+
+    if (state->win0On)
+    {
+#ifdef PLATFORM_SDL2
+        u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
+        state->win0Left = horizontalBounds >> 16;
+        state->win0Right = horizontalBounds & 0xFFFF;
+#else
+        state->win0Left = REG_WIN0H >> 8;
+        state->win0Right = REG_WIN0H & 0xFF;
+#endif
+        state->win0Bottom = REG_WIN0V & 0xFF;
+        state->win0Top = (REG_WIN0V & 0xFF00) >> 8;
+    }
+    if (state->win1On)
+    {
+#ifdef PLATFORM_SDL2
+        u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
+        state->win1Left = horizontalBounds >> 16;
+        state->win1Right = horizontalBounds & 0xFFFF;
+#else
+        state->win1Left = REG_WIN1H >> 8;
+        state->win1Right = REG_WIN1H & 0xFF;
+#endif
+        state->win1Bottom = REG_WIN1V & 0xFF;
+        state->win1Top = (REG_WIN1V & 0xFF00) >> 8;
+    }
+
+    memset(scanline->prioritySortedBgsCount, 0, sizeof(scanline->prioritySortedBgsCount));
+    for (bgnum = 0; bgnum < state->numOfBgs; bgnum++)
+    {
+        uint16_t bgcnt = *(uint16_t *)(REG_ADDR_BG0CNT + bgnum * 2);
+        uint16_t priority = bgcnt & 3;
+        char priorityCount = scanline->prioritySortedBgsCount[priority];
+
+        scanline->bgcnts[bgnum] = bgcnt;
+        scanline->bgtoprio[bgnum] = priority;
+        scanline->prioritySortedBgs[priority][priorityCount] = bgnum;
+        scanline->prioritySortedBgsCount[priority]++;
+    }
+}
+
+static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRenderState *frameState)
+{
+    struct scanlineData *const scanline = &sScanlineData;
+    unsigned int mode;
+    unsigned char numOfBgs;
+    int bgnum, prnum;
+    unsigned int blendMode;
     unsigned int xpos;
     bool bgHasPixels[4] = {false, false, false, false};
 
-
-    //initialize priority bookkeeping data; zero layer buffers only when used
-    bool hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
+    bool hasWindows;
     bool windowsEnabled = false;
     uint16_t WIN0bottom = 0, WIN0top = 0, WIN0right = 0, WIN0left = 0;
     uint16_t WIN1bottom = 0, WIN1top = 0, WIN1right = 0, WIN1left = 0;
@@ -1501,83 +1594,137 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     bool hasUniformWindow = false;
     uint8_t uniformWinMask = 0x3F;
 
-    if (hasWindows)
+    if (frameState != NULL)
     {
-        if (REG_DISPCNT & DISPCNT_WIN0_ON)
-        {
-#ifdef PLATFORM_SDL2
-            u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
-            WIN0left = horizontalBounds >> 16;
-            WIN0right = horizontalBounds & 0xFFFF;
-#else
-            WIN0left = REG_WIN0H >> 8;
-            WIN0right = REG_WIN0H & 0xFF;
-#endif
-            WIN0bottom = (REG_WIN0V & 0xFF);
-            WIN0top = (REG_WIN0V & 0xFF00) >> 8;
-            if (WIN0top > WIN0bottom)
-                WIN0enable = (vcount >= WIN0top || vcount < WIN0bottom);
-            else
-                WIN0enable = (vcount >= WIN0top && vcount < WIN0bottom);
-            windowsEnabled = true;
-        }
-        if (REG_DISPCNT & DISPCNT_WIN1_ON)
-        {
-#ifdef PLATFORM_SDL2
-            u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
-            WIN1left = horizontalBounds >> 16;
-            WIN1right = horizontalBounds & 0xFFFF;
-#else
-            WIN1left = REG_WIN1H >> 8;
-            WIN1right = REG_WIN1H & 0xFF;
-#endif
-            WIN1bottom = (REG_WIN1V & 0xFF);
-            WIN1top = (REG_WIN1V & 0xFF00) >> 8;
-            if (WIN1top > WIN1bottom)
-                WIN1enable = (vcount >= WIN1top || vcount < WIN1bottom);
-            else
-                WIN1enable = (vcount >= WIN1top && vcount < WIN1bottom);
-            windowsEnabled = true;
-        }
-        if ((REG_DISPCNT & DISPCNT_OBJWIN_ON) && (REG_DISPCNT & DISPCNT_OBJ_ON))
-            windowsEnabled = true;
+        mode = frameState->mode;
+        numOfBgs = frameState->numOfBgs;
+        blendMode = frameState->blendMode;
+        hasWindows = frameState->hasWindows;
 
-        if (windowsEnabled && !(REG_DISPCNT & DISPCNT_OBJWIN_ON))
+        if (hasWindows)
         {
-            if (!WIN0enable && !WIN1enable)
+            if (frameState->win0On)
             {
-                hasUniformWindow = true;
-                uniformWinMask = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+                WIN0left = frameState->win0Left;
+                WIN0right = frameState->win0Right;
+                WIN0top = frameState->win0Top;
+                WIN0bottom = frameState->win0Bottom;
+                WIN0enable = (WIN0top > WIN0bottom)
+                    ? (vcount >= WIN0top || vcount < WIN0bottom)
+                    : (vcount >= WIN0top && vcount < WIN0bottom);
+                windowsEnabled = true;
             }
-            else if (WIN0enable && WIN0left == 0 && WIN0right >= DISPLAY_WIDTH)
+            if (frameState->win1On)
             {
-                hasUniformWindow = true;
-                uniformWinMask = REG_WININ & 0x3F;
+                WIN1left = frameState->win1Left;
+                WIN1right = frameState->win1Right;
+                WIN1top = frameState->win1Top;
+                WIN1bottom = frameState->win1Bottom;
+                WIN1enable = (WIN1top > WIN1bottom)
+                    ? (vcount >= WIN1top || vcount < WIN1bottom)
+                    : (vcount >= WIN1top && vcount < WIN1bottom);
+                windowsEnabled = true;
             }
-            else if (!WIN0enable && WIN1enable && WIN1left == 0 && WIN1right >= DISPLAY_WIDTH)
+            if (frameState->objWinOn)
+                windowsEnabled = true;
+        }
+    }
+    else
+    {
+        mode = REG_DISPCNT & 3;
+        numOfBgs = (mode == 0 ? 4 : 3);
+        blendMode = ComputeEffectiveBlendMode();
+        hasWindows = (REG_DISPCNT & (DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJWIN_ON)) != 0;
+
+        if (hasWindows)
+        {
+            if (REG_DISPCNT & DISPCNT_WIN0_ON)
             {
-                hasUniformWindow = true;
-                uniformWinMask = (REG_WININ >> 8) & 0x3F;
+#ifdef PLATFORM_SDL2
+                u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
+                WIN0left = horizontalBounds >> 16;
+                WIN0right = horizontalBounds & 0xFFFF;
+#else
+                WIN0left = REG_WIN0H >> 8;
+                WIN0right = REG_WIN0H & 0xFF;
+#endif
+                WIN0bottom = (REG_WIN0V & 0xFF);
+                WIN0top = (REG_WIN0V & 0xFF00) >> 8;
+                if (WIN0top > WIN0bottom)
+                    WIN0enable = (vcount >= WIN0top || vcount < WIN0bottom);
+                else
+                    WIN0enable = (vcount >= WIN0top && vcount < WIN0bottom);
+                windowsEnabled = true;
             }
+            if (REG_DISPCNT & DISPCNT_WIN1_ON)
+            {
+#ifdef PLATFORM_SDL2
+                u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
+                WIN1left = horizontalBounds >> 16;
+                WIN1right = horizontalBounds & 0xFFFF;
+#else
+                WIN1left = REG_WIN1H >> 8;
+                WIN1right = REG_WIN1H & 0xFF;
+#endif
+                WIN1bottom = (REG_WIN1V & 0xFF);
+                WIN1top = (REG_WIN1V & 0xFF00) >> 8;
+                if (WIN1top > WIN1bottom)
+                    WIN1enable = (vcount >= WIN1top || vcount < WIN1bottom);
+                else
+                    WIN1enable = (vcount >= WIN1top && vcount < WIN1bottom);
+                windowsEnabled = true;
+            }
+            if ((REG_DISPCNT & DISPCNT_OBJWIN_ON) && (REG_DISPCNT & DISPCNT_OBJ_ON))
+                windowsEnabled = true;
+        }
+    }
+
+    if (windowsEnabled && !(REG_DISPCNT & DISPCNT_OBJWIN_ON))
+    {
+        if (!WIN0enable && !WIN1enable)
+        {
+            hasUniformWindow = true;
+            uniformWinMask = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+        }
+        else if (WIN0enable && WIN0left == 0 && WIN0right >= DISPLAY_WIDTH)
+        {
+            hasUniformWindow = true;
+            uniformWinMask = REG_WININ & 0x3F;
+        }
+        else if (!WIN0enable && WIN1enable && WIN1left == 0 && WIN1right >= DISPLAY_WIDTH)
+        {
+            hasUniformWindow = true;
+            uniformWinMask = (REG_WININ >> 8) & 0x3F;
         }
     }
 
     bool directBgRender = ((!windowsEnabled || hasUniformWindow) && blendMode == 0 && !sHasSemiTransparentOam && (mode == 0 || mode == 1));
     uint8_t spritePriorityMask = 0;
-    memset(scanline.prioritySortedBgsCount, 0, sizeof(scanline.prioritySortedBgsCount));
 
-    for (bgnum = 0; bgnum < numOfBgs; bgnum++)
+    if (frameState == NULL)
     {
-        uint16_t bgcnt = *(uint16_t*)(REG_ADDR_BG0CNT + bgnum * 2);
-        uint16_t priority;
-        scanline.bgcnts[bgnum] = bgcnt;
-        scanline.bgtoprio[bgnum] = priority = (bgcnt & 3);
-        
-        char priorityCount = scanline.prioritySortedBgsCount[priority];
-        scanline.prioritySortedBgs[priority][priorityCount] = bgnum;
-        scanline.prioritySortedBgsCount[priority]++;
-        if (!directBgRender && isbgEnabled(bgnum))
-            memset(scanline.layers[bgnum], 0, sizeof(scanline.layers[bgnum]));
+        memset(scanline->prioritySortedBgsCount, 0, sizeof(scanline->prioritySortedBgsCount));
+        for (bgnum = 0; bgnum < numOfBgs; bgnum++)
+        {
+            uint16_t bgcnt = *(uint16_t *)(REG_ADDR_BG0CNT + bgnum * 2);
+            uint16_t priority;
+            scanline->bgcnts[bgnum] = bgcnt;
+            scanline->bgtoprio[bgnum] = priority = (bgcnt & 3);
+
+            char priorityCount = scanline->prioritySortedBgsCount[priority];
+            scanline->prioritySortedBgs[priority][priorityCount] = bgnum;
+            scanline->prioritySortedBgsCount[priority]++;
+            if (!directBgRender && isbgEnabled(bgnum))
+                memset(scanline->layers[bgnum], 0, sizeof(scanline->layers[bgnum]));
+        }
+    }
+    else if (!directBgRender)
+    {
+        for (bgnum = 0; bgnum < numOfBgs; bgnum++)
+        {
+            if (isbgEnabled(bgnum))
+                memset(scanline->layers[bgnum], 0, sizeof(scanline->layers[bgnum]));
+        }
     }
 
     if (directBgRender)
@@ -1588,16 +1735,16 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         uint64_t tSpr0 = SDL_GetPerformanceCounter();
 #endif
         if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ))
-            DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
+            DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
 #endif
 
         for (prnum = 3; prnum >= 0; prnum--)
         {
-            for (char prsub = scanline.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+            for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
             {
-                char bg = scanline.prioritySortedBgs[prnum][prsub];
+                char bg = scanline->prioritySortedBgs[prnum][prsub];
                 if (!(isbgEnabled(bg)) || !(uniformWinMask & (1 << bg)))
                     continue;
 #ifdef PERF_PROFILE_LOG
@@ -1605,13 +1752,13 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 #endif
                 if (mode == 1 && bg == 2)
                 {
-                    RenderRotScaleBGScanline(bg, scanline.bgcnts[bg], REG_BG2X, REG_BG2Y, vcount, pixels);
+                    RenderRotScaleBGScanline(bg, scanline->bgcnts[bg], REG_BG2X, REG_BG2Y, vcount, pixels);
                 }
                 else
                 {
                     uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bg * 4);
                     uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
-                    RenderBGScanline(bg, scanline.bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
+                    RenderBGScanline(bg, scanline->bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
                 }
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
@@ -1622,7 +1769,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 #ifdef PERF_PROFILE_LOG
                 uint64_t tSc0 = SDL_GetPerformanceCounter();
 #endif
-                uint16_t *src = scanline.spriteLayers[prnum];
+                uint16_t *src = scanline->spriteLayers[prnum];
                 uint16_t minX = sSpriteSpanMinX[prnum];
                 uint16_t maxX = sSpriteSpanMaxX[prnum];
                 for (xpos = minX; xpos < maxX; xpos++)
@@ -1662,7 +1809,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum]);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -1678,7 +1825,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
 #ifdef PERF_PROFILE_LOG
             uint64_t tBg0 = SDL_GetPerformanceCounter();
 #endif
-            RenderRotScaleBGScanline(bgnum, scanline.bgcnts[bgnum], REG_BG2X, REG_BG2Y, vcount, scanline.layers[bgnum]);
+            RenderRotScaleBGScanline(bgnum, scanline->bgcnts[bgnum], REG_BG2X, REG_BG2Y, vcount, scanline->layers[bgnum]);
             bgHasPixels[bgnum] = true;
 #ifdef PERF_PROFILE_LOG
             gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
@@ -1695,7 +1842,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline.bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline.layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum]);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -1713,12 +1860,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         {
             //win0 checks
             if (WIN0enable && winCheckHorizontalBounds(WIN0left, WIN0right, xpos))
-                scanline.winMask[xpos] = REG_WININ & 0x3F;
+                scanline->winMask[xpos] = REG_WININ & 0x3F;
             //win1 checks
             else if (WIN1enable && winCheckHorizontalBounds(WIN1left, WIN1right, xpos))
-                scanline.winMask[xpos] = (REG_WININ >> 8) & 0x3F;
+                scanline->winMask[xpos] = (REG_WININ >> 8) & 0x3F;
             else
-                scanline.winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
+                scanline->winMask[xpos] = (REG_WINOUT & 0x3F) | WINMASK_WINOUT;
         }
     }
 
@@ -1728,20 +1875,20 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     if (REG_DISPCNT & DISPCNT_OBJ_ON)
     {
         if (REG_DISPCNT & DISPCNT_OBJWIN_ON)
-            DrawSprites(&scanline, vcount, windowsEnabled, true, &spritePriorityMask);
+            DrawSprites(scanline, vcount, windowsEnabled, true, &spritePriorityMask);
         if (hasUniformWindow)
         {
             if (uniformWinMask & WINMASK_CLR)
-                DrawSprites(&scanline, vcount, false, false, &spritePriorityMask);
+                DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
             else
             {
-                memset(scanline.winMask, uniformWinMask, sizeof(scanline.winMask));
-                DrawSprites(&scanline, vcount, true, false, &spritePriorityMask);
+                memset(scanline->winMask, uniformWinMask, sizeof(scanline->winMask));
+                DrawSprites(scanline, vcount, true, false, &spritePriorityMask);
             }
         }
         else
         {
-            DrawSprites(&scanline, vcount, windowsEnabled, false, &spritePriorityMask);
+            DrawSprites(scanline, vcount, windowsEnabled, false, &spritePriorityMask);
         }
     }
 #ifdef PERF_PROFILE_LOG
@@ -1754,15 +1901,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
     //iterate trough every priority in order
     for (prnum = 3; prnum >= 0; prnum--)
     {
-        for (char prsub = scanline.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+        for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
         {
-            char bgnum = scanline.prioritySortedBgs[prnum][prsub];
+            char bgnum = scanline->prioritySortedBgs[prnum][prsub];
             //if background is enabled then draw it
             if (isbgEnabled(bgnum) && bgHasPixels[bgnum])
             {
                 if (hasUniformWindow && !(uniformWinMask & (1 << bgnum)))
                     continue;
-                uint16_t *src = scanline.layers[bgnum];
+                uint16_t *src = scanline->layers[bgnum];
                 bool bgBlendActive = (blendMode != 0) && (REG_BLDCNT & (1 << bgnum))
                                   && (!hasUniformWindow || ((uniformWinMask & WINMASK_CLR) != 0));
                 if ((!windowsEnabled || hasUniformWindow) && !bgBlendActive)
@@ -1807,7 +1954,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     
                     if (windowsEnabled)
                     {
-                        uint16_t mask = hasUniformWindow ? uniformWinMask : scanline.winMask[xpos];
+                        uint16_t mask = hasUniformWindow ? uniformWinMask : scanline->winMask[xpos];
                         winEffectEnable = ((mask & WINMASK_CLR) >> 5);
                         //if bg is disabled inside the window then do not draw the pixel
                         if (!(mask & (1 << bgnum)))
@@ -1824,7 +1971,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                         {
                         case 1:
                             //find targetB and blend it
-                            if (alphaBlendSelectTargetB(&scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled, spritePriorityMask))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled, spritePriorityMask))
                             {
                                 color = alphaBlendColor(targetA, targetB);
                             }
@@ -1847,7 +1994,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
         {
             if (hasUniformWindow && !(uniformWinMask & WINMASK_OBJ))
                 continue;
-            uint16_t *src = scanline.spriteLayers[prnum];
+            uint16_t *src = scanline->spriteLayers[prnum];
             uint16_t minX = sSpriteSpanMinX[prnum];
             uint16_t maxX = sSpriteSpanMaxX[prnum];
             if (!windowsEnabled || hasUniformWindow)
@@ -1866,7 +2013,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount)
                     if (getAlphaBit(src[xpos]))
                     {
                         //check if sprite pixel draws inside window
-                        if (!(scanline.winMask[xpos] & WINMASK_OBJ))
+                        if (!(scanline->winMask[xpos] & WINMASK_OBJ))
                             continue;
                         //draw the pixel
                         pixels[xpos] = src[xpos];
@@ -1962,39 +2109,34 @@ void DrawFrame(uint16_t *pixels)
         sCurrentFrameId = 1;
     }
 
+    bool midFrameIntr = HasMidFrameGraphicsIntr();
+    struct FrameRenderState frameState;
+    const struct FrameRenderState *frameStatePtr = NULL;
+    bool runHblankDma = true;
+    if (!midFrameIntr)
+    {
+        InitFrameRenderState(&frameState, &sScanlineData);
+        frameStatePtr = &frameState;
+        runHblankDma = HasEnabledDma(DMA_HBLANK);
+    }
+
     for (i = 0; i < scanlineCount; i++)
     {
         uint16_t *row = &pixels[i * DISPLAY_WIDTH];
         REG_VCOUNT = i;
-        if(((REG_DISPSTAT >> 8) & 0xFF) == REG_VCOUNT)
+        if ((REG_DISPSTAT & DISPSTAT_VCOUNT_INTR) && ((REG_DISPSTAT >> 8) & 0xFF) == REG_VCOUNT)
         {
             REG_DISPSTAT |= INTR_FLAG_VCOUNT;
-            if(REG_DISPSTAT & DISPSTAT_VCOUNT_INTR)
-                    gIntrTable[0]();
+            gIntrTable[0]();
         }
 
-        // Render the backdrop color before the each individual scanline.
-        // backdrop color brightness effects
-        unsigned int blendMode = (REG_BLDCNT >> 6) & 3;
-        uint16_t backdropColor = *(uint16_t *)PLTT;
-        if (REG_BLDCNT & BLDCNT_TGT1_BD)
-        {
-            switch (blendMode)
-            {
-            case 2:
-                backdropColor = alphaBrightnessIncrease(backdropColor);
-                break;
-            case 3:
-                backdropColor = alphaBrightnessDecrease(backdropColor);
-                break;
-            }
-        }
+        uint16_t backdropColor = midFrameIntr ? ComputeBackdropColor() : frameState.backdropColor;
 
 #ifdef PLATFORM_SDL2
         if (gbaView)
         {
             memsetu16(scanlinePixels, backdropColor, GBA_DISPLAY_WIDTH);
-            DrawScanline(scanlinePixels, i);
+            DrawScanline(scanlinePixels, i, frameStatePtr);
             if (gbaZoom)
                 memcpy(&sGbaZoomFrame[i * GBA_DISPLAY_WIDTH], scanlinePixels,
                        GBA_DISPLAY_WIDTH * sizeof(*pixels));
@@ -2012,24 +2154,28 @@ void DrawFrame(uint16_t *pixels)
 #ifdef PERF_PROFILE_LOG
             gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
 #endif
-            DrawScanline(row, i);
+            DrawScanline(row, i, frameStatePtr);
         }
         
+        if (midFrameIntr || runHblankDma || (REG_DISPSTAT & DISPSTAT_HBLANK_INTR))
+        {
 #ifdef PERF_PROFILE_LOG
-        uint64_t tDma0 = SDL_GetPerformanceCounter();
+            uint64_t tDma0 = SDL_GetPerformanceCounter();
 #endif
-        REG_DISPSTAT |= INTR_FLAG_HBLANK;
+            REG_DISPSTAT |= INTR_FLAG_HBLANK;
 
-        RunDMAs(DMA_HBLANK);
-        
-        if (REG_DISPSTAT & DISPSTAT_HBLANK_INTR)
-            gIntrTable[3]();
+            if (midFrameIntr || runHblankDma)
+                RunDMAs(DMA_HBLANK);
 
-        REG_DISPSTAT &= ~INTR_FLAG_HBLANK;
+            if (REG_DISPSTAT & DISPSTAT_HBLANK_INTR)
+                gIntrTable[3]();
+
+            REG_DISPSTAT &= ~INTR_FLAG_HBLANK;
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.dmaTicks += SDL_GetPerformanceCounter() - tDma0;
+#endif
+        }
         REG_DISPSTAT &= ~INTR_FLAG_VCOUNT;
-#ifdef PERF_PROFILE_LOG
-        gPerfDrawStats.dmaTicks += SDL_GetPerformanceCounter() - tDma0;
-#endif
     }
 
 #ifdef PLATFORM_SDL2

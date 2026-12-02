@@ -49,6 +49,19 @@ static void InvalidateDmaDestination(const struct DMATransfer *dma)
 }
 #endif
 
+bool8 HasEnabledDma(u32 type)
+{
+    for (int dmaNum = 0; dmaNum < DMA_COUNT; dmaNum++)
+    {
+        const struct DMATransfer *dma = &DMAList[dmaNum];
+        u32 dmaCntReg = (&REG_DMA0CNT)[dmaNum * 3];
+        if (((dmaCntReg >> 16) & DMA_ENABLE) && (dma->control & DMA_ENABLE)
+         && (((dma->control & DMA_START_MASK) >> 12) == type))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 void RunDMAs(u32 type)
 {
     for (int dmaNum = 0; dmaNum < DMA_COUNT; dmaNum++)
