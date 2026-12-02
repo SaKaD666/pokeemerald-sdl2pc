@@ -341,7 +341,7 @@ ifeq ($(PORTABLE),1)
   ifeq ($(DINFO),1)
     override CFLAGS += -O0
   else
-    override CFLAGS += -O3
+    override CFLAGS += -O3 -flto=auto
   endif
 endif
 
