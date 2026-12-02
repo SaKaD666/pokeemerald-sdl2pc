@@ -1,6 +1,7 @@
 #ifdef PLATFORM_SDL2
 #include <assert.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
