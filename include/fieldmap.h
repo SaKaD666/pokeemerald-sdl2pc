@@ -20,7 +20,7 @@
 #define MAP_OFFSET_H (MAP_OFFSET * 2)
 
 #if defined(PLATFORM_SDL2) && !defined(ENABLE_WIDE_OBJECT_SPAWN)
-#define ENABLE_WIDE_OBJECT_SPAWN 0
+#define ENABLE_WIDE_OBJECT_SPAWN 1
 #endif
 
 #include "main.h"
