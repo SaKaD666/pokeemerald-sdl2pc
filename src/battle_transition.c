@@ -70,6 +70,46 @@ static u16 GetTransitionBg0MapBytes(void)
     return BG_SCREEN_SIZE;
 }
 
+#ifdef PLATFORM_SDL2
+static u16 FindSolidTransitionTile(const u16 *src, const u16 *tileset)
+{
+    s32 i, w;
+
+    for (i = 0; i < 20 * 32; i++)
+    {
+        u16 entry = src[i];
+        u16 tileId = entry & 0x3FF;
+        const u32 *tileData = (const u32 *)tileset + tileId * 8;
+        u32 first = tileData[0];
+
+        if (tileId == 0 || first == 0)
+            continue;
+        for (w = 1; w < 8; w++)
+        {
+            if (tileData[w] != first)
+                break;
+        }
+        if (w == 8)
+            return entry | 0xF000;
+    }
+    return src[0] | 0xF000;
+}
+
+static void CopyCenteredTransitionTilemap(u16 *tilemap, const u16 *src, const u16 *tileset, bool8 fillSolid)
+{
+    s16 i, j;
+    u16 fillTile = (fillSolid && tileset != NULL) ? FindSolidTransitionTile(src, tileset) : 0;
+
+    CpuFill16(fillTile, tilemap, GetTransitionBg0MapBytes());
+    InvalidateBgTilemapVramRange(tilemap, GetTransitionBg0MapBytes());
+    for (i = 0; i < 20; i++)
+    {
+        for (j = 0; j < 30; j++)
+            SetTransitionTile(tilemap, i + 1, j + 5, src[i * 32 + j]);
+    }
+}
+#endif
+
 struct TransitionData
 {
     vu8 VBlank_DMA;
@@ -582,9 +622,15 @@ static const TransitionStateFunc sPokeballsTrail_Funcs[] =
     PokeballsTrail_End
 };
 
+#ifdef PLATFORM_SDL2
+#define NUM_POKEBALL_TRAILS 6
+static const s16 sPokeballsTrail_StartXCoords[2] = { -16, DISPLAY_WIDTH + 16 };
+static const s16 sPokeballsTrail_Delays[NUM_POKEBALL_TRAILS] = {0, 32, 64, 18, 48, 24};
+#else
 #define NUM_POKEBALL_TRAILS 5
 static const s16 sPokeballsTrail_StartXCoords[2] = { -16, DISPLAY_WIDTH + 16 };
 static const s16 sPokeballsTrail_Delays[NUM_POKEBALL_TRAILS] = {0, 32, 64, 18, 48};
+#endif
 static const s16 sPokeballsTrail_Speeds[2] = {8, -8};
 
 static const TransitionStateFunc sClockwiseWipe_Funcs[] =
@@ -677,11 +723,17 @@ static const TransitionStateFunc sShredSplit_Funcs[] =
 {
     ShredSplit_Init,
     ShredSplit_Main,
+#ifndef PLATFORM_SDL2
     ShredSplit_BrokenCheck,
+#endif
     ShredSplit_End
 };
 
+#ifdef PLATFORM_SDL2
+static const u8 sShredSplit_SectionYCoords[] = {43, DISPLAY_HEIGHT - 45};
+#else
 static const u8 sShredSplit_SectionYCoords[] = {39, DISPLAY_HEIGHT - 41};
+#endif
 static const s16 sShredSplit_SectionMoveDirs[] = {1, -1};
 
 static const TransitionStateFunc sBlackhole_Funcs[] =
@@ -844,6 +896,15 @@ static const TransitionStateFunc sAngledWipes_Funcs[] =
 static const s16 sAngledWipes_MoveData[NUM_ANGLED_WIPES][5] =
 {
 // startX          startY          endX            endY            yDirection
+#ifdef PLATFORM_SDL2
+    {75,            0,              0,              DISPLAY_HEIGHT, 0},
+    {139,           DISPLAY_HEIGHT, DISPLAY_WIDTH,  99,             1},
+    {DISPLAY_WIDTH, 81,             75,             0,              1},
+    {0,             36,             192,            DISPLAY_HEIGHT, 0},
+    {192,           DISPLAY_HEIGHT, 245,            0,              1},
+    {75,            0,              224,            DISPLAY_HEIGHT, 0},
+    {224,           DISPLAY_HEIGHT, 64,             0,              1},
+#else
     {56,            0,              0,              DISPLAY_HEIGHT, 0},
     {104,           DISPLAY_HEIGHT, DISPLAY_WIDTH,  88,             1},
     {DISPLAY_WIDTH, 72,             56,             0,              1},
@@ -851,6 +912,7 @@ static const s16 sAngledWipes_MoveData[NUM_ANGLED_WIPES][5] =
     {144,           DISPLAY_HEIGHT, 184,            0,              1},
     {56,            0,              168,            DISPLAY_HEIGHT, 0},
     {168,           DISPLAY_HEIGHT, 48,             0,              1},
+#endif
 };
 
 static const s16 sAngledWipes_EndDelays[NUM_ANGLED_WIPES] = {8, 4, 2, 1, 1, 1, 0};
@@ -1046,7 +1108,11 @@ static const TransitionStateFunc sFrontierSquaresScroll_Funcs[] =
 #define SQUARE_SIZE 4
 #define SCROLL_SQUARES_PER_AXIS (32 / SQUARE_SIZE)
 #define SQUARES_RIGHT_EDGE (MARGIN_SIZE + NUM_SQUARES_PER_ROW * SQUARE_SIZE)
+#ifdef PLATFORM_SDL2
+#define MARGIN_SIZE 2 // Center 9x6 squares (36 tiles) in 40-tile wide 320px screen.
+#else
 #define MARGIN_SIZE 1 // Squares do not fit evenly across the width, so there is a margin on either side.
+#endif
 #define NUM_SQUARES_PER_ROW ((DISPLAY_WIDTH - (MARGIN_SIZE * 8 * 2)) / (SQUARE_SIZE * 8))
 #define NUM_SQUARES_PER_COL ((DISPLAY_HEIGHT + SQUARE_SIZE * 8 - 1) / (SQUARE_SIZE * 8))
 #define NUM_SQUARES         (NUM_SQUARES_PER_ROW * NUM_SQUARES_PER_COL)
@@ -1608,13 +1674,20 @@ static bool8 BigPokeball_SetGfx(struct Task *task)
     s16 i, j;
     u16 *tilemap, *tileset;
     const u16 *bigPokeballMap;
+#ifdef PLATFORM_SDL2
+    s16 xOffset = IsWideFieldUi() ? 5 : 0;
+    s16 yOffset = IsWideFieldUi() ? 1 : 0;
+#else
+    s16 xOffset = 0;
+    s16 yOffset = 0;
+#endif
 
     GetBg0TilesDst(&tilemap, &tileset);
     bigPokeballMap = sBigPokeball_Tilemap;
     for (i = 0; i < 20; i++)
     {
         for (j = 0; j < 30; j++, bigPokeballMap++)
-            SetTransitionTile(tilemap, i, j, *bigPokeballMap);
+            SetTransitionTile(tilemap, i + yOffset, j + xOffset, *bigPokeballMap);
     }
 
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
@@ -1628,7 +1701,15 @@ static bool8 Aqua_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
 
     GetBg0TilesDst(&tilemap, &tileset);
-    LZ77UnCompVram(sTeamAqua_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sTeamAqua_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sTeamAqua_Tilemap, tilemap);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -1640,7 +1721,15 @@ static bool8 Magma_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
 
     GetBg0TilesDst(&tilemap, &tileset);
-    LZ77UnCompVram(sTeamMagma_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sTeamMagma_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sTeamMagma_Tilemap, tilemap);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -1653,7 +1742,12 @@ static bool8 Regice_SetGfx(struct Task *task)
 
     GetBg0TilesDst(&tilemap, &tileset);
     LoadPalette(sRegice_Palette, BG_PLTT_ID(15), sizeof(sRegice_Palette));
-    CpuCopy16(sRegice_Tilemap, tilemap, 0x500);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)sRegice_Tilemap, NULL, FALSE);
+    else
+#endif
+        CpuCopy16(sRegice_Tilemap, tilemap, 0x500);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -1666,7 +1760,12 @@ static bool8 Registeel_SetGfx(struct Task *task)
 
     GetBg0TilesDst(&tilemap, &tileset);
     LoadPalette(sRegisteel_Palette, BG_PLTT_ID(15), sizeof(sRegisteel_Palette));
-    CpuCopy16(sRegisteel_Tilemap, tilemap, 0x500);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)sRegisteel_Tilemap, NULL, FALSE);
+    else
+#endif
+        CpuCopy16(sRegisteel_Tilemap, tilemap, 0x500);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -1679,7 +1778,12 @@ static bool8 Regirock_SetGfx(struct Task *task)
 
     GetBg0TilesDst(&tilemap, &tileset);
     LoadPalette(sRegirock_Palette, BG_PLTT_ID(15), sizeof(sRegirock_Palette));
-    CpuCopy16(sRegirock_Tilemap, tilemap, 0x500);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)sRegirock_Tilemap, NULL, FALSE);
+    else
+#endif
+        CpuCopy16(sRegirock_Tilemap, tilemap, 0x500);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -1695,7 +1799,15 @@ static bool8 Kyogre_Init(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     CpuFill16(0, tilemap, GetTransitionBg0MapBytes());
     LZ77UnCompVram(sKyogre_Tileset, tileset);
-    LZ77UnCompVram(sKyogre_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sKyogre_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, tileset, TRUE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sKyogre_Tilemap, tilemap);
 
     task->tState++;
     return FALSE;
@@ -2513,6 +2625,10 @@ static bool8 Mugshot_Init(struct Task *task)
     task->tSinIndex = 0;
     task->tTopBannerX = 1;
     task->tBottomBannerX = DISPLAY_WIDTH - 1;
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+        sTransitionData->BG0VOFS = -10;
+#endif
     sTransitionData->WININ = WININ_WIN0_ALL;
     sTransitionData->WINOUT = WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR;
     sTransitionData->WIN0V = DISPLAY_HEIGHT;
@@ -2788,7 +2904,12 @@ static void VBlankCB_MugshotsFadeOut(void)
     if (sTransitionData->VBlank_DMA != 0)
         DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
     REG_BLDCNT = sTransitionData->BLDCNT;
+#ifdef PLATFORM_SDL2
+    REG_BLDY = gScanlineEffectRegBuffers[1][0];
+    DmaSet(0, &gScanlineEffectRegBuffers[1][1], &REG_BLDY, B_TRANS_DMA_FLAGS);
+#else
     DmaSet(0, gScanlineEffectRegBuffers[1], &REG_BLDY, B_TRANS_DMA_FLAGS);
+#endif
 }
 
 static void HBlankCB_Mugshots(void)
@@ -2808,13 +2929,18 @@ static void Mugshots_CreateTrainerPics(struct Task *task)
     struct Sprite *opponentSprite, *playerSprite;
 
     s16 mugshotId = task->tMugshotId;
+#ifdef PLATFORM_SDL2
+    s16 yOffset = IsWideFieldUi() ? 10 : 0;
+#else
+    s16 yOffset = 0;
+#endif
     task->tOpponentSpriteId = CreateTrainerSprite(sMugshotsTrainerPicIDsTable[mugshotId],
                                                   sMugshotsOpponentCoords[mugshotId][0] - 32,
-                                                  sMugshotsOpponentCoords[mugshotId][1] + 42,
+                                                  sMugshotsOpponentCoords[mugshotId][1] + 42 + yOffset,
                                                   0, gDecompressionBuffer);
     task->tPlayerSpriteId = CreateTrainerSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender),
                                                 DISPLAY_WIDTH + 32,
-                                                106,
+                                                106 + yOffset,
                                                 0, gDecompressionBuffer);
 
     opponentSprite = &gSprites[task->tOpponentSpriteId];
@@ -3060,9 +3186,16 @@ static void VBlankCB_ShredSplit(void)
     REG_WININ = sTransitionData->WININ;
     REG_WINOUT = sTransitionData->WINOUT;
     REG_WIN0V = sTransitionData->WIN0V;
+#ifdef PLATFORM_SDL2
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * sizeof(u16));
+    REG_BG1HOFS = REG_BG2HOFS = REG_BG3HOFS = gScanlineEffectRegBuffers[1][0];
+    StartTransitionWindowDma();
+#else
     if (sTransitionData->VBlank_DMA)
         DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 4);
     DmaSet(0, &gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT], &REG_WIN0H, B_TRANS_DMA_FLAGS);
+#endif
 }
 
 static void HBlankCB_Slice(void)
@@ -3105,7 +3238,13 @@ static bool8 ShredSplit_Init(struct Task *task)
     u16 i;
 
     InitTransitionData();
+#ifdef PLATFORM_SDL2
+    FillFieldTilemapForBattleTransition();
+#endif
     ScanlineEffect_Clear();
+#ifdef PLATFORM_SDL2
+    memset(sTransitionWindowBuffers, 0, sizeof(sTransitionWindowBuffers));
+#endif
 
     sTransitionData->WININ = WININ_WIN0_ALL;
     sTransitionData->WINOUT = 0;
@@ -3114,9 +3253,14 @@ static bool8 ShredSplit_Init(struct Task *task)
     for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
         gScanlineEffectRegBuffers[1][i] = sTransitionData->cameraX;
-        gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT + i] = DISPLAY_WIDTH;
         gScanlineEffectRegBuffers[0][i] = sTransitionData->cameraX;
+#ifdef PLATFORM_SDL2
+        GetTransitionWindowBuffer(0)[i] = PackTransitionWindow(0, DISPLAY_WIDTH);
+        GetTransitionWindowBuffer(1)[i] = PackTransitionWindow(0, DISPLAY_WIDTH);
+#else
+        gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT + i] = DISPLAY_WIDTH;
         gScanlineEffectRegBuffers[0][DISPLAY_HEIGHT + i] = DISPLAY_WIDTH;
+#endif
         gScanlineEffectRegBuffers[0][DISPLAY_HEIGHT * 2 + i] = 0;
         gScanlineEffectRegBuffers[0][DISPLAY_HEIGHT * 3 + i] = 256;
         gScanlineEffectRegBuffers[0][DISPLAY_HEIGHT * 4 + i] = 1;
@@ -3177,9 +3321,13 @@ static bool8 ShredSplit_Main(struct Task *task)
                             *ptr3 += *ptr1;
                     }
                     ptr2 = &gScanlineEffectRegBuffers[0][y];
-                    ptr3 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT];
                     *ptr2 = sTransitionData->cameraX + *ptr4;
+#ifdef PLATFORM_SDL2
+                    GetTransitionWindowBuffer(0)[y] = PackTransitionWindow(0, DISPLAY_WIDTH - *ptr4);
+#else
+                    ptr3 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT];
                     *ptr3 = DISPLAY_WIDTH - *ptr4;
+#endif
 
                     if (i == 0)
                         break;
@@ -3193,7 +3341,7 @@ static bool8 ShredSplit_Main(struct Task *task)
             for (k = 0; k < 2; k++)
             {
                 y = baseY[j] + 1 + (moveDirs[k] * -i * 2);
-                if (y <= DISPLAY_HEIGHT && (y != DISPLAY_HEIGHT / 2 || j != 1))
+                if (y >= 0 && y < DISPLAY_HEIGHT && (y != DISPLAY_HEIGHT / 2 || j != 1))
                 {
                     ptr4 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT * 2];
                     ptr3 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT * 3];
@@ -3212,9 +3360,13 @@ static bool8 ShredSplit_Main(struct Task *task)
                             *ptr3 += *ptr1;
                     }
                     ptr2 = &gScanlineEffectRegBuffers[0][y];
-                    ptr3 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT];
                     *ptr2 = sTransitionData->cameraX - *ptr4;
+#ifdef PLATFORM_SDL2
+                    GetTransitionWindowBuffer(0)[y] = PackTransitionWindow(*ptr4, DISPLAY_WIDTH + 1);
+#else
+                    ptr3 = &gScanlineEffectRegBuffers[0][y + DISPLAY_HEIGHT];
                     *ptr3 = (*ptr4 << 8) | (DISPLAY_WIDTH + 1);
+#endif
 
                     if (i == 0)
                         break;
@@ -3228,7 +3380,11 @@ static bool8 ShredSplit_Main(struct Task *task)
         task->tDelayTimer = 0;
 
     // Try increase effect's extent
+#ifdef PLATFORM_SDL2
+    if (task->tDelayTimer <= 0 && task->tExtent + 1 <= 23)
+#else
     if (task->tDelayTimer <= 0 && task->tExtent + 1 <= DISPLAY_HEIGHT / 8)
+#endif
     {
         task->tDelayTimer = task->tDelay;
         task->tExtent++;
@@ -3658,7 +3814,15 @@ static bool8 Groudon_Init(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     CpuFill16(0, tilemap, GetTransitionBg0MapBytes());
     LZ77UnCompVram(sGroudon_Tileset, tileset);
-    LZ77UnCompVram(sGroudon_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sGroudon_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, tileset, TRUE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sGroudon_Tilemap, tilemap);
 
     task->tState++;
     task->tTimer = 0;
@@ -3718,16 +3882,8 @@ static void Task_Rayquaza(u8 taskId)
 static void CopyRayquazaPanel(u16 *tilemap, u16 panel)
 {
     const u16 *src = (const u16 *)sRayquaza_Tilemap + panel * 1024;
-    const u16 margin = (DISPLAY_WIDTH - 256) / 16;
-    u16 y;
 
-    // Place one native 256px panel in the two horizontal BG0 blocks.
-    for (y = 0; y < 32; y++)
-    {
-        CpuCopy16(src, tilemap + y * 32 + margin, (32 - margin) * sizeof(*src));
-        CpuCopy16(src + 32 - margin, tilemap + 1024 + y * 32, margin * sizeof(*src));
-        src += 32;
-    }
+    CopyCenteredTransitionTilemap(tilemap, src, NULL, FALSE);
 }
 #endif
 
@@ -4433,6 +4589,9 @@ void GetBg0TilesDst(u16 **tilemap, u16 **tileset)
 static void FadeScreenBlack(void)
 {
     BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
+#ifdef PORTABLE
+    TransferPlttBuffer();
+#endif
 }
 
 static void SetSinWave(s16 *array, s16 sinAdd, s16 index, s16 indexIncrementer, s16 amplitude, s16 arrSize)
@@ -4626,7 +4785,15 @@ static bool8 FrontierLogoWiggle_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
 
     GetBg0TilesDst(&tilemap, &tileset);
-    LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sFrontierLogo_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);
     SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
@@ -4689,7 +4856,15 @@ static bool8 FrontierLogoWave_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
 
     GetBg0TilesDst(&tilemap, &tileset);
-    LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);
+#ifdef PLATFORM_SDL2
+    if (IsWideFieldUi())
+    {
+        LZ77UnCompWram(sFrontierLogo_Tilemap, gDecompressionBuffer);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+    }
+    else
+#endif
+        LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);
 
     task->tState++;
     return TRUE;
@@ -4893,7 +5068,7 @@ static bool8 FrontierSquares_Shrink(struct Task *task)
             LZ77UnCompVram(sFrontierSquares_Shrink2_Tileset, tileset);
             break;
         default:
-            FillBgTilemapBufferRect_Palette0(0, 1, 0, 0, 32, 32);
+            FillBgTilemapBufferRect_Palette0(0, 1, 0, 0, DISPLAY_WIDTH / 8, 32);
             CopyBgTilemapBufferToVram(0);
             task->tState++;
             return FALSE;
