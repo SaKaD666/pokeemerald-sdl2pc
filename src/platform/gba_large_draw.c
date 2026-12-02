@@ -124,14 +124,18 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint32_t p6 = (packed >> 24) & 0x0Fu, p7 = (packed >> 28) & 0x0Fu;
             if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
             {
-                dst[0] = tilePal[p0] | 0x8000;
-                dst[1] = tilePal[p1] | 0x8000;
-                dst[2] = tilePal[p2] | 0x8000;
-                dst[3] = tilePal[p3] | 0x8000;
-                dst[4] = tilePal[p4] | 0x8000;
-                dst[5] = tilePal[p5] | 0x8000;
-                dst[6] = tilePal[p6] | 0x8000;
-                dst[7] = tilePal[p7] | 0x8000;
+                uint64_t out0 = ((uint64_t)tilePal[p0]
+                                | ((uint64_t)tilePal[p1] << 16)
+                                | ((uint64_t)tilePal[p2] << 32)
+                                | ((uint64_t)tilePal[p3] << 48))
+                                | 0x8000800080008000ULL;
+                uint64_t out1 = ((uint64_t)tilePal[p4]
+                                | ((uint64_t)tilePal[p5] << 16)
+                                | ((uint64_t)tilePal[p6] << 32)
+                                | ((uint64_t)tilePal[p7] << 48))
+                                | 0x8000800080008000ULL;
+                memcpy(dst, &out0, sizeof(out0));
+                memcpy(dst + 4, &out1, sizeof(out1));
             }
             else
             {
@@ -153,14 +157,18 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = packed & 0x0Fu;
             if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
             {
-                dst[0] = tilePal[p0] | 0x8000;
-                dst[1] = tilePal[p1] | 0x8000;
-                dst[2] = tilePal[p2] | 0x8000;
-                dst[3] = tilePal[p3] | 0x8000;
-                dst[4] = tilePal[p4] | 0x8000;
-                dst[5] = tilePal[p5] | 0x8000;
-                dst[6] = tilePal[p6] | 0x8000;
-                dst[7] = tilePal[p7] | 0x8000;
+                uint64_t out0 = ((uint64_t)tilePal[p0]
+                                | ((uint64_t)tilePal[p1] << 16)
+                                | ((uint64_t)tilePal[p2] << 32)
+                                | ((uint64_t)tilePal[p3] << 48))
+                                | 0x8000800080008000ULL;
+                uint64_t out1 = ((uint64_t)tilePal[p4]
+                                | ((uint64_t)tilePal[p5] << 16)
+                                | ((uint64_t)tilePal[p6] << 32)
+                                | ((uint64_t)tilePal[p7] << 48))
+                                | 0x8000800080008000ULL;
+                memcpy(dst, &out0, sizeof(out0));
+                memcpy(dst + 4, &out1, sizeof(out1));
             }
             else
             {
@@ -201,11 +209,6 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     const struct FieldTileSource *const *fieldSources = NULL;
 #ifdef PLATFORM_SDL2
     u32 mapEntryLimit = (BG_VRAM_SIZE - screenBaseBlock * BG_SCREEN_SIZE) / sizeof(*bgmap);
-    u32 packedBankCount = 0;
-    const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
-    bool fieldUi = bgNum == 0 && screenBaseBlock == FIELD_UI_MAP_BASE
-                && charBaseBlock == FIELD_UI_CHAR_BASE && (control >> 14) == FIELD_UI_SCREEN_SIZE
-                && bitsPerPixel == 4 && IsWideFieldUi();
 #endif
 
     if ((control >> 14) == 1 && bitsPerPixel == 4)
@@ -266,9 +269,19 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         uint8_t cacheCount = 0;
         bool cacheHasNonEmpty = false;
         bool tile0Empty = false;
+        const bool isWideMap = (mapWidth == 64);
+        const unsigned int tileBytes = bitsPerPixel * 8;
+#ifdef PLATFORM_SDL2
+        u32 packedBankCount = 0;
+        const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
+        bool fieldUi = bgNum == 0 && screenBaseBlock == FIELD_UI_MAP_BASE
+                    && charBaseBlock == FIELD_UI_CHAR_BASE && (control >> 14) == FIELD_UI_SCREEN_SIZE
+                    && bitsPerPixel == 4 && IsWideFieldUi();
+        const u32 charVramBase = charBaseBlock * BG_CHAR_SIZE;
+#endif
         if (bitsPerPixel == 4
 #ifdef PLATFORM_SDL2
-         && charBaseBlock * BG_CHAR_SIZE + TILE_SIZE_4BPP <= BG_VRAM_SIZE
+         && charVramBase + TILE_SIZE_4BPP <= BG_VRAM_SIZE
 #endif
         )
         {
@@ -285,7 +298,7 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             if (x + span > DISPLAY_WIDTH)
                 span = DISPLAY_WIDTH - x;
 
-            unsigned int blockX = (mapWidth == 64) ? (xx >> 8) : 0;
+            unsigned int blockX = isWideMap ? (xx >> 8) : 0;
             unsigned int tileIndex = rowBase + blockX * 0x400 + ((xx & 0xFF) >> 3);
 #ifdef PLATFORM_SDL2
             if (tileIndex >= mapEntryLimit)
@@ -340,14 +353,14 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             bool vFlip = (entry & (1 << 11)) != 0;
             unsigned int tileY = vFlip ? (7 - baseTileY) : baseTileY;
             bool hFlip = (entry & (1 << 10)) != 0;
-            uint32_t tileLoc = tileNum * (bitsPerPixel * 8);
+            uint32_t tileLoc = tileNum * tileBytes;
             const struct FieldTileSource *source = fieldSources == NULL ? NULL : GetDisplayedFieldTileSource(fieldSources, tileIndex);
             const uint8_t *tileData;
 #ifdef PLATFORM_SDL2
             if (banks & BG_TILEMAP_TILE_BANK)
             {
-                u32 offset = charBaseBlock * BG_CHAR_SIZE + tileLoc;
-                if (offset + bitsPerPixel * 8 > BG_VRAM_EXT_SIZE)
+                u32 offset = charVramBase + tileLoc;
+                if (offset + tileBytes > BG_VRAM_EXT_SIZE)
                 {
                     if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
                     {
@@ -370,7 +383,7 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             else
             {
 #ifdef PLATFORM_SDL2
-                if (charBaseBlock * BG_CHAR_SIZE + tileLoc + bitsPerPixel * 8 > BG_VRAM_SIZE)
+                if (charVramBase + tileLoc + tileBytes > BG_VRAM_SIZE)
                 {
                     if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
                     {
@@ -479,6 +492,13 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     }
 
     bool hasPixels = false;
+#ifdef PLATFORM_SDL2
+    u32 packedBankCount = 0;
+    const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
+    bool fieldUi = bgNum == 0 && screenBaseBlock == FIELD_UI_MAP_BASE
+                && charBaseBlock == FIELD_UI_CHAR_BASE && (control >> 14) == FIELD_UI_SCREEN_SIZE
+                && bitsPerPixel == 4 && IsWideFieldUi();
+#endif
 
     lineNum = applyBGVerticalMosaicEffect(lineNum);
 
