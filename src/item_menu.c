@@ -1255,6 +1255,9 @@ void UpdatePocketItemList(u8 pocketId)
         break;
     }
 
+    if (gBagMenu == NULL)
+        return;
+
     gBagMenu->numItemStacks[pocketId] = 0;
 
     for (i = 0; i < pocket->capacity && pocket->itemSlots[i].itemId; i++)
@@ -1278,6 +1281,9 @@ static void UpdatePocketItemLists(void)
 
 void UpdatePocketListPosition(u8 pocketId)
 {
+    if (gBagMenu == NULL)
+        return;
+
     SetCursorWithinListBounds(&gBagPosition.scrollPosition[pocketId], &gBagPosition.cursorPosition[pocketId], gBagMenu->numShownItems[pocketId], gBagMenu->numItemStacks[pocketId]);
 }
 

@@ -436,7 +436,15 @@ static void FadeInScreenWithWeather(void)
         }
         break;
     case WEATHER_FOG_HORIZONTAL:
-        if (FadeInScreen_FogHorizontal() == FALSE)
+        if (IsDayNightActiveInOverworld())
+        {
+            if (FadeInScreen_ColorMap(gWeatherPtr->targetColorMapIndex) == FALSE)
+            {
+                gWeatherPtr->colorMapIndex = gWeatherPtr->targetColorMapIndex;
+                gWeatherPtr->palProcessingState = WEATHER_PAL_STATE_IDLE;
+            }
+        }
+        else if (FadeInScreen_FogHorizontal() == FALSE)
         {
             gWeatherPtr->colorMapIndex = 0;
             gWeatherPtr->palProcessingState = WEATHER_PAL_STATE_IDLE;
