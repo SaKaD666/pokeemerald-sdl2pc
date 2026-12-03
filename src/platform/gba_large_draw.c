@@ -855,20 +855,43 @@ static uint16_t alphaBrightnessDecrease(uint16_t targetA)
 
 static uint16_t sSpriteSpanMinX[4];
 static uint16_t sSpriteSpanMaxX[4];
+static uint8_t sRowSpritePrioMask[DISPLAY_HEIGHT];
+static uint8_t sRowObjWinMask[DISPLAY_HEIGHT];
+static uint16_t sRowSpriteMinX[DISPLAY_HEIGHT][4];
+static uint16_t sRowSpriteMaxX[DISPLAY_HEIGHT][4];
+static bool sUseActiveOamList;
+
+static inline void GetSpriteRowSpan(uint16_t vcount, unsigned int prio, uint16_t *minXOut, uint16_t *maxXOut)
+{
+    if (sUseActiveOamList)
+    {
+        *minXOut = sRowSpriteMinX[vcount][prio];
+        *maxXOut = sRowSpriteMaxX[vcount][prio];
+    }
+    else
+    {
+        *minXOut = sSpriteSpanMinX[prio];
+        *maxXOut = sSpriteSpanMaxX[prio];
+    }
+}
 
 //outputs the blended pixel in colorOutput, the prxxx are the bg priority and subpriority, pixelpos is pixel offset in scanline
-static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, bool spriteBlendEnabled, uint8_t spritePriorityMask)
+static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, uint16_t vcount, bool spriteBlendEnabled, uint8_t spritePriorityMask)
 {   
     //iterate trough every possible bg to blend with, starting from specified priorities from arguments
     for (unsigned int blndprnum = prnum; blndprnum <= 3; blndprnum++)
     {
         //check if sprite is available to blend with, if sprite blending is enabled
-        if (spriteBlendEnabled && (spritePriorityMask & (1u << blndprnum))
-         && pixelpos >= sSpriteSpanMinX[blndprnum] && pixelpos < sSpriteSpanMaxX[blndprnum]
-         && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
+        if (spriteBlendEnabled && (spritePriorityMask & (1u << blndprnum)))
         {
-            *colorOutput = scanline->spriteLayers[blndprnum][pixelpos];
-            return true;
+            uint16_t sprMinX, sprMaxX;
+            GetSpriteRowSpan(vcount, blndprnum, &sprMinX, &sprMaxX);
+            if (pixelpos >= sprMinX && pixelpos < sprMaxX
+             && getAlphaBit(scanline->spriteLayers[blndprnum][pixelpos]) == 1)
+            {
+                *colorOutput = scanline->spriteLayers[blndprnum][pixelpos];
+                return true;
+            }
         }
             
         for (unsigned int blndprsub = prsub; blndprsub < scanline->prioritySortedBgsCount[blndprnum]; blndprsub++)
@@ -942,7 +965,6 @@ static struct ActiveOamEntry sActiveSprites[OAM_ENTRY_COUNT];
 static int sActiveSpriteCount;
 static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
 static int sActiveObjWinSpriteCount;
-static bool sUseActiveOamList;
 static bool sHasSemiTransparentOam;
 
 static void CollectActiveOams(int viewWidth, int viewHeight)
@@ -950,6 +972,8 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
     sActiveSpriteCount = 0;
     sActiveObjWinSpriteCount = 0;
     sHasSemiTransparentOam = false;
+    memset(sRowSpritePrioMask, 0, (size_t)viewHeight);
+    memset(sRowObjWinMask, 0, (size_t)viewHeight);
     for (int p = 0; p < 4; p++)
     {
         sSpriteSpanMinX[p] = (uint16_t)viewWidth;
@@ -1020,16 +1044,40 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
             .yStart = (int16_t)y,
             .yEnd = (int16_t)(y + half_height * 2),
         };
+        int rowStart = entry.yStart < 0 ? 0 : entry.yStart;
+        int rowEnd = entry.yEnd > viewHeight ? viewHeight : entry.yEnd;
         if (oam->objMode == 2)
+        {
+            for (int row = rowStart; row < rowEnd; row++)
+                sRowObjWinMask[row] = 1;
             sActiveObjWinSprites[sActiveObjWinSpriteCount++] = entry;
+        }
         else
         {
+            uint8_t prio = oam->priority;
+            uint8_t prioBit = (uint8_t)(1u << prio);
             if (oam->objMode == 1)
                 sHasSemiTransparentOam = true;
-            if ((uint16_t)minX < sSpriteSpanMinX[oam->priority])
-                sSpriteSpanMinX[oam->priority] = (uint16_t)minX;
-            if ((uint16_t)maxX > sSpriteSpanMaxX[oam->priority])
-                sSpriteSpanMaxX[oam->priority] = (uint16_t)maxX;
+            if ((uint16_t)minX < sSpriteSpanMinX[prio])
+                sSpriteSpanMinX[prio] = (uint16_t)minX;
+            if ((uint16_t)maxX > sSpriteSpanMaxX[prio])
+                sSpriteSpanMaxX[prio] = (uint16_t)maxX;
+            for (int row = rowStart; row < rowEnd; row++)
+            {
+                if (!(sRowSpritePrioMask[row] & prioBit))
+                {
+                    sRowSpriteMinX[row][prio] = (uint16_t)minX;
+                    sRowSpriteMaxX[row][prio] = (uint16_t)maxX;
+                    sRowSpritePrioMask[row] |= prioBit;
+                }
+                else
+                {
+                    if ((uint16_t)minX < sRowSpriteMinX[row][prio])
+                        sRowSpriteMinX[row][prio] = (uint16_t)minX;
+                    if ((uint16_t)maxX > sRowSpriteMaxX[row][prio])
+                        sRowSpriteMaxX[row][prio] = (uint16_t)maxX;
+                }
+            }
             sActiveSprites[sActiveSpriteCount++] = entry;
         }
     }
@@ -1140,8 +1188,8 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
         pixels = scanline->spriteLayers[oam->priority];
         if (!drawObjWindow && !(*spritePriorityMask & (1u << oam->priority)))
         {
-            uint16_t minX = sSpriteSpanMinX[oam->priority];
-            uint16_t maxX = sSpriteSpanMaxX[oam->priority];
+            uint16_t minX, maxX;
+            GetSpriteRowSpan(vcount, oam->priority, &minX, &maxX);
             if (minX < maxX)
                 memset(pixels + minX, 0, (size_t)(maxX - minX) * sizeof(uint16_t));
             *spritePriorityMask |= (uint8_t)(1u << oam->priority);
@@ -1357,7 +1405,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         {
                             uint16_t targetA = color;
                             uint16_t targetB = 0;
-                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false, 0))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, vcount, false, 0))
                                 color = alphaBlendColor(targetA, targetB);
                         }
                         else if (REG_BLDCNT & BLDCNT_TGT1_OBJ && winShouldBlendPixel)
@@ -1464,7 +1512,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         {
                             uint16_t targetA = color;
                             uint16_t targetB = 0;
-                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, false, 0))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, oam->priority, 0, global_x, vcount, false, 0))
                             {
                                 color = alphaBlendColor(targetA, targetB);
                             }
@@ -1754,7 +1802,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
             gPerfDrawStats.directFrames++;
         uint64_t tSpr0 = SDL_GetPerformanceCounter();
 #endif
-        if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ))
+        if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ)
+         && (!sUseActiveOamList || sRowSpritePrioMask[vcount] != 0))
             DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
@@ -1790,8 +1839,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                 uint64_t tSc0 = SDL_GetPerformanceCounter();
 #endif
                 uint16_t *src = scanline->spriteLayers[prnum];
-                uint16_t minX = sSpriteSpanMinX[prnum];
-                uint16_t maxX = sSpriteSpanMaxX[prnum];
+                uint16_t minX, maxX;
+                GetSpriteRowSpan(vcount, prnum, &minX, &maxX);
                 for (xpos = minX; xpos < maxX; xpos++)
                 {
                     uint16_t color = src[xpos];
@@ -1894,21 +1943,24 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 #endif
     if (REG_DISPCNT & DISPCNT_OBJ_ON)
     {
-        if (REG_DISPCNT & DISPCNT_OBJWIN_ON)
+        if ((REG_DISPCNT & DISPCNT_OBJWIN_ON) && (!sUseActiveOamList || sRowObjWinMask[vcount]))
             DrawSprites(scanline, vcount, windowsEnabled, true, &spritePriorityMask);
-        if (hasUniformWindow)
+        if (!sUseActiveOamList || sRowSpritePrioMask[vcount] != 0)
         {
-            if (uniformWinMask & WINMASK_CLR)
-                DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
+            if (hasUniformWindow)
+            {
+                if (uniformWinMask & WINMASK_CLR)
+                    DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
+                else
+                {
+                    memset(scanline->winMask, uniformWinMask, sizeof(scanline->winMask));
+                    DrawSprites(scanline, vcount, true, false, &spritePriorityMask);
+                }
+            }
             else
             {
-                memset(scanline->winMask, uniformWinMask, sizeof(scanline->winMask));
-                DrawSprites(scanline, vcount, true, false, &spritePriorityMask);
+                DrawSprites(scanline, vcount, windowsEnabled, false, &spritePriorityMask);
             }
-        }
-        else
-        {
-            DrawSprites(scanline, vcount, windowsEnabled, false, &spritePriorityMask);
         }
     }
 #ifdef PERF_PROFILE_LOG
@@ -1991,7 +2043,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                         {
                         case 1:
                             //find targetB and blend it
-                            if (alphaBlendSelectTargetB(scanline, &targetB, prnum, prsub+1, xpos, isSpriteBlendingEnabled, spritePriorityMask))
+                            if (alphaBlendSelectTargetB(scanline, &targetB, prnum, prsub+1, xpos, vcount, isSpriteBlendingEnabled, spritePriorityMask))
                             {
                                 color = alphaBlendColor(targetA, targetB);
                             }
@@ -2015,8 +2067,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
             if (hasUniformWindow && !(uniformWinMask & WINMASK_OBJ))
                 continue;
             uint16_t *src = scanline->spriteLayers[prnum];
-            uint16_t minX = sSpriteSpanMinX[prnum];
-            uint16_t maxX = sSpriteSpanMaxX[prnum];
+            uint16_t minX, maxX;
+            GetSpriteRowSpan(vcount, prnum, &minX, &maxX);
             if (!windowsEnabled || hasUniformWindow)
             {
                 for (xpos = minX; xpos < maxX; xpos++)
