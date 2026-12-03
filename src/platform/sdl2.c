@@ -112,6 +112,9 @@ static void UpdateInternalClock(void);
 bool32 IsWideFieldUi(void);
 
 static FILE *sDebugLogFile = NULL;
+#ifdef BOTIS_DEBUG_TOOLS
+static u16 sDebugMinuteOffset = 0;
+#endif
 
 void DebugLogInit(void)
 {
@@ -1014,15 +1017,36 @@ static void UpdateInternalClock(void)
     struct tm *time;
     int year;
     int sec;
+    int hour;
+    int minute;
 
+#ifdef BOTIS_DEBUG_TOOLS
+    const Uint8 *keys = SDL_GetKeyboardState(NULL);
+    bool keyHeld = (keys != NULL && keys[SDL_SCANCODE_I] != 0);
+
+    if (keyHeld)
+        sDebugMinuteOffset = (u16)((sDebugMinuteOffset + 3) % 1440);
+    else if (rawTime == sLastRtcTime)
+        return;
+#else
     if (rawTime == sLastRtcTime)
         return;
+#endif
 
     time = localtime(&rawTime);
     if (time == NULL)
         return;
 
     sLastRtcTime = rawTime;
+    hour = time->tm_hour;
+    minute = time->tm_min;
+#ifdef BOTIS_DEBUG_TOOLS
+    {
+        int totalMinutes = (hour * 60 + minute + (int)sDebugMinuteOffset) % 1440;
+        hour = totalMinutes / 60;
+        minute = totalMinutes % 60;
+    }
+#endif
 
     year = time->tm_year - 100;
     if (year < 0)
@@ -1040,8 +1064,8 @@ static void UpdateInternalClock(void)
     internalClock.month = BinToBcd((u8)(time->tm_mon + 1));
     internalClock.day = BinToBcd((u8)time->tm_mday);
     internalClock.dayOfWeek = BinToBcd((u8)time->tm_wday);
-    internalClock.hour = BinToBcd((u8)time->tm_hour);
-    internalClock.minute = BinToBcd((u8)time->tm_min);
+    internalClock.hour = BinToBcd((u8)hour);
+    internalClock.minute = BinToBcd((u8)minute);
     internalClock.second = BinToBcd((u8)sec);
 }
 

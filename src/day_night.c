@@ -22,6 +22,7 @@ extern const struct Tileset gTileset_Slateport;
 extern const struct Tileset gTileset_Mauville;
 extern const struct Tileset gTileset_Lavaridge;
 extern const struct Tileset gTileset_Fallarbor;
+extern const struct Tileset gTileset_Fortree;
 extern const struct Tileset gTileset_Lilycove;
 extern const struct Tileset gTileset_Mossdeep;
 extern const struct Tileset gTileset_EverGrande;
@@ -228,21 +229,31 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
     {
         switch (metatileId)
         {
-        case 0x250: // Slateport Harbor / Shipyard (pal 10)
+        case 0x24E: // Slateport Lighthouse lantern room (pal 6)
+        case 0x24F:
+        case 0x250: // Slateport Harbor (pal 10)
         case 0x251:
         case 0x253:
         case 0x254:
-        case 0x268: // Slateport Fan Club / buildings (pal 1)
+        case 0x256: // Slateport Lighthouse tower window (pal 6)
+        case 0x257:
+        case 0x25E:
+        case 0x25F:
+        case 0x268: // Slateport Museum porthole windows (pal 1)
         case 0x269:
-        case 0x2B5:
-        case 0x2B6:
-        case 0x2B7:
-        case 0x2BD:
+        case 0x2AB: // Slateport Shipyard windows (pal 6)
+        case 0x2BD: // Slateport Museum porthole windows (pal 1)
         case 0x2BF:
-        case 0x2C5:
-        case 0x2D7:
-        case 0x2DC:
-        case 0x381: // Slateport Contest Hall / Museum (pal 1)
+        case 0x2D1: // Slateport house window top (pal 5)
+        case 0x2DC: // Slateport Fan Club door (pal 1)
+        case 0x322: // Slateport Oceanic Museum center arched windows (pal 8)
+        case 0x329: // Slateport Oceanic Museum left wing arched window (pal 8)
+        case 0x32A: // Slateport Oceanic Museum entrance doorway (pal 8 / pal 6)
+        case 0x32B: // Slateport Oceanic Museum right wing arched window (pal 8)
+        case 0x37A: // Slateport Battle Tent dome & building (pal 1)
+        case 0x37B:
+        case 0x37C:
+        case 0x381: // Slateport Contest Hall / Battle Tent (pal 1)
         case 0x382:
         case 0x383:
         case 0x384:
@@ -261,20 +272,31 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
     {
         switch (metatileId)
         {
+        case 0x26F: // Mauville buildings / houses windows (pal 7, idx 15)
+        case 0x277:
+        case 0x2A3:
+        case 0x2A6:
+        case 0x2AB:
         case 0x2D1: // Mauville Game Corner / Bike Shop (pal 10)
         case 0x2D2:
+        case 0x2D8:
+        case 0x2D9:
         case 0x2DA:
+        case 0x2DC:
         case 0x2E0:
         case 0x2E1:
         case 0x2E2:
+        case 0x2E3:
         case 0x2E4:
         case 0x2E8:
         case 0x2E9:
+        case 0x2EA:
         case 0x2EB:
         case 0x2EC:
         case 0x38B: // Verdanturf houses (pal 5)
+        case 0x393:
         case 0x3A1:
-        case 0x3BB: // Verdanturf Contest Hall (pal 1)
+        case 0x3BB: // Verdanturf Contest Hall / Battle Tent (pal 1)
         case 0x3BC:
         case 0x3BD:
         case 0x3C2:
@@ -294,15 +316,8 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
 
     if (mapLayout->secondaryTileset == &gTileset_Lavaridge)
     {
-        switch (metatileId)
-        {
-        case 0x29A:
-        case 0x29B:
-        case 0x29C:
-        case 0x2A1:
-        case 0x2A3:
+        if (metatileId == 0x29F) // Lavaridge Gym right window edge (pal 5)
             return TRUE;
-        }
     }
 
     if (mapLayout->secondaryTileset == &gTileset_Fallarbor)
@@ -311,7 +326,10 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         {
         case 0x29E: // Fallarbor houses (pal 7)
         case 0x2A6:
-        case 0x35A: // Fallarbor Contest Hall (pal 1)
+        case 0x353: // Fallarbor Battle Tent dome & building (pal 1)
+        case 0x354:
+        case 0x355:
+        case 0x35A: // Fallarbor Contest Hall / Battle Tent (pal 1)
         case 0x35B:
         case 0x35C:
         case 0x35D:
@@ -326,11 +344,26 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         }
     }
 
+    if (mapLayout->secondaryTileset == &gTileset_Fortree)
+    {
+        switch (metatileId)
+        {
+        case 0x22C: // Fortree treehouse left window top (pal 10)
+        case 0x22D: // Fortree treehouse doorway top (pal 10)
+        case 0x22E: // Fortree treehouse right window top (pal 10)
+        case 0x234: // Fortree treehouse left window (pal 10)
+        case 0x235: // Fortree treehouse doorway (pal 10)
+        case 0x236: // Fortree treehouse right window (pal 10)
+            return TRUE;
+        }
+    }
+
     if (mapLayout->secondaryTileset == &gTileset_Lilycove)
     {
         switch (metatileId)
         {
-        case 0x23F: // Lilycove Dept Store / Museum (pal 8)
+        case 0x20D: // Lilycove Museum lower wing windows (pal 8)
+        case 0x23F: // Lilycove Fan Club windows (pal 8)
         case 0x243:
         case 0x244:
         case 0x247:
@@ -338,30 +371,26 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         case 0x24C:
         case 0x24D:
         case 0x255:
-        case 0x2A5: // Lilycove houses (pal 5)
+        case 0x271: // Lilycove Museum upper windows (pal 8)
+        case 0x272:
+        case 0x280:
+        case 0x2A5: // Lilycove Cove Lily Motel windows (pal 5)
         case 0x2AD:
-        case 0x2D6: // Lilycove Contest Hall / Motel (pal 1)
+        case 0x2D6: // Lilycove Dept Store display windows (pal 1)
         case 0x2D7:
-        case 0x2E0:
-        case 0x2E1:
-        case 0x2E2:
-        case 0x2E3:
-        case 0x2E4:
-        case 0x2ED:
+        case 0x2ED: // Lilycove Dept Store upper windows (pal 5)
         case 0x2EE:
+        case 0x2FB:
         case 0x2FD:
-        case 0x30B:
+        case 0x306:
+        case 0x307:
+        case 0x30B: // Lilycove Dept Store entrance (pal 5)
         case 0x30C:
         case 0x30D:
-        case 0x34B:
+        case 0x34B: // Lilycove Harbor windows (pal 1)
         case 0x34C:
         case 0x34E:
         case 0x34F:
-        case 0x353:
-        case 0x354:
-        case 0x356:
-        case 0x35D:
-        case 0x35E:
             return TRUE;
         }
     }
@@ -397,7 +426,8 @@ bool8 DayNight_IsTopLayerOnlyWindowMetatile(const struct MapLayout *mapLayout, u
     if (mapLayout == NULL)
         return FALSE;
     return (mapLayout->secondaryTileset == &gTileset_Rustboro
-         && (metatileId == 0x212 || metatileId == 0x213));
+         && (metatileId == 0x212 || metatileId == 0x213
+          || metatileId == 0x2D0 || metatileId == 0x2D1));
 }
 
 bool8 DayNight_IsLitWindowBank(u8 basePalBank)
@@ -406,9 +436,25 @@ bool8 DayNight_IsLitWindowBank(u8 basePalBank)
          || basePalBank == 8 || basePalBank == 9 || basePalBank == 10 || basePalBank == 11);
 }
 
+u16 DayNight_GetLitWindowMask(u8 basePalBank)
+{
+    if (basePalBank == 7 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Mauville)
+        return (1u << 15);
+    if (basePalBank == 6 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Slateport)
+        return (1u << 9);
+    if (basePalBank == 10 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Fortree)
+        return (1u << 15);
+    if (DayNight_IsLitWindowBank(basePalBank))
+        return (1u << 9) | (1u << 10);
+    return 0;
+}
+
 u16 DayNight_GetWindowColor(u8 colorIndex, u16 origColor)
 {
-    if (colorIndex == 9)
+    if (colorIndex == 9 || colorIndex == 15)
         return RGB2(31, 29, 14);
     if (colorIndex == 10)
         return RGB2(29, 21, 6);
@@ -417,8 +463,8 @@ u16 DayNight_GetWindowColor(u8 colorIndex, u16 origColor)
 
 u16 DayNight_GetPaletteExemptMask(u8 palBank)
 {
-    if (palBank >= 32 && palBank < 45 && DayNight_IsLitWindowBank(palBank - 32))
-        return (1u << 9) | (1u << 10);
+    if (palBank >= 32 && palBank < 45)
+        return DayNight_GetLitWindowMask(palBank - 32);
     if (palBank >= ARRAY_COUNT(sDayNightPaletteExemptMasks))
         return 0;
     return sDayNightPaletteExemptMasks[palBank];
@@ -507,6 +553,7 @@ void DayNight_UpdateOverworldGlows(void)
     s32 dx;
     s32 dy;
 
+    DayNight_EnsureTilesetVramPatched();
     sDayNightGlowCount = 0;
 
     if (!IsDayNightActiveInOverworld() || !DayNight_IsLitWindowActive() || gMapHeader.mapLayout == NULL)
@@ -544,11 +591,67 @@ void DayNight_UpdateOverworldGlows(void)
                 {
                     AddDayNightGlow(sx + 8, sy + 18, 24, 8, 5, 2);
                 }
+                else if (gMapHeader.mapLayout->secondaryTileset == &gTileset_Slateport
+                      && (metatileId == 0x24E || metatileId == 0x24F
+                       || metatileId == 0x256 || metatileId == 0x257
+                       || metatileId == 0x25E || metatileId == 0x25F))
+                {
+                    if (metatileId == 0x24E)
+                        AddDayNightGlow(sx + 16, sy + 12, 28, 9, 6, 2);
+                    else if (metatileId == 0x256)
+                        AddDayNightGlow(sx + 16, sy + 15, 13, 4, 2, 1);
+                }
+                else if (gMapHeader.mapLayout->secondaryTileset == &gTileset_Fortree
+                      && (metatileId == 0x22C || metatileId == 0x22D || metatileId == 0x22E
+                       || metatileId == 0x234 || metatileId == 0x235 || metatileId == 0x236))
+                {
+                    if (metatileId == 0x234)
+                        AddDayNightGlow(sx + 5, sy + 2, 13, 4, 2, 1);
+                    else if (metatileId == 0x235)
+                        AddDayNightGlow(sx + 8, sy + 2, 22, 7, 4, 2);
+                    else if (metatileId == 0x236)
+                        AddDayNightGlow(sx + 3, sy + 2, 13, 4, 2, 1);
+                }
+                else if (gMapHeader.mapLayout->secondaryTileset == &gTileset_Lilycove
+                      && (metatileId == 0x271 || metatileId == 0x272 || metatileId == 0x280 || metatileId == 0x20D))
+                {
+                    if (metatileId == 0x271 || metatileId == 0x20D)
+                        AddDayNightGlow(sx + 8, sy + 4, 14, 4, 3, 1);
+                    else if (metatileId == 0x272)
+                        AddDayNightGlow(sx + 16, sy + 4, 14, 4, 3, 1);
+                }
+                else if (gMapHeader.mapLayout->secondaryTileset == &gTileset_Slateport && metatileId == 0x2AB)
+                {
+                    AddDayNightGlow(sx + 8, sy + 16, 16, 5, 3, 1);
+                }
+                else if (gMapHeader.mapLayout->secondaryTileset == &gTileset_Slateport
+                      && (metatileId == 0x322 || metatileId == 0x329 || metatileId == 0x32A || metatileId == 0x32B))
+                {
+                    if (metatileId == 0x329)
+                        AddDayNightGlow(sx + 4, sy + 4, 15, 5, 3, 1);
+                    else if (metatileId == 0x32B)
+                        AddDayNightGlow(sx + 12, sy + 4, 15, 5, 3, 1);
+                    else if (metatileId == 0x322)
+                        AddDayNightGlow(sx + 8, sy + 12, 15, 5, 3, 1);
+                    else
+                        AddDayNightGlow(sx + 8, sy + 8, 22, 7, 4, 2);
+                }
                 else
                 {
                     // Skip roof-eave top halves and upper halves of 2-tile tall windows to avoid double stacking
-                    if (gMapHeader.mapLayout->primaryTileset == &gTileset_General
-                     && (metatileId == 0x00B || metatileId == 0x039 || metatileId == 0x059 || metatileId == 0x1C5))
+                    if ((gMapHeader.mapLayout->primaryTileset == &gTileset_General
+                      && (metatileId == 0x00B || metatileId == 0x039 || metatileId == 0x059 || metatileId == 0x1C5))
+                     || (gMapHeader.mapLayout->secondaryTileset == &gTileset_Slateport && metatileId == 0x2D1)
+                     || (gMapHeader.mapLayout->secondaryTileset == &gTileset_Mauville
+                      && (metatileId == 0x38B || metatileId == 0x26F
+                       || metatileId == 0x2D8 || metatileId == 0x2D9 || metatileId == 0x2DC))
+                     || (gMapHeader.mapLayout->secondaryTileset == &gTileset_Lilycove
+                      && (metatileId == 0x23F || metatileId == 0x243 || metatileId == 0x244
+                       || metatileId == 0x247 || metatileId == 0x24C || metatileId == 0x24D
+                       || metatileId == 0x255 || metatileId == 0x2A5 || metatileId == 0x2EE
+                       || metatileId == 0x306 || metatileId == 0x307
+                       || metatileId == 0x30B || metatileId == 0x30D
+                       || metatileId == 0x34C || metatileId == 0x34F)))
                         continue;
                     AddDayNightGlow(sx + 8, sy + 10, 15, 5, 3, 1);
                 }
@@ -617,4 +720,387 @@ void DayNight_ApplyGlowScanline(u16 *pixels, u16 vcount)
             }
         }
     }
+}
+
+struct TilesetPixelPatch
+{
+    u16 tile;
+    u8 x;
+    u8 y;
+    u8 expected;
+    u8 replacement;
+};
+
+static const struct TilesetPixelPatch sGeneralWindowTilePatches[] = {
+    { 166, 2, 3, 2, 9 },
+    { 166, 3, 3, 2, 9 },
+    { 166, 4, 3, 2, 9 },
+    { 166, 5, 3, 2, 9 },
+    { 166, 6, 3, 2, 9 },
+    { 166, 2, 4, 2, 9 },
+    { 166, 3, 4, 2, 9 },
+    { 166, 4, 4, 2, 9 },
+    { 166, 5, 4, 2, 9 },
+    { 166, 6, 4, 2, 9 },
+    { 166, 2, 6, 3, 9 },
+    { 166, 3, 6, 3, 9 },
+    { 166, 4, 6, 3, 9 },
+    { 166, 5, 6, 3, 9 },
+    { 166, 6, 6, 3, 9 },
+    { 166, 2, 7, 3, 9 },
+    { 166, 3, 7, 3, 9 },
+    { 166, 4, 7, 3, 9 },
+    { 166, 5, 7, 3, 9 },
+    { 166, 6, 7, 3, 9 },
+    { 182, 2, 0, 3, 9 },
+    { 182, 3, 0, 3, 9 },
+    { 182, 4, 0, 3, 9 },
+    { 182, 5, 0, 3, 9 },
+    { 182, 6, 0, 3, 9 },
+    { 182, 2, 2, 4, 10 },
+    { 182, 3, 2, 4, 10 },
+    { 182, 4, 2, 4, 10 },
+    { 182, 5, 2, 4, 10 },
+    { 182, 6, 2, 4, 10 },
+    { 182, 2, 3, 4, 10 },
+    { 182, 3, 3, 4, 10 },
+    { 182, 4, 3, 4, 10 },
+    { 182, 5, 3, 4, 10 },
+    { 182, 6, 3, 4, 10 },
+    { 182, 2, 4, 4, 10 },
+    { 182, 3, 4, 4, 10 },
+    { 182, 4, 4, 4, 10 },
+    { 182, 5, 4, 4, 10 },
+    { 182, 6, 4, 4, 10 },
+    { 218, 1, 7, 4, 9 },
+    { 218, 2, 7, 4, 9 },
+    { 218, 3, 7, 4, 9 },
+    { 218, 4, 7, 4, 9 },
+    { 218, 5, 7, 4, 9 },
+    { 218, 6, 7, 4, 9 },
+    { 232, 1, 0, 4, 9 },
+    { 232, 2, 0, 4, 9 },
+    { 232, 3, 0, 4, 9 },
+    { 232, 4, 0, 4, 9 },
+    { 232, 5, 0, 4, 9 },
+    { 232, 6, 0, 4, 9 },
+    { 232, 7, 0, 4, 9 },
+    { 232, 1, 1, 4, 9 },
+    { 232, 2, 1, 4, 9 },
+    { 232, 3, 1, 4, 9 },
+    { 232, 4, 1, 4, 9 },
+    { 232, 5, 1, 4, 9 },
+    { 232, 6, 1, 4, 9 },
+    { 232, 7, 1, 4, 9 },
+    { 232, 1, 2, 3, 9 },
+    { 232, 2, 2, 3, 9 },
+    { 232, 3, 2, 3, 9 },
+    { 232, 4, 2, 3, 9 },
+    { 232, 5, 2, 3, 9 },
+    { 232, 6, 2, 3, 9 },
+    { 232, 7, 2, 3, 9 },
+    { 232, 1, 3, 3, 9 },
+    { 232, 2, 3, 3, 9 },
+    { 232, 3, 3, 3, 9 },
+    { 232, 4, 3, 3, 9 },
+    { 232, 5, 3, 3, 9 },
+    { 232, 6, 3, 3, 9 },
+    { 232, 7, 3, 3, 9 },
+    { 232, 1, 4, 2, 9 },
+    { 232, 2, 4, 2, 9 },
+    { 232, 3, 4, 2, 9 },
+    { 232, 4, 4, 2, 9 },
+    { 232, 5, 4, 2, 9 },
+    { 232, 6, 4, 2, 9 },
+    { 232, 7, 4, 2, 9 },
+    { 234, 1, 0, 4, 9 },
+    { 234, 2, 0, 4, 9 },
+    { 234, 3, 0, 4, 9 },
+    { 234, 4, 0, 4, 9 },
+    { 234, 5, 0, 4, 9 },
+    { 234, 6, 0, 4, 9 },
+    { 234, 1, 1, 4, 9 },
+    { 234, 2, 1, 4, 9 },
+    { 234, 3, 1, 4, 9 },
+    { 234, 4, 1, 4, 9 },
+    { 234, 5, 1, 4, 9 },
+    { 234, 6, 1, 4, 9 },
+    { 234, 1, 2, 3, 9 },
+    { 234, 2, 2, 3, 9 },
+    { 234, 3, 2, 3, 9 },
+    { 234, 4, 2, 3, 9 },
+    { 234, 5, 2, 3, 9 },
+    { 234, 6, 2, 3, 9 },
+    { 234, 1, 3, 3, 9 },
+    { 234, 2, 3, 3, 9 },
+    { 234, 3, 3, 3, 9 },
+    { 234, 4, 3, 3, 9 },
+    { 234, 5, 3, 3, 9 },
+    { 234, 6, 3, 3, 9 },
+    { 234, 1, 4, 2, 9 },
+    { 234, 2, 4, 2, 9 },
+    { 234, 3, 4, 2, 9 },
+    { 234, 4, 4, 2, 9 },
+    { 234, 5, 4, 2, 9 },
+    { 234, 6, 4, 2, 9 },
+    { 406, 3, 2, 2, 9 },
+    { 406, 4, 2, 2, 9 },
+    { 406, 5, 2, 3, 9 },
+    { 406, 6, 2, 3, 9 },
+    { 406, 3, 3, 2, 9 },
+    { 406, 4, 3, 3, 9 },
+    { 406, 5, 3, 3, 9 },
+    { 406, 3, 4, 3, 9 },
+    { 406, 4, 4, 3, 9 },
+    { 407, 3, 2, 3, 9 },
+    { 407, 2, 3, 3, 9 },
+    { 407, 4, 3, 3, 9 },
+    { 407, 1, 4, 3, 9 },
+    { 407, 3, 4, 3, 9 },
+    { 407, 4, 4, 3, 9 },
+};
+
+static const struct TilesetPixelPatch sRustboroWindowTilePatches[] = {
+    { 69, 4, 5, 4, 10 },
+    { 69, 5, 5, 4, 10 },
+    { 69, 6, 5, 4, 10 },
+    { 69, 4, 6, 4, 10 },
+    { 69, 5, 6, 4, 10 },
+    { 69, 6, 6, 4, 10 },
+    { 69, 4, 7, 4, 10 },
+    { 69, 5, 7, 4, 10 },
+    { 69, 6, 7, 4, 10 },
+    { 70, 1, 5, 4, 10 },
+    { 70, 2, 5, 4, 10 },
+    { 70, 3, 5, 4, 10 },
+    { 70, 1, 6, 4, 10 },
+    { 70, 2, 6, 4, 10 },
+    { 70, 3, 6, 4, 10 },
+    { 70, 1, 7, 4, 10 },
+    { 70, 2, 7, 4, 10 },
+    { 70, 3, 7, 4, 10 },
+    { 85, 4, 0, 4, 10 },
+    { 85, 4, 2, 4, 10 },
+    { 85, 4, 3, 4, 10 },
+    { 85, 4, 4, 4, 10 },
+    { 85, 4, 5, 4, 10 },
+    { 160, 5, 7, 4, 10 },
+    { 161, 3, 7, 4, 10 },
+    { 176, 6, 0, 2, 9 },
+    { 176, 7, 0, 2, 9 },
+    { 176, 6, 1, 2, 9 },
+    { 176, 7, 1, 2, 9 },
+    { 176, 7, 2, 2, 9 },
+    { 176, 6, 5, 2, 5 },
+    { 177, 0, 0, 2, 9 },
+    { 177, 1, 0, 4, 10 },
+    { 177, 2, 0, 4, 10 },
+    { 177, 0, 1, 4, 10 },
+    { 177, 1, 1, 4, 10 },
+    { 177, 2, 1, 4, 10 },
+    { 177, 0, 2, 4, 10 },
+    { 177, 1, 2, 4, 10 },
+};
+
+static const struct TilesetPixelPatch sMauvilleWindowTilePatches[] = {
+    { 64, 5, 7, 4, 10 },
+    { 64, 6, 7, 4, 10 },
+    { 64, 7, 7, 4, 10 },
+    { 80, 5, 0, 4, 10 },
+    { 80, 6, 0, 4, 10 },
+    { 80, 7, 0, 3, 9 },
+};
+
+static const struct TilesetPixelPatch sSlateportWindowTilePatches[] = {
+    // Shipyard awning (tile 489, pal 6)
+    { 489, 0, 1, 7, 9 }, { 489, 1, 1, 7, 9 }, { 489, 2, 1, 7, 9 }, { 489, 3, 1, 7, 9 },
+    { 489, 4, 1, 7, 9 }, { 489, 5, 1, 7, 9 }, { 489, 6, 1, 7, 9 }, { 489, 7, 1, 7, 9 },
+    { 489, 0, 2, 7, 9 }, { 489, 1, 2, 7, 9 }, { 489, 2, 2, 7, 9 }, { 489, 3, 2, 7, 9 },
+    { 489, 4, 2, 7, 9 }, { 489, 5, 2, 7, 9 }, { 489, 6, 2, 7, 9 }, { 489, 7, 2, 7, 9 },
+    { 489, 0, 3, 7, 9 }, { 489, 1, 3, 7, 9 }, { 489, 2, 3, 7, 9 }, { 489, 3, 3, 7, 9 },
+    { 489, 4, 3, 7, 9 }, { 489, 5, 3, 7, 9 }, { 489, 6, 3, 7, 9 }, { 489, 7, 3, 7, 9 },
+    // Oceanic Museum arched windows (tile 857 -> local 345, pal 8)
+    { 345, 3, 0, 8, 10 }, { 345, 4, 0, 8, 10 },
+    { 345, 2, 1, 8,  9 }, { 345, 3, 1, 8,  9 }, { 345, 4, 1, 8,  9 }, { 345, 5, 1, 8,  9 },
+    { 345, 2, 2, 8,  9 }, { 345, 3, 2, 8,  9 }, { 345, 4, 2, 8,  9 }, { 345, 5, 2, 8,  9 },
+    { 345, 2, 3, 8,  9 }, { 345, 3, 3, 8,  9 }, { 345, 4, 3, 8,  9 }, { 345, 5, 3, 8,  9 },
+    { 345, 2, 4, 8,  9 }, { 345, 3, 4, 8,  9 }, { 345, 4, 4, 8,  9 }, { 345, 5, 4, 8,  9 },
+    // Oceanic Museum entrance doorway top (tile 842 -> local 330, pal 8)
+    { 330, 0, 0, 8, 10 }, { 330, 1, 0, 8, 10 }, { 330, 2, 0, 8, 10 }, { 330, 3, 0, 8, 10 },
+    { 330, 4, 0, 8, 10 }, { 330, 5, 0, 8, 10 }, { 330, 6, 0, 8, 10 }, { 330, 7, 0, 8, 10 },
+    { 330, 0, 1, 8, 10 }, { 330, 1, 1, 8, 10 }, { 330, 2, 1, 8, 10 }, { 330, 3, 1, 8, 10 },
+    { 330, 4, 1, 8, 10 }, { 330, 5, 1, 8, 10 }, { 330, 6, 1, 8, 10 }, { 330, 7, 1, 8, 10 },
+    { 330, 0, 2, 8,  9 }, { 330, 1, 2, 8,  9 }, { 330, 2, 2, 8,  9 }, { 330, 3, 2, 8,  9 },
+    { 330, 4, 2, 8,  9 }, { 330, 5, 2, 8,  9 }, { 330, 6, 2, 8,  9 }, { 330, 7, 2, 8,  9 },
+    { 330, 0, 3, 8,  9 }, { 330, 1, 3, 8,  9 }, { 330, 2, 3, 8,  9 }, { 330, 3, 3, 8,  9 },
+    { 330, 4, 3, 8,  9 }, { 330, 5, 3, 8,  9 }, { 330, 6, 3, 8,  9 }, { 330, 7, 3, 8,  9 },
+    { 330, 0, 4, 8,  9 }, { 330, 1, 4, 8,  9 }, { 330, 2, 4, 8,  9 }, { 330, 3, 4, 8,  9 },
+    { 330, 4, 4, 8,  9 }, { 330, 5, 4, 8,  9 }, { 330, 6, 4, 8,  9 }, { 330, 7, 4, 8,  9 },
+    { 330, 0, 5, 8,  9 }, { 330, 1, 5, 8,  9 }, { 330, 2, 5, 8,  9 }, { 330, 3, 5, 8,  9 },
+    { 330, 4, 5, 8,  9 }, { 330, 5, 5, 8,  9 }, { 330, 6, 5, 8,  9 }, { 330, 7, 5, 8,  9 },
+    { 330, 0, 6, 8,  9 }, { 330, 1, 6, 8,  9 }, { 330, 2, 6, 8,  9 }, { 330, 3, 6, 8,  9 },
+    { 330, 4, 6, 8,  9 }, { 330, 5, 6, 8,  9 }, { 330, 6, 6, 8,  9 }, { 330, 7, 6, 8,  9 },
+    { 330, 0, 7, 8,  9 }, { 330, 1, 7, 8,  9 }, { 330, 2, 7, 8,  9 }, { 330, 3, 7, 8,  9 },
+    { 330, 4, 7, 8,  9 }, { 330, 5, 7, 8,  9 }, { 330, 6, 7, 8,  9 }, { 330, 7, 7, 8,  9 },
+    // Oceanic Museum entrance doorway bottom (tile 858 -> local 346, pal 6)
+    { 346, 0, 0, 8, 9 }, { 346, 1, 0, 8, 9 }, { 346, 2, 0, 8, 9 }, { 346, 3, 0, 8, 9 },
+    { 346, 4, 0, 8, 9 }, { 346, 5, 0, 8, 9 }, { 346, 6, 0, 8, 9 }, { 346, 7, 0, 8, 9 },
+    { 346, 0, 1, 8, 9 }, { 346, 1, 1, 8, 9 }, { 346, 2, 1, 8, 9 }, { 346, 3, 1, 8, 9 },
+    { 346, 4, 1, 8, 9 }, { 346, 5, 1, 8, 9 }, { 346, 6, 1, 8, 9 }, { 346, 7, 1, 8, 9 },
+    { 346, 0, 2, 8, 9 }, { 346, 1, 2, 8, 9 }, { 346, 2, 2, 8, 9 }, { 346, 3, 2, 8, 9 },
+    { 346, 4, 2, 8, 9 }, { 346, 5, 2, 8, 9 }, { 346, 6, 2, 8, 9 }, { 346, 7, 2, 8, 9 },
+    // Slateport Lighthouse lantern room (tiles 537, 552, 553 -> local 25, 40, 41, pal 6)
+    { 25, 3, 6, 8, 9 }, { 25, 3, 7, 8, 9 },
+    { 41, 0, 1, 8, 9 }, { 41, 0, 2, 8, 9 }, { 41, 0, 3, 8, 9 }, { 41, 0, 4, 8, 9 },
+    { 41, 2, 0, 8, 9 }, { 41, 2, 1, 8, 9 }, { 41, 2, 2, 8, 9 },
+    { 40, 0, 4, 8, 9 }, { 40, 1, 4, 8, 9 }, { 40, 2, 4, 8, 9 }, { 40, 3, 4, 8, 9 },
+    { 40, 0, 5, 8, 9 }, { 40, 1, 5, 8, 9 }, { 40, 2, 5, 8, 9 }, { 40, 3, 5, 8, 9 },
+    { 40, 0, 6, 8, 9 }, { 40, 1, 6, 8, 9 }, { 40, 2, 6, 8, 9 }, { 40, 3, 6, 8, 9 },
+    { 40, 6, 2, 8, 9 }, { 40, 7, 2, 8, 9 }, { 40, 6, 3, 8, 9 }, { 40, 7, 3, 8, 9 },
+    { 40, 6, 4, 8, 9 }, { 40, 7, 4, 8, 9 }, { 40, 6, 5, 8, 9 }, { 40, 7, 5, 8, 9 },
+    // Slateport Lighthouse tower window (tiles 584, 600 -> local 72, 88, pal 6)
+    { 72, 0, 5, 8, 9 }, { 72, 1, 5, 8, 9 },
+    { 72, 0, 6, 8, 9 }, { 72, 1, 6, 8, 9 },
+    { 72, 0, 7, 8, 9 }, { 72, 1, 7, 8, 9 },
+    { 88, 0, 0, 8, 9 },
+};
+
+static const struct TilesetPixelPatch sFortreeWindowTilePatches[] = {
+    // Treehouse doorway (tiles 551, 567 -> local 39, 55, pal 10 -> index 15)
+    { 39, 0, 0, 8, 15 }, { 39, 1, 0, 8, 15 }, { 39, 2, 0, 8, 15 }, { 39, 3, 0, 8, 15 },
+    { 39, 4, 0, 8, 15 }, { 39, 5, 0, 8, 15 }, { 39, 6, 0, 8, 15 }, { 39, 7, 0, 8, 15 },
+    { 39, 0, 1, 8, 15 }, { 39, 1, 1, 8, 15 }, { 39, 2, 1, 8, 15 }, { 39, 3, 1, 8, 15 },
+    { 39, 4, 1, 8, 15 }, { 39, 5, 1, 8, 15 }, { 39, 6, 1, 8, 15 }, { 39, 7, 1, 8, 15 },
+    { 39, 0, 2, 8, 15 }, { 39, 1, 2, 8, 15 }, { 39, 2, 2, 8, 15 }, { 39, 3, 2, 8, 15 },
+    { 39, 4, 2, 8, 15 }, { 39, 5, 2, 8, 15 }, { 39, 6, 2, 8, 15 }, { 39, 7, 2, 8, 15 },
+    { 39, 0, 3, 8, 15 }, { 39, 1, 3, 8, 15 }, { 39, 2, 3, 8, 15 }, { 39, 3, 3, 8, 15 },
+    { 39, 4, 3, 8, 15 }, { 39, 5, 3, 8, 15 }, { 39, 6, 3, 8, 15 }, { 39, 7, 3, 8, 15 },
+    { 39, 0, 4, 8, 15 }, { 39, 1, 4, 8, 15 }, { 39, 2, 4, 8, 15 }, { 39, 3, 4, 8, 15 },
+    { 39, 4, 4, 8, 15 }, { 39, 5, 4, 8, 15 }, { 39, 6, 4, 8, 15 }, { 39, 7, 4, 8, 15 },
+    { 39, 0, 5, 8, 15 }, { 39, 1, 5, 8, 15 }, { 39, 2, 5, 8, 15 }, { 39, 3, 5, 8, 15 },
+    { 39, 4, 5, 8, 15 }, { 39, 5, 5, 8, 15 }, { 39, 6, 5, 8, 15 }, { 39, 7, 5, 8, 15 },
+    { 39, 0, 6, 8, 15 }, { 39, 1, 6, 8, 15 }, { 39, 2, 6, 8, 15 }, { 39, 3, 6, 8, 15 },
+    { 39, 4, 6, 8, 15 }, { 39, 5, 6, 8, 15 }, { 39, 6, 6, 8, 15 }, { 39, 7, 6, 8, 15 },
+    { 39, 0, 7, 8, 15 }, { 39, 1, 7, 8, 15 }, { 39, 2, 7, 8, 15 }, { 39, 3, 7, 8, 15 },
+    { 39, 4, 7, 8, 15 }, { 39, 5, 7, 8, 15 }, { 39, 6, 7, 8, 15 }, { 39, 7, 7, 8, 15 },
+    { 55, 0, 0, 8, 15 }, { 55, 1, 0, 8, 15 }, { 55, 2, 0, 8, 15 }, { 55, 3, 0, 8, 15 },
+    { 55, 4, 0, 8, 15 }, { 55, 5, 0, 8, 15 }, { 55, 6, 0, 8, 15 }, { 55, 7, 0, 8, 15 },
+    { 55, 0, 1, 8, 15 }, { 55, 1, 1, 8, 15 }, { 55, 2, 1, 8, 15 }, { 55, 3, 1, 8, 15 },
+    { 55, 4, 1, 8, 15 }, { 55, 5, 1, 8, 15 }, { 55, 6, 1, 8, 15 }, { 55, 7, 1, 8, 15 },
+    { 55, 0, 2, 8, 15 }, { 55, 1, 2, 8, 15 }, { 55, 2, 2, 8, 15 }, { 55, 3, 2, 8, 15 },
+    { 55, 4, 2, 8, 15 }, { 55, 5, 2, 8, 15 }, { 55, 6, 2, 8, 15 }, { 55, 7, 2, 8, 15 },
+    { 55, 0, 3, 8, 15 }, { 55, 1, 3, 8, 15 }, { 55, 2, 3, 8, 15 }, { 55, 3, 3, 8, 15 },
+    { 55, 4, 3, 8, 15 }, { 55, 5, 3, 8, 15 }, { 55, 6, 3, 8, 15 }, { 55, 7, 3, 8, 15 },
+    { 55, 0, 4, 8, 15 }, { 55, 1, 4, 8, 15 }, { 55, 2, 4, 8, 15 }, { 55, 3, 4, 8, 15 },
+    { 55, 4, 4, 8, 15 }, { 55, 5, 4, 8, 15 }, { 55, 6, 4, 8, 15 }, { 55, 7, 4, 8, 15 },
+    // Treehouse left window (tiles 533, 549 -> local 21, 37, pal 10 -> index 15)
+    { 21, 4, 5, 7, 15 }, { 21, 4, 6, 7, 15 }, { 21, 5, 6, 7, 15 }, { 21, 4, 7, 7, 15 }, { 21, 5, 7, 7, 15 },
+    { 37, 4, 0, 7, 15 }, { 37, 5, 0, 7, 15 }, { 37, 4, 1, 7, 15 }, { 37, 5, 1, 7, 15 },
+    { 37, 4, 2, 7, 15 }, { 37, 5, 2, 7, 15 }, { 37, 4, 3, 7, 15 }, { 37, 5, 3, 7, 15 },
+    { 37, 4, 4, 7, 15 }, { 37, 5, 4, 7, 15 },
+    // Treehouse right window (tiles 536, 552 -> local 24, 40, pal 10 -> index 15)
+    { 24, 3, 4, 7, 15 }, { 24, 2, 5, 7, 15 }, { 24, 3, 5, 7, 15 }, { 24, 2, 6, 7, 15 },
+    { 24, 3, 6, 7, 15 }, { 24, 2, 7, 7, 15 }, { 24, 3, 7, 7, 15 },
+    { 40, 2, 0, 7, 15 }, { 40, 3, 0, 7, 15 }, { 40, 2, 1, 7, 15 }, { 40, 3, 1, 7, 15 },
+    { 40, 2, 2, 7, 15 }, { 40, 3, 2, 7, 15 }, { 40, 2, 3, 7, 15 }, { 40, 3, 3, 7, 15 },
+    { 40, 2, 4, 7, 15 }, { 40, 3, 4, 7, 15 }, { 40, 2, 5, 7, 15 },
+};
+
+static const struct TilesetPixelPatch sLilycoveWindowTilePatches[] = {
+    // Fan Club lower window panes (tile 547 -> local 35, pal 8)
+    { 35, 3, 3, 3, 9 }, { 35, 4, 3, 3, 9 }, { 35, 5, 3, 3, 9 }, { 35, 6, 3, 3, 9 },
+    { 35, 3, 4, 3, 9 }, { 35, 4, 4, 3, 9 }, { 35, 5, 4, 3, 9 }, { 35, 6, 4, 3, 9 },
+    { 35, 3, 5, 5, 9 }, { 35, 4, 5, 5, 9 }, { 35, 5, 5, 5, 9 }, { 35, 6, 5, 5, 9 },
+    // Dept Store display window lower panes (tiles 551, 552 -> local 39, 40, pal 1)
+    { 39, 4, 4, 3, 9 }, { 39, 5, 4, 3, 9 }, { 39, 6, 4, 3, 9 }, { 39, 7, 4, 3, 9 },
+    { 39, 4, 5, 3, 9 }, { 39, 5, 5, 3, 9 }, { 39, 6, 5, 3, 9 }, { 39, 7, 5, 3, 9 },
+    { 40, 0, 4, 3, 9 }, { 40, 1, 4, 3, 9 }, { 40, 2, 4, 3, 9 }, { 40, 3, 4, 3, 9 },
+    { 40, 0, 5, 3, 9 }, { 40, 1, 5, 3, 9 }, { 40, 2, 5, 3, 9 }, { 40, 3, 5, 3, 9 },
+    // Museum upper windows (tile 662 -> local 150, pal 8)
+    { 150, 4, 3,  2,  9 }, { 150, 5, 3,  2,  9 }, { 150, 6, 3,  2,  9 },
+    { 150, 4, 5,  8,  9 }, { 150, 5, 5,  8,  9 }, { 150, 6, 5,  8,  9 },
+    { 150, 4, 6, 11, 10 }, { 150, 5, 6, 11, 10 }, { 150, 6, 6, 11, 10 },
+    // Museum lower wing windows (tile 665 -> local 153, pal 8)
+    { 153, 3, 3,  2,  9 }, { 153, 4, 3,  2,  9 }, { 153, 5, 3,  2,  9 }, { 153, 6, 3,  2,  9 },
+    { 153, 3, 4,  2,  9 }, { 153, 4, 4,  2,  9 }, { 153, 5, 4,  2,  9 }, { 153, 6, 4,  2,  9 },
+    { 153, 3, 5,  8,  9 }, { 153, 4, 5,  8,  9 }, { 153, 5, 5,  8,  9 }, { 153, 6, 5,  8,  9 },
+    { 153, 3, 6,  8,  9 }, { 153, 4, 6,  8,  9 }, { 153, 5, 6,  8,  9 }, { 153, 6, 6,  8,  9 },
+    { 153, 3, 7, 11, 10 }, { 153, 4, 7, 11, 10 }, { 153, 5, 7, 11, 10 }, { 153, 6, 7, 11, 10 },
+    // Dept Store entrance lower glass panes (tiles 553..556 -> local 41..44, pal 5)
+    { 41, 4, 0, 4, 9 }, { 41, 5, 0, 4, 9 }, { 41, 6, 0, 4, 9 },
+    { 41, 4, 1, 4, 9 }, { 41, 5, 1, 4, 9 }, { 41, 6, 1, 4, 9 },
+    { 41, 4, 2, 3, 9 }, { 41, 5, 2, 3, 9 }, { 41, 6, 2, 3, 9 },
+    { 41, 4, 3, 3, 9 }, { 41, 5, 3, 3, 9 }, { 41, 6, 3, 3, 9 },
+    { 41, 4, 4, 2, 10 }, { 41, 5, 4, 2, 10 }, { 41, 6, 4, 2, 10 },
+    { 42, 0, 0, 4, 9 }, { 42, 1, 0, 4, 9 }, { 42, 2, 0, 4, 9 }, { 42, 3, 0, 4, 9 },
+    { 42, 4, 0, 4, 9 }, { 42, 5, 0, 4, 9 }, { 42, 6, 0, 4, 9 },
+    { 42, 0, 1, 4, 9 }, { 42, 1, 1, 4, 9 }, { 42, 2, 1, 4, 9 }, { 42, 3, 1, 4, 9 },
+    { 42, 4, 1, 4, 9 }, { 42, 5, 1, 4, 9 }, { 42, 6, 1, 4, 9 },
+    { 42, 0, 2, 3, 9 }, { 42, 1, 2, 3, 9 }, { 42, 2, 2, 3, 9 }, { 42, 3, 2, 3, 9 },
+    { 42, 4, 2, 3, 9 }, { 42, 5, 2, 3, 9 }, { 42, 6, 2, 3, 9 },
+    { 42, 0, 3, 3, 9 }, { 42, 1, 3, 3, 9 }, { 42, 2, 3, 3, 9 }, { 42, 3, 3, 3, 9 },
+    { 42, 4, 3, 3, 9 }, { 42, 5, 3, 3, 9 }, { 42, 6, 3, 3, 9 },
+    { 42, 0, 4, 2, 10 }, { 42, 1, 4, 2, 10 }, { 42, 2, 4, 2, 10 }, { 42, 3, 4, 2, 10 },
+    { 42, 4, 4, 2, 10 }, { 42, 5, 4, 2, 10 }, { 42, 6, 4, 2, 10 },
+    { 43, 1, 0, 4, 9 }, { 43, 2, 0, 4, 9 }, { 43, 3, 0, 4, 9 }, { 43, 4, 0, 4, 9 },
+    { 43, 5, 0, 4, 9 }, { 43, 6, 0, 4, 9 }, { 43, 7, 0, 4, 9 },
+    { 43, 1, 1, 4, 9 }, { 43, 2, 1, 4, 9 }, { 43, 3, 1, 4, 9 }, { 43, 4, 1, 4, 9 },
+    { 43, 5, 1, 4, 9 }, { 43, 6, 1, 4, 9 }, { 43, 7, 1, 4, 9 },
+    { 43, 1, 2, 3, 9 }, { 43, 2, 2, 3, 9 }, { 43, 3, 2, 3, 9 }, { 43, 4, 2, 3, 9 },
+    { 43, 5, 2, 3, 9 }, { 43, 6, 2, 3, 9 }, { 43, 7, 2, 3, 9 },
+    { 43, 1, 3, 3, 9 }, { 43, 2, 3, 3, 9 }, { 43, 3, 3, 3, 9 }, { 43, 4, 3, 3, 9 },
+    { 43, 5, 3, 3, 9 }, { 43, 6, 3, 3, 9 }, { 43, 7, 3, 3, 9 },
+    { 43, 1, 4, 2, 10 }, { 43, 2, 4, 2, 10 }, { 43, 3, 4, 2, 10 }, { 43, 4, 4, 2, 10 },
+    { 43, 5, 4, 2, 10 }, { 43, 6, 4, 2, 10 }, { 43, 7, 4, 2, 10 },
+    { 44, 1, 0, 4, 9 }, { 44, 2, 0, 4, 9 }, { 44, 3, 0, 4, 9 },
+    { 44, 1, 1, 4, 9 }, { 44, 2, 1, 4, 9 }, { 44, 3, 1, 4, 9 },
+    { 44, 1, 2, 3, 9 }, { 44, 2, 2, 3, 9 }, { 44, 3, 2, 3, 9 },
+    { 44, 1, 3, 3, 9 }, { 44, 2, 3, 3, 9 }, { 44, 3, 3, 3, 9 },
+    { 44, 1, 4, 2, 10 }, { 44, 2, 4, 2, 10 }, { 44, 3, 4, 2, 10 },
+};
+
+static void ApplyTilesetPixelPatches(u8 *tileData, const struct TilesetPixelPatch *patches, u32 count, bool8 reverse)
+{
+    u32 i;
+
+    for (i = 0; i < count; i++)
+    {
+        u32 offset = (u32)patches[i].tile * 32 + (u32)patches[i].y * 4 + ((u32)patches[i].x >> 1);
+        u8 byte = tileData[offset];
+        u8 shift = (patches[i].x & 1) * 4;
+        u8 pixel = (byte >> shift) & 0x0F;
+        u8 expected = reverse ? patches[i].replacement : patches[i].expected;
+        u8 target = reverse ? patches[i].expected : patches[i].replacement;
+
+        if (pixel == expected)
+            tileData[offset] = (u8)((byte & ~(0x0Fu << shift)) | ((u32)target << shift));
+    }
+}
+
+void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
+{
+    if (tileset == NULL || tileData == NULL)
+        return;
+
+    if (tileset == &gTileset_General)
+        ApplyTilesetPixelPatches(tileData, sGeneralWindowTilePatches, ARRAY_COUNT(sGeneralWindowTilePatches), FALSE);
+    else if (tileset == &gTileset_Rustboro)
+        ApplyTilesetPixelPatches(tileData, sRustboroWindowTilePatches, ARRAY_COUNT(sRustboroWindowTilePatches), FALSE);
+    else if (tileset == &gTileset_Mauville)
+        ApplyTilesetPixelPatches(tileData, sMauvilleWindowTilePatches, ARRAY_COUNT(sMauvilleWindowTilePatches), FALSE);
+    else if (tileset == &gTileset_Slateport)
+        ApplyTilesetPixelPatches(tileData, sSlateportWindowTilePatches, ARRAY_COUNT(sSlateportWindowTilePatches), !DayNight_IsLitWindowActive());
+    else if (tileset == &gTileset_Fortree)
+        ApplyTilesetPixelPatches(tileData, sFortreeWindowTilePatches, ARRAY_COUNT(sFortreeWindowTilePatches), !DayNight_IsLitWindowActive());
+    else if (tileset == &gTileset_Lilycove)
+        ApplyTilesetPixelPatches(tileData, sLilycoveWindowTilePatches, ARRAY_COUNT(sLilycoveWindowTilePatches), !DayNight_IsLitWindowActive());
+}
+
+void DayNight_EnsureTilesetVramPatched(void)
+{
+    if (gMapHeader.mapLayout == NULL)
+        return;
+
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->primaryTileset, (u8 *)BG_VRAM);
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->secondaryTileset, (u8 *)(BG_VRAM + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP));
 }

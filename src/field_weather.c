@@ -238,8 +238,12 @@ static void Task_WeatherMain(u8 taskId)
     static bool8 sLastLitWindowsActive = FALSE;
     static bool8 sWasPaletteFadeActive = FALSE;
 
+#ifdef BOTIS_DEBUG_TOOLS
+    DayNight_RefreshTime();
+#else
     if ((gMain.vblankCounter1 & 63) == 0)
         DayNight_RefreshTime();
+#endif
 
     if (gWeatherPtr->currWeather != gWeatherPtr->nextWeather)
     {
@@ -733,14 +737,19 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
             u16 extOffset = BG_PLTT_ID(16 + curPalIndex);
             CpuFastCopy(&gPlttBufferUnfaded[offset], &gPlttBufferUnfaded[extOffset], PLTT_SIZE_4BPP);
             CpuFastCopy(&gPlttBufferFaded[offset], &gPlttBufferFaded[extOffset], PLTT_SIZE_4BPP);
-            if (DayNight_IsLitWindowBank((u8)curPalIndex))
+            u16 litMask = DayNight_GetLitWindowMask((u8)curPalIndex);
+            if (litMask != 0)
             {
-                u16 c9 = DayNight_GetWindowColor(9, gPlttBufferUnfaded[extOffset + 9]);
-                u16 c10 = DayNight_GetWindowColor(10, gPlttBufferUnfaded[extOffset + 10]);
-                gPlttBufferUnfaded[extOffset + 9] = c9;
-                gPlttBufferUnfaded[extOffset + 10] = c10;
-                gPlttBufferFaded[extOffset + 9] = c9;
-                gPlttBufferFaded[extOffset + 10] = c10;
+                u8 ci;
+                for (ci = 0; ci < 16; ci++)
+                {
+                    if (litMask & (1u << ci))
+                    {
+                        u16 c = DayNight_GetWindowColor(ci, gPlttBufferUnfaded[extOffset + ci]);
+                        gPlttBufferUnfaded[extOffset + ci] = c;
+                        gPlttBufferFaded[extOffset + ci] = c;
+                    }
+                }
             }
         }
 #endif
@@ -793,14 +802,19 @@ static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMap
             u16 extOffset = BG_PLTT_ID(16 + palette);
             CpuFastCopy(&gPlttBufferUnfaded[offset], &gPlttBufferUnfaded[extOffset], PLTT_SIZE_4BPP);
             CpuFastCopy(&gPlttBufferFaded[offset], &gPlttBufferFaded[extOffset], PLTT_SIZE_4BPP);
-            if (DayNight_IsLitWindowBank((u8)palette))
+            u16 litMask = DayNight_GetLitWindowMask((u8)palette);
+            if (litMask != 0)
             {
-                u16 c9 = DayNight_GetWindowColor(9, gPlttBufferUnfaded[extOffset + 9]);
-                u16 c10 = DayNight_GetWindowColor(10, gPlttBufferUnfaded[extOffset + 10]);
-                gPlttBufferUnfaded[extOffset + 9] = c9;
-                gPlttBufferUnfaded[extOffset + 10] = c10;
-                gPlttBufferFaded[extOffset + 9] = BlendRgbColor(c9, blendCoeff, blendColor);
-                gPlttBufferFaded[extOffset + 10] = BlendRgbColor(c10, blendCoeff, blendColor);
+                u8 ci;
+                for (ci = 0; ci < 16; ci++)
+                {
+                    if (litMask & (1u << ci))
+                    {
+                        u16 c = DayNight_GetWindowColor(ci, gPlttBufferUnfaded[extOffset + ci]);
+                        gPlttBufferUnfaded[extOffset + ci] = c;
+                        gPlttBufferFaded[extOffset + ci] = BlendRgbColor(c, blendCoeff, blendColor);
+                    }
+                }
             }
         }
 #endif

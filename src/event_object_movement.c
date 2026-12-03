@@ -3,6 +3,7 @@
 #include "malloc.h"
 #include "battle_pyramid.h"
 #include "berry.h"
+#include "day_night.h"
 #include "decoration.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -12,6 +13,7 @@
 #include "field_effect.h"
 #include "field_effect_helpers.h"
 #include "field_player_avatar.h"
+#include "field_weather.h"
 #include "fieldmap.h"
 #include "mauville_old_man.h"
 #include "metatile_behavior.h"
@@ -2232,10 +2234,15 @@ static void UNUSED LoadObjectEventPaletteSet(u16 *paletteTags)
 
 static u8 LoadSpritePaletteIfTagExists(const struct SpritePalette *spritePalette)
 {
+    u8 idx;
+
     if (IndexOfSpritePaletteTag(spritePalette->tag) != 0xFF)
         return 0xFF;
 
-    return LoadSpritePalette(spritePalette);
+    idx = LoadSpritePalette(spritePalette);
+    if (idx != 0xFF && IsDayNightActiveInOverworld())
+        UpdateSpritePaletteWithWeather(idx);
+    return idx;
 }
 
 void PatchObjectPalette(u16 paletteTag, u8 paletteSlot)
@@ -2244,6 +2251,8 @@ void PatchObjectPalette(u16 paletteTag, u8 paletteSlot)
     u8 paletteIndex = FindObjectEventPaletteIndexByTag(paletteTag);
 
     LoadPalette(sObjectEventSpritePalettes[paletteIndex].data, OBJ_PLTT_ID(paletteSlot), PLTT_SIZE_4BPP);
+    if (IsDayNightActiveInOverworld())
+        UpdateSpritePaletteWithWeather(paletteSlot);
 }
 
 void PatchObjectPaletteRange(const u16 *paletteTags, u8 minSlot, u8 maxSlot)
@@ -5156,17 +5165,22 @@ u8 ObjectEventGetHeldMovementActionId(struct ObjectEvent *objectEvent)
     return MOVEMENT_ACTION_NONE;
 }
 
-static bool8 ShouldObjectEventHaveShadow(struct ObjectEvent *objectEvent)
+bool8 ShouldObjectEventHaveShadow(struct ObjectEvent *objectEvent)
 {
     if (!objectEvent->active || objectEvent->localId == OBJ_EVENT_ID_CAMERA)
         return FALSE;
 
-    if (GetObjectEventGraphicsInfo(objectEvent->graphicsId)->inanimate)
+    if (objectEvent->graphicsId == OBJ_EVENT_GFX_HOT_SPRINGS_OLD_WOMAN
+     || GetObjectEventGraphicsInfo(objectEvent->graphicsId)->inanimate)
         return FALSE;
 
     if (MetatileBehavior_IsPokeGrass(objectEvent->currentMetatileBehavior)
      || MetatileBehavior_IsSurfableWaterOrUnderwater(objectEvent->currentMetatileBehavior)
      || MetatileBehavior_IsSurfableWaterOrUnderwater(objectEvent->previousMetatileBehavior)
+     || MetatileBehavior_IsHotSprings(objectEvent->currentMetatileBehavior)
+     || MetatileBehavior_IsHotSprings(objectEvent->previousMetatileBehavior)
+     || MetatileBehavior_IsShallowFlowingWater(objectEvent->currentMetatileBehavior)
+     || MetatileBehavior_IsShallowFlowingWater(objectEvent->previousMetatileBehavior)
      || MetatileBehavior_IsReflective(objectEvent->currentMetatileBehavior)
      || MetatileBehavior_IsReflective(objectEvent->previousMetatileBehavior))
         return FALSE;

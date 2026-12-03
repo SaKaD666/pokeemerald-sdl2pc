@@ -141,6 +141,7 @@ static struct FieldTileSourceCacheEntry *GetOrCreateFieldTileSource(const struct
         LZ77UnCompWram(tileset->tiles, entry->tiles);
     else
         memcpy(entry->tiles, tileset->tiles, SECONDARY_TILESET_BYTES);
+    DayNight_PatchTilesetData(tileset, entry->tiles);
 
     entry->next = sFieldTileSourceCache;
     sFieldTileSourceCache = entry;
@@ -205,6 +206,7 @@ void CacheActiveFieldTileset(void)
     struct FieldTileSourceCacheEntry *entry = GetOrCreateFieldTileSource(gMapHeader.mapLayout->secondaryTileset);
     const void *vram = (const void *)(BG_VRAM + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
 
+    DayNight_EnsureTilesetVramPatched();
     if (entry != NULL)
     {
         memcpy(entry->tiles, vram, SECONDARY_TILESET_BYTES);
@@ -619,9 +621,10 @@ static void DrawMetatileAt(u16 offset, int x, int y)
 #ifdef PLATFORM_SDL2
     {
         bool8 topOnly = (palBanks != 0 && DayNight_IsTopLayerOnlyWindowMetatile(mapLayout, rawMetatileId));
+        u8 topBg = (metatileLayerType == METATILE_LAYER_TYPE_COVERED) ? 2 : 1;
         for (u8 bg = 1; bg <= 3; bg++)
         {
-            u8 bank = (topOnly && bg > 1) ? 0 : palBanks;
+            u8 bank = (topOnly && bg != topBg) ? 0 : palBanks;
             SetBgTilemapEntryBanks(bg, offset, bank);
             SetBgTilemapEntryBanks(bg, offset + 1, bank);
             SetBgTilemapEntryBanks(bg, offset + 0x20, bank);
