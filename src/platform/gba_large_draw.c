@@ -111,8 +111,25 @@ static inline bool HasMidFrameGraphicsIntr(void)
     return (REG_DISPSTAT & DISPSTAT_VCOUNT_INTR) && gMain.vcountCallback != NULL;
 }
 
+static void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
+{
+    uint64_t fill64 = (uint64_t)fill * 0x0001000100010001ULL;
+    size_t i = 0;
+
+    while (i + 4 <= count)
+    {
+        memcpy(dst + i, &fill64, sizeof(fill64));
+        i += 4;
+    }
+    while (i < count)
+    {
+        dst[i++] = fill;
+    }
+}
+
 static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const uint16_t *tilePal,
-                                    unsigned int tileXStart, unsigned int span, bool hFlip, uint32_t packed)
+                                    unsigned int tileXStart, unsigned int span, bool hFlip, uint32_t packed,
+                                    bool fillBackdrop, uint16_t backdropColor)
 {
     if (span == 8)
     {
@@ -134,6 +151,19 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
                                 | ((uint64_t)tilePal[p6] << 32)
                                 | ((uint64_t)tilePal[p7] << 48))
                                 | 0x8000800080008000ULL;
+                memcpy(dst, &out0, sizeof(out0));
+                memcpy(dst + 4, &out1, sizeof(out1));
+            }
+            else if (fillBackdrop)
+            {
+                uint64_t out0 = (uint64_t)(p0 ? (tilePal[p0] | 0x8000) : backdropColor)
+                              | ((uint64_t)(p1 ? (tilePal[p1] | 0x8000) : backdropColor) << 16)
+                              | ((uint64_t)(p2 ? (tilePal[p2] | 0x8000) : backdropColor) << 32)
+                              | ((uint64_t)(p3 ? (tilePal[p3] | 0x8000) : backdropColor) << 48);
+                uint64_t out1 = (uint64_t)(p4 ? (tilePal[p4] | 0x8000) : backdropColor)
+                              | ((uint64_t)(p5 ? (tilePal[p5] | 0x8000) : backdropColor) << 16)
+                              | ((uint64_t)(p6 ? (tilePal[p6] | 0x8000) : backdropColor) << 32)
+                              | ((uint64_t)(p7 ? (tilePal[p7] | 0x8000) : backdropColor) << 48);
                 memcpy(dst, &out0, sizeof(out0));
                 memcpy(dst + 4, &out1, sizeof(out1));
             }
@@ -170,6 +200,19 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
                 memcpy(dst, &out0, sizeof(out0));
                 memcpy(dst + 4, &out1, sizeof(out1));
             }
+            else if (fillBackdrop)
+            {
+                uint64_t out0 = (uint64_t)(p0 ? (tilePal[p0] | 0x8000) : backdropColor)
+                              | ((uint64_t)(p1 ? (tilePal[p1] | 0x8000) : backdropColor) << 16)
+                              | ((uint64_t)(p2 ? (tilePal[p2] | 0x8000) : backdropColor) << 32)
+                              | ((uint64_t)(p3 ? (tilePal[p3] | 0x8000) : backdropColor) << 48);
+                uint64_t out1 = (uint64_t)(p4 ? (tilePal[p4] | 0x8000) : backdropColor)
+                              | ((uint64_t)(p5 ? (tilePal[p5] | 0x8000) : backdropColor) << 16)
+                              | ((uint64_t)(p6 ? (tilePal[p6] | 0x8000) : backdropColor) << 32)
+                              | ((uint64_t)(p7 ? (tilePal[p7] | 0x8000) : backdropColor) << 48);
+                memcpy(dst, &out0, sizeof(out0));
+                memcpy(dst + 4, &out1, sizeof(out1));
+            }
             else
             {
                 if (p0) dst[0] = tilePal[p0] | 0x8000;
@@ -192,11 +235,14 @@ static inline void Draw4bppTileSpan(uint16_t *dst, const uint8_t *rowData, const
             pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
             if (pixel != 0)
                 dst[i] = tilePal[pixel] | 0x8000;
+            else if (fillBackdrop)
+                dst[i] = backdropColor;
         }
     }
 }
 
-static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line)
+static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs, int lineNum, uint16_t *line,
+                             bool fillBackdrop, uint16_t backdropColor, bool allowRowCache)
 {
     unsigned int charBaseBlock = (control >> 2) & 3;
     unsigned int screenBaseBlock = (control >> 8) & 0x1F;
@@ -228,7 +274,7 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
         bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
-        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity && !HasMidFrameGraphicsIntr());
+        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity && allowRowCache);
         struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
@@ -237,7 +283,11 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             gPerfDrawStats.bgCacheHits++;
 #endif
             if (!rowCache->hasNonEmpty)
+            {
+                if (fillBackdrop)
+                    memsetu16(line, backdropColor, DISPLAY_WIDTH);
                 return false;
+            }
             bool hasPixels = false;
             unsigned int x = 0;
             for (uint8_t t = 0; t < rowCache->count; t++)
@@ -254,8 +304,17 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                         hasPixels = true;
                         Draw4bppTileSpan(&line[x], rowData, cached->tilePal,
                                          cached->tileXStart, cached->span,
-                                         (cached->flags & 1) != 0, packed);
+                                         (cached->flags & 1) != 0, packed,
+                                         fillBackdrop, backdropColor);
                     }
+                    else if (fillBackdrop)
+                    {
+                        memsetu16(&line[x], backdropColor, cached->span);
+                    }
+                }
+                else if (fillBackdrop)
+                {
+                    memsetu16(&line[x], backdropColor, cached->span);
                 }
                 x += cached->span;
             }
@@ -310,6 +369,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                         .span = (uint8_t)span,
                     };
                 }
+                if (fillBackdrop)
+                    memsetu16(&line[x], backdropColor, span);
                 x += span;
                 continue;
             }
@@ -329,6 +390,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                         .span = (uint8_t)span,
                     };
                 }
+                if (fillBackdrop)
+                    memsetu16(&line[x], backdropColor, span);
                 x += span;
                 continue;
             }
@@ -345,6 +408,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                         .span = (uint8_t)span,
                     };
                 }
+                if (fillBackdrop)
+                    memsetu16(&line[x], backdropColor, span);
                 x += span;
                 continue;
             }
@@ -369,6 +434,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                             .span = (uint8_t)span,
                         };
                     }
+                    if (fillBackdrop)
+                        memsetu16(&line[x], backdropColor, span);
                     x += span;
                     continue;
                 }
@@ -392,6 +459,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                             .span = (uint8_t)span,
                         };
                     }
+                    if (fillBackdrop)
+                        memsetu16(&line[x], backdropColor, span);
                     x += span;
                     continue;
                 }
@@ -418,6 +487,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                 memcpy(&packed, rowData, sizeof(packed));
                 if (packed == 0)
                 {
+                    if (fillBackdrop)
+                        memsetu16(&line[x], backdropColor, span);
                     x += span;
                     continue;
                 }
@@ -445,12 +516,17 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                             }
                             line[x + i] = cachedWeatherPal[pixel];
                         }
+                        else if (fillBackdrop)
+                        {
+                            line[x + i] = backdropColor;
+                        }
                     }
                 }
                 else
                 {
                     const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
-                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip, packed);
+                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip, packed,
+                                     fillBackdrop, backdropColor);
                 }
             }
             else
@@ -1910,7 +1986,8 @@ static void InitFrameRenderState(struct FrameRenderState *state, struct scanline
     }
 }
 
-static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRenderState *frameState)
+static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRenderState *frameState,
+                         bool needsBackdrop, uint16_t backdropColor)
 {
     struct scanlineData *const scanline = &sScanlineData;
     unsigned int mode;
@@ -2065,6 +2142,35 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
     if (directBgRender)
     {
         bool objDirectVisible = (REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ);
+        bool allowRowCache = (frameState != NULL) || !HasMidFrameGraphicsIntr();
+        int firstBackdropBg = -1;
+        if (needsBackdrop)
+        {
+            for (prnum = 3; prnum >= 0 && firstBackdropBg < 0; prnum--)
+            {
+                for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+                {
+                    char bg = scanline->prioritySortedBgs[prnum][prsub];
+                    if (!(isbgEnabled(bg)) || !(uniformWinMask & (1 << bg)))
+                        continue;
+                    uint16_t bgcnt = scanline->bgcnts[bg];
+                    if (!(mode == 1 && bg == 2) && ((bgcnt >> 7) & 1) == 0
+                     && (!(bgcnt & BGCNT_MOSAIC) || (REG_MOSAIC & 0xFF) == 0))
+                        firstBackdropBg = bg;
+                    break;
+                }
+            }
+            if (firstBackdropBg < 0)
+            {
+#ifdef PERF_PROFILE_LOG
+                uint64_t tBd0 = SDL_GetPerformanceCounter();
+#endif
+                memsetu16(pixels, backdropColor, DISPLAY_WIDTH);
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
+#endif
+            }
+        }
 #ifdef PERF_PROFILE_LOG
         if (vcount == 0)
             gPerfDrawStats.directFrames++;
@@ -2094,7 +2200,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                 {
                     uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bg * 4);
                     uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
-                    RenderBGScanline(bg, scanline->bgcnts[bg], bghoffs, bgvoffs, vcount, pixels);
+                    RenderBGScanline(bg, scanline->bgcnts[bg], bghoffs, bgvoffs, vcount, pixels,
+                                     (bg == firstBackdropBg), backdropColor, allowRowCache);
                 }
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
@@ -2137,6 +2244,17 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
         }
         return;
     }
+    if (needsBackdrop)
+    {
+#ifdef PERF_PROFILE_LOG
+        uint64_t tBd0 = SDL_GetPerformanceCounter();
+#endif
+        memsetu16(pixels, backdropColor, DISPLAY_WIDTH);
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
+#endif
+    }
+    bool allowRowCache = (frameState != NULL) || !HasMidFrameGraphicsIntr();
 #ifdef PERF_PROFILE_LOG
     if (vcount == 0)
     {
@@ -2161,7 +2279,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum],
+                                                      false, 0, allowRowCache);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -2194,7 +2313,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                 uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bgnum * 4);
                 uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bgnum * 4);
                 
-                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum]);
+                bgHasPixels[bgnum] = RenderBGScanline(bgnum, scanline->bgcnts[bgnum], bghoffs, bgvoffs, vcount, scanline->layers[bgnum],
+                                                      false, 0, allowRowCache);
 #ifdef PERF_PROFILE_LOG
                 gPerfDrawStats.bgTicks[bgnum] += SDL_GetPerformanceCounter() - tBg0;
 #endif
@@ -2382,22 +2502,6 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 #endif
 }
 
-static void memsetu16(uint16_t *dst, uint16_t fill, size_t count)
-{
-    uint64_t fill64 = (uint64_t)fill * 0x0001000100010001ULL;
-    size_t i = 0;
-
-    while (i + 4 <= count)
-    {
-        memcpy(dst + i, &fill64, sizeof(fill64));
-        i += 4;
-    }
-    while (i < count)
-    {
-        dst[i++] = fill;
-    }
-}
-
 void DrawFrame(uint16_t *pixels)
 {
     int i;
@@ -2491,7 +2595,7 @@ void DrawFrame(uint16_t *pixels)
         if (gbaView)
         {
             memsetu16(scanlinePixels, backdropColor, GBA_DISPLAY_WIDTH);
-            DrawScanline(scanlinePixels, i, frameStatePtr);
+            DrawScanline(scanlinePixels, i, frameStatePtr, false, 0);
             if (gbaZoom)
                 memcpy(&sGbaZoomFrame[i * GBA_DISPLAY_WIDTH], scanlinePixels,
                        GBA_DISPLAY_WIDTH * sizeof(*pixels));
@@ -2502,14 +2606,7 @@ void DrawFrame(uint16_t *pixels)
         else
 #endif
         {
-#ifdef PERF_PROFILE_LOG
-            uint64_t tBd0 = SDL_GetPerformanceCounter();
-#endif
-            memsetu16(row, backdropColor, DISPLAY_WIDTH);
-#ifdef PERF_PROFILE_LOG
-            gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
-#endif
-            DrawScanline(row, i, frameStatePtr);
+            DrawScanline(row, i, frameStatePtr, true, backdropColor);
         }
         
         if (midFrameIntr || runHblankDma || (REG_DISPSTAT & DISPSTAT_HBLANK_INTR))
