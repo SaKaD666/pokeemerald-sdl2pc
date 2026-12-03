@@ -3,6 +3,7 @@
 #include "berry.h"
 #include "bike.h"
 #include "bg.h"
+#include "day_night.h"
 #include "decompress.h"
 #include "field_camera.h"
 #include "field_player_avatar.h"
@@ -397,6 +398,32 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
     }
 }
 
+void FieldCamera_GetOriginScreenPos(s16 *outX, s16 *outY)
+{
+    s16 camX;
+    s16 camY;
+    s32 widthPx = (s32)GetFieldTilemapWidth() * 8;
+    s32 heightPx = 32 * 8;
+    s32 dx;
+    s32 dy;
+
+    GetCameraOffsetWithPan(&camX, &camY);
+    dx = ((s32)sFieldCameraOffset.xTileOffset * 8 - (s32)camX) % widthPx;
+    if (dx < 0)
+        dx += widthPx;
+    if (dx >= widthPx / 2)
+        dx -= widthPx;
+
+    dy = ((s32)sFieldCameraOffset.yTileOffset * 8 - (s32)camY) % heightPx;
+    if (dy < 0)
+        dy += heightPx;
+    if (dy >= heightPx / 2)
+        dy -= heightPx;
+
+    *outX = (s16)dx;
+    *outY = (s16)dy;
+}
+
 static u16 GetFieldTilemapIndex(const struct FieldCameraOffset *cameraOffset, s32 x, s32 y)
 {
     u16 width = GetFieldTilemapWidth();
@@ -558,6 +585,8 @@ static void DrawMetatileAt(u16 offset, int x, int y)
     s32 metatileId;
     u8 metatileLayerType;
     const u16 *metatiles;
+    u16 rawMetatileId;
+    u8 palBanks = 0;
 
 #ifdef PLATFORM_SDL2
     MapGridGetMetatileDrawInfoAt(x, y, &mapLayout, &metatileId, &metatileLayerType);
@@ -569,6 +598,11 @@ static void DrawMetatileAt(u16 offset, int x, int y)
 
     if (metatileId > NUM_METATILES_TOTAL)
         metatileId = 0;
+    rawMetatileId = (u16)metatileId;
+#ifdef PLATFORM_SDL2
+    if (DayNight_IsWindowMetatile(mapLayout, rawMetatileId))
+        palBanks = BG_TILEMAP_PALETTE_BANK;
+#endif
     if (metatileId < NUM_METATILES_IN_PRIMARY)
     {
         metatiles = mapLayout->primaryTileset->metatiles;
@@ -582,6 +616,19 @@ static void DrawMetatileAt(u16 offset, int x, int y)
         sPendingFieldSources[GetFieldTileSourceIndex(offset)] = GetFieldTileSource(mapLayout);
 
     DrawMetatile(metatileLayerType, metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
+#ifdef PLATFORM_SDL2
+    {
+        bool8 topOnly = (palBanks != 0 && DayNight_IsTopLayerOnlyWindowMetatile(mapLayout, rawMetatileId));
+        for (u8 bg = 1; bg <= 3; bg++)
+        {
+            u8 bank = (topOnly && bg > 1) ? 0 : palBanks;
+            SetBgTilemapEntryBanks(bg, offset, bank);
+            SetBgTilemapEntryBanks(bg, offset + 1, bank);
+            SetBgTilemapEntryBanks(bg, offset + 0x20, bank);
+            SetBgTilemapEntryBanks(bg, offset + 0x21, bank);
+        }
+    }
+#endif
 }
 
 static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)

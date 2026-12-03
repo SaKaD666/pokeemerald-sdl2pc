@@ -21,6 +21,7 @@ void FillFieldTilemapForBattleTransition(void);
 #endif
 void CurrentMapDrawMetatileAt(int x, int y);
 void GetCameraOffsetWithPan(s16 *x, s16 *y);
+void FieldCamera_GetOriginScreenPos(s16 *outX, s16 *outY);
 void DrawDoorMetatileAt(int x, int y, u16 *tiles);
 void ResetFieldCamera(void);
 void ResetCameraUpdateInfo(void);

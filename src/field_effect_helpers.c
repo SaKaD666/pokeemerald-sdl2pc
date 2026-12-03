@@ -275,6 +275,7 @@ u32 FldEff_Shadow(void)
     if (spriteId != MAX_SPRITES)
     {
         gSprites[spriteId].coordOffsetEnabled = TRUE;
+        gSprites[spriteId].oam.objMode = ST_OAM_OBJ_BLEND;
         gSprites[spriteId].sLocalId = gFieldEffectArguments[0];
         gSprites[spriteId].sMapNum = gFieldEffectArguments[1];
         gSprites[spriteId].sMapGroup = gFieldEffectArguments[2];
@@ -303,6 +304,7 @@ void UpdateShadowFieldEffect(struct Sprite *sprite)
         sprite->oam.priority = linkedSprite->oam.priority;
         sprite->x = linkedSprite->x;
         sprite->y = linkedSprite->y + sprite->sYOffset;
+        sprite->invisible = objectEvent->invisible || linkedSprite->invisible;
         if (!objectEvent->active || !objectEvent->hasShadow
          || MetatileBehavior_IsPokeGrass(objectEvent->currentMetatileBehavior)
          || MetatileBehavior_IsSurfableWaterOrUnderwater(objectEvent->currentMetatileBehavior)
@@ -310,6 +312,7 @@ void UpdateShadowFieldEffect(struct Sprite *sprite)
          || MetatileBehavior_IsReflective(objectEvent->currentMetatileBehavior)
          || MetatileBehavior_IsReflective(objectEvent->previousMetatileBehavior))
         {
+            objectEvent->hasShadow = FALSE;
             FieldEffectStop(sprite, FLDEFF_SHADOW);
         }
     }

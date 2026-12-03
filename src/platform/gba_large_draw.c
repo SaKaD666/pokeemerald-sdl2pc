@@ -2,6 +2,7 @@
 #include "global.h"
 #include "bg.h"
 #include <stdbool.h>
+#include "day_night.h"
 #include "field_camera.h"
 #include "fieldmap.h"
 #include "field_weather.h"
@@ -1267,7 +1268,7 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
                                            unsigned int halfWidth, unsigned int width,
                                            unsigned int tileNum, unsigned int rowBlockOffset,
                                            unsigned int tileY, unsigned int tileLimit,
-                                           bool flipX, bool hasHandles)
+                                           bool flipX, bool hasHandles, bool semiTransBlend)
 {
     const uint8_t *rowOffsetData = tiledata + tileY * 4;
     for (int local_x = minLocalX; local_x <= maxLocalX; )
@@ -1299,7 +1300,32 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
 
         uint16_t *dst = &pixels[local_x + xCenter];
         unsigned int startTileX = src_tex_x & 7;
-        if (span == 8)
+        if (semiTransBlend)
+        {
+            if (!flipX)
+            {
+                for (unsigned int k = 0; k < span; k++)
+                {
+                    unsigned int tx = startTileX + k;
+                    uint8_t pixel = rowData[tx >> 1];
+                    pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                    if (pixel != 0)
+                        dst[k] = alphaBlendColor(palette[pixel], dst[k]) | (1 << 15);
+                }
+            }
+            else
+            {
+                for (unsigned int k = 0; k < span; k++)
+                {
+                    unsigned int tx = startTileX - k;
+                    uint8_t pixel = rowData[tx >> 1];
+                    pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                    if (pixel != 0)
+                        dst[k] = alphaBlendColor(palette[pixel], dst[k]) | (1 << 15);
+                }
+            }
+        }
+        else if (span == 8)
         {
             uint8_t b0 = rowData[0];
             uint8_t b1 = rowData[1];
@@ -1359,6 +1385,7 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
     const struct ActiveOamEntry *list = sActiveSpritesByPrio[prio];
     int count = sActiveSpritePrioCount[prio];
     const uint8_t *tiledata = (const uint8_t *)(VRAM_ + 0x10000);
+    bool bldTgt2 = (REG_BLDCNT & (BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_BD)) != 0;
     int16_t matrix[2][2];
 
     for (int iter = 0; iter < count; iter++)
@@ -1373,6 +1400,7 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
         bool flipY = (flags & OAM_FLAG_FLIP_Y) != 0;
         bool is8BPP = (flags & OAM_FLAG_8BPP) != 0;
         bool hasHandles = (flags & OAM_FLAG_HAS_HANDLES) != 0;
+        bool semiTransBlend = ((flags & OAM_FLAG_SEMI_TRANS) != 0) && bldTgt2;
 
         if (!(flags & (OAM_FLAG_AFFINE | OAM_FLAG_MOSAIC)))
         {
@@ -1391,7 +1419,7 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
                 Draw4bppDirectSpriteRow(pixels, tiledata, e->palette,
                                         e->xCenter, e->minLocalX, e->maxLocalX,
                                         e->halfWidth, e->width, e->tileNum, row_block_offset,
-                                        tile_y, e->tileLimit, flipX, hasHandles);
+                                        tile_y, e->tileLimit, flipX, hasHandles, semiTransBlend);
                 continue;
             }
 
@@ -1413,7 +1441,7 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
 #endif
                 uint8_t pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 8) + tile_x];
                 if (pixel != 0)
-                    pixels[global_x] = e->palette[pixel] | (1 << 15);
+                    pixels[global_x] = (semiTransBlend ? alphaBlendColor(e->palette[pixel], pixels[global_x]) : e->palette[pixel]) | (1 << 15);
             }
             continue;
         }
@@ -1492,7 +1520,7 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
             }
 
             if (pixel != 0 && global_x >= 0 && global_x < DISPLAY_WIDTH)
-                pixels[global_x] = e->palette[pixel] | (1 << 15);
+                pixels[global_x] = (semiTransBlend ? alphaBlendColor(e->palette[pixel], pixels[global_x]) : e->palette[pixel]) | (1 << 15);
         }
     }
 }
@@ -1704,7 +1732,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                     Draw4bppDirectSpriteRow(pixels, tiledata, palette,
                                             x, min_local_x, max_local_x,
                                             half_width, width, tileNum, row_block_offset,
-                                            tile_y, tileLimit, flipX, hasHandles);
+                                            tile_y, tileLimit, flipX, hasHandles, false);
                     continue;
                 }
 
@@ -2110,7 +2138,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
         }
     }
 
-    bool directBgRender = ((!windowsEnabled || hasUniformWindow) && blendMode == 0 && !sHasSemiTransparentOam && (mode == 0 || mode == 1));
+    bool directBgRender = ((!windowsEnabled || hasUniformWindow) && blendMode == 0 && (!sHasSemiTransparentOam || sUseActiveOamList) && (mode == 0 || mode == 1));
     uint8_t spritePriorityMask = 0;
 
     if (frameState == NULL)
@@ -2184,6 +2212,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 
         for (prnum = 3; prnum >= 0; prnum--)
         {
+            if (prnum == 0)
+                DayNight_ApplyGlowScanline(pixels, vcount);
             for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
             {
                 char bg = scanline->prioritySortedBgs[prnum][prsub];
@@ -2376,6 +2406,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
     //iterate trough every priority in order
     for (prnum = 3; prnum >= 0; prnum--)
     {
+        if (prnum == 0)
+            DayNight_ApplyGlowScanline(pixels, vcount);
         for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
         {
             char bgnum = scanline->prioritySortedBgs[prnum][prsub];

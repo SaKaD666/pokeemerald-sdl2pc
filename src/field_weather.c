@@ -4,6 +4,8 @@
 #include "constants/rgb.h"
 #include "util.h"
 #include "event_object_movement.h"
+#include "day_night.h"
+#include "field_camera.h"
 #include "field_weather.h"
 #include "main.h"
 #include "menu.h"
@@ -49,6 +51,7 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex);
 static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex, u8 blendCoeff, u16 blendColor);
 static void ApplyDroughtColorMapWithBlend(s8 colorMapIndex, u8 blendCoeff, u16 blendColor);
 static void ApplyFogBlend(u8 blendCoeff, u16 blendColor);
+static bool8 FadeInScreen_ColorMap(s8 colorMapIndex);
 static bool8 FadeInScreen_RainShowShade(void);
 static bool8 FadeInScreen_Drought(void);
 static bool8 FadeInScreen_FogHorizontal(void);
@@ -175,7 +178,8 @@ void StartWeather(void)
         gWeatherPtr->sandstormSwirlSpritesCreated = 0;
         gWeatherPtr->bubblesSpritesCreated = 0;
         gWeatherPtr->lightenedFogSpritePalsCount = 0;
-        Weather_SetBlendCoeffs(16, 0);
+        Weather_SetBlendCoeffs(6, 10);
+        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_BD);
         gWeatherPtr->currWeather = 0;
         gWeatherPtr->palProcessingState = WEATHER_PAL_STATE_IDLE;
         gWeatherPtr->readyForInit = FALSE;
@@ -230,6 +234,13 @@ static void Task_WeatherInit(u8 taskId)
 
 static void Task_WeatherMain(u8 taskId)
 {
+    static u32 sLastDayNightTintKey = 0;
+    static bool8 sLastLitWindowsActive = FALSE;
+    static bool8 sWasPaletteFadeActive = FALSE;
+
+    if ((gMain.vblankCounter1 & 63) == 0)
+        DayNight_RefreshTime();
+
     if (gWeatherPtr->currWeather != gWeatherPtr->nextWeather)
     {
         if (!sWeatherFuncs[gWeatherPtr->currWeather].finish()
@@ -256,6 +267,25 @@ static void Task_WeatherMain(u8 taskId)
     }
 
     gWeatherPalStateFuncs[gWeatherPtr->palProcessingState]();
+
+    if (gWeatherPtr->palProcessingState == WEATHER_PAL_STATE_IDLE && !gPaletteFade.active)
+    {
+        u32 tintKey = DayNight_GetTintKey();
+        bool8 litWindows = DayNight_IsLitWindowActive();
+
+        if (litWindows != sLastLitWindowsActive)
+        {
+            sLastLitWindowsActive = litWindows;
+            DrawWholeMapView();
+        }
+
+        if (tintKey != sLastDayNightTintKey || sWasPaletteFadeActive)
+        {
+            sLastDayNightTintKey = tintKey;
+            ApplyColorMap(0, WEATHER_PALETTE_COUNT, gWeatherPtr->colorMapIndex);
+        }
+    }
+    sWasPaletteFadeActive = gPaletteFade.active;
 }
 
 static void None_Init(void)
@@ -413,7 +443,15 @@ static void FadeInScreenWithWeather(void)
     case WEATHER_FOG_DIAGONAL:
     case WEATHER_UNDERWATER:
     default:
-        if (!gPaletteFade.active)
+        if (IsDayNightActiveInOverworld() && !gPaletteFade.active)
+        {
+            if (FadeInScreen_ColorMap(gWeatherPtr->targetColorMapIndex) == FALSE)
+            {
+                gWeatherPtr->colorMapIndex = gWeatherPtr->targetColorMapIndex;
+                gWeatherPtr->palProcessingState = WEATHER_PAL_STATE_IDLE;
+            }
+        }
+        else if (!gPaletteFade.active)
         {
             gWeatherPtr->colorMapIndex = gWeatherPtr->targetColorMapIndex;
             gWeatherPtr->palProcessingState = WEATHER_PAL_STATE_IDLE;
@@ -422,20 +460,25 @@ static void FadeInScreenWithWeather(void)
     }
 }
 
-static bool8 FadeInScreen_RainShowShade(void)
+static bool8 FadeInScreen_ColorMap(s8 colorMapIndex)
 {
     if (gWeatherPtr->fadeScreenCounter == 16)
         return FALSE;
 
     if (++gWeatherPtr->fadeScreenCounter >= 16)
     {
-        ApplyColorMap(0, WEATHER_PALETTE_COUNT, 3);
+        ApplyColorMap(0, WEATHER_PALETTE_COUNT, colorMapIndex);
         gWeatherPtr->fadeScreenCounter = 16;
         return FALSE;
     }
 
-    ApplyColorMapWithBlend(0, WEATHER_PALETTE_COUNT, 3, 16 - gWeatherPtr->fadeScreenCounter, gWeatherPtr->fadeDestColor);
+    ApplyColorMapWithBlend(0, WEATHER_PALETTE_COUNT, colorMapIndex, 16 - gWeatherPtr->fadeScreenCounter, gWeatherPtr->fadeDestColor);
     return TRUE;
+}
+
+static bool8 FadeInScreen_RainShowShade(void)
+{
+    return FadeInScreen_ColorMap(3);
 }
 
 static bool8 FadeInScreen_Drought(void)
@@ -647,11 +690,17 @@ static u8 GetWeatherPaletteType(u8 bank, s8 colorMapIndex)
 static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
 {
     u16 curPalIndex;
+    bool8 dayNightActive = IsDayNightActiveInOverworld();
+    bool8 litWindowsActive = DayNight_IsLitWindowActive();
+    struct DayNightTint tint = dayNightActive ? DayNight_GetCurrentTint() : (struct DayNightTint){ 256, 256, 256 };
 
     for (curPalIndex = startPalIndex; curPalIndex < startPalIndex + numPalettes; curPalIndex++)
     {
         u16 offset = PaletteBankOffset(curPalIndex);
-        u8 type = colorMapIndex == 0 ? COLOR_MAP_NONE : GetWeatherPaletteType(curPalIndex, colorMapIndex);
+        u8 baseType = GetWeatherPaletteType(curPalIndex, colorMapIndex);
+        u8 type = colorMapIndex == 0 ? COLOR_MAP_NONE : baseType;
+        bool8 applyDayNight = dayNightActive && (baseType != COLOR_MAP_NONE);
+        u16 exemptMask = applyDayNight ? DayNight_GetPaletteExemptMask(curPalIndex) : 0;
         u16 i;
 
         if (!(curPalIndex & 16))
@@ -663,26 +712,54 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
             };
         }
 
-        if (type == COLOR_MAP_NONE)
+        if (type == COLOR_MAP_NONE && !applyDayNight)
         {
             CpuFastCopy(&gPlttBufferUnfaded[offset], &gPlttBufferFaded[offset], PLTT_SIZE_4BPP);
         }
         else
         {
             for (i = 0; i < 16; i++)
-                gPlttBufferFaded[offset + i] = MapWeatherPaletteColor(gPlttBufferUnfaded[offset + i], colorMapIndex, type);
+            {
+                u16 color = MapWeatherPaletteColor(gPlttBufferUnfaded[offset + i], colorMapIndex, type);
+                if (applyDayNight && !(exemptMask & (1u << i)))
+                    color = DayNight_ApplyTintToColor(color, &tint);
+                gPlttBufferFaded[offset + i] = color;
+            }
         }
+
+#ifdef PLATFORM_SDL2
+        if (litWindowsActive && curPalIndex < 13)
+        {
+            u16 extOffset = BG_PLTT_ID(16 + curPalIndex);
+            CpuFastCopy(&gPlttBufferUnfaded[offset], &gPlttBufferUnfaded[extOffset], PLTT_SIZE_4BPP);
+            CpuFastCopy(&gPlttBufferFaded[offset], &gPlttBufferFaded[extOffset], PLTT_SIZE_4BPP);
+            if (DayNight_IsLitWindowBank((u8)curPalIndex))
+            {
+                u16 c9 = DayNight_GetWindowColor(9, gPlttBufferUnfaded[extOffset + 9]);
+                u16 c10 = DayNight_GetWindowColor(10, gPlttBufferUnfaded[extOffset + 10]);
+                gPlttBufferUnfaded[extOffset + 9] = c9;
+                gPlttBufferUnfaded[extOffset + 10] = c10;
+                gPlttBufferFaded[extOffset + 9] = c9;
+                gPlttBufferFaded[extOffset + 10] = c10;
+            }
+        }
+#endif
     }
 }
 
 static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex, u8 blendCoeff, u16 blendColor)
 {
     u16 palette;
+    bool8 dayNightActive = IsDayNightActiveInOverworld();
+    bool8 litWindowsActive = DayNight_IsLitWindowActive();
+    struct DayNightTint tint = dayNightActive ? DayNight_GetCurrentTint() : (struct DayNightTint){ 256, 256, 256 };
 
     for (palette = startPalIndex; palette < startPalIndex + numPalettes; palette++)
     {
         u8 type = GetWeatherPaletteType(palette, 0);
         u16 offset = PaletteBankOffset(palette);
+        bool8 applyDayNight = dayNightActive && (type != COLOR_MAP_NONE);
+        u16 exemptMask = applyDayNight ? DayNight_GetPaletteExemptMask(palette) : 0;
         u16 i;
 
         if (type == COLOR_MAP_NONE)
@@ -705,8 +782,28 @@ static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMap
         for (i = 0; i < 16; i++)
         {
             u16 color = MapWeatherPaletteColor(gPlttBufferUnfaded[offset + i], colorMapIndex, type);
+            if (applyDayNight && !(exemptMask & (1u << i)))
+                color = DayNight_ApplyTintToColor(color, &tint);
             gPlttBufferFaded[offset + i] = BlendRgbColor(color, blendCoeff, blendColor);
         }
+
+#ifdef PLATFORM_SDL2
+        if (litWindowsActive && palette < 13)
+        {
+            u16 extOffset = BG_PLTT_ID(16 + palette);
+            CpuFastCopy(&gPlttBufferUnfaded[offset], &gPlttBufferUnfaded[extOffset], PLTT_SIZE_4BPP);
+            CpuFastCopy(&gPlttBufferFaded[offset], &gPlttBufferFaded[extOffset], PLTT_SIZE_4BPP);
+            if (DayNight_IsLitWindowBank((u8)palette))
+            {
+                u16 c9 = DayNight_GetWindowColor(9, gPlttBufferUnfaded[extOffset + 9]);
+                u16 c10 = DayNight_GetWindowColor(10, gPlttBufferUnfaded[extOffset + 10]);
+                gPlttBufferUnfaded[extOffset + 9] = c9;
+                gPlttBufferUnfaded[extOffset + 10] = c10;
+                gPlttBufferFaded[extOffset + 9] = BlendRgbColor(c9, blendCoeff, blendColor);
+                gPlttBufferFaded[extOffset + 10] = BlendRgbColor(c10, blendCoeff, blendColor);
+            }
+        }
+#endif
     }
 }
 
@@ -848,7 +945,7 @@ void FadeScreen(u8 mode, s8 delay)
         useWeatherPal = TRUE;
         break;
     default:
-        useWeatherPal = FALSE;
+        useWeatherPal = IsDayNightActiveInOverworld();
         break;
     }
 
