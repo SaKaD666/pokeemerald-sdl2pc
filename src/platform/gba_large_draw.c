@@ -2174,7 +2174,8 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
         int firstBackdropBg = -1;
         if (needsBackdrop)
         {
-            for (prnum = 3; prnum >= 0 && firstBackdropBg < 0; prnum--)
+            bool foundLowestBg = false;
+            for (prnum = 3; prnum >= 0 && !foundLowestBg; prnum--)
             {
                 for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
                 {
@@ -2185,6 +2186,7 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                     if (!(mode == 1 && bg == 2) && ((bgcnt >> 7) & 1) == 0
                      && (!(bgcnt & BGCNT_MOSAIC) || (REG_MOSAIC & 0xFF) == 0))
                         firstBackdropBg = bg;
+                    foundLowestBg = true;
                     break;
                 }
             }

@@ -93,7 +93,7 @@ static void RegionMap_SetBG2XAndBG2Y(s16 x, s16 y);
 static s16 GetRegionMapPokenavXOffset(void)
 {
 #ifdef PLATFORM_SDL2
-    if (sRegionMap->bgManaged)
+    if (sRegionMap->bgManaged || sFlyMap != NULL)
         return (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2;
 #endif
     return 0;
@@ -370,16 +370,27 @@ static const struct BgTemplate sFlyMapBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
+#ifdef PLATFORM_SDL2
+        .mapBaseIndex = 24,
+        .screenSize = 1,
+#else
         .mapBaseIndex = 31,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 0
     },
     {
         .bg = 1,
+#ifdef PLATFORM_SDL2
+        .charBaseIndex = 1,
+        .mapBaseIndex = 26,
+        .screenSize = 1,
+#else
         .charBaseIndex = 3,
         .mapBaseIndex = 30,
         .screenSize = 0,
+#endif
         .paletteMode = 0,
         .priority = 1
     },
@@ -397,7 +408,11 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
 {
     [WIN_MAPSEC_NAME] = {
         .bg = 0,
+#ifdef PLATFORM_SDL2
+        .tilemapLeft = 26,
+#else
         .tilemapLeft = 17,
+#endif
         .tilemapTop = 17,
         .width = 12,
         .height = 2,
@@ -406,7 +421,11 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
     },
     [WIN_MAPSEC_NAME_TALL] = {
         .bg = 0,
+#ifdef PLATFORM_SDL2
+        .tilemapLeft = 26,
+#else
         .tilemapLeft = 17,
+#endif
         .tilemapTop = 15,
         .width = 12,
         .height = 4,
@@ -416,7 +435,11 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
     [WIN_FLY_TO_WHERE] = {
         .bg = 0,
         .tilemapLeft = 1,
+#ifdef PLATFORM_SDL2
+        .tilemapTop = 20,
+#else
         .tilemapTop = 18,
+#endif
         .width = 14,
         .height = 2,
         .paletteNum = 15,
@@ -625,6 +648,12 @@ bool8 LoadRegionMapGfx(void)
             SetBgAttribute(sRegionMap->bgNum, BG_ATTR_WRAPAROUND, 1);
             SetBgAttribute(sRegionMap->bgNum, BG_ATTR_PALETTEMODE, 1);
         }
+#ifdef PLATFORM_SDL2
+        else if (sFlyMap != NULL)
+        {
+            SetBgAttribute(sRegionMap->bgNum, BG_ATTR_WRAPAROUND, 1);
+        }
+#endif
         sRegionMap->initStep++;
         return FALSE;
     default:
@@ -1697,9 +1726,6 @@ void CB2_OpenFlyMap(void)
         }
         else
         {
-#ifdef PLATFORM_SDL2
-            SetFrameViewToGbaSize(TRUE);
-#endif
             ResetPaletteFade();
             ResetSpriteData();
             FreeSpriteTileRanges();
@@ -1733,11 +1759,42 @@ void CB2_OpenFlyMap(void)
         gMain.state++;
         break;
     case 5:
+#ifdef PLATFORM_SDL2
+        LZ77UnCompVram(sRegionMapFrameGfxLZ, (u16 *)BG_CHAR_ADDR(1));
+#else
         LZ77UnCompVram(sRegionMapFrameGfxLZ, (u16 *)BG_CHAR_ADDR(3));
+#endif
         gMain.state++;
         break;
     case 6:
+#ifdef PLATFORM_SDL2
+    {
+        u16 *tilemap = (u16 *)BG_SCREEN_ADDR(26);
+        u16 r, c;
+
+        CpuFill16(0x1000, tilemap, 0x1000);
+        for (r = 0; r < 23; r++)
+        {
+            for (c = 0; c < 40; c++)
+            {
+                u16 tile = 0x1000;
+                if (r >= 20)
+                    tile = 0x1004;
+                else if (r == 0)
+                    tile = (c == 0) ? 0x1001 : (c == 39) ? 0x1401 : 0x1002;
+                else if (r == 19)
+                    tile = (c == 0) ? 0x1801 : (c == 39) ? 0x1C01 : 0x1802;
+                else if (c == 0)
+                    tile = 0x1003;
+                else if (c == 39)
+                    tile = 0x1403;
+                tilemap[(c >= 32 ? 1024 : 0) + r * 32 + (c & 31)] = tile;
+            }
+        }
+    }
+#else
         LZ77UnCompVram(sRegionMapFrameTilemapLZ, (u16 *)BG_SCREEN_ADDR(30));
+#endif
         gMain.state++;
         break;
     case 7:
@@ -1885,7 +1942,7 @@ static void CreateFlyDestIcons(void)
     for (mapSecId = MAPSEC_LITTLEROOT_TOWN; mapSecId <= MAPSEC_EVER_GRANDE_CITY; mapSecId++)
     {
         GetMapSecDimensions(mapSecId, &x, &y, &width, &height);
-        x = (x + MAPCURSOR_X_MIN) * 8 + 4;
+        x = (x + MAPCURSOR_X_MIN) * 8 + 4 + GetRegionMapPokenavXOffset();
         y = (y + MAPCURSOR_Y_MIN) * 8 + 4;
 
         if (width == 2)
@@ -1930,7 +1987,7 @@ static void TryCreateRedOutlineFlyDestIcons(void)
         {
             mapSecId = sRedOutlineFlyDestinations[i][1];
             GetMapSecDimensions(mapSecId, &x, &y, &width, &height);
-            x = (x + MAPCURSOR_X_MIN) * 8;
+            x = (x + MAPCURSOR_X_MIN) * 8 + GetRegionMapPokenavXOffset();
             y = (y + MAPCURSOR_Y_MIN) * 8;
             spriteId = CreateSprite(&sFlyDestIconSpriteTemplate, x, y, 10);
             if (spriteId != MAX_SPRITES)
@@ -2028,9 +2085,6 @@ static void CB_ExitFlyMap(void)
     case 1:
         if (!UpdatePaletteFade())
         {
-#ifdef PLATFORM_SDL2
-            SetFrameViewToGbaSize(FALSE);
-#endif
             FreeRegionMapIconResources();
             if (sFlyMap->choseFlyLocation)
             {
