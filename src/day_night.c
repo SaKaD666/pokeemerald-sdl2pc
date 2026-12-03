@@ -74,8 +74,13 @@ void DayNight_RefreshTime(void)
 
 struct DayNightTint DayNight_GetCurrentTint(void)
 {
-    u16 minute = (u16)gLocalTime.hours * 60 + (u16)gLocalTime.minutes;
+    u16 minute;
     u32 i;
+
+    if (gMapHeader.mapType == MAP_TYPE_UNDERGROUND)
+        return (struct DayNightTint){ 108, 112, 152 };
+
+    minute = (u16)gLocalTime.hours * 60 + (u16)gLocalTime.minutes;
 
     if (minute >= 1440)
         minute %= 1440;
@@ -113,7 +118,7 @@ bool8 IsDayNightActiveInOverworld(void)
 {
     struct DayNightTint tint;
 
-    if (!IsDayNightOutdoorMap())
+    if (!IsDayNightOutdoorMap() && gMapHeader.mapType != MAP_TYPE_UNDERGROUND)
         return FALSE;
 
     tint = DayNight_GetCurrentTint();
@@ -124,7 +129,7 @@ u32 DayNight_GetTintKey(void)
 {
     struct DayNightTint tint;
 
-    if (!IsDayNightOutdoorMap())
+    if (!IsDayNightOutdoorMap() && gMapHeader.mapType != MAP_TYPE_UNDERGROUND)
         return 0;
 
     tint = DayNight_GetCurrentTint();
@@ -138,7 +143,7 @@ bool8 DayNight_IsLitWindowActive(void)
 {
     u16 minute;
 
-    if (!IsDayNightOutdoorMap())
+    if (!IsDayNightOutdoorMap() && gMapHeader.mapType != MAP_TYPE_UNDERGROUND)
         return FALSE;
 
     minute = (u16)gLocalTime.hours * 60 + (u16)gLocalTime.minutes;
@@ -490,7 +495,7 @@ void DayNight_ApplyTintToPaletteRange(u16 offset, u16 count, u16 exemptMask)
     struct DayNightTint tint;
     u16 i;
 
-    if (!IsDayNightOutdoorMap())
+    if (!IsDayNightOutdoorMap() && gMapHeader.mapType != MAP_TYPE_UNDERGROUND)
         return;
 
     tint = DayNight_GetCurrentTint();

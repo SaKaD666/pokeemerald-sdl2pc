@@ -447,7 +447,7 @@ static void FadeInScreenWithWeather(void)
     case WEATHER_FOG_DIAGONAL:
     case WEATHER_UNDERWATER:
     default:
-        if (IsDayNightActiveInOverworld() && !gPaletteFade.active)
+        if (IsDayNightActiveInOverworld())
         {
             if (FadeInScreen_ColorMap(gWeatherPtr->targetColorMapIndex) == FALSE)
             {
