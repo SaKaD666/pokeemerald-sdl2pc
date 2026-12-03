@@ -667,10 +667,10 @@ void DayNight_ApplyGlowScanline(u16 *pixels, u16 vcount)
 
     if (sDayNightGlowCount == 0 || gMain.callback2 != CB2_Overworld)
         return;
-    if (gPaletteFade.active && gPaletteFade.y >= 12)
+    if (gPaletteFade.y >= 16 || gPaletteFade.bufferTransferDisabled)
         return;
 
-    fadeScale = (gPaletteFade.active && gPaletteFade.y > 0) ? (16 - gPaletteFade.y) : 16;
+    fadeScale = (gPaletteFade.y > 0) ? (16 - gPaletteFade.y) : 16;
 
     for (i = 0; i < sDayNightGlowCount; i++)
     {
