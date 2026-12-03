@@ -5,6 +5,7 @@ IS64BIT     ?= 1
 TARGET_OS       ?= NONE
 TILE_RENDERER   ?= RENDERER_LARGE_DRAW
 PERF_LOG        ?= 0
+LTO             ?= 0
 
 # Executable base name
 ifeq ($(PERF_LOG),1)
@@ -341,7 +342,10 @@ ifeq ($(PORTABLE),1)
   ifeq ($(DINFO),1)
     override CFLAGS += -O0
   else
-    override CFLAGS += -O3 -flto=auto
+    override CFLAGS += -O3
+    ifeq ($(LTO),1)
+      override CFLAGS += -flto=auto
+    endif
   endif
 endif
 

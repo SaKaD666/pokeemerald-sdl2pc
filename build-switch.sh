@@ -19,11 +19,13 @@ trap cleanup EXIT
 CLEAN_BUILD=0
 DEPS_ONLY=0
 PERF_LOG=0
+LTO="${LTO:-0}"
 for arg in "$@"; do
     case "$arg" in
         --clean) CLEAN_BUILD=1 ;;
         --deps-only) DEPS_ONLY=1 ;;
         --perf) PERF_LOG=1 ;;
+        --lto) LTO=1 ;;
         --help|-h)
             printf 'Usage: %s [--clean] [--deps-only] [--perf]\n' "${0##*/}"
             printf '  --clean: clear Switch object cache and NRO before building.\n'
@@ -201,6 +203,7 @@ fi
 export DEVKITPRO="$DEVKITPRO_STAGE"
 exec make switch -j"$JOBS" \
     PERF_LOG="$PERF_LOG" \
+    LTO="$LTO" \
     SWITCH_DEPS_DIR="$SWITCH_DEPS_DIR" \
     SWITCH_VULKAN_DIR="$SWITCH_VULKAN_DIR" \
     LIBRASHADER_DIR="$LIBRASHADER_DIR"

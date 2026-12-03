@@ -136,8 +136,8 @@ cache_fingerprint() {
 
     {
         printf 'target=winwsl\nwidth=%s\ntarget_os=%s\n' "$width" "$target_os"
-        printf 'renderer=%s\nDINFO=%s\nO_LEVEL=%s\n' \
-            "$TILE_RENDERER" "${DINFO:-0}" "${O_LEVEL:-2}"
+        printf 'renderer=%s\nDINFO=%s\nLTO=%s\nO_LEVEL=%s\n' \
+            "$TILE_RENDERER" "${DINFO:-0}" "${LTO:-0}" "${O_LEVEL:-2}"
         printf 'CFLAGS=%s\nCPPFLAGS=%s\nASFLAGS=%s\nLDFLAGS=%s\n' \
             "${CFLAGS:-}" "${CPPFLAGS:-}" "${ASFLAGS:-}" "${LDFLAGS:-}"
 
@@ -196,7 +196,7 @@ build_windows() {
     mkdir -p "$object_dir"
     printf '%s\n' "$fingerprint" > "$config_stamp"
 
-    if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" \
+    if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" "LTO=${LTO:-0}" \
         "SDL2_DIR=$SDL2_DIR" "VULKAN_DIR=$VULKAN_DIR" "LIBRASHADER_DIR=$LIBRASHADER_DIR" winwsl; then
         rm -f -- "$executable"
         return 1
