@@ -955,14 +955,40 @@ bool8 IsFrameViewGbaSize(void)
 }
 #endif
 
+#define OAM_FLAG_AFFINE      (1u << 0)
+#define OAM_FLAG_DOUBLE_SIZE (1u << 1)
+#define OAM_FLAG_SEMI_TRANS  (1u << 2)
+#define OAM_FLAG_FLIP_X      (1u << 3)
+#define OAM_FLAG_FLIP_Y      (1u << 4)
+#define OAM_FLAG_8BPP        (1u << 5)
+#define OAM_FLAG_MOSAIC      (1u << 6)
+#define OAM_FLAG_HAS_HANDLES (1u << 7)
+
 struct ActiveOamEntry {
-    uint8_t index;
+    const uint16_t *palette;
     int16_t yStart;
     int16_t yEnd;
+    int16_t xCenter;
+    int16_t yCenter;
+    int16_t minLocalX;
+    int16_t maxLocalX;
+    uint16_t width;
+    uint16_t height;
+    uint16_t halfWidth;
+    uint16_t halfHeight;
+    uint16_t tileNum;
+    uint16_t tileLimit;
+    uint8_t index;
+    uint8_t priority;
+    uint8_t tilesPerRow;
+    uint8_t matrixNum;
+    uint8_t flags;
 };
 
 static struct ActiveOamEntry sActiveSprites[OAM_ENTRY_COUNT];
 static int sActiveSpriteCount;
+static struct ActiveOamEntry sActiveSpritesByPrio[4][OAM_ENTRY_COUNT];
+static int sActiveSpritePrioCount[4];
 static struct ActiveOamEntry sActiveObjWinSprites[OAM_ENTRY_COUNT];
 static int sActiveObjWinSpriteCount;
 static bool sHasSemiTransparentOam;
@@ -972,13 +998,16 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
     sActiveSpriteCount = 0;
     sActiveObjWinSpriteCount = 0;
     sHasSemiTransparentOam = false;
-    memset(sRowSpritePrioMask, 0, (size_t)viewHeight);
-    memset(sRowObjWinMask, 0, (size_t)viewHeight);
     for (int p = 0; p < 4; p++)
     {
+        sActiveSpritePrioCount[p] = 0;
         sSpriteSpanMinX[p] = (uint16_t)viewWidth;
         sSpriteSpanMaxX[p] = 0;
     }
+    memset(sRowSpritePrioMask, 0, (size_t)viewHeight);
+    memset(sRowObjWinMask, 0, (size_t)viewHeight);
+
+    const bool mapping1D = (REG_DISPCNT & 0x40) != 0;
 
     for (int i = OAM_ENTRY_COUNT - 1; i >= 0; i--)
     {
@@ -1039,10 +1068,83 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
         if (minX >= maxX)
             continue;
 
+        uint8_t matrixNum = 0;
+        if (isAffine)
+        {
+#ifdef PLATFORM_SDL2
+            u16 param = oam->affineParam;
+            matrixNum = oam->matrixNum;
+            if ((param & ~OAM_AFFINE_HANDLE_MASK) == OAM_AFFINE_HANDLE_TAG)
+                matrixNum = param & OAM_AFFINE_HANDLE_MASK;
+            if (matrixNum >= OAM_MATRIX_COUNT)
+                continue;
+#else
+            matrixNum = oam->matrixNum * 4;
+#endif
+        }
+
+        unsigned int tileNum = oam->tileNum;
+        unsigned int paletteNum = oam->paletteNum;
+        bool hasHandles = false;
+#ifdef PLATFORM_SDL2
+        const struct OamResourceHandles *handles = &gOamResourceHandles[i];
+        hasHandles = handles->hasHandles;
+        if (hasHandles)
+        {
+            if (handles->tile >= TOTAL_OBJ_TILE_COUNT || handles->tileBase >= TOTAL_OBJ_TILE_COUNT
+             || handles->tile / LEGACY_OBJ_TILE_COUNT != handles->tileBank)
+                continue;
+
+            tileNum = handles->tile;
+            if (handles->palette < OBJ_PLTT_CAPACITY / PLTT_SIZE_4BPP)
+                paletteNum = handles->palette;
+        }
+        unsigned int tileLimit = (tileNum / LEGACY_OBJ_TILE_COUNT + 1) * LEGACY_OBJ_TILE_COUNT;
+#else
+        unsigned int tileLimit = 0;
+#endif
+        bool is8BPP = (oam->bpp & 1) != 0;
+        bool flipX = !isAffine && ((oam->matrixNum >> 3) & 1);
+        bool flipY = !isAffine && ((oam->matrixNum >> 4) & 1);
+        int xCenter = x + half_width;
+        int yCenter = y + half_height;
+        int minLocalX = -half_width;
+        int maxLocalX = half_width;
+        if (minLocalX + xCenter < 0)
+            minLocalX = -xCenter;
+        if (maxLocalX + xCenter >= viewWidth)
+            maxLocalX = viewWidth - 1 - xCenter;
+        if (!isAffine && oam->mosaic == 0 && maxLocalX >= half_width)
+            maxLocalX = half_width - 1;
+
+        uint8_t flags = (uint8_t)((isAffine ? OAM_FLAG_AFFINE : 0)
+                      | (doubleSizeOrDisabled ? OAM_FLAG_DOUBLE_SIZE : 0)
+                      | (oam->objMode == 1 ? OAM_FLAG_SEMI_TRANS : 0)
+                      | (flipX ? OAM_FLAG_FLIP_X : 0)
+                      | (flipY ? OAM_FLAG_FLIP_Y : 0)
+                      | (is8BPP ? OAM_FLAG_8BPP : 0)
+                      | (oam->mosaic == 1 ? OAM_FLAG_MOSAIC : 0)
+                      | (hasHandles ? OAM_FLAG_HAS_HANDLES : 0));
+
         struct ActiveOamEntry entry = {
-            .index = (uint8_t)i,
+            .palette = (const uint16_t *)OBJ_PLTT + (is8BPP ? 0 : paletteNum * 16),
             .yStart = (int16_t)y,
             .yEnd = (int16_t)(y + half_height * 2),
+            .xCenter = (int16_t)xCenter,
+            .yCenter = (int16_t)yCenter,
+            .minLocalX = (int16_t)minLocalX,
+            .maxLocalX = (int16_t)maxLocalX,
+            .width = (uint16_t)width,
+            .height = (uint16_t)height,
+            .halfWidth = (uint16_t)half_width,
+            .halfHeight = (uint16_t)half_height,
+            .tileNum = (uint16_t)tileNum,
+            .tileLimit = (uint16_t)tileLimit,
+            .index = (uint8_t)i,
+            .priority = oam->priority,
+            .tilesPerRow = (uint8_t)(mapping1D ? (width >> 3) : 16),
+            .matrixNum = matrixNum,
+            .flags = flags,
         };
         int rowStart = entry.yStart < 0 ? 0 : entry.yStart;
         int rowEnd = entry.yEnd > viewHeight ? viewHeight : entry.yEnd;
@@ -1079,6 +1181,242 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
                 }
             }
             sActiveSprites[sActiveSpriteCount++] = entry;
+            sActiveSpritesByPrio[prio][sActiveSpritePrioCount[prio]++] = entry;
+        }
+    }
+}
+
+static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tiledata, const uint16_t *palette,
+                                           int xCenter, int minLocalX, int maxLocalX,
+                                           unsigned int halfWidth, unsigned int width,
+                                           unsigned int tileNum, unsigned int rowBlockOffset,
+                                           unsigned int tileY, unsigned int tileLimit,
+                                           bool flipX, bool hasHandles)
+{
+    const uint8_t *rowOffsetData = tiledata + tileY * 4;
+    for (int local_x = minLocalX; local_x <= maxLocalX; )
+    {
+        unsigned int tex_x = (unsigned int)(local_x + (int)halfWidth);
+        unsigned int span = 8 - (tex_x & 7);
+        int rem = maxLocalX - local_x + 1;
+        if ((int)span > rem)
+            span = (unsigned int)rem;
+
+        unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
+        unsigned int block_x = src_tex_x >> 3;
+        unsigned int pixelTile = tileNum + rowBlockOffset + block_x;
+#ifdef PLATFORM_SDL2
+        if (!hasHandles)
+            pixelTile %= LEGACY_OBJ_TILE_COUNT;
+        if (pixelTile >= tileLimit)
+        {
+            local_x += (int)span;
+            continue;
+        }
+#endif
+        const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
+        if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
+        {
+            local_x += (int)span;
+            continue;
+        }
+
+        uint16_t *dst = &pixels[local_x + xCenter];
+        unsigned int startTileX = src_tex_x & 7;
+        if (span == 8)
+        {
+            uint8_t b0 = rowData[0];
+            uint8_t b1 = rowData[1];
+            uint8_t b2 = rowData[2];
+            uint8_t b3 = rowData[3];
+            if (!flipX)
+            {
+                if (b0 & 0x0F) dst[0] = palette[b0 & 0x0F] | (1 << 15);
+                if (b0 >> 4)   dst[1] = palette[b0 >> 4]   | (1 << 15);
+                if (b1 & 0x0F) dst[2] = palette[b1 & 0x0F] | (1 << 15);
+                if (b1 >> 4)   dst[3] = palette[b1 >> 4]   | (1 << 15);
+                if (b2 & 0x0F) dst[4] = palette[b2 & 0x0F] | (1 << 15);
+                if (b2 >> 4)   dst[5] = palette[b2 >> 4]   | (1 << 15);
+                if (b3 & 0x0F) dst[6] = palette[b3 & 0x0F] | (1 << 15);
+                if (b3 >> 4)   dst[7] = palette[b3 >> 4]   | (1 << 15);
+            }
+            else
+            {
+                if (b3 >> 4)   dst[0] = palette[b3 >> 4]   | (1 << 15);
+                if (b3 & 0x0F) dst[1] = palette[b3 & 0x0F] | (1 << 15);
+                if (b2 >> 4)   dst[2] = palette[b2 >> 4]   | (1 << 15);
+                if (b2 & 0x0F) dst[3] = palette[b2 & 0x0F] | (1 << 15);
+                if (b1 >> 4)   dst[4] = palette[b1 >> 4]   | (1 << 15);
+                if (b1 & 0x0F) dst[5] = palette[b1 & 0x0F] | (1 << 15);
+                if (b0 >> 4)   dst[6] = palette[b0 >> 4]   | (1 << 15);
+                if (b0 & 0x0F) dst[7] = palette[b0 & 0x0F] | (1 << 15);
+            }
+        }
+        else if (!flipX)
+        {
+            for (unsigned int k = 0; k < span; k++)
+            {
+                unsigned int tx = startTileX + k;
+                uint8_t pixel = rowData[tx >> 1];
+                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                if (pixel != 0)
+                    dst[k] = palette[pixel] | (1 << 15);
+            }
+        }
+        else
+        {
+            for (unsigned int k = 0; k < span; k++)
+            {
+                unsigned int tx = startTileX - k;
+                uint8_t pixel = rowData[tx >> 1];
+                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
+                if (pixel != 0)
+                    dst[k] = palette[pixel] | (1 << 15);
+            }
+        }
+        local_x += (int)span;
+    }
+}
+
+static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigned int prio)
+{
+    const struct ActiveOamEntry *list = sActiveSpritesByPrio[prio];
+    int count = sActiveSpritePrioCount[prio];
+    const uint8_t *tiledata = (const uint8_t *)(VRAM_ + 0x10000);
+    int16_t matrix[2][2];
+
+    for (int iter = 0; iter < count; iter++)
+    {
+        const struct ActiveOamEntry *e = &list[iter];
+        if (vcount < e->yStart || vcount >= e->yEnd)
+            continue;
+
+        uint8_t flags = e->flags;
+        int local_y = (flags & OAM_FLAG_MOSAIC) ? applySpriteVerticalMosaicEffect(vcount) - e->yCenter : vcount - e->yCenter;
+        bool flipX = (flags & OAM_FLAG_FLIP_X) != 0;
+        bool flipY = (flags & OAM_FLAG_FLIP_Y) != 0;
+        bool is8BPP = (flags & OAM_FLAG_8BPP) != 0;
+        bool hasHandles = (flags & OAM_FLAG_HAS_HANDLES) != 0;
+
+        if (!(flags & (OAM_FLAG_AFFINE | OAM_FLAG_MOSAIC)))
+        {
+            int tex_y = local_y + e->halfHeight;
+            if (tex_y < 0 || tex_y >= (int)e->height)
+                continue;
+            if (flipY)
+                tex_y = e->height - tex_y - 1;
+
+            unsigned int block_y = (unsigned int)tex_y >> 3;
+            unsigned int tile_y = (unsigned int)tex_y & 7;
+            unsigned int row_block_offset = block_y * e->tilesPerRow;
+
+            if (!is8BPP)
+            {
+                Draw4bppDirectSpriteRow(pixels, tiledata, e->palette,
+                                        e->xCenter, e->minLocalX, e->maxLocalX,
+                                        e->halfWidth, e->width, e->tileNum, row_block_offset,
+                                        tile_y, e->tileLimit, flipX, hasHandles);
+                continue;
+            }
+
+            for (int local_x = e->minLocalX; local_x <= e->maxLocalX; local_x++)
+            {
+                int global_x = local_x + e->xCenter;
+                int tex_x = local_x + e->halfWidth;
+                if (flipX)
+                    tex_x = e->width - tex_x - 1;
+
+                unsigned int block_x = (unsigned int)tex_x >> 3;
+                unsigned int tile_x = (unsigned int)tex_x & 7;
+                unsigned int pixelTile = e->tileNum + (row_block_offset + block_x) * 2;
+#ifdef PLATFORM_SDL2
+                if (!hasHandles)
+                    pixelTile %= LEGACY_OBJ_TILE_COUNT;
+                if (pixelTile + 1 >= e->tileLimit)
+                    continue;
+#endif
+                uint8_t pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 8) + tile_x];
+                if (pixel != 0)
+                    pixels[global_x] = e->palette[pixel] | (1 << 15);
+            }
+            continue;
+        }
+
+        if (flags & OAM_FLAG_AFFINE)
+        {
+#ifdef PLATFORM_SDL2
+            const struct OamMatrix *affine = &gPublishedOamMatrices[e->matrixNum];
+            matrix[0][0] = affine->a;
+            matrix[0][1] = affine->b;
+            matrix[1][0] = affine->c;
+            matrix[1][1] = affine->d;
+#else
+            struct OamData *oam1 = &((struct OamData *)OAM)[e->matrixNum];
+            struct OamData *oam2 = &((struct OamData *)OAM)[e->matrixNum + 1];
+            struct OamData *oam3 = &((struct OamData *)OAM)[e->matrixNum + 2];
+            struct OamData *oam4 = &((struct OamData *)OAM)[e->matrixNum + 3];
+            matrix[0][0] = oam1->affineParam;
+            matrix[0][1] = oam2->affineParam;
+            matrix[1][0] = oam3->affineParam;
+            matrix[1][1] = oam4->affineParam;
+#endif
+        }
+        else
+        {
+            matrix[0][0] = 0x100;
+            matrix[0][1] = 0;
+            matrix[1][0] = 0;
+            matrix[1][1] = 0x100;
+        }
+
+        for (int local_x = e->minLocalX; local_x <= e->maxLocalX; local_x++)
+        {
+            int global_x = local_x + e->xCenter;
+            int tex_x;
+            int tex_y;
+            if (flags & OAM_FLAG_MOSAIC)
+            {
+                int local_mosaicX = applySpriteHorizontalMosaicEffect(global_x) - e->xCenter;
+                tex_x = ((matrix[0][0] * local_mosaicX + matrix[0][1] * local_y) >> 8) + (e->width / 2);
+                tex_y = ((matrix[1][0] * local_mosaicX + matrix[1][1] * local_y) >> 8) + (e->height / 2);
+            }
+            else
+            {
+                tex_x = ((matrix[0][0] * local_x + matrix[0][1] * local_y) >> 8) + (e->width / 2);
+                tex_y = ((matrix[1][0] * local_x + matrix[1][1] * local_y) >> 8) + (e->height / 2);
+            }
+
+            if (tex_x >= e->width || tex_y >= e->height || tex_x < 0 || tex_y < 0)
+                continue;
+            if (flipX)
+                tex_x = e->width - tex_x - 1;
+            if (flipY)
+                tex_y = e->height - tex_y - 1;
+
+            int tile_x = tex_x % 8;
+            int tile_y = tex_y % 8;
+            int block_x = tex_x / 8;
+            int block_y = tex_y / 8;
+            unsigned int pixelTile = e->tileNum + ((block_y * e->tilesPerRow) + block_x) * (is8BPP ? 2 : 1);
+#ifdef PLATFORM_SDL2
+            if (!hasHandles)
+                pixelTile %= LEGACY_OBJ_TILE_COUNT;
+            if (pixelTile + (is8BPP ? 1 : 0) >= e->tileLimit)
+                continue;
+#endif
+            uint16_t pixel;
+            if (!is8BPP)
+            {
+                pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 4) + (tile_x / 2)];
+                pixel = (tile_x & 1) ? (pixel >> 4) : (pixel & 0xF);
+            }
+            else
+            {
+                pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 8) + tile_x];
+            }
+
+            if (pixel != 0 && global_x >= 0 && global_x < DISPLAY_WIDTH)
+                pixels[global_x] = e->palette[pixel] | (1 << 15);
         }
     }
 }
@@ -1279,89 +1617,18 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                 if (!is8BPP && !drawObjWindow && !isSemiTransparent
                  && (blendMode == 0 || !(REG_BLDCNT & BLDCNT_TGT1_OBJ)))
                 {
-                    const uint8_t *rowOffsetData = tiledata + tile_y * 4;
-                    for (int local_x = min_local_x; local_x <= max_local_x; )
-                    {
-                        unsigned int tex_x = (unsigned int)(local_x + half_width);
-                        unsigned int span = 8 - (tex_x & 7);
-                        int rem = max_local_x - local_x + 1;
-                        if ((int)span > rem)
-                            span = (unsigned int)rem;
-
-                        unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
-                        unsigned int block_x = src_tex_x >> 3;
-                        unsigned int pixelTile = tileNum + row_block_offset + block_x;
 #ifdef PLATFORM_SDL2
-                        if (!handles->hasHandles)
-                            pixelTile %= LEGACY_OBJ_TILE_COUNT;
-                        if (pixelTile >= tileLimit)
-                        {
-                            local_x += (int)span;
-                            continue;
-                        }
+                    bool hasHandles = handles->hasHandles;
+#else
+                    bool hasHandles = false;
+                    unsigned int tileLimit = 0;
 #endif
-                        const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
-                        if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
-                        {
-                            local_x += (int)span;
-                            continue;
-                        }
-
-                        uint16_t *dst = &pixels[local_x + x];
-                        unsigned int startTileX = src_tex_x & 7;
-                        if (span == 8)
-                        {
-                            uint8_t b0 = rowData[0];
-                            uint8_t b1 = rowData[1];
-                            uint8_t b2 = rowData[2];
-                            uint8_t b3 = rowData[3];
-                            if (!flipX)
-                            {
-                                if (b0 & 0x0F) dst[0] = palette[b0 & 0x0F] | (1 << 15);
-                                if (b0 >> 4)   dst[1] = palette[b0 >> 4]   | (1 << 15);
-                                if (b1 & 0x0F) dst[2] = palette[b1 & 0x0F] | (1 << 15);
-                                if (b1 >> 4)   dst[3] = palette[b1 >> 4]   | (1 << 15);
-                                if (b2 & 0x0F) dst[4] = palette[b2 & 0x0F] | (1 << 15);
-                                if (b2 >> 4)   dst[5] = palette[b2 >> 4]   | (1 << 15);
-                                if (b3 & 0x0F) dst[6] = palette[b3 & 0x0F] | (1 << 15);
-                                if (b3 >> 4)   dst[7] = palette[b3 >> 4]   | (1 << 15);
-                            }
-                            else
-                            {
-                                if (b3 >> 4)   dst[0] = palette[b3 >> 4]   | (1 << 15);
-                                if (b3 & 0x0F) dst[1] = palette[b3 & 0x0F] | (1 << 15);
-                                if (b2 >> 4)   dst[2] = palette[b2 >> 4]   | (1 << 15);
-                                if (b2 & 0x0F) dst[3] = palette[b2 & 0x0F] | (1 << 15);
-                                if (b1 >> 4)   dst[4] = palette[b1 >> 4]   | (1 << 15);
-                                if (b1 & 0x0F) dst[5] = palette[b1 & 0x0F] | (1 << 15);
-                                if (b0 >> 4)   dst[6] = palette[b0 >> 4]   | (1 << 15);
-                                if (b0 & 0x0F) dst[7] = palette[b0 & 0x0F] | (1 << 15);
-                            }
-                        }
-                        else if (!flipX)
-                        {
-                            for (unsigned int k = 0; k < span; k++)
-                            {
-                                unsigned int tx = startTileX + k;
-                                uint8_t pixel = rowData[tx >> 1];
-                                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
-                                if (pixel != 0)
-                                    dst[k] = palette[pixel] | (1 << 15);
-                            }
-                        }
-                        else
-                        {
-                            for (unsigned int k = 0; k < span; k++)
-                            {
-                                unsigned int tx = startTileX - k;
-                                uint8_t pixel = rowData[tx >> 1];
-                                pixel = (tx & 1) ? (pixel >> 4) : (pixel & 0xF);
-                                if (pixel != 0)
-                                    dst[k] = palette[pixel] | (1 << 15);
-                            }
-                        }
-                        local_x += (int)span;
-                    }
+                    if (max_local_x >= half_width)
+                        max_local_x = half_width - 1;
+                    Draw4bppDirectSpriteRow(pixels, tiledata, palette,
+                                            x, min_local_x, max_local_x,
+                                            half_width, width, tileNum, row_block_offset,
+                                            tile_y, tileLimit, flipX, hasHandles);
                     continue;
                 }
 
@@ -1797,13 +2064,13 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 
     if (directBgRender)
     {
+        bool objDirectVisible = (REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ);
 #ifdef PERF_PROFILE_LOG
         if (vcount == 0)
             gPerfDrawStats.directFrames++;
         uint64_t tSpr0 = SDL_GetPerformanceCounter();
 #endif
-        if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (uniformWinMask & WINMASK_OBJ)
-         && (!sUseActiveOamList || sRowSpritePrioMask[vcount] != 0))
+        if (!sUseActiveOamList && objDirectVisible)
             DrawSprites(scanline, vcount, false, false, &spritePriorityMask);
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
@@ -1833,23 +2100,39 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
                 gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
 #endif
             }
-            if ((REG_DISPCNT & DISPCNT_OBJ_ON) && (spritePriorityMask & (1u << prnum)))
+            if (objDirectVisible)
             {
-#ifdef PERF_PROFILE_LOG
-                uint64_t tSc0 = SDL_GetPerformanceCounter();
-#endif
-                uint16_t *src = scanline->spriteLayers[prnum];
-                uint16_t minX, maxX;
-                GetSpriteRowSpan(vcount, prnum, &minX, &maxX);
-                for (xpos = minX; xpos < maxX; xpos++)
+                if (sUseActiveOamList)
                 {
-                    uint16_t color = src[xpos];
-                    if (getAlphaBit(color))
-                        pixels[xpos] = color;
-                }
+                    if (sRowSpritePrioMask[vcount] & (1u << prnum))
+                    {
 #ifdef PERF_PROFILE_LOG
-                gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
+                        uint64_t tSc0 = SDL_GetPerformanceCounter();
 #endif
+                        DrawSpritesPriorityDirect(pixels, vcount, (unsigned int)prnum);
+#ifdef PERF_PROFILE_LOG
+                        gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
+#endif
+                    }
+                }
+                else if (spritePriorityMask & (1u << prnum))
+                {
+#ifdef PERF_PROFILE_LOG
+                    uint64_t tSc0 = SDL_GetPerformanceCounter();
+#endif
+                    uint16_t *src = scanline->spriteLayers[prnum];
+                    uint16_t minX, maxX;
+                    GetSpriteRowSpan(vcount, prnum, &minX, &maxX);
+                    for (xpos = minX; xpos < maxX; xpos++)
+                    {
+                        uint16_t color = src[xpos];
+                        if (getAlphaBit(color))
+                            pixels[xpos] = color;
+                    }
+#ifdef PERF_PROFILE_LOG
+                    gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSc0;
+#endif
+                }
             }
         }
         return;
