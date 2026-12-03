@@ -305,7 +305,7 @@ void UpdateShadowFieldEffect(struct Sprite *sprite)
         sprite->x = linkedSprite->x;
         sprite->y = linkedSprite->y + sprite->sYOffset;
         sprite->invisible = objectEvent->invisible || linkedSprite->invisible;
-        if (!objectEvent->active || !objectEvent->hasShadow
+        if (!objectEvent->active || !objectEvent->hasShadow || objectEvent->inanimate || !linkedSprite->coordOffsetEnabled
          || MetatileBehavior_IsPokeGrass(objectEvent->currentMetatileBehavior)
          || MetatileBehavior_IsSurfableWaterOrUnderwater(objectEvent->currentMetatileBehavior)
          || MetatileBehavior_IsSurfableWaterOrUnderwater(objectEvent->previousMetatileBehavior)

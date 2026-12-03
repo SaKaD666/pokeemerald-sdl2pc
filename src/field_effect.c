@@ -215,6 +215,7 @@ static void FlyOutFieldEffect_End(struct Task *);
 
 static u8 CreateFlyBirdSprite(void);
 static u8 GetFlyBirdAnimCompleted(u8);
+static void GetFlyPlayerScreenPos(s16 *outX, s16 *outY);
 static void StartFlyBirdSwoopDown(u8);
 static void SetFlyBirdPlayerSpriteId(u8, u8);
 static void SpriteCB_FlyBirdLeaveBall(struct Sprite *);
@@ -3409,7 +3410,7 @@ u8 FldEff_RayquazaSpotlight(void)
 
 u8 FldEff_NPCFlyOut(void)
 {
-    u8 spriteId = CreateSprite(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_BIRD], DISPLAY_WIDTH / 2, 0, 1);
+    u8 spriteId = CreateSprite(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_BIRD], DISPLAY_WIDTH / 2, (DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT) / 2, 1);
     struct Sprite *sprite;
 
     PlaySE(SE_M_FLY);
@@ -3432,7 +3433,7 @@ static void SpriteCB_NPCFlyOut(struct Sprite *sprite)
 {
     struct Sprite *npcSprite;
 
-    sprite->x2 = Cos(sprite->data[2], 0x8c);
+    sprite->x2 = Cos(sprite->data[2], 0x8c + (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2);
     sprite->y2 = Sin(sprite->data[2], 0x48);
     sprite->data[2] = (sprite->data[2] + 4) & 0xff;
     if (sprite->data[0])
@@ -3538,6 +3539,9 @@ static void FlyOutFieldEffect_WaitBirdLeave(struct Task *task)
     }
 }
 
+#define FLY_SWOOP_RADIUS_X (0x8c + (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2 + 28)
+#define FLY_LEAVE_RADIUS_X (0x78 + (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2 + 16)
+
 static void FlyOutFieldEffect_BirdSwoopDown(struct Task *task)
 {
     struct ObjectEvent *objectEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
@@ -3546,6 +3550,11 @@ static void FlyOutFieldEffect_BirdSwoopDown(struct Task *task)
         task->tState++;
         PlaySE(SE_M_FLY);
         StartFlyBirdSwoopDown(task->tBirdSpriteId);
+        if (task->tBirdSpriteId != MAX_SPRITES)
+        {
+            gSprites[task->tBirdSpriteId].x -= Cos(0x48, FLY_SWOOP_RADIUS_X);
+            gSprites[task->tBirdSpriteId].y += 72 + 8 - Sin(0x48, 0x48);
+        }
     }
 }
 
@@ -3616,16 +3625,36 @@ static u8 GetFlyBirdAnimCompleted(u8 spriteId)
     return spriteId == MAX_SPRITES || gSprites[spriteId].sAnimCompleted;
 }
 
+static void GetFlyPlayerScreenPos(s16 *outX, s16 *outY)
+{
+    u8 spriteId = gPlayerAvatar.spriteId;
+
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse)
+    {
+        struct Sprite *playerSprite = &gSprites[spriteId];
+        *outX = playerSprite->x + playerSprite->x2 + (playerSprite->coordOffsetEnabled ? gSpriteCoordOffsetX : 0);
+        *outY = playerSprite->y + playerSprite->y2 + (playerSprite->coordOffsetEnabled ? gSpriteCoordOffsetY : 0);
+    }
+    else
+    {
+        *outX = DISPLAY_WIDTH / 2;
+        *outY = DISPLAY_HEIGHT / 2;
+    }
+}
+
 static void StartFlyBirdSwoopDown(u8 spriteId)
 {
     struct Sprite *sprite;
+    s16 playerX;
+    s16 playerY;
 
     if (spriteId == MAX_SPRITES)
         return;
+    GetFlyPlayerScreenPos(&playerX, &playerY);
     sprite = &gSprites[spriteId];
     sprite->callback = SpriteCB_FlyBirdSwoopDown;
-    sprite->x = DISPLAY_WIDTH / 2;
-    sprite->y = 0;
+    sprite->x = playerX;
+    sprite->y = playerY - 72;
     sprite->x2 = 0;
     sprite->y2 = 0;
     memset(&sprite->data[0], 0, 8 * sizeof(u16) /* zero all data cells */);
@@ -3669,15 +3698,19 @@ static void SpriteCB_FlyBirdLeaveBall(struct Sprite *sprite)
                 sprite->sAnimCompleted = TRUE;
                 return;
             }
+            s16 playerX;
+            s16 playerY;
+
             StartSpriteAffineAnim(sprite, 0);
-            sprite->x = DISPLAY_WIDTH / 2 - 2;
-            sprite->y = -0x30;
+            GetFlyPlayerScreenPos(&playerX, &playerY);
+            sprite->x = playerX - 2;
+            sprite->y = playerY - 120;
             sprite->data[0]++;
             sprite->data[1] = 0x40;
             sprite->data[2] = 0x100;
         }
         sprite->data[1] += (sprite->data[2] >> 8);
-        sprite->x2 = Cos(sprite->data[1], 0x78);
+        sprite->x2 = Cos(sprite->data[1], FLY_LEAVE_RADIUS_X);
         sprite->y2 = Sin(sprite->data[1], 0x78);
         if (sprite->data[2] < 0x800)
         {
@@ -3694,7 +3727,7 @@ static void SpriteCB_FlyBirdLeaveBall(struct Sprite *sprite)
 
 static void SpriteCB_FlyBirdSwoopDown(struct Sprite *sprite)
 {
-    sprite->x2 = Cos(sprite->data[2], 0x8c);
+    sprite->x2 = Cos(sprite->data[2], FLY_SWOOP_RADIUS_X);
     sprite->y2 = Sin(sprite->data[2], 0x48);
     sprite->data[2] = (sprite->data[2] + 4) & 0xff;
     if (sprite->sPlayerSpriteId != MAX_SPRITES)
@@ -3727,9 +3760,13 @@ static void SpriteCB_FlyBirdReturnToBall(struct Sprite *sprite)
                 sprite->invisible = TRUE;
                 return;
             }
+            s16 playerX;
+            s16 playerY;
+
             StartSpriteAffineAnim(sprite, 1);
-            sprite->x = DISPLAY_WIDTH / 2 - 26;
-            sprite->y = -0x20;
+            GetFlyPlayerScreenPos(&playerX, &playerY);
+            sprite->x = playerX - 26;
+            sprite->y = playerY - 112;
             sprite->data[0]++;
             sprite->data[1] = 0xf0;
             sprite->data[2] = 0x800;
@@ -3816,7 +3853,10 @@ static void FlyInFieldEffect_BirdSwoopDown(struct Task *task)
         CameraObjectFreeze();
         ObjectEventTurn(objectEvent, DIR_WEST);
         StartSpriteAnim(&gSprites[objectEvent->spriteId], ANIM_GET_ON_OFF_POKEMON_WEST);
+        objectEvent->inanimate = TRUE;
+        objectEvent->hasShadow = FALSE;
         objectEvent->invisible = FALSE;
+        UpdateCameraPanning();
         task->tBirdSpriteId = CreateFlyBirdSprite();
         StartFlyBirdSwoopDown(task->tBirdSpriteId);
         SetFlyBirdPlayerSpriteId(task->tBirdSpriteId, objectEvent->spriteId);

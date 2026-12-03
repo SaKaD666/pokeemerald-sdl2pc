@@ -5170,7 +5170,9 @@ bool8 ShouldObjectEventHaveShadow(struct ObjectEvent *objectEvent)
     if (!objectEvent->active || objectEvent->localId == OBJ_EVENT_ID_CAMERA)
         return FALSE;
 
-    if (objectEvent->graphicsId == OBJ_EVENT_GFX_HOT_SPRINGS_OLD_WOMAN
+    if (objectEvent->inanimate
+     || (objectEvent->spriteId < MAX_SPRITES && !gSprites[objectEvent->spriteId].coordOffsetEnabled)
+     || objectEvent->graphicsId == OBJ_EVENT_GFX_HOT_SPRINGS_OLD_WOMAN
      || GetObjectEventGraphicsInfo(objectEvent->graphicsId)->inanimate)
         return FALSE;
 
