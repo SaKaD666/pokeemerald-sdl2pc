@@ -412,6 +412,13 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         case 0x2A3:
         case 0x354:
         case 0x35C:
+        case 0x364:
+        case 0x365:
+        case 0x366:
+        case 0x36B:
+        case 0x36C:
+        case 0x36D:
+        case 0x36E:
         case 0x2DB: // Mossdeep Space Center windows
         case 0x2DD: // Mossdeep Space Center (pal 8)
         case 0x2DF:
@@ -468,7 +475,10 @@ u16 DayNight_GetLitWindowMask(u8 basePalBank)
     if (basePalBank == 10 && gMapHeader.mapLayout != NULL
      && gMapHeader.mapLayout->secondaryTileset == &gTileset_Fortree)
         return (1u << 15);
-    if ((basePalBank == 1 || basePalBank == 9) && gMapHeader.mapLayout != NULL
+    if (basePalBank == 1 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Mossdeep)
+        return (1u << 9) | (1u << 10) | (1u << 15);
+    if (basePalBank == 9 && gMapHeader.mapLayout != NULL
      && gMapHeader.mapLayout->secondaryTileset == &gTileset_Mossdeep)
         return (1u << 15);
     if (DayNight_IsLitWindowBank(basePalBank))
@@ -1125,6 +1135,9 @@ static const struct TilesetPixelPatch sMossdeepWindowTilePatches[] = {
     { 171, 1, 2, 3, 9 }, { 171, 2, 2, 4, 10 }, { 171, 3, 2, 3, 9 }, { 171, 4, 2, 4, 10 }, { 171, 5, 2, 4, 10 }, { 171, 6, 2, 4, 10 },
     { 171, 1, 3, 4, 10 }, { 171, 2, 3, 5, 10 }, { 171, 3, 3, 4, 10 }, { 171, 4, 3, 4, 10 }, { 171, 5, 3, 4, 10 }, { 171, 6, 3, 4, 10 },
     { 171, 1, 4, 5, 10 }, { 171, 2, 4, 4, 10 }, { 171, 3, 4, 4, 10 }, { 171, 4, 4, 4, 10 }, { 171, 5, 4, 4, 10 }, { 171, 6, 4, 4, 10 },
+    // Mossdeep octagon house windows (tiles 0x353, 0x363 -> local 339, 355, pal 9: 7 -> 15)
+    { 339, 5, 3, 7, 15 }, { 339, 6, 3, 7, 15 }, { 339, 7, 3, 7, 15 }, { 339, 4, 4, 7, 15 }, { 339, 5, 4, 7, 15 }, { 339, 6, 4, 7, 15 }, { 339, 7, 4, 7, 15 }, { 339, 3, 5, 7, 15 }, { 339, 4, 5, 7, 15 }, { 339, 5, 5, 7, 15 }, { 339, 6, 5, 7, 15 }, { 339, 7, 5, 7, 15 }, { 339, 3, 6, 7, 15 }, { 339, 4, 6, 7, 15 }, { 339, 5, 6, 7, 15 }, { 339, 6, 6, 7, 15 }, { 339, 7, 6, 7, 15 }, { 339, 3, 7, 7, 15 }, { 339, 4, 7, 7, 15 }, { 339, 5, 7, 7, 15 }, { 339, 6, 7, 7, 15 }, { 339, 7, 7, 7, 15 },
+    { 355, 3, 0, 7, 15 }, { 355, 4, 0, 7, 15 }, { 355, 5, 0, 7, 15 }, { 355, 6, 0, 7, 15 }, { 355, 7, 0, 7, 15 }, { 355, 3, 1, 7, 15 }, { 355, 4, 1, 7, 15 }, { 355, 5, 1, 7, 15 }, { 355, 6, 1, 7, 15 }, { 355, 7, 1, 7, 15 }, { 355, 4, 2, 7, 15 }, { 355, 5, 2, 7, 15 }, { 355, 6, 2, 7, 15 }, { 355, 7, 2, 7, 15 },
 };
 
 static void ApplyTilesetPixelPatches(u8 *tileData, const struct TilesetPixelPatch *patches, u32 count, bool8 reverse)
