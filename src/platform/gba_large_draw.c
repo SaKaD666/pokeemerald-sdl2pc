@@ -3219,8 +3219,8 @@ void DrawFrame(uint16_t *pixels)
         scanlineCount = GBA_DISPLAY_HEIGHT;
     }
     int activeViewWidth = gbaView ? GBA_DISPLAY_WIDTH : DISPLAY_WIDTH;
-    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
-    sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
+    sUseActiveOamList = !gUseGpuComputeRenderer && (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
+    sHasSemiTransparentOam = (!gUseGpuComputeRenderer && (REG_DISPCNT & DISPCNT_OBJ_ON)) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
     {
 #ifdef PERF_PROFILE_LOG
@@ -3240,8 +3240,8 @@ void DrawFrame(uint16_t *pixels)
         }
     }
 #else
-    sUseActiveOamList = (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
-    sHasSemiTransparentOam = (REG_DISPCNT & DISPCNT_OBJ_ON) ? !sUseActiveOamList : false;
+    sUseActiveOamList = !gUseGpuComputeRenderer && (REG_DISPCNT & DISPCNT_OBJ_ON) && !HasMidFrameGraphicsIntr();
+    sHasSemiTransparentOam = (!gUseGpuComputeRenderer && (REG_DISPCNT & DISPCNT_OBJ_ON)) ? !sUseActiveOamList : false;
     if (sUseActiveOamList)
         CollectActiveOams(DISPLAY_WIDTH, scanlineCount);
     else
