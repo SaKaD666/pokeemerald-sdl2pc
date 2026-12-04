@@ -588,6 +588,14 @@ $(ASSETS_DIR_NAME)/embedded_icon.h: $(C_SUBDIR)/platform/win32res/icon.bmp
 	(cd $(C_SUBDIR)/platform/win32res && xxd -i icon.bmp) > $(abspath $@)
 
 $(C_BUILDDIR)/platform/sdl2.o: $(ASSETS_DIR_NAME)/embedded_icon.h
+
+$(ASSETS_DIR_NAME)/embedded_gba_compute.h: $(C_SUBDIR)/platform/gba_render.comp
+	@mkdir -p $(dir $@)
+	glslangValidator -V $< -o $(ASSETS_DIR_NAME)/gba_render.spv
+	(cd $(ASSETS_DIR_NAME) && xxd -i gba_render.spv) > $@
+
+$(C_BUILDDIR)/platform/vulkan_video.o: $(ASSETS_DIR_NAME)/embedded_gba_compute.h
+$(C_BUILDDIR)/platform/vulkan_video.d: $(ASSETS_DIR_NAME)/embedded_gba_compute.h
 $(C_BUILDDIR)/platform/sdl2.d: $(ASSETS_DIR_NAME)/embedded_icon.h
 
 $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win32res/icon.ico

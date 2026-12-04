@@ -10,6 +10,7 @@
 #include "main.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
+#include "platform/gpu_renderer.h"
 #ifdef PLATFORM_SDL2
 #include "sprite.h"
 #ifdef PERF_PROFILE_LOG
@@ -2768,6 +2769,134 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 #endif
 }
 
+struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
+bool gUseGpuComputeRenderer = false;
+
+void FillGpuFieldSecBuffer(void *dst)
+{
+    uint8_t *out = (uint8_t *)dst;
+    uint8_t *tileMap = out;
+    uint16_t *secPals = (uint16_t *)(out + 2048);
+    uint8_t *secTiles = out + 4096;
+    const struct FieldTileSource *slots[4] = { NULL, NULL, NULL, NULL };
+    int slotCount = 0;
+
+    memset(tileMap, 0, 2048);
+    const struct FieldTileSource *const *fieldSources = NULL;
+    for (int bg = 1; bg <= 3 && fieldSources == NULL; bg++)
+    {
+        uint16_t cnt = *(uint16_t *)(REG_ADDR_BG0CNT + bg * 2);
+        if (((cnt >> 14) & 3) == 1 && ((cnt >> 7) & 1) == 0)
+            fieldSources = GetDisplayedFieldTileSources((u8)bg, (u8)((cnt >> 8) & 0x1F));
+    }
+    if (fieldSources == NULL)
+        return;
+
+    for (unsigned int idx = 0; idx < 2048; idx++)
+    {
+        const struct FieldTileSource *src = GetDisplayedFieldTileSource(fieldSources, idx);
+        if (src == NULL || src->tiles == NULL || src->tileset == NULL)
+            continue;
+        int found = -1;
+        for (int s = 0; s < slotCount; s++)
+        {
+            if (slots[s] == src)
+            {
+                found = s;
+                break;
+            }
+        }
+        if (found < 0 && slotCount < 4)
+        {
+            found = slotCount++;
+            slots[found] = src;
+            memcpy(secTiles + found * 16384, src->tiles, 16384);
+            for (unsigned int p = 0; p < 16; p++)
+            {
+                for (unsigned int c = 0; c < 16; c++)
+                {
+                    uint16_t col = src->tileset->palettes[p][c];
+                    if (!sFrameWeatherIdentity && p >= NUM_PALS_IN_PRIMARY && p < NUM_PALS_TOTAL && c > 0)
+                        col = GetDisplayedFieldPaletteWeatherColor(p, col);
+                    secPals[found * 256 + p * 16 + c] = col;
+                }
+            }
+        }
+        if (found >= 0)
+            tileMap[idx] = (uint8_t)(found + 1);
+    }
+}
+
+void FillGpuOamHandles(uint32_t *dst)
+{
+    for (int i = 0; i < OAM_ENTRY_COUNT; i++)
+    {
+        uint32_t flags = 0;
+#ifdef PLATFORM_SDL2
+        const struct OamResourceHandles *h = &gOamResourceHandles[i];
+        if (h->hasHandles)
+        {
+            flags |= 1u;
+            if (h->palette >= 16)
+                flags |= 2u;
+            flags |= ((uint32_t)h->tile << 16);
+        }
+#else
+        flags |= ((uint32_t)1024u << 16);
+#endif
+        dst[i] = flags;
+    }
+}
+
+static void CaptureGpuScanlineState(uint16_t vcount, struct GpuScanlineState *out,
+                                    uint16_t backdropColor, bool gbaView, bool gbaZoom)
+{
+    out->dispcnt = REG_DISPCNT;
+    out->bgcnt[0] = REG_BG0CNT;
+    out->bgcnt[1] = REG_BG1CNT;
+    out->bgcnt[2] = REG_BG2CNT;
+    out->bgcnt[3] = REG_BG3CNT;
+    out->bghofs[0] = REG_BG0HOFS;
+    out->bghofs[1] = REG_BG1HOFS;
+    out->bghofs[2] = REG_BG2HOFS;
+    out->bghofs[3] = REG_BG3HOFS;
+    out->bgvoffs[0] = REG_BG0VOFS;
+    out->bgvoffs[1] = REG_BG1VOFS;
+    out->bgvoffs[2] = REG_BG2VOFS;
+    out->bgvoffs[3] = REG_BG3VOFS;
+    out->bg2x = (int32_t)REG_BG2X;
+    out->bg2y = (int32_t)REG_BG2Y;
+    out->bg2pa = (int16_t)REG_BG2PA;
+    out->bg2pb = (int16_t)REG_BG2PB;
+    out->bg2pc = (int16_t)REG_BG2PC;
+    out->bg2pd = (int16_t)REG_BG2PD;
+    out->bg3x = (int32_t)REG_BG3X;
+    out->bg3y = (int32_t)REG_BG3Y;
+    out->bg3pa = (int16_t)REG_BG3PA;
+    out->bg3pb = (int16_t)REG_BG3PB;
+    out->bg3pc = (int16_t)REG_BG3PC;
+    out->bg3pd = (int16_t)REG_BG3PD;
+    out->win0h = REG_WIN0H;
+    out->win0v = REG_WIN0V;
+    out->win1h = REG_WIN1H;
+    out->win1v = REG_WIN1V;
+    out->winin = REG_WININ;
+    out->winout = REG_WINOUT;
+    out->bldcnt = REG_BLDCNT;
+    out->bldalpha = REG_BLDALPHA;
+    out->bldy = REG_BLDY;
+    out->mosaic = REG_MOSAIC;
+    out->backdropColor = backdropColor;
+    out->viewFlags = (gbaView ? GPU_VIEW_FLAG_GBA_VIEW : 0u)
+                   | (gbaZoom ? GPU_VIEW_FLAG_GBA_ZOOM : 0u)
+                   | (IsWideFieldUi() ? GPU_VIEW_FLAG_WIDE_FIELD_UI : 0u)
+                   | (sFrameWeatherIdentity ? GPU_VIEW_FLAG_WEATHER_IDENTITY : 0u);
+    out->glowEnabled = 0;
+    out->pad[0] = 0;
+    out->pad[1] = 0;
+    (void)vcount;
+}
+
 static bool CanUseFastTileRowFrame(const struct FrameRenderState *frameState,
                                    bool midFrameIntr, bool runHblankDma, bool gbaView)
 {
@@ -3145,7 +3274,7 @@ void DrawFrame(uint16_t *pixels)
         useFastTileRowFrame = CanUseFastTileRowFrame(&frameState, midFrameIntr, runHblankDma, false);
 #endif
     }
-    if (useFastTileRowFrame)
+    if (useFastTileRowFrame && !gUseGpuComputeRenderer)
     {
 #ifdef PERF_PROFILE_LOG
         uint64_t tScan0 = SDL_GetPerformanceCounter();
@@ -3169,6 +3298,16 @@ void DrawFrame(uint16_t *pixels)
 
         uint16_t backdropColor = midFrameIntr ? ComputeBackdropColor() : frameState.backdropColor;
 
+        if (gUseGpuComputeRenderer)
+        {
+#ifdef PLATFORM_SDL2
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, gbaView, gbaZoom);
+#else
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, false, false);
+#endif
+        }
+        else
+        {
 #ifdef PERF_PROFILE_LOG
         uint64_t tScan0 = SDL_GetPerformanceCounter();
 #endif
@@ -3192,6 +3331,7 @@ void DrawFrame(uint16_t *pixels)
 #ifdef PERF_PROFILE_LOG
         gPerfDrawStats.scanTicks += SDL_GetPerformanceCounter() - tScan0;
 #endif
+        }
         
         if (midFrameIntr || runHblankDma || (REG_DISPSTAT & DISPSTAT_HBLANK_INTR))
         {
