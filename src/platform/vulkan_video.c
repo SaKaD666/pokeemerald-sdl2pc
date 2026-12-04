@@ -90,6 +90,14 @@ struct VulkanVideo
     bool frameImageInitialized;
     bool recreateSwapchain;
     bool initialized;
+#ifdef PERF_PROFILE_LOG
+    VkQueryPool timestampPool;
+    double timestampPeriodMs;
+    bool timestampValid[VULKAN_FRAMES_IN_FLIGHT];
+    bool timestampHasDraw[VULKAN_FRAMES_IN_FLIGHT];
+    double lastGpuDrawMs;
+    double lastGpuTotalMs;
+#endif
 };
 
 static struct VulkanVideo sVulkan;
@@ -878,6 +886,24 @@ static bool CreateCommandResources(void)
                                               sVulkan.commandBuffer), "vkAllocateCommandBuffers"))
         return false;
 
+#ifdef PERF_PROFILE_LOG
+    {
+        VkPhysicalDeviceProperties props;
+        vkGetPhysicalDeviceProperties(sVulkan.physicalDevice, &props);
+        if (props.limits.timestampPeriod > 0.0f)
+        {
+            sVulkan.timestampPeriodMs = (double)props.limits.timestampPeriod * 1e-6;
+            VkQueryPoolCreateInfo qpInfo = {
+                .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+                .queryType = VK_QUERY_TYPE_TIMESTAMP,
+                .queryCount = VULKAN_FRAMES_IN_FLIGHT * 4,
+            };
+            if (vkCreateQueryPool(sVulkan.device, &qpInfo, NULL, &sVulkan.timestampPool) != VK_SUCCESS)
+                sVulkan.timestampPool = VK_NULL_HANDLE;
+        }
+    }
+#endif
+
     VkSemaphoreCreateInfo semaphoreInfo = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
     VkFenceCreateInfo fenceInfo = {
         .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
@@ -1041,6 +1067,21 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                      "vkWaitForFences"))
         return false;
 
+#ifdef PERF_PROFILE_LOG
+    if (sVulkan.timestampPool != VK_NULL_HANDLE && sVulkan.timestampValid[frameIdx])
+    {
+        uint64_t ts[4] = {0};
+        if (vkGetQueryPoolResults(sVulkan.device, sVulkan.timestampPool, frameIdx * 4, 4,
+                                  sizeof(ts), ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS)
+        {
+            sVulkan.lastGpuTotalMs = (ts[3] >= ts[0]) ? (double)(ts[3] - ts[0]) * sVulkan.timestampPeriodMs : 0.0;
+            sVulkan.lastGpuDrawMs = (sVulkan.timestampHasDraw[frameIdx] && ts[2] >= ts[1])
+                ? (double)(ts[2] - ts[1]) * sVulkan.timestampPeriodMs : 0.0;
+        }
+        sVulkan.timestampValid[frameIdx] = false;
+    }
+#endif
+
     uint32_t imageIndex;
     VkResult acquire = vkAcquireNextImageKHR(sVulkan.device, sVulkan.swapchain, UINT64_MAX,
                                              sVulkan.imageAvailable[frameIdx], VK_NULL_HANDLE, &imageIndex);
@@ -1065,6 +1106,15 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     };
     if (!VulkanCheck(vkBeginCommandBuffer(cmd, &beginInfo), "vkBeginCommandBuffer"))
         return false;
+
+#ifdef PERF_PROFILE_LOG
+    if (sVulkan.timestampPool != VK_NULL_HANDLE)
+    {
+        vkCmdResetQueryPool(cmd, sVulkan.timestampPool, frameIdx * 4, 4);
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, sVulkan.timestampPool, frameIdx * 4 + 0);
+        sVulkan.timestampHasDraw[frameIdx] = false;
+    }
+#endif
 
     bool useShader = VulkanShader_IsActive();
     if (pixels != NULL && gUseGpuComputeRenderer)
@@ -1120,7 +1170,18 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, sVulkan.computePipeline);
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, sVulkan.computePipelineLayout,
                                 0, 1, &sVulkan.computeDescSets[frameIdx], 0, NULL);
+#ifdef PERF_PROFILE_LOG
+        if (sVulkan.timestampPool != VK_NULL_HANDLE)
+            vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, sVulkan.timestampPool, frameIdx * 4 + 1);
+#endif
         vkCmdDispatch(cmd, (DISPLAY_WIDTH + 15) / 16, (DISPLAY_HEIGHT + 15) / 16, 1);
+#ifdef PERF_PROFILE_LOG
+        if (sVulkan.timestampPool != VK_NULL_HANDLE)
+        {
+            vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, sVulkan.timestampPool, frameIdx * 4 + 2);
+            sVulkan.timestampHasDraw[frameIdx] = true;
+        }
+#endif
 
         VkImageMemoryBarrier computeToRead = {
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
@@ -1303,6 +1364,13 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                              VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, NULL, 0, NULL, 1,
                              &swapToPresent);
     }
+#ifdef PERF_PROFILE_LOG
+    if (sVulkan.timestampPool != VK_NULL_HANDLE)
+    {
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, sVulkan.timestampPool, frameIdx * 4 + 3);
+        sVulkan.timestampValid[frameIdx] = true;
+    }
+#endif
     if (!VulkanCheck(vkEndCommandBuffer(cmd), "vkEndCommandBuffer"))
         return false;
 
@@ -1370,6 +1438,10 @@ void PlatformVulkan_Shutdown(void)
         if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMemory[i] != VK_NULL_HANDLE)
             vkFreeMemory(sVulkan.device, sVulkan.stagingMemory[i], NULL);
     }
+#ifdef PERF_PROFILE_LOG
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.timestampPool != VK_NULL_HANDLE)
+        vkDestroyQueryPool(sVulkan.device, sVulkan.timestampPool, NULL);
+#endif
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.commandPool != VK_NULL_HANDLE)
         vkDestroyCommandPool(sVulkan.device, sVulkan.commandPool, NULL);
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameImage != VK_NULL_HANDLE)
@@ -1384,6 +1456,16 @@ void PlatformVulkan_Shutdown(void)
         vkDestroyInstance(sVulkan.instance, NULL);
     memset(&sVulkan, 0, sizeof(sVulkan));
 }
+
+#ifdef PERF_PROFILE_LOG
+void PlatformVulkan_GetGpuPerfMs(double *outDrawMs, double *outTotalMs)
+{
+    if (outDrawMs != NULL)
+        *outDrawMs = sVulkan.lastGpuDrawMs;
+    if (outTotalMs != NULL)
+        *outTotalMs = sVulkan.lastGpuTotalMs;
+}
+#endif
 
 #ifdef BOTIS_DEBUG_TOOLS
 bool VulkanVideo_ReadbackFrameRGBA8(void *dst320x180)

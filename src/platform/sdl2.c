@@ -367,6 +367,7 @@ int main(int argc, char **argv)
     uint32_t perfFrames = 0, perfTicks = 0, perfDraws = 0, perfAudios = 0, perfSlow = 0;
     double sumDt = 0, sumEvents = 0, sumMain = 0, sumDraw = 0, sumVBlank = 0, sumAudio = 0, sumVk = 0, sumCpu = 0;
     double maxDt = 0, maxEvents = 0, maxMain = 0, maxDraw = 0, maxVBlank = 0, maxAudio = 0, maxVk = 0, maxCpu = 0;
+    double sumGpuDraw = 0, sumGpuTot = 0, maxGpuDraw = 0, maxGpuTot = 0;
     uint32_t minAudioQ = UINT32_MAX, maxAudioQ = 0;
     if (perfFile != NULL)
     {
@@ -506,12 +507,17 @@ int main(int argc, char **argv)
 #ifdef PERF_PROFILE_LOG
         uint64_t tFrameEnd = SDL_GetPerformanceCounter();
         fVk = (double)(tFrameEnd - tVk0) * perfFreqInvMs;
+        double fGpuDraw = 0.0, fGpuTot = 0.0;
+#ifdef PLATFORM_VULKAN
+        PlatformVulkan_GetGpuPerfMs(&fGpuDraw, &fGpuTot);
+#endif
         double fDtMs = deltaTime * 1000.0;
         double fCpuMs = fEvents + fMain + fDraw + fVBlank + fAudio;
         perfFrames++;
         perfTicks += fTicks;
         sumDt += fDtMs; sumEvents += fEvents; sumMain += fMain; sumDraw += fDraw;
         sumVBlank += fVBlank; sumAudio += fAudio; sumVk += fVk; sumCpu += fCpuMs;
+        sumGpuDraw += fGpuDraw; sumGpuTot += fGpuTot;
         if (fDtMs > maxDt) maxDt = fDtMs;
         if (fEvents > maxEvents) maxEvents = fEvents;
         if (fMain > maxMain) maxMain = fMain;
@@ -520,14 +526,16 @@ int main(int argc, char **argv)
         if (fAudio > maxAudio) maxAudio = fAudio;
         if (fVk > maxVk) maxVk = fVk;
         if (fCpuMs > maxCpu) maxCpu = fCpuMs;
+        if (fGpuDraw > maxGpuDraw) maxGpuDraw = fGpuDraw;
+        if (fGpuTot > maxGpuTot) maxGpuTot = fGpuTot;
         if (fCpuMs >= 12.0 || fDtMs >= 22.0 || fTicks > 1)
         {
             perfSlow++;
             if (perfFile != NULL)
             {
                 fprintf(perfFile,
-                        "[SPIKE] dt=%.2f cpu=%.2f (ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f) vk=%.2f ticks=%u audQ=%u\n",
-                        fDtMs, fCpuMs, fEvents, fMain, fDraw, fVBlank, fAudio, fVk, fTicks, fAudioQ);
+                        "[SPIKE] dt=%.2f cpu=%.2f (ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f) vk=%.2f gpu=(draw=%.2f tot=%.2f) ticks=%u audQ=%u\n",
+                        fDtMs, fCpuMs, fEvents, fMain, fDraw, fVBlank, fAudio, fVk, fGpuDraw, fGpuTot, fTicks, fAudioQ);
             }
         }
         double nowMs = (double)tFrameEnd * perfFreqInvMs;
@@ -537,10 +545,10 @@ int main(int argc, char **argv)
             {
                 double invF = 1.0 / (double)(perfFrames ? perfFrames : 1);
                 fprintf(perfFile,
-                        "[1s] fps=%u ticks=%u draws=%u auds=%u slow=%u | avg(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f) | max(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f) | audQ=[%u..%u]\n",
+                        "[1s] fps=%u ticks=%u draws=%u auds=%u slow=%u | avg(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuTot=%.2f) | max(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuTot=%.2f) | audQ=[%u..%u]\n",
                         perfFrames, perfTicks, perfDraws, perfAudios, perfSlow,
-                        sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF,
-                        maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk,
+                        sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF, sumGpuDraw * invF, sumGpuTot * invF,
+                        maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk, maxGpuDraw, maxGpuTot,
                         minAudioQ, maxAudioQ);
                 if (perfDraws > 0)
                 {
@@ -569,6 +577,7 @@ int main(int argc, char **argv)
             perfFrames = perfTicks = perfDraws = perfAudios = perfSlow = 0;
             sumDt = sumEvents = sumMain = sumDraw = sumVBlank = sumAudio = sumVk = sumCpu = 0;
             maxDt = maxEvents = maxMain = maxDraw = maxVBlank = maxAudio = maxVk = maxCpu = 0;
+            sumGpuDraw = sumGpuTot = maxGpuDraw = maxGpuTot = 0;
             minAudioQ = UINT32_MAX; maxAudioQ = 0;
         }
 #endif
