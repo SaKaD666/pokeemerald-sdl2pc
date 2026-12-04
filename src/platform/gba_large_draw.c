@@ -2768,6 +2768,301 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 #endif
 }
 
+static bool CanUseFastTileRowFrame(const struct FrameRenderState *frameState,
+                                   bool midFrameIntr, bool runHblankDma, bool gbaView)
+{
+    if (midFrameIntr || runHblankDma || gbaView)
+        return false;
+    if (REG_DISPSTAT & DISPSTAT_HBLANK_INTR)
+        return false;
+    if (frameState->mode != 0 || frameState->hasWindows || frameState->blendMode != 0 || sHasSemiTransparentOam)
+        return false;
+    if ((REG_DISPCNT & DISPCNT_OBJ_ON) && !sUseActiveOamList)
+        return false;
+    bool mosaicActive = (REG_MOSAIC & 0xFF) != 0;
+    for (int bg = 0; bg < 4; bg++)
+    {
+        if (!(isbgEnabled(bg)))
+            continue;
+        uint16_t bgcnt = sScanlineData.bgcnts[bg];
+        if ((bgcnt >> 7) & 1)
+            return false;
+        if (mosaicActive && (bgcnt & BGCNT_MOSAIC))
+            return false;
+    }
+    return true;
+}
+
+static void RenderBG4bppTileRows(int bgNum, uint16_t control, uint16_t hoffs, uint16_t voffs,
+                                 uint16_t *pixels, bool fillBackdrop, uint16_t backdropColor)
+{
+    unsigned int charBaseBlock = (control >> 2) & 3;
+    unsigned int screenBaseBlock = (control >> 8) & 0x1F;
+    unsigned int mapWidth = bgMapSizes[control >> 14][0];
+    unsigned int mapHeight = bgMapSizes[control >> 14][1];
+    const uint16_t *bgmap = (const uint16_t *)BG_SCREEN_ADDR(screenBaseBlock);
+    const uint8_t *bgtiles = (const uint8_t *)BG_CHAR_ADDR(charBaseBlock);
+    const uint16_t *pal = (const uint16_t *)PLTT;
+    const struct FieldTileSource *const *fieldSources = NULL;
+#ifdef PLATFORM_SDL2
+    u32 mapEntryLimit = (BG_VRAM_SIZE - screenBaseBlock * BG_SCREEN_SIZE) / sizeof(*bgmap);
+    u32 packedBankCount = 0;
+    const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
+    bool fieldUi = bgNum == 0 && screenBaseBlock == FIELD_UI_MAP_BASE
+                && charBaseBlock == FIELD_UI_CHAR_BASE && (control >> 14) == FIELD_UI_SCREEN_SIZE
+                && IsWideFieldUi();
+    const u32 charVramBase = charBaseBlock * BG_CHAR_SIZE;
+#endif
+
+    if ((control >> 14) == 1)
+        fieldSources = GetDisplayedFieldTileSources(bgNum, screenBaseBlock);
+
+    hoffs &= 0x1FF;
+    voffs &= 0x1FF;
+
+    const bool isWideMap = (mapWidth == 64);
+    const bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
+    const struct Tileset *cachedWeatherTileset = NULL;
+    unsigned int cachedWeatherPalNum = 0xFF;
+    uint16_t cachedWeatherPal[16];
+    bool tile0Empty = false;
+#ifdef PLATFORM_SDL2
+    if (charVramBase + TILE_SIZE_4BPP <= BG_VRAM_SIZE)
+#endif
+    {
+        uint64_t t0[4];
+        memcpy(t0, bgtiles, sizeof(t0));
+        tile0Empty = (t0[0] | t0[1] | t0[2] | t0[3]) == 0;
+    }
+
+    for (unsigned int y = 0; y < DISPLAY_HEIGHT; )
+    {
+        unsigned int yy = (y + voffs) & 0x1FF;
+        unsigned int baseTileY = yy & 7;
+        unsigned int rows = 8 - baseTileY;
+        if (y + rows > DISPLAY_HEIGHT)
+            rows = DISPLAY_HEIGHT - y;
+
+        unsigned int blockY = (mapHeight == 64) ? (yy >> 8) : 0;
+        unsigned int rowBase = blockY * (mapWidth >> 5) * 0x400 + ((yy & 0xFF) >> 3) * 32;
+
+        for (unsigned int x = 0; x < DISPLAY_WIDTH; )
+        {
+            unsigned int xx = (x + hoffs) & 0x1FF;
+            unsigned int tileXStart = xx & 7;
+            unsigned int span = 8 - tileXStart;
+            if (x + span > DISPLAY_WIDTH)
+                span = DISPLAY_WIDTH - x;
+
+            unsigned int blockX = isWideMap ? (xx >> 8) : 0;
+            unsigned int tileIndex = rowBase + blockX * 0x400 + ((xx & 0xFF) >> 3);
+#ifdef PLATFORM_SDL2
+            if (tileIndex >= mapEntryLimit)
+            {
+                if (fillBackdrop)
+                {
+                    for (unsigned int r = 0; r < rows; r++)
+                        memsetu16(&pixels[(y + r) * DISPLAY_WIDTH + x], backdropColor, span);
+                }
+                x += span;
+                continue;
+            }
+#endif
+            uint16_t entry = bgmap[tileIndex];
+            unsigned int tileNum = entry & 0x3FF;
+#ifdef PLATFORM_SDL2
+            u8 banks = (packedBanks != NULL && tileIndex < packedBankCount)
+                     ? ((packedBanks[tileIndex >> 2] >> ((tileIndex & 3) << 1)) & 3)
+                     : 0;
+            if (tile0Empty && tileNum == 0 && !(banks & BG_TILEMAP_TILE_BANK))
+            {
+                if (fillBackdrop)
+                {
+                    for (unsigned int r = 0; r < rows; r++)
+                        memsetu16(&pixels[(y + r) * DISPLAY_WIDTH + x], backdropColor, span);
+                }
+                x += span;
+                continue;
+            }
+            unsigned int paletteNum = (entry >> 12) & 0xF;
+            if (banks & BG_TILEMAP_PALETTE_BANK)
+                paletteNum += BG_PLTT_SIZE / PLTT_SIZE_4BPP;
+#else
+            if (tile0Empty && tileNum == 0)
+            {
+                if (fillBackdrop)
+                {
+                    for (unsigned int r = 0; r < rows; r++)
+                        memsetu16(&pixels[(y + r) * DISPLAY_WIDTH + x], backdropColor, span);
+                }
+                x += span;
+                continue;
+            }
+            unsigned int paletteNum = (entry >> 12) & 0xF;
+#endif
+            bool vFlip = (entry & (1 << 11)) != 0;
+            bool hFlip = (entry & (1 << 10)) != 0;
+            uint32_t tileLoc = tileNum * TILE_SIZE_4BPP;
+            const struct FieldTileSource *source = fieldSources == NULL ? NULL : GetDisplayedFieldTileSource(fieldSources, tileIndex);
+            const uint8_t *tileData;
+#ifdef PLATFORM_SDL2
+            if (banks & BG_TILEMAP_TILE_BANK)
+            {
+                u32 offset = charVramBase + tileLoc;
+                if (offset + TILE_SIZE_4BPP > BG_VRAM_EXT_SIZE)
+                {
+                    if (fillBackdrop)
+                    {
+                        for (unsigned int r = 0; r < rows; r++)
+                            memsetu16(&pixels[(y + r) * DISPLAY_WIDTH + x], backdropColor, span);
+                    }
+                    x += span;
+                    continue;
+                }
+                tileData = (const u8 *)(BG_VRAM_EXT + offset);
+            }
+            else if (fieldUi && tileLoc >= BG_CHAR_SIZE)
+                tileData = gFieldUiUpperTiles + tileLoc - BG_CHAR_SIZE;
+            else
+#endif
+            if (source != NULL && tileNum >= NUM_TILES_IN_PRIMARY)
+                tileData = source->tiles + (tileNum - NUM_TILES_IN_PRIMARY) * TILE_SIZE_4BPP;
+            else
+            {
+#ifdef PLATFORM_SDL2
+                if (charVramBase + tileLoc + TILE_SIZE_4BPP > BG_VRAM_SIZE)
+                {
+                    if (fillBackdrop)
+                    {
+                        for (unsigned int r = 0; r < rows; r++)
+                            memsetu16(&pixels[(y + r) * DISPLAY_WIDTH + x], backdropColor, span);
+                    }
+                    x += span;
+                    continue;
+                }
+#endif
+                tileData = bgtiles + tileLoc;
+            }
+
+            bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
+            const uint16_t *tilePal;
+            if (!weatherIdentity && isFieldSecPal)
+            {
+                if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
+                {
+                    cachedWeatherTileset = source->tileset;
+                    cachedWeatherPalNum = paletteNum;
+                    for (unsigned int p = 1; p < 16; p++)
+                        cachedWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][p]);
+                }
+                tilePal = cachedWeatherPal;
+            }
+            else
+            {
+                tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
+            }
+
+            for (unsigned int r = 0; r < rows; r++)
+            {
+                unsigned int tileY = vFlip ? (7 - (baseTileY + r)) : (baseTileY + r);
+                const uint8_t *rowData = tileData + tileY * 4;
+                uint32_t packed;
+                memcpy(&packed, rowData, sizeof(packed));
+                uint16_t *dst = &pixels[(y + r) * DISPLAY_WIDTH + x];
+                if (packed != 0)
+                    Draw4bppTileSpan(dst, rowData, tilePal, tileXStart, span, hFlip, packed,
+                                     fillBackdrop, backdropColor);
+                else if (fillBackdrop)
+                    memsetu16(dst, backdropColor, span);
+            }
+            x += span;
+        }
+        y += rows;
+    }
+}
+
+static void DrawFastTileRowFrame(uint16_t *pixels, const struct FrameRenderState *frameState)
+{
+    uint16_t backdropColor = frameState->backdropColor;
+    bool objDirectVisible = (REG_DISPCNT & DISPCNT_OBJ_ON) != 0;
+    int8_t firstBackdropBg = -1;
+    bool foundLowestBg = false;
+
+    for (int prnum = 3; prnum >= 0 && !foundLowestBg; prnum--)
+    {
+        for (int prsub = sScanlineData.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+        {
+            char bg = sScanlineData.prioritySortedBgs[prnum][prsub];
+            if (!(isbgEnabled(bg)))
+                continue;
+            firstBackdropBg = bg;
+            foundLowestBg = true;
+            break;
+        }
+    }
+
+    if (firstBackdropBg < 0)
+    {
+#ifdef PERF_PROFILE_LOG
+        uint64_t tBd0 = SDL_GetPerformanceCounter();
+#endif
+        memsetu16(pixels, backdropColor, DISPLAY_WIDTH * DISPLAY_HEIGHT);
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.backdropTicks += SDL_GetPerformanceCounter() - tBd0;
+#endif
+    }
+#ifdef PERF_PROFILE_LOG
+    gPerfDrawStats.directFrames++;
+#endif
+
+    for (int prnum = 3; prnum >= 0; prnum--)
+    {
+        if (prnum == 0)
+        {
+#ifdef PERF_PROFILE_LOG
+            uint64_t tGlow0 = SDL_GetPerformanceCounter();
+#endif
+            for (uint16_t y = 0; y < DISPLAY_HEIGHT; y++)
+                DayNight_ApplyGlowScanline(&pixels[y * DISPLAY_WIDTH], y);
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.glowTicks += SDL_GetPerformanceCounter() - tGlow0;
+#endif
+        }
+
+        for (int prsub = sScanlineData.prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
+        {
+            char bg = sScanlineData.prioritySortedBgs[prnum][prsub];
+            if (!(isbgEnabled(bg)))
+                continue;
+#ifdef PERF_PROFILE_LOG
+            uint64_t tBg0 = SDL_GetPerformanceCounter();
+#endif
+            uint16_t bghoffs = *(uint16_t *)(REG_ADDR_BG0HOFS + bg * 4);
+            uint16_t bgvoffs = *(uint16_t *)(REG_ADDR_BG0VOFS + bg * 4);
+            RenderBG4bppTileRows(bg, sScanlineData.bgcnts[bg], bghoffs, bgvoffs, pixels,
+                                 (bg == firstBackdropBg), backdropColor);
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.bgTicks[(int)bg] += SDL_GetPerformanceCounter() - tBg0;
+#endif
+        }
+
+        if (objDirectVisible && sActiveSpritePrioCount[prnum] > 0)
+        {
+#ifdef PERF_PROFILE_LOG
+            uint64_t tSpr0 = SDL_GetPerformanceCounter();
+#endif
+            for (uint16_t y = 0; y < DISPLAY_HEIGHT; y++)
+            {
+                if (sRowSpritePrioIndexCount[y][prnum] > 0)
+                    DrawSpritesPriorityDirect(&pixels[y * DISPLAY_WIDTH], y, (unsigned int)prnum);
+            }
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.sprTicks += SDL_GetPerformanceCounter() - tSpr0;
+#endif
+        }
+    }
+}
+
 void DrawFrame(uint16_t *pixels)
 {
     int i;
@@ -2838,11 +3133,28 @@ void DrawFrame(uint16_t *pixels)
     struct FrameRenderState frameState;
     const struct FrameRenderState *frameStatePtr = NULL;
     bool runHblankDma = true;
+    bool useFastTileRowFrame = false;
     if (!midFrameIntr)
     {
         InitFrameRenderState(&frameState, &sScanlineData);
         frameStatePtr = &frameState;
         runHblankDma = HasEnabledDma(DMA_HBLANK);
+#ifdef PLATFORM_SDL2
+        useFastTileRowFrame = CanUseFastTileRowFrame(&frameState, midFrameIntr, runHblankDma, gbaView);
+#else
+        useFastTileRowFrame = CanUseFastTileRowFrame(&frameState, midFrameIntr, runHblankDma, false);
+#endif
+    }
+    if (useFastTileRowFrame)
+    {
+#ifdef PERF_PROFILE_LOG
+        uint64_t tScan0 = SDL_GetPerformanceCounter();
+#endif
+        DrawFastTileRowFrame(pixels, &frameState);
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.scanTicks += SDL_GetPerformanceCounter() - tScan0;
+#endif
+        return;
     }
 
     for (i = 0; i < scanlineCount; i++)
