@@ -25,6 +25,7 @@ extern const struct Tileset gTileset_Fallarbor;
 extern const struct Tileset gTileset_Fortree;
 extern const struct Tileset gTileset_Lilycove;
 extern const struct Tileset gTileset_Mossdeep;
+extern const struct Tileset gTileset_Sootopolis;
 extern const struct Tileset gTileset_EverGrande;
 
 struct DayNightKeyframe
@@ -440,6 +441,26 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         }
     }
 
+    if (mapLayout->secondaryTileset == &gTileset_Sootopolis)
+    {
+        switch (metatileId)
+        {
+        case 0x204: // Sootopolis arched windows
+        case 0x20C:
+        case 0x237:
+        case 0x23F:
+        case 0x212: // Sootopolis diamond windows
+        case 0x21A:
+        case 0x236:
+        case 0x23E:
+        case 0x21C: // Sootopolis shuttered windows
+        case 0x21E:
+        case 0x214: // Sootopolis door top arch
+        case 0x216:
+            return TRUE;
+        }
+    }
+
     if (mapLayout->secondaryTileset == &gTileset_EverGrande)
     {
         if (metatileId == 0x202)
@@ -481,6 +502,9 @@ u16 DayNight_GetLitWindowMask(u8 basePalBank)
     if (basePalBank == 9 && gMapHeader.mapLayout != NULL
      && gMapHeader.mapLayout->secondaryTileset == &gTileset_Mossdeep)
         return (1u << 15);
+    if (basePalBank == 6 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Sootopolis)
+        return (1u << 9) | (1u << 10) | (1u << 15);
     if (DayNight_IsLitWindowBank(basePalBank))
         return (1u << 9) | (1u << 10);
     return 0;
@@ -1158,6 +1182,32 @@ static void ApplyTilesetPixelPatches(u8 *tileData, const struct TilesetPixelPatc
     }
 }
 
+static const struct TilesetPixelPatch sSootopolisWindowTilePatches[] = {
+    // tile 0x267 (local 103)
+    { 103, 7, 3, 13, 15 }, { 103, 6, 4, 13, 15 }, { 103, 7, 4, 13, 15 }, { 103, 7, 5, 13, 15 }, { 103, 5, 6, 13, 15 }, { 103, 7, 6, 13, 15 }, { 103, 4, 7, 12, 10 }, { 103, 5, 7, 12, 10 }, { 103, 7, 7, 13, 15 },
+    // tile 0x268 (local 104)
+    { 104, 0, 3, 14, 15 }, { 104, 0, 4, 14, 15 }, { 104, 1, 4, 13, 15 }, { 104, 0, 5, 14, 15 }, { 104, 0, 6, 14, 15 }, { 104, 2, 6, 13, 15 }, { 104, 0, 7, 14, 15 }, { 104, 2, 7, 12, 10 }, { 104, 3, 7, 12, 10 },
+    // tile 0x277 (local 119)
+    { 119, 2, 0, 12, 10 }, { 119, 3, 0, 13, 15 }, { 119, 4, 0, 13, 15 }, { 119, 5, 0, 13, 15 }, { 119, 7, 0, 13, 15 }, { 119, 3, 1, 13, 15 }, { 119, 4, 1, 14, 15 }, { 119, 5, 1, 14, 15 }, { 119, 7, 1, 13, 15 }, { 119, 3, 2, 12, 10 }, { 119, 4, 2, 12, 10 }, { 119, 5, 2, 12, 10 }, { 119, 7, 2, 13, 15 }, { 119, 3, 3, 13, 15 }, { 119, 4, 3, 14, 15 }, { 119, 5, 3, 14, 15 }, { 119, 7, 3, 13, 15 }, { 119, 3, 4, 12, 10 }, { 119, 4, 4, 12, 10 }, { 119, 5, 4, 12, 10 }, { 119, 7, 4, 13, 15 }, { 119, 3, 5, 13, 15 }, { 119, 4, 5, 14, 15 }, { 119, 5, 5, 14, 15 }, { 119, 7, 5, 13, 15 }, { 119, 2, 6, 13, 15 }, { 119, 3, 6, 13, 15 }, { 119, 4, 6, 13, 15 }, { 119, 5, 6, 13, 15 }, { 119, 6, 6, 13, 15 }, { 119, 7, 6, 13, 15 },
+    // tile 0x278 (local 120)
+    { 120, 0, 0, 14, 15 }, { 120, 2, 0, 13, 15 }, { 120, 3, 0, 13, 15 }, { 120, 4, 0, 13, 15 }, { 120, 5, 0, 12, 10 }, { 120, 0, 1, 14, 15 }, { 120, 2, 1, 14, 15 }, { 120, 3, 1, 14, 15 }, { 120, 4, 1, 13, 15 }, { 120, 0, 2, 14, 15 }, { 120, 2, 2, 12, 10 }, { 120, 3, 2, 12, 10 }, { 120, 4, 2, 12, 10 }, { 120, 0, 3, 14, 15 }, { 120, 2, 3, 14, 15 }, { 120, 3, 3, 14, 15 }, { 120, 4, 3, 13, 15 }, { 120, 0, 4, 14, 15 }, { 120, 2, 4, 12, 10 }, { 120, 3, 4, 12, 10 }, { 120, 4, 4, 12, 10 }, { 120, 0, 5, 14, 15 }, { 120, 2, 5, 14, 15 }, { 120, 3, 5, 14, 15 }, { 120, 4, 5, 13, 15 }, { 120, 0, 6, 14, 15 }, { 120, 1, 6, 13, 15 }, { 120, 2, 6, 13, 15 }, { 120, 3, 6, 13, 15 }, { 120, 4, 6, 13, 15 }, { 120, 5, 6, 13, 15 },
+    // tile 0x269 (local 105)
+    { 105, 6, 4, 12, 15 }, { 105, 5, 5, 12, 15 }, { 105, 6, 5, 5, 10 }, { 105, 4, 6, 12, 15 }, { 105, 5, 6, 5, 10 }, { 105, 6, 6, 5, 10 }, { 105, 4, 7, 5, 10 }, { 105, 6, 7, 5, 10 },
+    // tile 0x26A (local 106)
+    { 106, 1, 4, 12, 15 }, { 106, 1, 5, 5, 10 }, { 106, 2, 5, 12, 15 }, { 106, 1, 6, 5, 10 }, { 106, 2, 6, 5, 10 }, { 106, 3, 6, 12, 15 }, { 106, 1, 7, 5, 10 }, { 106, 3, 7, 5, 10 },
+    // tile 0x279 (local 121)
+    { 121, 4, 0, 5, 10 }, { 121, 5, 0, 13, 15 }, { 121, 6, 0, 5, 10 }, { 121, 4, 1, 5, 10 }, { 121, 5, 1, 5, 10 }, { 121, 6, 1, 5, 10 }, { 121, 5, 2, 5, 10 }, { 121, 6, 2, 5, 10 }, { 121, 6, 3, 12, 15 },
+    // tile 0x27A (local 122)
+    { 122, 1, 0, 5, 10 }, { 122, 2, 0, 13, 15 }, { 122, 3, 0, 5, 10 }, { 122, 1, 1, 5, 10 }, { 122, 2, 1, 5, 10 }, { 122, 3, 1, 5, 10 }, { 122, 1, 2, 5, 10 }, { 122, 2, 2, 5, 10 }, { 122, 1, 3, 12, 15 },
+    // Sootopolis door slots (tiles 0x265, 0x266 y=6..7 & 0x275, 0x276 y=0 -> local 101, 102, 117, 118)
+    { 101, 2, 6, 7, 15 }, { 101, 3, 6, 7, 15 }, { 101, 4, 6, 7, 15 }, { 101, 5, 6, 7, 15 }, { 101, 6, 6, 7, 15 },
+    { 101, 2, 7, 7, 15 }, { 101, 3, 7, 7, 15 }, { 101, 4, 7, 7, 15 }, { 101, 5, 7, 7, 15 }, { 101, 6, 7, 7, 15 },
+    { 102, 1, 6, 7, 15 }, { 102, 2, 6, 7, 15 }, { 102, 3, 6, 7, 15 }, { 102, 4, 6, 7, 15 }, { 102, 5, 6, 7, 15 },
+    { 102, 1, 7, 7, 15 }, { 102, 2, 7, 7, 15 }, { 102, 3, 7, 7, 15 }, { 102, 4, 7, 7, 15 }, { 102, 5, 7, 7, 15 },
+    { 117, 2, 0, 14, 15 }, { 117, 3, 0, 14, 15 }, { 117, 4, 0, 14, 15 }, { 117, 5, 0, 14, 15 }, { 117, 6, 0, 14, 15 },
+    { 118, 1, 0, 14, 15 }, { 118, 2, 0, 14, 15 }, { 118, 3, 0, 14, 15 }, { 118, 4, 0, 14, 15 }, { 118, 5, 0, 14, 15 },
+};
+
 void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
 {
     if (tileset == NULL || tileData == NULL)
@@ -1177,6 +1227,8 @@ void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
         ApplyTilesetPixelPatches(tileData, sLilycoveWindowTilePatches, ARRAY_COUNT(sLilycoveWindowTilePatches), !DayNight_IsLitWindowActive());
     else if (tileset == &gTileset_Mossdeep)
         ApplyTilesetPixelPatches(tileData, sMossdeepWindowTilePatches, ARRAY_COUNT(sMossdeepWindowTilePatches), !DayNight_IsLitWindowActive());
+    else if (tileset == &gTileset_Sootopolis)
+        ApplyTilesetPixelPatches(tileData, sSootopolisWindowTilePatches, ARRAY_COUNT(sSootopolisWindowTilePatches), !DayNight_IsLitWindowActive());
 }
 
 void DayNight_EnsureTilesetVramPatched(void)
