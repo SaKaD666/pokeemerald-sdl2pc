@@ -578,8 +578,6 @@ void DayNight_ApplyTintToPaletteRange(u16 offset, u16 count, u16 exemptMask)
     }
 }
 
-#define DAY_NIGHT_MAX_GLOWS 64
-
 struct DayNightGlow
 {
     s16 screenX;
@@ -791,6 +789,30 @@ void DayNight_ApplyGlowScanline(u16 *pixels, u16 vcount)
                 }
             }
         }
+    }
+}
+
+void DayNight_FillGpuGlowData(struct DayNightGpuGlowData *out)
+{
+    u8 i;
+
+    if (sDayNightGlowCount == 0 || gMain.callback2 != CB2_Overworld
+     || gPaletteFade.y >= 16 || gPaletteFade.bufferTransferDisabled)
+    {
+        out->count = 0;
+        out->fadeScale = 0;
+        return;
+    }
+
+    out->count = sDayNightGlowCount;
+    out->fadeScale = (gPaletteFade.y > 0) ? (16 - gPaletteFade.y) : 16;
+    for (i = 0; i < sDayNightGlowCount; i++)
+    {
+        const struct DayNightGlow *src = &sDayNightGlows[i];
+        out->glows[i].screenX = (int32_t)src->screenX;
+        out->glows[i].screenY = (int32_t)src->screenY;
+        out->glows[i].radius = (uint32_t)src->radius;
+        out->glows[i].rgb = (uint32_t)src->r | ((uint32_t)src->g << 8) | ((uint32_t)src->b << 16);
     }
 }
 

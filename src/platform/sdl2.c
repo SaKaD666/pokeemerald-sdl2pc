@@ -189,13 +189,34 @@ void DebugDumpSnapshot(void)
         fclose(f);
     }
 
-    surface = SDL_CreateRGBSurfaceFrom(
-        videoFrame,
-        DISPLAY_WIDTH,
-        DISPLAY_HEIGHT,
-        16,
-        DISPLAY_WIDTH * (int)sizeof(Uint16),
-        0x001F, 0x03E0, 0x7C00, 0);
+#ifdef PLATFORM_VULKAN
+    extern bool gUseGpuComputeRenderer;
+    if (gUseGpuComputeRenderer)
+    {
+        extern bool VulkanVideo_ReadbackFrameRGBA8(void *dst320x180);
+        static uint32_t sGpuReadback[DISPLAY_WIDTH * DISPLAY_HEIGHT];
+        if (VulkanVideo_ReadbackFrameRGBA8(sGpuReadback))
+        {
+            surface = SDL_CreateRGBSurfaceFrom(
+                sGpuReadback,
+                DISPLAY_WIDTH,
+                DISPLAY_HEIGHT,
+                32,
+                DISPLAY_WIDTH * (int)sizeof(uint32_t),
+                0x000000FFu, 0x0000FF00u, 0x00FF0000u, 0xFF000000u);
+        }
+    }
+#endif
+    if (surface == NULL)
+    {
+        surface = SDL_CreateRGBSurfaceFrom(
+            videoFrame,
+            DISPLAY_WIDTH,
+            DISPLAY_HEIGHT,
+            16,
+            DISPLAY_WIDTH * (int)sizeof(Uint16),
+            0x001F, 0x03E0, 0x7C00, 0);
+    }
     if (surface != NULL)
     {
         SDL_SaveBMP(surface, "debug_dump/screenshot.bmp");

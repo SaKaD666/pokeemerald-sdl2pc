@@ -27,9 +27,28 @@ u16 DayNight_GetLitWindowMask(u8 basePalBank);
 u16 DayNight_GetWindowColor(u8 colorIndex, u16 origColor);
 u16 DayNight_ApplyTintToColor(u16 color, const struct DayNightTint *tint);
 void DayNight_ApplyTintToPaletteRange(u16 offset, u16 count, u16 exemptMask);
+#define DAY_NIGHT_MAX_GLOWS 64
+
+struct DayNightGpuGlow
+{
+    int32_t screenX;
+    int32_t screenY;
+    uint32_t radius;
+    uint32_t rgb;
+};
+
+struct DayNightGpuGlowData
+{
+    uint32_t count;
+    uint32_t fadeScale;
+    uint32_t pad[2];
+    struct DayNightGpuGlow glows[DAY_NIGHT_MAX_GLOWS];
+};
+
 void DayNight_ClearGlows(void);
 void DayNight_UpdateOverworldGlows(void);
 void DayNight_ApplyGlowScanline(u16 *pixels, u16 vcount);
+void DayNight_FillGpuGlowData(struct DayNightGpuGlowData *out);
 void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData);
 void DayNight_EnsureTilesetVramPatched(void);
 
