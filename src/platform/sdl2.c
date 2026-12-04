@@ -304,7 +304,7 @@ int main(int argc, char **argv)
     want.freq = 42048;
     want.format = AUDIO_F32;
     want.channels = 2;
-    want.samples = 1024;
+    want.samples = 256;
     cgb_audio_init(want.freq);
 
 

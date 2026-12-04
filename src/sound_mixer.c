@@ -68,22 +68,18 @@ void SampleMixer(struct SoundMixerState *mixer, u32 scanlineLimit, u16 samplesPe
         } else {
             tmp2 = outBuffer + samplesPerFrame * 2;
         }
+        const float reverbScale = (float)reverb * (1.0f / 512.0f);
         uf16 i = 0;
         do {
             float s = tmp1[0] + tmp1[1] + tmp2[0] + tmp2[1];
-            s *= ((float)reverb / 512.0f);
+            s *= reverbScale;
             tmp1[0] = tmp1[1] = s;
             tmp1+=2;
             tmp2+=2;
         }
         while(++i < samplesPerFrame);
     } else {
-        // memset(outBuffer, 0, samplesPerFrame);
-        // memset(outBuffer + maxBufSize, 0, samplesPerFrame);
-        for (int i = 0; i < samplesPerFrame; i++) {
-            float *dst = &outBuffer[i*2];
-            dst[1] = dst[0] = 0.0f;
-        }
+        memset(outBuffer, 0, (size_t)samplesPerFrame * 2 * sizeof(float));
     }
     
     float sampleRateReciprocal = mixer->sampleRateReciprocal;
