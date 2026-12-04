@@ -4,7 +4,7 @@
 #include "cgb_tables.h"
 
 struct AudioCGB gb;
-float soundChannelPos[4];
+u32 soundChannelPos[4];
 const s16 *PU1Table;
 const s16 *PU2Table;
 u32 apuFrame;
@@ -31,7 +31,7 @@ void cgb_audio_init(u32 rate){
         gb.DAC[ch] = 0;
         soundChannelPos[ch] = 0;
     }
-    soundChannelPos[1] = 1;
+    soundChannelPos[1] = 1u << 27;
     PU1Table = PU0;
     PU2Table = PU0;
     sampleRate = rate;
@@ -107,8 +107,81 @@ void cgb_trigger_note(u8 channel){
 }
 
 
+static inline void CgbTickApu(float phaseScale, u32 *ch1Inc)
+{
+    apuCycle++;
+
+    if ((apuCycle & 1) == 0) { // Length
+        for (u8 ch = 0; ch < 4; ch++) {
+            if (gb.Len[ch]) {
+                if (--gb.Len[ch] == 0 && gb.LenOn[ch]) {
+                    REG_NR52 &= (0xFF ^ (1 << ch));
+                }
+            }
+        }
+    }
+
+    if ((apuCycle & 7) == 7) { // Envelope
+        for (u8 ch = 0; ch < 4; ch++) {
+            if (ch == 2) continue; // Skip wave channel
+            if (gb.EnvCounter[ch]) {
+                if (--gb.EnvCounter[ch] == 0) {
+                    if (gb.Vol[ch] && !gb.EnvDir[ch]) {
+                        gb.Vol[ch]--;
+                        gb.EnvCounter[ch] = gb.EnvCounterI[ch];
+                    } else if (gb.Vol[ch] < 0x0F && gb.EnvDir[ch]) {
+                        gb.Vol[ch]++;
+                        gb.EnvCounter[ch] = gb.EnvCounterI[ch];
+                    }
+                }
+            }
+        }
+    }
+
+    if ((apuCycle & 3) == 2) { // Sweep
+        if (gb.ch1SweepCounterI && gb.ch1SweepShift) {
+            if (--gb.ch1SweepCounter == 0) {
+                gb.ch1Freq = REG_SOUND1CNT_X & 0x7FF;
+                if (gb.ch1SweepDir) {
+                    gb.ch1Freq -= gb.ch1Freq >> gb.ch1SweepShift;
+                    if (gb.ch1Freq & 0xF800) gb.ch1Freq = 0;
+                } else {
+                    gb.ch1Freq += gb.ch1Freq >> gb.ch1SweepShift;
+                    if (gb.ch1Freq & 0xF800) {
+                        gb.ch1Freq = 0;
+                        gb.EnvCounter[0] = 0;
+                        gb.Vol[0] = 0;
+                    }
+                }
+                REG_NR13 = gb.ch1Freq & 0xFF;
+                REG_NR14 &= 0xF8;
+                REG_NR14 += (gb.ch1Freq >> 8) & 0x07;
+                gb.ch1SweepCounter = gb.ch1SweepCounterI;
+                if (ch1Inc != NULL) {
+                    *ch1Inc = (u32)(freqTable[REG_SOUND1CNT_X & 0x7FF] * phaseScale);
+                }
+            }
+        }
+    }
+}
+
 void cgb_audio_generate(u16 samplesPerFrame){
     float *outBuffer = gb.outBuffer;
+    const bool8 ch1Active = (gb.DAC[0]) && (REG_NR52 & 0x01) && gb.Vol[0];
+    const bool8 ch2Active = (gb.DAC[1]) && (REG_NR52 & 0x02) && gb.Vol[1];
+    const bool8 ch3Active = (REG_NR30 & 0x80) && (REG_NR52 & 0x04) && gb.Vol[2];
+    const bool8 ch4Active = (gb.DAC[3]) && (REG_NR52 & 0x08) && gb.Vol[3];
+
+    if (!(REG_NR52 & 0x80) || (!ch1Active && !ch2Active && !ch3Active && !ch4Active)) {
+        apuFrame += (u32)samplesPerFrame * 512u;
+        while (apuFrame >= sampleRate) {
+            apuFrame -= sampleRate;
+            CgbTickApu(0.0f, NULL);
+        }
+        memset(outBuffer, 0, (size_t)samplesPerFrame * 2 * sizeof(float));
+        return;
+    }
+
     switch(REG_NR11 & 0xC0){
         case 0x00:
             PU1Table = PU0;
@@ -140,132 +213,90 @@ void cgb_audio_generate(u16 samplesPerFrame){
     }
 
     const float invSampleRate = 1.0f / (float)sampleRate;
-    const float invSampleRate32 = 32.0f * invSampleRate;
+    const float phaseScale = 134217728.0f * invSampleRate; // 2^27 / sampleRate (27.5 fixed-point)
     const float inv60 = 1.0f / 60.0f;
     const float inv16 = 1.0f / 16.0f;
-    float ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
-    const float ch2Inc = freqTable[REG_SOUND2CNT_H & 0x7FF] * invSampleRate32;
-    const float ch3Inc = freqTable[REG_SOUND3CNT_X & 0x7FF] * invSampleRate32;
+    u32 ch1Inc = (u32)(freqTable[REG_SOUND1CNT_X & 0x7FF] * phaseScale);
+    const u32 ch2Inc = (u32)(freqTable[REG_SOUND2CNT_H & 0x7FF] * phaseScale);
+    const u32 ch3Inc = (u32)(freqTable[REG_SOUND3CNT_X & 0x7FF] * phaseScale);
     const float ch4Inc = freqTableNSE[REG_SOUND4CNT_H & 0xFF] * invSampleRate;
 
-    for (u16 i = 0; i < samplesPerFrame; i++, outBuffer+=2) {
-        apuFrame += 512;
-        if(apuFrame >= sampleRate){
-            apuFrame -= sampleRate;
-            apuCycle++;
+    u32 pos0 = soundChannelPos[0];
+    u32 pos1 = soundChannelPos[1];
+    u32 pos2 = soundChannelPos[2];
+    u16 remaining = samplesPerFrame;
 
-            if((apuCycle & 1) == 0){  // Length
-                for(u8 ch = 0; ch < 4; ch++){
-                    if(gb.Len[ch]){
-                        if(--gb.Len[ch] == 0 && gb.LenOn[ch]){
-                            REG_NR52 &= (0xFF ^ (1 << ch));
-                        }
-                    }
-                }
-            }
+    while (remaining > 0) {
+        u32 samplesUntilTick = (sampleRate - apuFrame + 511u) >> 9;
+        u16 blockSamples = (remaining < samplesUntilTick) ? remaining : (u16)samplesUntilTick;
+        apuFrame += (u32)blockSamples * 512u;
+        remaining -= blockSamples;
 
-            if((apuCycle & 7) == 7){  // Envelope
-                for(u8 ch = 0; ch < 4; ch++){
-                    if(ch == 2) continue;  // Skip wave channel
-                    if(gb.EnvCounter[ch]){
-                        if(--gb.EnvCounter[ch] == 0){
-                            if(gb.Vol[ch] && !gb.EnvDir[ch]){
-                                gb.Vol[ch]--;
-                                gb.EnvCounter[ch] = gb.EnvCounterI[ch];
-                            }else if(gb.Vol[ch] < 0x0F && gb.EnvDir[ch]){
-                                gb.Vol[ch]++;
-                                gb.EnvCounter[ch] = gb.EnvCounterI[ch];
-                            }
-                        }
-                    }
-                }
-            }
+        const bool8 c1 = (gb.DAC[0]) && (REG_NR52 & 0x01) && gb.Vol[0];
+        const bool8 c2 = (gb.DAC[1]) && (REG_NR52 & 0x02) && gb.Vol[1];
+        const bool8 c3 = (REG_NR30 & 0x80) && (REG_NR52 & 0x04) && gb.Vol[2];
+        const bool8 c4 = (gb.DAC[3]) && (REG_NR52 & 0x08) && gb.Vol[3];
+        const float vol0 = gb.Vol[0] * inv60;
+        const float vol1 = gb.Vol[1] * inv60;
+        const float vol2 = gb.Vol[2] * inv16;
+        const float vol3 = gb.Vol[3] * inv60;
+        const u8 nr51 = REG_NR51;
+        const bool32 lfsrMode = ((REG_NR43 & 0x08) == 8);
 
-            if((apuCycle & 3) == 2){  // Sweep
-                if(gb.ch1SweepCounterI && gb.ch1SweepShift){
-                    if(--gb.ch1SweepCounter == 0){
-                        gb.ch1Freq = REG_SOUND1CNT_X & 0x7FF;
-                        if(gb.ch1SweepDir){
-                            gb.ch1Freq -= gb.ch1Freq >> gb.ch1SweepShift;
-                            if(gb.ch1Freq & 0xF800) gb.ch1Freq = 0;
-                        }else{
-                            gb.ch1Freq += gb.ch1Freq >> gb.ch1SweepShift;
-                            if(gb.ch1Freq & 0xF800){
-                                gb.ch1Freq = 0;
-                                gb.EnvCounter[0] = 0;
-                                gb.Vol[0] = 0;
-                            }
-                        }
-                        REG_NR13 = gb.ch1Freq & 0xFF;
-                        REG_NR14 &= 0xF8;
-                        REG_NR14 += (gb.ch1Freq >> 8) & 0x07;
-                        gb.ch1SweepCounter = gb.ch1SweepCounterI;
-                        ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
-                    }
-                }
+        for (u16 i = 0; i < blockSamples; i++, outBuffer += 2) {
+            pos0 += ch1Inc;
+            pos1 += ch2Inc;
+            pos2 += ch3Inc;
+
+            float outputL = 0.0f;
+            float outputR = 0.0f;
+            if (c1) {
+                float s = vol0 * PU1Table[pos0 >> 27];
+                if (nr51 & 0x10) outputL += s;
+                if (nr51 & 0x01) outputR += s;
             }
-        }
-        //Sound generation loop
-        soundChannelPos[0] += ch1Inc;
-        soundChannelPos[1] += ch2Inc;
-        soundChannelPos[2] += ch3Inc;
-        while(soundChannelPos[0] >= 32) soundChannelPos[0] -= 32;
-        while(soundChannelPos[1] >= 32) soundChannelPos[1] -= 32;
-        while(soundChannelPos[2] >= 32) soundChannelPos[2] -= 32;
-        float outputL = 0.0f;
-        float outputR = 0.0f;
-        if(REG_NR52 & 0x80){
-            if((gb.DAC[0]) && (REG_NR52 & 0x01) && gb.Vol[0]){
-                float s = gb.Vol[0] * PU1Table[(int)(soundChannelPos[0])] * inv60;
-                if(REG_NR51 & 0x10) outputL += s;
-                if(REG_NR51 & 0x01) outputR += s;
+            if (c2) {
+                float s = vol1 * PU2Table[pos1 >> 27];
+                if (nr51 & 0x20) outputL += s;
+                if (nr51 & 0x02) outputR += s;
             }
-            if((gb.DAC[1]) && (REG_NR52 & 0x02) && gb.Vol[1]){
-                float s = gb.Vol[1] * PU2Table[(int)(soundChannelPos[1])] * inv60;
-                if(REG_NR51 & 0x20) outputL += s;
-                if(REG_NR51 & 0x02) outputR += s;
+            if (c3) {
+                float s = vol2 * gb.WAVRAM[pos2 >> 27];
+                if (nr51 & 0x40) outputL += s;
+                if (nr51 & 0x04) outputR += s;
             }
-            if((REG_NR30 & 0x80) && (REG_NR52 & 0x04) && gb.Vol[2]){
-                float s = gb.Vol[2] * gb.WAVRAM[(int)(soundChannelPos[2])] * inv16;
-                if(REG_NR51 & 0x40) outputL += s;
-                if(REG_NR51 & 0x04) outputR += s;
-            }
-            if((gb.DAC[3]) && (REG_NR52 & 0x08)){
-                bool32 lfsrMode = ((REG_NR43 & 0x08) == 8);
+            if (c4) {
                 ch4Samples += ch4Inc;
-                int ch4Out = 0;
-                if(gb.ch4LFSR[lfsrMode] & 1){
-                    ch4Out++;
-                }else{
-                    ch4Out--;
-                }
+                int ch4Out = (gb.ch4LFSR[lfsrMode] & 1) ? 1 : -1;
                 int avgDiv = 1;
-                while(ch4Samples >= 1){
+                while (ch4Samples >= 1.0f) {
                     avgDiv++;
                     bool8 lfsrCarry = 0;
-                    if(gb.ch4LFSR[lfsrMode] & 2) lfsrCarry ^= 1;
+                    if (gb.ch4LFSR[lfsrMode] & 2) lfsrCarry ^= 1;
                     gb.ch4LFSR[lfsrMode] >>= 1;
-                    if(gb.ch4LFSR[lfsrMode] & 2) lfsrCarry ^= 1;
-                    if(lfsrCarry) gb.ch4LFSR[lfsrMode] |= lfsrMax[lfsrMode];
-                    if(gb.ch4LFSR[lfsrMode] & 1){
-                        ch4Out++;
-                    }else{
-                        ch4Out--;
-                    }
-                    ch4Samples--;
+                    if (gb.ch4LFSR[lfsrMode] & 2) lfsrCarry ^= 1;
+                    if (lfsrCarry) gb.ch4LFSR[lfsrMode] |= lfsrMax[lfsrMode];
+                    ch4Out += (gb.ch4LFSR[lfsrMode] & 1) ? 1 : -1;
+                    ch4Samples -= 1.0f;
                 }
-                if(gb.Vol[3]){
-                    float sample = (float)ch4Out * inv60;
-                    if(avgDiv > 1) sample /= avgDiv;
-                    float s = gb.Vol[3] * sample;
-                    if(REG_NR51 & 0x80) outputL += s;
-                    if(REG_NR51 & 0x08) outputR += s;
-                }
+                float s = vol3 * (float)ch4Out;
+                if (avgDiv > 1) s /= (float)avgDiv;
+                if (nr51 & 0x80) outputL += s;
+                if (nr51 & 0x08) outputR += s;
             }
+            outBuffer[0] = outputL;
+            outBuffer[1] = outputR;
         }
-        outBuffer[0] = outputL;
-        outBuffer[1] = outputR;
+
+        if (apuFrame >= sampleRate) {
+            apuFrame -= sampleRate;
+            CgbTickApu(phaseScale, &ch1Inc);
+        }
     }
+
+    soundChannelPos[0] = pos0;
+    soundChannelPos[1] = pos1;
+    soundChannelPos[2] = pos2;
 }
 
 
