@@ -99,6 +99,7 @@ struct BgRowTileCache {
     uint8_t count;
     bool hasNonEmpty;
     struct BgRowTileEntry tiles[BG_ROW_CACHE_MAX_TILES];
+    uint16_t weatherPal[16][16];
 };
 
 static uint32_t sCurrentFrameId;
@@ -275,10 +276,9 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
         unsigned int baseTileY = yy & 7;
         const struct Tileset *cachedWeatherTileset = NULL;
         unsigned int cachedWeatherPalNum = 0xFF;
-        uint16_t cachedWeatherMask = 0;
         uint16_t cachedWeatherPal[16];
         bool weatherIdentity = (fieldSources != NULL) ? sFrameWeatherIdentity : TRUE;
-        bool canCacheRow = (bitsPerPixel == 4 && weatherIdentity && allowRowCache);
+        bool canCacheRow = (bitsPerPixel == 4 && allowRowCache);
         struct BgRowTileCache *rowCache = &sBgRowTileCache[bgNum];
         if (canCacheRow && rowCache->frameId == sCurrentFrameId && rowCache->control == control
          && rowCache->hoffs == hoffs && rowCache->rowBase == rowBase)
@@ -475,12 +475,29 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             if (bitsPerPixel == 4)
             {
                 bool isFieldSecPal = (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL);
+                const uint16_t *tilePal;
+                if (!weatherIdentity && isFieldSecPal)
+                {
+                    uint16_t *dstWeatherPal = populateCache ? rowCache->weatherPal[paletteNum] : cachedWeatherPal;
+                    if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
+                    {
+                        cachedWeatherTileset = source->tileset;
+                        cachedWeatherPalNum = paletteNum;
+                        for (unsigned int p = 1; p < 16; p++)
+                            dstWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][p]);
+                    }
+                    tilePal = dstWeatherPal;
+                }
+                else
+                {
+                    tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
+                }
                 if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
                 {
                     cacheHasNonEmpty = true;
                     rowCache->tiles[cacheCount++] = (struct BgRowTileEntry){
                         .tileData = tileData,
-                        .tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum],
+                        .tilePal = tilePal,
                         .span = (uint8_t)span,
                         .tileXStart = (uint8_t)tileXStart,
                         .flags = (uint8_t)((hFlip ? 1 : 0) | (vFlip ? 2 : 0)),
@@ -497,41 +514,8 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                     continue;
                 }
                 hasPixels = true;
-                if (!weatherIdentity && isFieldSecPal)
-                {
-                    if (source->tileset != cachedWeatherTileset || paletteNum != cachedWeatherPalNum)
-                    {
-                        cachedWeatherTileset = source->tileset;
-                        cachedWeatherPalNum = paletteNum;
-                        cachedWeatherMask = 0;
-                    }
-                    for (unsigned int i = 0; i < span; i++)
-                    {
-                        unsigned int tileX = hFlip ? (7 - (tileXStart + i)) : (tileXStart + i);
-                        uint8_t pixel = rowData[tileX >> 1];
-                        pixel = (tileX & 1) ? (pixel >> 4) : (pixel & 0xF);
-                        if (pixel != 0)
-                        {
-                            uint16_t bit = (uint16_t)(1u << pixel);
-                            if (!(cachedWeatherMask & bit))
-                            {
-                                cachedWeatherPal[pixel] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
-                                cachedWeatherMask |= bit;
-                            }
-                            line[x + i] = cachedWeatherPal[pixel];
-                        }
-                        else if (fillBackdrop)
-                        {
-                            line[x + i] = backdropColor;
-                        }
-                    }
-                }
-                else
-                {
-                    const uint16_t *tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
-                    Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip, packed,
-                                     fillBackdrop, backdropColor);
-                }
+                Draw4bppTileSpan(&line[x], rowData, tilePal, tileXStart, span, hFlip, packed,
+                                 fillBackdrop, backdropColor);
             }
             else
             {
