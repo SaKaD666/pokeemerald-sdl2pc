@@ -186,6 +186,13 @@ void DebugDumpSnapshot(void)
                 GetGpuReg(REG_OFFSET_BG3CNT),
                 GetGpuReg(REG_OFFSET_BG3HOFS),
                 GetGpuReg(REG_OFFSET_BG3VOFS));
+        fprintf(f, "BLDCNT=0x%04X BLDALPHA=0x%04X BLDY=0x%04X\n",
+                GetGpuReg(REG_OFFSET_BLDCNT),
+                GetGpuReg(REG_OFFSET_BLDALPHA),
+                GetGpuReg(REG_OFFSET_BLDY));
+        fprintf(f, "WININ=0x%04X WINOUT=0x%04X\n",
+                GetGpuReg(REG_OFFSET_WININ),
+                GetGpuReg(REG_OFFSET_WINOUT));
         fclose(f);
     }
 

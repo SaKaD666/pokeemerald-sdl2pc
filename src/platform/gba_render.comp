@@ -159,7 +159,7 @@ bool SampleBgText(int bg, ScanlineState st, int x, int y, out uint outColor)
     bool hFlip = (entry & (1u << 10)) != 0u;
     bool vFlip = (entry & (1u << 11)) != 0u;
     uint palNum = (entry >> 12) & 0xFu;
-    uint palBase = ((banks & 2u) != 0u) ? 0x400u : 0u;
+    uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
     uint tileBase = ((banks & 1u) != 0u) ? (0x20000u + charBase) : charBase;
 
     uint tx = hFlip ? (7u - (xx & 7u)) : (xx & 7u);
@@ -227,7 +227,7 @@ bool SampleBgAffine(int bg, ScanlineState st, int x, int y, out uint outColor)
     uint tileNum = ReadVramU8(screenBase + entry);
     uint banks = (entry < 4096u) ? ReadPackedBank(bg, entry) : 0u;
     uint tileBase = ((banks & 1u) != 0u) ? (0x20000u + charBase) : charBase;
-    uint palBase = ((banks & 2u) != 0u) ? 0x400u : 0u;
+    uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
     uint addr = tileBase + tileNum * 64u + uint(py & 7) * 8u + uint(px & 7);
     uint pix = ReadVramU8(addr);
     if (pix == 0u)
