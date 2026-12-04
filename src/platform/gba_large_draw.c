@@ -10,6 +10,7 @@
 #include "main.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
+#include "platform/debug_tools.h"
 #include "platform/gpu_renderer.h"
 #ifdef PLATFORM_SDL2
 #include "sprite.h"
@@ -2811,12 +2812,15 @@ void FillGpuFieldSecBuffer(void *dst)
             found = slotCount++;
             slots[found] = src;
             memcpy(secTiles + found * 16384, src->tiles, 16384);
+            DayNight_PatchTilesetData(src->tileset, secTiles + found * 16384);
             for (unsigned int p = 0; p < 16; p++)
             {
                 for (unsigned int c = 0; c < 16; c++)
                 {
                     uint16_t col = src->tileset->palettes[p][c];
-                    if (!sFrameWeatherIdentity && p >= NUM_PALS_IN_PRIMARY && p < NUM_PALS_TOTAL && c > 0)
+                    if (DayNight_IsLitWindowActive() && (DayNight_GetLitWindowMask((u8)p) & (1u << c)) != 0)
+                        col = DayNight_GetWindowColor((u8)c, col);
+                    else if (!sFrameWeatherIdentity && p >= NUM_PALS_IN_PRIMARY && p < NUM_PALS_TOTAL && c > 0)
                         col = GetDisplayedFieldPaletteWeatherColor(p, col);
                     secPals[found * 256 + p * 16 + c] = col;
                 }
@@ -2891,7 +2895,7 @@ static void CaptureGpuScanlineState(uint16_t vcount, struct GpuScanlineState *ou
                    | (gbaZoom ? GPU_VIEW_FLAG_GBA_ZOOM : 0u)
                    | (IsWideFieldUi() ? GPU_VIEW_FLAG_WIDE_FIELD_UI : 0u)
                    | (sFrameWeatherIdentity ? GPU_VIEW_FLAG_WEATHER_IDENTITY : 0u);
-    out->glowEnabled = 0;
+    out->glowEnabled = gbaView ? 0u : 1u;
     out->pad[0] = 0;
     out->pad[1] = 0;
     (void)vcount;
@@ -3301,9 +3305,9 @@ void DrawFrame(uint16_t *pixels)
         if (gUseGpuComputeRenderer)
         {
 #ifdef PLATFORM_SDL2
-            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], *(uint16_t *)PLTT, gbaView, gbaZoom);
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, gbaView, gbaZoom);
 #else
-            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], *(uint16_t *)PLTT, false, false);
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, false, false);
 #endif
         }
         else

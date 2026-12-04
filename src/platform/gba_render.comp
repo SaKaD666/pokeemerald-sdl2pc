@@ -499,7 +499,7 @@ uint ComputeWindowMask(ScanlineState st, int x, int y)
     return st.winout & 0x3Fu;
 }
 
-uint BlendColors(uint top, uint bot, uint bldcnt, uint bldalpha, uint bldy, uint topMask, uint botMask, bool semiTrans)
+uint BlendColors(uint top, uint bot, uint bldcnt, uint bldalpha, uint bldy, uint topMask, uint botMask, bool semiTrans, bool allowBlend)
 {
     uint mode = (bldcnt >> 6) & 3u;
     if (semiTrans && (bldcnt & (botMask << 8)) != 0u)
@@ -511,7 +511,7 @@ uint BlendColors(uint top, uint bot, uint bldcnt, uint bldalpha, uint bldy, uint
         uint b = min(((((top >> 10) & 0x1Fu) * eva + ((bot >> 10) & 0x1Fu) * evb) >> 4), 31u);
         return r | (g << 5) | (b << 10);
     }
-    if (mode == 0u)
+    if (!allowBlend || mode == 0u)
         return top;
     if (mode == 1u)
     {
@@ -680,31 +680,35 @@ void main()
 
     uint topColor = st.backdropColor;
     uint topMask = 1u << 5;
+    int topPrio = 4;
     uint botColor = st.backdropColor;
     uint botMask = 1u << 5;
+    int botPrio = 4;
     bool topSemi = false;
     bool hasTop = false;
     bool hasBot = false;
 
     for (int prio = 0; prio < 4 && !hasBot; prio++)
     {
-        if ((st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u)
+        if ((st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u && topMask != (1u << 4))
         {
             uint sc0, sc1;
             bool semi0;
-            int hits = SampleSpritesAt(st, sampleX, sampleY, prio, !hasTop, sc0, semi0, sc1);
+            int hits = SampleSpritesAt(st, sampleX, sampleY, prio, false, sc0, semi0, sc1);
             if (hits >= 1)
             {
                 if (!hasTop)
                 {
                     topColor = sc0;
                     topMask = 1u << 4;
+                    topPrio = prio;
                     topSemi = semi0;
                     hasTop = true;
                     if (hits == 2)
                     {
                         botColor = sc1;
                         botMask = 1u << 4;
+                        botPrio = prio;
                         hasBot = true;
                         break;
                     }
@@ -713,6 +717,7 @@ void main()
                 {
                     botColor = sc0;
                     botMask = 1u << 4;
+                    botPrio = prio;
                     hasBot = true;
                     break;
                 }
@@ -744,12 +749,14 @@ void main()
                 {
                     topColor = c;
                     topMask = 1u << uint(bg);
+                    topPrio = prio;
                     hasTop = true;
                 }
                 else
                 {
                     botColor = c;
                     botMask = 1u << uint(bg);
+                    botPrio = prio;
                     hasBot = true;
                     break;
                 }
@@ -757,11 +764,16 @@ void main()
         }
     }
 
-    bool allowBlend = (winMask & (1u << 5)) != 0u;
-    uint finalColor = allowBlend
-        ? BlendColors(topColor, botColor, st.bldcnt, st.bldalpha, st.bldy, topMask, botMask, topSemi)
-        : topColor;
     if (st.glowEnabled != 0u)
-        finalColor = ApplyGlow(pos, finalColor);
+    {
+        if (topPrio > 0)
+            topColor = ApplyGlow(pos, topColor);
+        if (botPrio > 0)
+            botColor = ApplyGlow(pos, botColor);
+    }
+    bool allowBlend = (winMask & (1u << 5)) != 0u;
+    uint finalColor = (allowBlend || topSemi)
+        ? BlendColors(topColor, botColor, st.bldcnt, st.bldalpha, st.bldy, topMask, botMask, topSemi, allowBlend)
+        : topColor;
     imageStore(outImage, pos, UnpackRgb555(finalColor));
 }
