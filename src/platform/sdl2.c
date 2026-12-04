@@ -334,11 +334,7 @@ int main(int argc, char **argv)
     want.freq = 42048;
     want.format = AUDIO_F32;
     want.channels = 2;
-#ifdef __SWITCH__
     want.samples = 1024;
-#else
-    want.samples = 256;
-#endif
     cgb_audio_init(want.freq);
 
 
@@ -458,29 +454,23 @@ int main(int argc, char **argv)
             //samples per frame is 701, that gets multipled by two when being queued and then multipled by four because samples are float32 which are 4 bytes long hence the divide by 8
             //this number is then checked against samples per frame multipled by three rounded down to 2000 to give it enough margin of error while not desyncing
             //this is all done to sync audio to gameplay
-#ifdef __SWITCH__
-#define AUDIO_QUEUE_THRESHOLD 2500
-#else
-#define AUDIO_QUEUE_THRESHOLD 2000
-#endif
 #ifdef PERF_PROFILE_LOG
             uint64_t tAud0 = SDL_GetPerformanceCounter();
             fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
             if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
             if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
-            if (fAudioQ < AUDIO_QUEUE_THRESHOLD)
+            if (fAudioQ < 2500)
             {
                 AudioUpdate();
                 perfAudios++;
             }
             fAudio = (double)(SDL_GetPerformanceCounter() - tAud0) * perfFreqInvMs;
 #else
-            if (SDL_GetQueuedAudioSize(1)/8 < AUDIO_QUEUE_THRESHOLD)
+            if (SDL_GetQueuedAudioSize(1)/8 < 2500)
             {
                 AudioUpdate();
             }
 #endif
-#undef AUDIO_QUEUE_THRESHOLD
 
 #ifndef PLATFORM_VULKAN
             if (videoScaleChanged)
