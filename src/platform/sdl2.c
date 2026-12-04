@@ -457,18 +457,24 @@ int main(int argc, char **argv)
             //this is all done to sync audio to gameplay
 #ifdef PERF_PROFILE_LOG
             uint64_t tAud0 = SDL_GetPerformanceCounter();
-            fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
-            if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
-            if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
-            if (fAudioQ < 2500)
+            uint32_t audTarget = (fTicks > 1) ? fTicks : 1;
+            for (uint32_t a = 0; a < audTarget; a++)
             {
+                fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
+                if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
+                if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
+                if (fAudioQ >= 2500)
+                    break;
                 AudioUpdate();
                 perfAudios++;
             }
             fAudio = (double)(SDL_GetPerformanceCounter() - tAud0) * perfFreqInvMs;
 #else
-            if (SDL_GetQueuedAudioSize(1)/8 < 2500)
+            u32 audTarget = (ticks > 1) ? ticks : 1;
+            for (u32 a = 0; a < audTarget; a++)
             {
+                if (SDL_GetQueuedAudioSize(1) / 8 >= 2500)
+                    break;
                 AudioUpdate();
             }
 #endif
