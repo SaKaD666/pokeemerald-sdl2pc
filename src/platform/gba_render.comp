@@ -46,6 +46,17 @@ layout(std430, binding = 5) readonly buffer BankBuffer { uint packedBanks[]; };
 layout(std430, binding = 6) readonly buffer FieldUiBuffer { uint fieldUiUpper[]; };
 layout(std430, binding = 7) readonly buffer FieldSecBuffer { uint fieldSec[]; };
 layout(std430, binding = 8) readonly buffer OamHandleBuffer { uint oamHandles[]; };
+layout(std430, binding = 9) readonly buffer OamMatrixBuffer { uint oamMatrices[]; };
+
+void ReadOamMatrix(uint matIdx, out int pa, out int pb, out int pc, out int pd)
+{
+    uint w0 = oamMatrices[matIdx * 2u + 0u];
+    uint w1 = oamMatrices[matIdx * 2u + 1u];
+    pa = int(w0 & 0xFFFFu); if (pa >= 32768) pa -= 65536;
+    pb = int(w0 >> 16);     if (pb >= 32768) pb -= 65536;
+    pc = int(w1 & 0xFFFFu); if (pc >= 32768) pc -= 65536;
+    pd = int(w1 >> 16);     if (pd >= 32768) pd -= 65536;
+}
 
 uint ReadFieldSecU8(uint addr)
 {
@@ -221,7 +232,7 @@ bool SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, out uint ou
         uint a2 = ReadOamU16(uint(i * 4 + 2));
 
         uint objMode = (a0 >> 10) & 3u;
-        if (objMode == 2u)
+        if (objMode >= 2u)
             continue;
         bool isAffine = (a0 & (1u << 8)) != 0u;
         bool doubleSize = isAffine && ((a0 & (1u << 9)) != 0u);
@@ -265,10 +276,8 @@ bool SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, out uint ou
         else
         {
             uint matIdx = (a1 >> 9) & 0x1Fu;
-            int pa = int(ReadOamU16(matIdx * 16u + 3u));  if (pa >= 32768) pa -= 65536;
-            int pb = int(ReadOamU16(matIdx * 16u + 7u));  if (pb >= 32768) pb -= 65536;
-            int pc = int(ReadOamU16(matIdx * 16u + 11u)); if (pc >= 32768) pc -= 65536;
-            int pd = int(ReadOamU16(matIdx * 16u + 15u)); if (pd >= 32768) pd -= 65536;
+            int pa, pb, pc, pd;
+            ReadOamMatrix(matIdx, pa, pb, pc, pd);
             int lx = tx - boxW / 2;
             int ly = ty - boxH / 2;
             tx = ((pa * lx + pb * ly) >> 8) + w / 2;
@@ -380,10 +389,8 @@ bool SampleObjWinAt(ScanlineState st, int x, int y)
         else
         {
             uint matIdx = (a1 >> 9) & 0x1Fu;
-            int pa = int(ReadOamU16(matIdx * 16u + 3u));  if (pa >= 32768) pa -= 65536;
-            int pb = int(ReadOamU16(matIdx * 16u + 7u));  if (pb >= 32768) pb -= 65536;
-            int pc = int(ReadOamU16(matIdx * 16u + 11u)); if (pc >= 32768) pc -= 65536;
-            int pd = int(ReadOamU16(matIdx * 16u + 15u)); if (pd >= 32768) pd -= 65536;
+            int pa, pb, pc, pd;
+            ReadOamMatrix(matIdx, pa, pb, pc, pd);
             int lx = tx - boxW / 2;
             int ly = ty - boxH / 2;
             tx = ((pa * lx + pb * ly) >> 8) + w / 2;
