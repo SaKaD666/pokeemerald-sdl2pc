@@ -4,7 +4,7 @@
 #include "cgb_tables.h"
 
 struct AudioCGB gb;
-u32 soundChannelPos[4];
+float soundChannelPos[4];
 const s16 *PU1Table;
 const s16 *PU2Table;
 u32 apuFrame;
@@ -31,7 +31,7 @@ void cgb_audio_init(u32 rate){
         gb.DAC[ch] = 0;
         soundChannelPos[ch] = 0;
     }
-    soundChannelPos[1] = 1u << 27;
+    soundChannelPos[1] = 1;
     PU1Table = PU0;
     PU2Table = PU0;
     sampleRate = rate;
@@ -107,7 +107,7 @@ void cgb_trigger_note(u8 channel){
 }
 
 
-static inline void CgbTickApu(float phaseScale, u32 *ch1Inc)
+static inline void CgbTickApu(float invSampleRate32, float *ch1Inc)
 {
     apuCycle++;
 
@@ -158,7 +158,7 @@ static inline void CgbTickApu(float phaseScale, u32 *ch1Inc)
                 REG_NR14 += (gb.ch1Freq >> 8) & 0x07;
                 gb.ch1SweepCounter = gb.ch1SweepCounterI;
                 if (ch1Inc != NULL) {
-                    *ch1Inc = (u32)(freqTable[REG_SOUND1CNT_X & 0x7FF] * phaseScale);
+                    *ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
                 }
             }
         }
@@ -211,17 +211,17 @@ void cgb_audio_generate(u16 samplesPerFrame, float *outBuffer){
     }
 
     const float invSampleRate = 1.0f / (float)sampleRate;
-    const float phaseScale = 134217728.0f * invSampleRate; // 2^27 / sampleRate (27.5 fixed-point)
+    const float invSampleRate32 = 32.0f * invSampleRate;
     const float inv60 = 1.0f / 60.0f;
     const float inv16 = 1.0f / 16.0f;
-    u32 ch1Inc = (u32)(freqTable[REG_SOUND1CNT_X & 0x7FF] * phaseScale);
-    const u32 ch2Inc = (u32)(freqTable[REG_SOUND2CNT_H & 0x7FF] * phaseScale);
-    const u32 ch3Inc = (u32)(freqTable[REG_SOUND3CNT_X & 0x7FF] * phaseScale);
+    float ch1Inc = freqTable[REG_SOUND1CNT_X & 0x7FF] * invSampleRate32;
+    const float ch2Inc = freqTable[REG_SOUND2CNT_H & 0x7FF] * invSampleRate32;
+    const float ch3Inc = freqTable[REG_SOUND3CNT_X & 0x7FF] * invSampleRate32;
     const float ch4Inc = freqTableNSE[REG_SOUND4CNT_H & 0xFF] * invSampleRate;
 
-    u32 pos0 = soundChannelPos[0];
-    u32 pos1 = soundChannelPos[1];
-    u32 pos2 = soundChannelPos[2];
+    float pos0 = soundChannelPos[0];
+    float pos1 = soundChannelPos[1];
+    float pos2 = soundChannelPos[2];
     u16 remaining = samplesPerFrame;
 
     while (remaining > 0) {
@@ -245,21 +245,24 @@ void cgb_audio_generate(u16 samplesPerFrame, float *outBuffer){
             pos0 += ch1Inc;
             pos1 += ch2Inc;
             pos2 += ch3Inc;
+            while (pos0 >= 32.0f) pos0 -= 32.0f;
+            while (pos1 >= 32.0f) pos1 -= 32.0f;
+            while (pos2 >= 32.0f) pos2 -= 32.0f;
 
             float outputL = 0.0f;
             float outputR = 0.0f;
             if (c1) {
-                float s = vol0 * PU1Table[pos0 >> 27];
+                float s = vol0 * PU1Table[(int)pos0];
                 if (nr51 & 0x10) outputL += s;
                 if (nr51 & 0x01) outputR += s;
             }
             if (c2) {
-                float s = vol1 * PU2Table[pos1 >> 27];
+                float s = vol1 * PU2Table[(int)pos1];
                 if (nr51 & 0x20) outputL += s;
                 if (nr51 & 0x02) outputR += s;
             }
             if (c3) {
-                float s = vol2 * gb.WAVRAM[pos2 >> 27];
+                float s = vol2 * gb.WAVRAM[(int)pos2];
                 if (nr51 & 0x40) outputL += s;
                 if (nr51 & 0x04) outputR += s;
             }
@@ -288,7 +291,7 @@ void cgb_audio_generate(u16 samplesPerFrame, float *outBuffer){
 
         if (apuFrame >= sampleRate) {
             apuFrame -= sampleRate;
-            CgbTickApu(phaseScale, &ch1Inc);
+            CgbTickApu(invSampleRate32, &ch1Inc);
         }
     }
 
