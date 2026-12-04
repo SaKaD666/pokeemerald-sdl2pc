@@ -3301,9 +3301,9 @@ void DrawFrame(uint16_t *pixels)
         if (gUseGpuComputeRenderer)
         {
 #ifdef PLATFORM_SDL2
-            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, gbaView, gbaZoom);
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], *(uint16_t *)PLTT, gbaView, gbaZoom);
 #else
-            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, false, false);
+            CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], *(uint16_t *)PLTT, false, false);
 #endif
         }
         else

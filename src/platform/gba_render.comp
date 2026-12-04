@@ -358,8 +358,7 @@ int SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, bool needSec
             uint pix = ReadVramU8(addr);
             if (pix == 0u)
                 continue;
-            uint objPalBase = ((hFlags & 2u) != 0u) ? 0x600u : 0x400u;
-            uint c = ReadPlttU16(objPalBase + pix * 2u);
+            uint c = ReadPlttU16(0x400u + pix * 2u);
             if (hits == 0)
             {
                 outColor0 = c;
