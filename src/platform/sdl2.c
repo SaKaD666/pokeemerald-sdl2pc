@@ -331,7 +331,7 @@ int main(int argc, char **argv)
     SDL_AudioSpec want;
 
     SDL_memset(&want, 0, sizeof(want)); /* or SDL_zero(want) */
-    want.freq = 42048;
+    want.freq = 48000;
     want.format = AUDIO_F32;
     want.channels = 2;
     want.samples = 1024;
@@ -463,7 +463,7 @@ int main(int argc, char **argv)
                 fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
                 if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
                 if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
-                if (fAudioQ >= 2500)
+                if (fAudioQ >= 2000)
                     break;
                 AudioUpdate();
                 perfAudios++;
@@ -473,7 +473,7 @@ int main(int argc, char **argv)
             u32 audTarget = (ticks > 1) ? ticks : 1;
             for (u32 a = 0; a < audTarget; a++)
             {
-                if (SDL_GetQueuedAudioSize(1) / 8 >= 2500)
+                if (SDL_GetQueuedAudioSize(1) / 8 >= 2000)
                     break;
                 AudioUpdate();
             }

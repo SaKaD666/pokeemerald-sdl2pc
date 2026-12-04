@@ -479,7 +479,7 @@ void SampleFreqSet(u32 freq)
 #ifndef PORTABLE
     soundInfo->pcmSamplesPerVBlank = gPcmSamplesPerVBlankTable[freq - 1];
 #else
-    soundInfo->pcmSamplesPerVBlank = 701;
+    soundInfo->pcmSamplesPerVBlank = 800;
 #endif
     soundInfo->pcmDmaPeriod = PCM_DMA_BUF_SIZE / soundInfo->pcmSamplesPerVBlank;
 
