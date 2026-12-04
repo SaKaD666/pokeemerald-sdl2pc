@@ -613,7 +613,8 @@ void main()
             int wgY0 = int(gl_WorkGroupID.y) * 16;
             int wgX1 = wgX0 + 16;
             int wgY1 = wgY0 + 16;
-            uint vf = scanlines[min(wgY0, 179)].viewFlags;
+            ScanlineState stWg = scanlines[min(wgY0, 179)];
+            uint vf = stWg.viewFlags;
             if ((vf & 1u) != 0u)
             {
                 if ((vf & 2u) != 0u)
@@ -629,7 +630,9 @@ void main()
                     wgY0 -= 10; wgY1 -= 10;
                 }
             }
-            if (sx < wgX1 && sx + boxW > wgX0 && sy < wgY1 && sy + boxH > wgY0)
+            int mosPadX = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 8) & 0xFu) : 0;
+            int mosPadY = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 12) & 0xFu) : 0;
+            if (sx < wgX1 && sx + boxW + mosPadX > wgX0 && sy < wgY1 && sy + boxH + mosPadY > wgY0)
             {
                 if (objMode < 2u)
                     atomicOr(sTileSpriteMask[tid >> 5], 1u << (tid & 31u));
