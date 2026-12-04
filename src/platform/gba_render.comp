@@ -376,23 +376,23 @@ int SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, bool needSec
     return hits;
 }
 
-bool InWindowAxis(int coord, uint bounds)
+bool InWindowAxis(int coord, uint bounds, int gbaMax, int wideMax)
 {
     int start = int((bounds >> 8) & 0xFFu);
     int end = int(bounds & 0xFFu);
     if (start <= end)
+    {
+        if (end >= gbaMax)
+            end = wideMax;
         return coord >= start && coord < end;
+    }
     return coord >= start || coord < end;
 }
 
-bool InWindowRect(int x, int y, uint hBounds, uint vBounds)
+bool InWindowRect(int x, int y, uint hBounds, uint vBounds, bool isWide)
 {
-    int x1 = int((hBounds >> 8) & 0xFFu);
-    int x2 = int(hBounds & 0xFFu);
-    if (x2 >= 240)
-        x2 = 320;
-    bool inX = (x1 <= x2) ? (x >= x1 && x < x2) : (x >= x1 || x < x2);
-    return inX && InWindowAxis(y, vBounds);
+    return InWindowAxis(x, hBounds, 240, isWide ? 320 : 240)
+        && InWindowAxis(y, vBounds, 160, isWide ? 180 : 160);
 }
 
 bool SampleObjWinAt(ScanlineState st, int x, int y)
@@ -487,9 +487,10 @@ uint ComputeWindowMask(ScanlineState st, int x, int y)
 {
     if ((st.dispcnt & (7u << 13)) == 0u)
         return 0x3Fu;
-    if ((st.dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, st.win0h, st.win0v))
+    bool isWide = (st.viewFlags & 1u) == 0u;
+    if ((st.dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, st.win0h, st.win0v, isWide))
         return st.winin & 0x3Fu;
-    if ((st.dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, st.win1h, st.win1v))
+    if ((st.dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, st.win1h, st.win1v, isWide))
         return (st.winin >> 8) & 0x3Fu;
     if (SampleObjWinAt(st, x, y))
         return (st.winout >> 8) & 0x3Fu;
