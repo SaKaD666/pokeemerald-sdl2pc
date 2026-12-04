@@ -21,6 +21,8 @@ struct PerfDrawStats {
     uint64_t dmaTicks;
     uint64_t backdropTicks;
     uint64_t compTicks;
+    uint64_t glowTicks;
+    uint64_t scanTicks;
     uint32_t directFrames;
     uint32_t slowFrames;
     uint32_t winFrames;
@@ -2429,7 +2431,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
         for (prnum = 3; prnum >= 0; prnum--)
         {
             if (prnum == 0)
+            {
+#ifdef PERF_PROFILE_LOG
+                uint64_t tGlow0 = SDL_GetPerformanceCounter();
+#endif
                 DayNight_ApplyGlowScanline(pixels, vcount);
+#ifdef PERF_PROFILE_LOG
+                gPerfDrawStats.glowTicks += SDL_GetPerformanceCounter() - tGlow0;
+#endif
+            }
             for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
             {
                 char bg = scanline->prioritySortedBgs[prnum][prsub];
@@ -2623,7 +2633,15 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
     for (prnum = 3; prnum >= 0; prnum--)
     {
         if (prnum == 0)
+        {
+#ifdef PERF_PROFILE_LOG
+            uint64_t tGlow0 = SDL_GetPerformanceCounter();
+#endif
             DayNight_ApplyGlowScanline(pixels, vcount);
+#ifdef PERF_PROFILE_LOG
+            gPerfDrawStats.glowTicks += SDL_GetPerformanceCounter() - tGlow0;
+#endif
+        }
         for (char prsub = scanline->prioritySortedBgsCount[prnum] - 1; prsub >= 0; prsub--)
         {
             char bgnum = scanline->prioritySortedBgs[prnum][prsub];
@@ -2839,6 +2857,9 @@ void DrawFrame(uint16_t *pixels)
 
         uint16_t backdropColor = midFrameIntr ? ComputeBackdropColor() : frameState.backdropColor;
 
+#ifdef PERF_PROFILE_LOG
+        uint64_t tScan0 = SDL_GetPerformanceCounter();
+#endif
 #ifdef PLATFORM_SDL2
         if (gbaView)
         {
@@ -2856,6 +2877,9 @@ void DrawFrame(uint16_t *pixels)
         {
             DrawScanline(row, i, frameStatePtr, true, backdropColor);
         }
+#ifdef PERF_PROFILE_LOG
+        gPerfDrawStats.scanTicks += SDL_GetPerformanceCounter() - tScan0;
+#endif
         
         if (midFrameIntr || runHblankDma || (REG_DISPSTAT & DISPSTAT_HBLANK_INTR))
         {

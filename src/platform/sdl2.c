@@ -24,6 +24,8 @@ struct PerfDrawStats {
     uint64_t dmaTicks;
     uint64_t backdropTicks;
     uint64_t compTicks;
+    uint64_t glowTicks;
+    uint64_t scanTicks;
     uint32_t directFrames;
     uint32_t slowFrames;
     uint32_t winFrames;
@@ -516,7 +518,7 @@ int main(int argc, char **argv)
                 {
                     double invD = perfFreqInvMs / (double)perfDraws;
                     fprintf(perfFile,
-                            "[1s-draw] direct=%u slowPath=%u (win=%u blend=%u semi=%u wId=%u hit=%u miss=%u) | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f comp=%.2f dma=%.2f)\n",
+                            "[1s-draw] direct=%u slowPath=%u (win=%u blend=%u semi=%u wId=%u hit=%u miss=%u) | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f glow=%.2f scan=%.2f comp=%.2f dma=%.2f)\n",
                             gPerfDrawStats.directFrames, gPerfDrawStats.slowFrames,
                             gPerfDrawStats.winFrames, gPerfDrawStats.blendFrames, gPerfDrawStats.semiFrames,
                             gPerfDrawStats.weatherIdFrames, gPerfDrawStats.bgCacheHits, gPerfDrawStats.bgCacheMisses,
@@ -527,6 +529,8 @@ int main(int argc, char **argv)
                             (double)gPerfDrawStats.bgTicks[2] * invD,
                             (double)gPerfDrawStats.bgTicks[3] * invD,
                             (double)gPerfDrawStats.sprTicks * invD,
+                            (double)gPerfDrawStats.glowTicks * invD,
+                            (double)gPerfDrawStats.scanTicks * invD,
                             (double)gPerfDrawStats.compTicks * invD,
                             (double)gPerfDrawStats.dmaTicks * invD);
                 }
