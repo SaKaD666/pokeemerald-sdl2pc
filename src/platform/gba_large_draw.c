@@ -811,8 +811,8 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     s32 currentX = getBgX(bgNum);
     s32 currentY = getBgY(bgNum);
     //sign extend 28 bit number
-    currentX = ((currentX & (1 << 27)) ? currentX | 0xF0000000 : currentX);
-    currentY = ((currentY & (1 << 27)) ? currentY | 0xF0000000 : currentY);
+    currentX = ((currentX & (1 << 27)) ? (currentX | (s32)0xF0000000) : currentX);
+    currentY = ((currentY & (1 << 27)) ? (currentY | (s32)0xF0000000) : currentY);
 
     currentX += lineNum * pb;
     currentY += lineNum * pd;
@@ -963,7 +963,7 @@ static inline void GetSpriteRowSpan(uint16_t vcount, unsigned int prio, uint16_t
 }
 
 //outputs the blended pixel in colorOutput, the prxxx are the bg priority and subpriority, pixelpos is pixel offset in scanline
-static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, char prnum, char prsub, int pixelpos, uint16_t vcount, bool spriteBlendEnabled, uint8_t spritePriorityMask)
+static bool alphaBlendSelectTargetB(struct scanlineData* scanline, uint16_t* colorOutput, int prnum, int prsub, int pixelpos, uint16_t vcount, bool spriteBlendEnabled, uint8_t spritePriorityMask)
 {   
     //iterate trough every possible bg to blend with, starting from specified priorities from arguments
     for (unsigned int blndprnum = prnum; blndprnum <= 3; blndprnum++)
@@ -1845,7 +1845,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
 
                 /* Check if transformed coordinates are inside bounds. */
 
-                if (tex_x >= width || tex_y >= height || tex_x < 0 || tex_y < 0)
+                if (tex_x < 0 || tex_y < 0 || tex_x >= (int)width || tex_y >= (int)height)
                     continue;
 
                 if (flipX)
@@ -1892,7 +1892,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
                         continue;
                     }
                     //this code runs if pixel is to be drawn
-                    if (global_x < DISPLAY_WIDTH && global_x >= 0)
+                    if (global_x < DISPLAY_WIDTH)
                     {
                         //check if its enabled in the window (if window is enabled)
                         winShouldBlendPixel = (windowsEnabled == false || scanline->winMask[global_x] & WINMASK_CLR);
