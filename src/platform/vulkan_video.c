@@ -900,7 +900,7 @@ bool PlatformVulkan_Init(SDL_Window *window)
     memset(&sVulkan, 0, sizeof(sVulkan));
     sVulkan.window = window;
     const char *gpuEnv = getenv("BOTIS_GPU_RENDER");
-    gUseGpuComputeRenderer = (gpuEnv != NULL && gpuEnv[0] == '1');
+    gUseGpuComputeRenderer = !(gpuEnv != NULL && gpuEnv[0] == '0');
 
     if (!CreateInstanceAndSurface()
         || !FindPhysicalDevice()
