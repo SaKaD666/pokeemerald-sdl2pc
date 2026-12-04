@@ -404,15 +404,23 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
     {
         switch (metatileId)
         {
+        case 0x2DB: // Mossdeep Space Center windows
         case 0x2DD: // Mossdeep Space Center (pal 8)
+        case 0x2DF:
         case 0x2E4:
         case 0x2E5:
         case 0x2E6:
         case 0x2EC:
         case 0x2ED:
         case 0x2EE:
+        case 0x3B8:
         case 0x3B9:
         case 0x3BC:
+        case 0x3BD:
+        case 0x3C0:
+        case 0x3C1:
+        case 0x3C4:
+        case 0x3C5:
             return TRUE;
         }
     }
@@ -468,6 +476,15 @@ u16 DayNight_GetWindowColor(u8 colorIndex, u16 origColor)
 
 u16 DayNight_GetPaletteExemptMask(u8 palBank)
 {
+    if (gMapHeader.mapLayout != NULL
+        && gMapHeader.mapLayout->secondaryTileset == &gTileset_Mossdeep
+        && DayNight_IsLitWindowActive())
+    {
+        if (palBank == 9)
+            return (1u << 15);
+        if (palBank == 1)
+            return (1u << 11);
+    }
     if (palBank >= 32 && palBank < 45)
         return DayNight_GetLitWindowMask(palBank - 32);
     if (palBank >= ARRAY_COUNT(sDayNightPaletteExemptMasks))
@@ -1064,6 +1081,37 @@ static const struct TilesetPixelPatch sLilycoveWindowTilePatches[] = {
     { 44, 1, 4, 2, 10 }, { 44, 2, 4, 2, 10 }, { 44, 3, 4, 2, 10 },
 };
 
+static const struct TilesetPixelPatch sMossdeepWindowTilePatches[] = {
+    // Mossdeep house window upper glass (tile 0x384 -> local 388, pal 9: 7 -> 15 warm orange)
+    { 388, 2, 3, 7, 15 }, { 388, 3, 3, 7, 15 }, { 388, 4, 3, 7, 15 }, { 388, 5, 3, 7, 15 }, { 388, 6, 3, 7, 15 }, { 388, 7, 3, 7, 15 },
+    { 388, 1, 4, 7, 15 }, { 388, 2, 4, 7, 15 }, { 388, 3, 4, 7, 15 }, { 388, 4, 4, 7, 15 }, { 388, 5, 4, 7, 15 }, { 388, 6, 4, 7, 15 }, { 388, 7, 4, 7, 15 },
+    { 388, 1, 5, 7, 15 }, { 388, 2, 5, 7, 15 }, { 388, 3, 5, 7, 15 }, { 388, 4, 5, 7, 15 }, { 388, 5, 5, 7, 15 }, { 388, 6, 5, 7, 15 }, { 388, 7, 5, 7, 15 },
+    { 388, 1, 6, 7, 15 }, { 388, 2, 6, 7, 15 }, { 388, 3, 6, 7, 15 }, { 388, 4, 6, 7, 15 }, { 388, 5, 6, 7, 15 }, { 388, 6, 6, 7, 15 }, { 388, 7, 6, 7, 15 },
+    { 388, 1, 7, 7, 15 }, { 388, 2, 7, 7, 15 }, { 388, 3, 7, 7, 15 }, { 388, 4, 7, 7, 15 }, { 388, 5, 7, 7, 15 }, { 388, 6, 7, 7, 15 }, { 388, 7, 7, 7, 15 },
+    // Mossdeep house window lower glass (tile 0x394 -> local 404, pal 9: 7 -> 15 warm orange)
+    { 404, 1, 0, 7, 15 }, { 404, 2, 0, 7, 15 }, { 404, 3, 0, 7, 15 }, { 404, 4, 0, 7, 15 }, { 404, 5, 0, 7, 15 }, { 404, 6, 0, 7, 15 }, { 404, 7, 0, 7, 15 },
+    { 404, 1, 1, 7, 15 }, { 404, 2, 1, 7, 15 }, { 404, 3, 1, 7, 15 }, { 404, 4, 1, 7, 15 }, { 404, 5, 1, 7, 15 }, { 404, 6, 1, 7, 15 }, { 404, 7, 1, 7, 15 },
+    { 404, 2, 2, 7, 15 }, { 404, 3, 2, 7, 15 }, { 404, 4, 2, 7, 15 }, { 404, 5, 2, 7, 15 }, { 404, 6, 2, 7, 15 }, { 404, 7, 2, 7, 15 },
+    // Mossdeep house door diamond (tiles 0x3B3, 0x3C3, 0x3C4 -> local 435, 451, 452, pal 1: 7 -> 11 warm yellow)
+    { 435, 7, 7, 7, 11 },
+    { 451, 6, 0, 7, 11 }, { 451, 7, 0, 7, 11 },
+    { 451, 5, 1, 7, 11 }, { 451, 6, 1, 7, 11 }, { 451, 7, 1, 7, 11 },
+    { 451, 4, 2, 7, 11 }, { 451, 5, 2, 7, 11 }, { 451, 6, 2, 7, 11 }, { 451, 7, 2, 7, 11 },
+    { 451, 5, 3, 7, 11 }, { 451, 6, 3, 7, 11 }, { 451, 7, 3, 7, 11 },
+    { 451, 6, 4, 7, 11 }, { 451, 7, 4, 7, 11 },
+    { 451, 7, 5, 7, 11 },
+    { 452, 0, 0, 7, 11 },
+    { 452, 0, 1, 7, 11 }, { 452, 1, 1, 7, 11 },
+    { 452, 0, 2, 7, 11 }, { 452, 1, 2, 7, 11 }, { 452, 2, 2, 7, 11 },
+    { 452, 0, 3, 7, 11 }, { 452, 1, 3, 7, 11 },
+    { 452, 0, 4, 7, 11 },
+    // Mossdeep house roof corners (tiles 0x3E0, 0x390, 0x3E2, 0x392 -> local 480, 400, 482, 402, pal 9: 15 -> 12)
+    { 480, 1, 4, 15, 12 }, { 480, 1, 5, 15, 12 },
+    { 400, 1, 1, 15, 12 }, { 400, 1, 2, 15, 12 },
+    { 482, 6, 4, 15, 12 }, { 482, 6, 5, 15, 12 },
+    { 402, 6, 1, 15, 12 }, { 402, 6, 2, 15, 12 },
+};
+
 static void ApplyTilesetPixelPatches(u8 *tileData, const struct TilesetPixelPatch *patches, u32 count, bool8 reverse)
 {
     u32 i;
@@ -1099,6 +1147,8 @@ void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
         ApplyTilesetPixelPatches(tileData, sFortreeWindowTilePatches, ARRAY_COUNT(sFortreeWindowTilePatches), !DayNight_IsLitWindowActive());
     else if (tileset == &gTileset_Lilycove)
         ApplyTilesetPixelPatches(tileData, sLilycoveWindowTilePatches, ARRAY_COUNT(sLilycoveWindowTilePatches), !DayNight_IsLitWindowActive());
+    else if (tileset == &gTileset_Mossdeep)
+        ApplyTilesetPixelPatches(tileData, sMossdeepWindowTilePatches, ARRAY_COUNT(sMossdeepWindowTilePatches), !DayNight_IsLitWindowActive());
 }
 
 void DayNight_EnsureTilesetVramPatched(void)
