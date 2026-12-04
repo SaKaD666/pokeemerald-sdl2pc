@@ -624,6 +624,7 @@ static void CloseSaveFile()
     if (sSaveFile != NULL)
     {
         fclose(sSaveFile);
+        sSaveFile = NULL;
     }
 }
 
@@ -979,6 +980,7 @@ void VDraw(void)
 int DoMain(void *data)
 {
     AgbMain();
+    return 0;
 }
 
 void VBlankIntrWait(void)

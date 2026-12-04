@@ -254,7 +254,10 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
     uint8_t *bgtiles = (uint8_t *)BG_CHAR_ADDR(charBaseBlock);
     uint16_t *pal = (uint16_t *)PLTT;
     const struct FieldTileSource *const *fieldSources = NULL;
+    unsigned int viewWidth = DISPLAY_WIDTH;
 #ifdef PLATFORM_SDL2
+    if (IsFrameViewGbaSize())
+        viewWidth = GBA_DISPLAY_WIDTH;
     u32 mapEntryLimit = (BG_VRAM_SIZE - screenBaseBlock * BG_SCREEN_SIZE) / sizeof(*bgmap);
 #endif
 
@@ -286,7 +289,7 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             if (!rowCache->hasNonEmpty)
             {
                 if (fillBackdrop)
-                    memsetu16(line, backdropColor, DISPLAY_WIDTH);
+                    memsetu16(line, backdropColor, viewWidth);
                 return false;
             }
             bool hasPixels = false;
@@ -350,13 +353,13 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             tile0Empty = (t0[0] | t0[1] | t0[2] | t0[3]) == 0;
         }
 
-        for (unsigned int x = 0; x < DISPLAY_WIDTH; )
+        for (unsigned int x = 0; x < viewWidth; )
         {
             unsigned int xx = (x + hoffs) & 0x1FF;
             unsigned int tileXStart = xx & 7;
             unsigned int span = 8 - tileXStart;
-            if (x + span > DISPLAY_WIDTH)
-                span = DISPLAY_WIDTH - x;
+            if (x + span > viewWidth)
+                span = viewWidth - x;
 
             unsigned int blockX = isWideMap ? (xx >> 8) : 0;
             unsigned int tileIndex = rowBase + blockX * 0x400 + ((xx & 0xFF) >> 3);
@@ -751,8 +754,13 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     uint8_t *bgtiles = (uint8_t *)(VRAM_ + charBaseBlock * 0x4000);
     uint8_t *bgmap = (uint8_t *)(VRAM_ + screenBaseBlock * 0x800);
     uint16_t *pal = (uint16_t *)PLTT;
+    int viewWidth = DISPLAY_WIDTH;
 #ifdef PLATFORM_SDL2
+    if (IsFrameViewGbaSize())
+        viewWidth = GBA_DISPLAY_WIDTH;
     u32 mapEntryLimit = (BG_VRAM_SIZE - screenBaseBlock * BG_SCREEN_SIZE) / sizeof(*bgmap);
+    u32 packedBankCount = 0;
+    const u8 *packedBanks = GetPublishedBgTilemapPackedBanks(bgNum, control, sizeof(*bgmap), &packedBankCount);
 #endif
 
     if (control & BGCNT_MOSAIC)
@@ -812,7 +820,7 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     int realX = currentX;
     int realY = currentY;
 
-    for (int x = 0; x < DISPLAY_WIDTH; x++, realX += pa, realY += pc)
+    for (int x = 0; x < viewWidth; x++, realX += pa, realY += pc)
     {
         int pixelX = realX >> 8;
         int pixelY = realY >> 8;
@@ -838,7 +846,9 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
         unsigned int paletteOffset = 0;
 
 #ifdef PLATFORM_SDL2
-        u8 banks = GetPublishedBgTilemapEntryBanks(bgNum, control, sizeof(*bgmap), entry);
+        u8 banks = (packedBanks != NULL && entry < packedBankCount)
+                 ? ((packedBanks[entry >> 2] >> ((entry & 3) << 1)) & 3)
+                 : 0;
         if (banks & BG_TILEMAP_TILE_BANK)
         {
             u32 offset = charBaseBlock * BG_CHAR_SIZE + tileOffset;
@@ -860,7 +870,7 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     //luckily i dont think pokemon emerald uses mosaic on affine bgs
     if (control & BGCNT_MOSAIC && mosaicBGEffectX > 0)
     {
-        for (int x = 0; x < DISPLAY_WIDTH; x++)
+        for (int x = 0; x < viewWidth; x++)
         {
             uint16_t color = line[applyBGHorizontalMosaicEffect(x)];
             line[x] = color;
@@ -1473,12 +1483,16 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
             matrix[1][1] = 0x100;
         }
 
-        for (int local_x = e->minLocalX; local_x <= e->maxLocalX; local_x++)
+        int32_t curTexX = matrix[0][0] * e->minLocalX + matrix[0][1] * local_y;
+        int32_t curTexY = matrix[1][0] * e->minLocalX + matrix[1][1] * local_y;
+        const bool isMosaic = (flags & OAM_FLAG_MOSAIC) != 0;
+
+        for (int local_x = e->minLocalX; local_x <= e->maxLocalX; local_x++, curTexX += matrix[0][0], curTexY += matrix[1][0])
         {
             int global_x = local_x + e->xCenter;
             int tex_x;
             int tex_y;
-            if (flags & OAM_FLAG_MOSAIC)
+            if (isMosaic)
             {
                 int local_mosaicX = applySpriteHorizontalMosaicEffect(global_x) - e->xCenter;
                 tex_x = ((matrix[0][0] * local_mosaicX + matrix[0][1] * local_y) >> 8) + (e->width / 2);
@@ -1486,21 +1500,21 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
             }
             else
             {
-                tex_x = ((matrix[0][0] * local_x + matrix[0][1] * local_y) >> 8) + (e->width / 2);
-                tex_y = ((matrix[1][0] * local_x + matrix[1][1] * local_y) >> 8) + (e->height / 2);
+                tex_x = (curTexX >> 8) + (e->width / 2);
+                tex_y = (curTexY >> 8) + (e->height / 2);
             }
 
-            if (tex_x >= e->width || tex_y >= e->height || tex_x < 0 || tex_y < 0)
+            if (tex_x < 0 || tex_y < 0 || tex_x >= (int)e->width || tex_y >= (int)e->height)
                 continue;
             if (flipX)
                 tex_x = e->width - tex_x - 1;
             if (flipY)
                 tex_y = e->height - tex_y - 1;
 
-            int tile_x = tex_x % 8;
-            int tile_y = tex_y % 8;
-            int block_x = tex_x / 8;
-            int block_y = tex_y / 8;
+            unsigned int tile_x = (unsigned int)tex_x & 7;
+            unsigned int tile_y = (unsigned int)tex_y & 7;
+            unsigned int block_x = (unsigned int)tex_x >> 3;
+            unsigned int block_y = (unsigned int)tex_y >> 3;
             unsigned int pixelTile = e->tileNum + ((block_y * e->tilesPerRow) + block_x) * (is8BPP ? 2 : 1);
 #ifdef PLATFORM_SDL2
             if (!hasHandles)
@@ -1531,7 +1545,7 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
     int viewWidth = DISPLAY_WIDTH;
     int viewHeight = DISPLAY_HEIGHT;
 #ifdef PLATFORM_SDL2
-    if (sGbaSizedFrameView)
+    if (IsFrameViewGbaSize())
     {
         viewWidth = GBA_DISPLAY_WIDTH;
         viewHeight = GBA_DISPLAY_HEIGHT;
@@ -1545,7 +1559,12 @@ static void DrawSprites(struct scanlineData* scanline, uint16_t vcount, bool win
 
     if (!drawObjWindow && !(REG_DISPCNT & (1 << 6)))
     {
-        puts("2-D OBJ Character mapping not supported.");
+        static bool sWarned2dObj = false;
+        if (!sWarned2dObj)
+        {
+            sWarned2dObj = true;
+            puts("2-D OBJ Character mapping not supported.");
+        }
     }
 
     const struct ActiveOamEntry *activeList = NULL;

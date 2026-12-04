@@ -80,6 +80,17 @@ void RunDMAs(u32 type)
             InvalidateDmaDestination(dma);
 #endif
             //printf("DMA%d src=%p, dest=%p, control=%d\n", dmaNum, dma->src, dma->dst, dma->control);
+            u16 destMode = dma->control & DMA_DEST_MASK;
+            u16 srcMode = dma->control & DMA_SRC_MASK;
+            if (srcMode == DMA_SRC_INC && (destMode == DMA_DEST_INC || destMode == DMA_DEST_RELOAD))
+            {
+                u32 unit = (dma->control & DMA_32BIT) ? 4 : 2;
+                size_t bytes = (size_t)dma->size * unit;
+                memcpy((void *)dma->dst, dma->src, bytes);
+                dma->src = (const u8 *)dma->src + bytes;
+                dma->dst = (volatile u8 *)dma->dst + bytes;
+            }
+            else
             for (int i = 0; i < (dma->size); i++)
             {
                 if ((dma->control) & DMA_32BIT)
@@ -139,7 +150,7 @@ void RunDMAs(u32 type)
 
 void DmaSet(int dmaNum, const void *src, volatile void *dest, u32 control)
 {
-    if (dmaNum >= DMA_COUNT)
+    if (dmaNum < 0 || dmaNum >= DMA_COUNT)
     {
         fprintf(stderr, "DmaSet with invalid DMA number: dmaNum=%d, src=%p, dest=%p, control=%d\n", dmaNum, src, (void *)dest, control);
         return;

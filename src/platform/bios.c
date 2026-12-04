@@ -48,9 +48,9 @@ static void CPUWriteByte(volatile void *dest, uint8_t val)
 
 void CpuSet(const void *src, volatile void *dst, u32 cnt)
 {
-    if(dst == NULL)
+    if (src == NULL || dst == NULL)
     {
-        puts("Attempted to CpuSet to NULL\n");
+        puts("Attempted to CpuSet with NULL\n");
         return;
     }
     
@@ -79,12 +79,9 @@ void CpuSet(const void *src, volatile void *dst, u32 cnt)
             }
         } else {
             // copy
-            while (count) {
-                CPUWriteMemory(dest, CPUReadMemory(source));
-                source += 4;
-                dest += 4;
-                count--;
-            }
+            size_t bytes = (size_t)count * 4;
+            memcpy((void *)dst, src, bytes);
+            dest += bytes;
         }
     } else {
         // No align on 16-bit fill?
@@ -101,12 +98,9 @@ void CpuSet(const void *src, volatile void *dst, u32 cnt)
             }
         } else {
             // copy
-            while (count) {
-                CPUWriteHalfWord(dest, CPUReadHalfWord(source));
-                source += 2;
-                dest += 2;
-                count--;
-            }
+            size_t bytes = (size_t)count * 2;
+            memcpy((void *)dst, src, bytes);
+            dest += bytes;
         }
     }
 #ifdef PLATFORM_SDL2
@@ -116,9 +110,9 @@ void CpuSet(const void *src, volatile void *dst, u32 cnt)
 
 void CpuFastSet(const void *src, void *dst, u32 cnt)
 {
-    if(dst == NULL)
+    if (src == NULL || dst == NULL)
     {
-        puts("Attempted to CpuFastSet to NULL\n");
+        puts("Attempted to CpuFastSet with NULL\n");
         return;
     }
     
@@ -143,16 +137,9 @@ void CpuFastSet(const void *src, void *dst, u32 cnt)
         }
     } else {
         // copy
-        while(count > 0) {
-            // BIOS always transfers 32 bytes at a time
-            for(int i = 0; i < 8; i++) {
-                uint32_t value = CPUReadMemory(source);
-                CPUWriteMemory(dest, value);
-                source += 4;
-                dest += 4;
-            }
-            count -= 8;
-        }
+        size_t bytes = (size_t)((count + 7) & ~7) * 4;
+        memcpy(dst, src, bytes);
+        dest += bytes;
     }
 #ifdef PLATFORM_SDL2
     InvalidateGraphicsWrite(dst, dest - (volatile u8 *)dst);
