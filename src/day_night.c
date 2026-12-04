@@ -26,6 +26,7 @@ extern const struct Tileset gTileset_Fortree;
 extern const struct Tileset gTileset_Lilycove;
 extern const struct Tileset gTileset_Mossdeep;
 extern const struct Tileset gTileset_Sootopolis;
+extern const struct Tileset gTileset_Pacifidlog;
 extern const struct Tileset gTileset_EverGrande;
 
 struct DayNightKeyframe
@@ -461,6 +462,16 @@ bool8 DayNight_IsWindowMetatile(const struct MapLayout *mapLayout, u16 metatileI
         }
     }
 
+    if (mapLayout->secondaryTileset == &gTileset_Pacifidlog)
+    {
+        switch (metatileId)
+        {
+        case 0x212: // Pacifidlog house door
+        case 0x21A:
+            return TRUE;
+        }
+    }
+
     if (mapLayout->secondaryTileset == &gTileset_EverGrande)
     {
         if (metatileId == 0x202)
@@ -505,6 +516,9 @@ u16 DayNight_GetLitWindowMask(u8 basePalBank)
     if (basePalBank == 6 && gMapHeader.mapLayout != NULL
      && gMapHeader.mapLayout->secondaryTileset == &gTileset_Sootopolis)
         return (1u << 9) | (1u << 10) | (1u << 15);
+    if (basePalBank == 9 && gMapHeader.mapLayout != NULL
+     && gMapHeader.mapLayout->secondaryTileset == &gTileset_Pacifidlog)
+        return (1u << 15);
     if (DayNight_IsLitWindowBank(basePalBank))
         return (1u << 9) | (1u << 10);
     return 0;
@@ -1208,6 +1222,35 @@ static const struct TilesetPixelPatch sSootopolisWindowTilePatches[] = {
     { 118, 1, 0, 14, 15 }, { 118, 2, 0, 14, 15 }, { 118, 3, 0, 14, 15 }, { 118, 4, 0, 14, 15 }, { 118, 5, 0, 14, 15 },
 };
 
+static const struct TilesetPixelPatch sPacifidlogWindowTilePatches[] = {
+    // Pacifidlog house door slits (tiles 0x315, 0x316 y=7 & 0x325, 0x326 y=0..7 -> local 277, 278, 293, 294, pal 9: 12 -> 15)
+    { 277, 4, 7, 12, 15 }, { 277, 5, 7, 12, 15 }, { 277, 7, 7, 12, 15 },
+    { 278, 0, 7, 12, 15 }, { 278, 2, 7, 12, 15 }, { 278, 3, 7, 12, 15 },
+    { 293, 4, 0, 12, 15 }, { 293, 5, 0, 12, 15 }, { 293, 7, 0, 12, 15 },
+    { 293, 4, 1, 12, 15 }, { 293, 5, 1, 12, 15 }, { 293, 7, 1, 12, 15 },
+    { 293, 4, 2, 12, 15 }, { 293, 5, 2, 12, 15 }, { 293, 7, 2, 12, 15 },
+    { 293, 4, 3, 12, 15 }, { 293, 5, 3, 12, 15 }, { 293, 7, 3, 12, 15 },
+    { 293, 4, 4, 12, 15 }, { 293, 5, 4, 12, 15 }, { 293, 7, 4, 12, 15 },
+    { 293, 4, 5, 12, 15 }, { 293, 5, 5, 12, 15 }, { 293, 7, 5, 12, 15 },
+    { 293, 4, 6, 12, 15 }, { 293, 5, 6, 12, 15 }, { 293, 7, 6, 12, 15 },
+    { 293, 4, 7, 12, 15 }, { 293, 5, 7, 12, 15 }, { 293, 7, 7, 12, 15 },
+    { 294, 0, 0, 12, 15 }, { 294, 2, 0, 12, 15 }, { 294, 3, 0, 12, 15 },
+    { 294, 0, 1, 12, 15 }, { 294, 2, 1, 12, 15 }, { 294, 3, 1, 12, 15 },
+    { 294, 0, 2, 12, 15 }, { 294, 2, 2, 12, 15 }, { 294, 3, 2, 12, 15 },
+    { 294, 0, 3, 12, 15 }, { 294, 2, 3, 12, 15 }, { 294, 3, 3, 12, 15 },
+    { 294, 0, 4, 12, 15 }, { 294, 2, 4, 12, 15 }, { 294, 3, 4, 12, 15 },
+    { 294, 0, 5, 12, 15 }, { 294, 2, 5, 12, 15 }, { 294, 3, 5, 12, 15 },
+    { 294, 0, 6, 12, 15 }, { 294, 2, 6, 12, 15 }, { 294, 3, 6, 12, 15 },
+    { 294, 0, 7, 12, 15 }, { 294, 2, 7, 12, 15 }, { 294, 3, 7, 12, 15 },
+    // Pacifidlog house door bottom slits (tiles 0x335, 0x336 y=0..2 -> local 309, 310, pal 9: 12 -> 15)
+    { 309, 4, 0, 12, 15 }, { 309, 5, 0, 12, 15 }, { 309, 7, 0, 12, 15 },
+    { 309, 4, 1, 12, 15 }, { 309, 5, 1, 12, 15 }, { 309, 7, 1, 12, 15 },
+    { 309, 4, 2, 12, 15 }, { 309, 5, 2, 12, 15 }, { 309, 7, 2, 12, 15 },
+    { 310, 0, 0, 12, 15 }, { 310, 2, 0, 12, 15 }, { 310, 3, 0, 12, 15 },
+    { 310, 0, 1, 12, 15 }, { 310, 2, 1, 12, 15 }, { 310, 3, 1, 12, 15 },
+    { 310, 0, 2, 12, 15 }, { 310, 2, 2, 12, 15 }, { 310, 3, 2, 12, 15 },
+};
+
 void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
 {
     if (tileset == NULL || tileData == NULL)
@@ -1229,6 +1272,8 @@ void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
         ApplyTilesetPixelPatches(tileData, sMossdeepWindowTilePatches, ARRAY_COUNT(sMossdeepWindowTilePatches), !DayNight_IsLitWindowActive());
     else if (tileset == &gTileset_Sootopolis)
         ApplyTilesetPixelPatches(tileData, sSootopolisWindowTilePatches, ARRAY_COUNT(sSootopolisWindowTilePatches), !DayNight_IsLitWindowActive());
+    else if (tileset == &gTileset_Pacifidlog)
+        ApplyTilesetPixelPatches(tileData, sPacifidlogWindowTilePatches, ARRAY_COUNT(sPacifidlogWindowTilePatches), !DayNight_IsLitWindowActive());
 }
 
 void DayNight_EnsureTilesetVramPatched(void)
