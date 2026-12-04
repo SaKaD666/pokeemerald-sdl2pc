@@ -768,17 +768,13 @@ void m4aSoundVSync(void)
     {
         s32 samplesPerFrame = mixer->samplesPerFrame * 2;
         float *m4aBuffer = mixer->outBuffer;
-        float *cgbBuffer = cgb_get_buffer();
         s32 dmaCounter = mixer->dmaCounter;
 
         if (dmaCounter > 1) {
             m4aBuffer += samplesPerFrame * (mixer->framesPerDmaCycle - (dmaCounter - 1));
         }
 
-        for(u32 i = 0; i < samplesPerFrame; i++)
-            audioBuffer[i] = m4aBuffer[i] + cgbBuffer[i];
-
-        Platform_QueueAudio(audioBuffer, samplesPerFrame * 4);
+        Platform_QueueAudio(m4aBuffer, samplesPerFrame * 4);
         if((s8)(--mixer->dmaCounter) <= 0)
             mixer->dmaCounter = mixer->framesPerDmaCycle;
     }

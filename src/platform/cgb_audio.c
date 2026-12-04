@@ -165,8 +165,7 @@ static inline void CgbTickApu(float phaseScale, u32 *ch1Inc)
     }
 }
 
-void cgb_audio_generate(u16 samplesPerFrame){
-    float *outBuffer = gb.outBuffer;
+void cgb_audio_generate(u16 samplesPerFrame, float *outBuffer){
     const bool8 ch1Active = (gb.DAC[0]) && (REG_NR52 & 0x01) && gb.Vol[0];
     const bool8 ch2Active = (gb.DAC[1]) && (REG_NR52 & 0x02) && gb.Vol[1];
     const bool8 ch3Active = (REG_NR30 & 0x80) && (REG_NR52 & 0x04) && gb.Vol[2];
@@ -178,7 +177,6 @@ void cgb_audio_generate(u16 samplesPerFrame){
             apuFrame -= sampleRate;
             CgbTickApu(0.0f, NULL);
         }
-        memset(outBuffer, 0, (size_t)samplesPerFrame * 2 * sizeof(float));
         return;
     }
 
@@ -284,8 +282,8 @@ void cgb_audio_generate(u16 samplesPerFrame){
                 if (nr51 & 0x80) outputL += s;
                 if (nr51 & 0x08) outputR += s;
             }
-            outBuffer[0] = outputL;
-            outBuffer[1] = outputR;
+            outBuffer[0] += outputL;
+            outBuffer[1] += outputR;
         }
 
         if (apuFrame >= sampleRate) {

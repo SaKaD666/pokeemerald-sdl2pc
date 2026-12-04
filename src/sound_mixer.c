@@ -48,7 +48,7 @@ void RunMixerFrame(void) {
     //MixerRamFunc mixerRamFunc = ((MixerRamFunc)MixerCodeBuffer);
     SampleMixer(mixer, maxScanlines, samplesPerFrame, outBuffer, dmaCounter, MIXED_AUDIO_BUFFER_SIZE);
     #ifdef PORTABLE
-        cgb_audio_generate(samplesPerFrame);
+        cgb_audio_generate(samplesPerFrame, outBuffer);
     #endif
 }
 
