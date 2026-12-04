@@ -225,11 +225,14 @@ bool SampleBgAffine(int bg, ScanlineState st, int x, int y, out uint outColor)
     int yshift = int(sizeMode) + 4;
     uint entry = uint((px >> 3) + ((py >> 3) << yshift));
     uint tileNum = ReadVramU8(screenBase + entry);
-    uint addr = charBase + tileNum * 64u + uint(py & 7) * 8u + uint(px & 7);
+    uint banks = (entry < 4096u) ? ReadPackedBank(bg, entry) : 0u;
+    uint tileBase = ((banks & 1u) != 0u) ? (0x20000u + charBase) : charBase;
+    uint palBase = ((banks & 2u) != 0u) ? 0x400u : 0u;
+    uint addr = tileBase + tileNum * 64u + uint(py & 7) * 8u + uint(px & 7);
     uint pix = ReadVramU8(addr);
     if (pix == 0u)
         return false;
-    outColor = ReadPlttU16(pix * 2u);
+    outColor = ReadPlttU16(palBase + pix * 2u);
     return true;
 }
 
