@@ -242,8 +242,13 @@ void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
     h = (idx < 12u) ? heights[idx] : 8;
 }
 
-bool SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, out uint outColor, out bool outSemiTrans)
+int SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, bool needSecond,
+                    out uint outColor0, out bool outSemiTrans0, out uint outColor1)
 {
+    int hits = 0;
+    outColor0 = 0u;
+    outSemiTrans0 = false;
+    outColor1 = 0u;
     bool obj1D = (st.dispcnt & (1u << 6)) != 0u;
     for (uint wIdx = 0u; wIdx < 8u; wIdx++)
     {
@@ -329,9 +334,20 @@ bool SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, out uint ou
                 continue;
             uint objPalBase = ((hFlags & 2u) != 0u) ? 0x600u : 0x400u;
             uint palNum = (a2 >> 12) & 0xFu;
-            outColor = ReadPlttU16(objPalBase + (palNum * 16u + pix) * 2u);
-            outSemiTrans = (objMode == 1u);
-            return true;
+            uint c = ReadPlttU16(objPalBase + (palNum * 16u + pix) * 2u);
+            if (hits == 0)
+            {
+                outColor0 = c;
+                outSemiTrans0 = (objMode == 1u);
+                hits = 1;
+                if (!needSecond)
+                    return 1;
+            }
+            else
+            {
+                outColor1 = c;
+                return 2;
+            }
         }
         else
         {
@@ -340,13 +356,24 @@ bool SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, out uint ou
             if (pix == 0u)
                 continue;
             uint objPalBase = ((hFlags & 2u) != 0u) ? 0x600u : 0x400u;
-            outColor = ReadPlttU16(objPalBase + pix * 2u);
-            outSemiTrans = (objMode == 1u);
-            return true;
+            uint c = ReadPlttU16(objPalBase + pix * 2u);
+            if (hits == 0)
+            {
+                outColor0 = c;
+                outSemiTrans0 = (objMode == 1u);
+                hits = 1;
+                if (!needSecond)
+                    return 1;
+            }
+            else
+            {
+                outColor1 = c;
+                return 2;
+            }
         }
         }
     }
-    return false;
+    return hits;
 }
 
 bool InWindowAxis(int coord, uint bounds)
@@ -657,20 +684,28 @@ void main()
     {
         if ((st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u)
         {
-            uint sc;
-            bool semi;
-            if (SampleSpritesAt(st, sampleX, sampleY, prio, sc, semi))
+            uint sc0, sc1;
+            bool semi0;
+            int hits = SampleSpritesAt(st, sampleX, sampleY, prio, !hasTop, sc0, semi0, sc1);
+            if (hits >= 1)
             {
                 if (!hasTop)
                 {
-                    topColor = sc;
+                    topColor = sc0;
                     topMask = 1u << 4;
-                    topSemi = semi;
+                    topSemi = semi0;
                     hasTop = true;
+                    if (hits == 2)
+                    {
+                        botColor = sc1;
+                        botMask = 1u << 4;
+                        hasBot = true;
+                        break;
+                    }
                 }
                 else
                 {
-                    botColor = sc;
+                    botColor = sc0;
                     botMask = 1u << 4;
                     hasBot = true;
                     break;
