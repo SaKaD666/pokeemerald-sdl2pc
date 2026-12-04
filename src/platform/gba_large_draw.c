@@ -804,6 +804,79 @@ static void RenderRotScaleBGScanline(int bgNum, uint16_t control, uint16_t x, ui
     int realX = currentX;
     int realY = currentY;
 
+    if (pa == 0x100 && pc == 0)
+    {
+        int pixelY = realY >> 8;
+        if (bgcnt->areaOverflowMode)
+            pixelY &= maskY;
+        else if (pixelY < 0 || pixelY >= sizeY)
+            return;
+
+        u32 rowBase = (u32)((pixelY >> 3) << yshift);
+        u32 tileYOffset = (u32)((pixelY & 7) * 8);
+        int basePixelX = realX >> 8;
+
+        for (int x = 0; x < viewWidth; )
+        {
+            int pixelX = basePixelX + x;
+            if (bgcnt->areaOverflowMode)
+            {
+                pixelX &= maskX;
+            }
+            else if (pixelX < 0 || pixelX >= sizeX)
+            {
+                x++;
+                continue;
+            }
+
+            unsigned int tileXStart = (unsigned int)(pixelX & 7);
+            int span = 8 - (int)tileXStart;
+            if (x + span > viewWidth)
+                span = viewWidth - x;
+            if (!bgcnt->areaOverflowMode && pixelX + span > sizeX)
+                span = sizeX - pixelX;
+
+            u32 entry = (u32)(pixelX >> 3) + rowBase;
+#ifdef PLATFORM_SDL2
+            if (entry >= mapEntryLimit)
+            {
+                x += span;
+                continue;
+            }
+#endif
+            u32 tileOffset = bgmap[entry] * TILE_SIZE_8BPP;
+            const u8 *tile = bgtiles + tileOffset;
+            unsigned int paletteOffset = 0;
+
+#ifdef PLATFORM_SDL2
+            u8 banks = (packedBanks != NULL && entry < packedBankCount)
+                     ? ((packedBanks[entry >> 2] >> ((entry & 3) << 1)) & 3)
+                     : 0;
+            if (banks & BG_TILEMAP_TILE_BANK)
+            {
+                u32 offset = charBaseBlock * BG_CHAR_SIZE + tileOffset;
+                if (offset + TILE_SIZE_8BPP > BG_VRAM_EXT_SIZE)
+                {
+                    x += span;
+                    continue;
+                }
+                tile = (const u8 *)(BG_VRAM_EXT + offset);
+            }
+            if (banks & BG_TILEMAP_PALETTE_BANK)
+                paletteOffset = BG_PLTT_SIZE / sizeof(*pal);
+#endif
+            const u8 *rowData = tile + tileYOffset + tileXStart;
+            const u16 *tilePal = pal + paletteOffset;
+            for (int i = 0; i < span; i++)
+            {
+                u8 pixel = rowData[i];
+                if (pixel != 0)
+                    line[x + i] = tilePal[pixel] | 0x8000;
+            }
+            x += span;
+        }
+    }
+    else
     for (int x = 0; x < viewWidth; x++, realX += pa, realY += pc)
     {
         int pixelX = realX >> 8;
@@ -927,6 +1000,8 @@ static uint16_t alphaBrightnessDecrease(uint16_t targetA)
 static uint16_t sSpriteSpanMinX[4];
 static uint16_t sSpriteSpanMaxX[4];
 static uint8_t sRowSpritePrioMask[DISPLAY_HEIGHT];
+static uint8_t sRowSpritePrioIndices[DISPLAY_HEIGHT][4][OAM_ENTRY_COUNT];
+static uint8_t sRowSpritePrioIndexCount[DISPLAY_HEIGHT][4];
 static uint8_t sRowObjWinMask[DISPLAY_HEIGHT];
 static uint16_t sRowSpriteMinX[DISPLAY_HEIGHT][4];
 static uint16_t sRowSpriteMaxX[DISPLAY_HEIGHT][4];
@@ -1076,6 +1151,7 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
         sSpriteSpanMaxX[p] = 0;
     }
     memset(sRowSpritePrioMask, 0, (size_t)viewHeight);
+    memset(sRowSpritePrioIndexCount, 0, (size_t)viewHeight * sizeof(sRowSpritePrioIndexCount[0]));
     memset(sRowObjWinMask, 0, (size_t)viewHeight);
 
     const bool mapping1D = (REG_DISPCNT & 0x40) != 0;
@@ -1235,8 +1311,10 @@ static void CollectActiveOams(int viewWidth, int viewHeight)
                 sSpriteSpanMinX[prio] = (uint16_t)minX;
             if ((uint16_t)maxX > sSpriteSpanMaxX[prio])
                 sSpriteSpanMaxX[prio] = (uint16_t)maxX;
+            uint8_t prioIdx = (uint8_t)sActiveSpritePrioCount[prio];
             for (int row = rowStart; row < rowEnd; row++)
             {
+                sRowSpritePrioIndices[row][prio][sRowSpritePrioIndexCount[row][prio]++] = prioIdx;
                 if (!(sRowSpritePrioMask[row] & prioBit))
                 {
                     sRowSpriteMinX[row][prio] = (uint16_t)minX;
@@ -1286,7 +1364,9 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
         }
 #endif
         const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
-        if ((rowData[0] | rowData[1] | rowData[2] | rowData[3]) == 0)
+        uint32_t packed;
+        memcpy(&packed, rowData, sizeof(packed));
+        if (packed == 0)
         {
             local_x += (int)span;
             continue;
@@ -1321,31 +1401,71 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
         }
         else if (span == 8)
         {
-            uint8_t b0 = rowData[0];
-            uint8_t b1 = rowData[1];
-            uint8_t b2 = rowData[2];
-            uint8_t b3 = rowData[3];
             if (!flipX)
             {
-                if (b0 & 0x0F) dst[0] = palette[b0 & 0x0F] | (1 << 15);
-                if (b0 >> 4)   dst[1] = palette[b0 >> 4]   | (1 << 15);
-                if (b1 & 0x0F) dst[2] = palette[b1 & 0x0F] | (1 << 15);
-                if (b1 >> 4)   dst[3] = palette[b1 >> 4]   | (1 << 15);
-                if (b2 & 0x0F) dst[4] = palette[b2 & 0x0F] | (1 << 15);
-                if (b2 >> 4)   dst[5] = palette[b2 >> 4]   | (1 << 15);
-                if (b3 & 0x0F) dst[6] = palette[b3 & 0x0F] | (1 << 15);
-                if (b3 >> 4)   dst[7] = palette[b3 >> 4]   | (1 << 15);
+                uint32_t p0 = packed & 0x0Fu, p1 = (packed >> 4) & 0x0Fu;
+                uint32_t p2 = (packed >> 8) & 0x0Fu, p3 = (packed >> 12) & 0x0Fu;
+                uint32_t p4 = (packed >> 16) & 0x0Fu, p5 = (packed >> 20) & 0x0Fu;
+                uint32_t p6 = (packed >> 24) & 0x0Fu, p7 = (packed >> 28) & 0x0Fu;
+                if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
+                {
+                    uint64_t out0 = ((uint64_t)palette[p0]
+                                    | ((uint64_t)palette[p1] << 16)
+                                    | ((uint64_t)palette[p2] << 32)
+                                    | ((uint64_t)palette[p3] << 48))
+                                    | 0x8000800080008000ULL;
+                    uint64_t out1 = ((uint64_t)palette[p4]
+                                    | ((uint64_t)palette[p5] << 16)
+                                    | ((uint64_t)palette[p6] << 32)
+                                    | ((uint64_t)palette[p7] << 48))
+                                    | 0x8000800080008000ULL;
+                    memcpy(dst, &out0, sizeof(out0));
+                    memcpy(dst + 4, &out1, sizeof(out1));
+                }
+                else
+                {
+                    if (p0) dst[0] = palette[p0] | (1 << 15);
+                    if (p1) dst[1] = palette[p1] | (1 << 15);
+                    if (p2) dst[2] = palette[p2] | (1 << 15);
+                    if (p3) dst[3] = palette[p3] | (1 << 15);
+                    if (p4) dst[4] = palette[p4] | (1 << 15);
+                    if (p5) dst[5] = palette[p5] | (1 << 15);
+                    if (p6) dst[6] = palette[p6] | (1 << 15);
+                    if (p7) dst[7] = palette[p7] | (1 << 15);
+                }
             }
             else
             {
-                if (b3 >> 4)   dst[0] = palette[b3 >> 4]   | (1 << 15);
-                if (b3 & 0x0F) dst[1] = palette[b3 & 0x0F] | (1 << 15);
-                if (b2 >> 4)   dst[2] = palette[b2 >> 4]   | (1 << 15);
-                if (b2 & 0x0F) dst[3] = palette[b2 & 0x0F] | (1 << 15);
-                if (b1 >> 4)   dst[4] = palette[b1 >> 4]   | (1 << 15);
-                if (b1 & 0x0F) dst[5] = palette[b1 & 0x0F] | (1 << 15);
-                if (b0 >> 4)   dst[6] = palette[b0 >> 4]   | (1 << 15);
-                if (b0 & 0x0F) dst[7] = palette[b0 & 0x0F] | (1 << 15);
+                uint32_t p0 = (packed >> 28) & 0x0Fu, p1 = (packed >> 24) & 0x0Fu;
+                uint32_t p2 = (packed >> 20) & 0x0Fu, p3 = (packed >> 16) & 0x0Fu;
+                uint32_t p4 = (packed >> 12) & 0x0Fu, p5 = (packed >> 8) & 0x0Fu;
+                uint32_t p6 = (packed >> 4) & 0x0Fu, p7 = packed & 0x0Fu;
+                if (((packed - 0x11111111u) & ~packed & 0x88888888u) == 0)
+                {
+                    uint64_t out0 = ((uint64_t)palette[p0]
+                                    | ((uint64_t)palette[p1] << 16)
+                                    | ((uint64_t)palette[p2] << 32)
+                                    | ((uint64_t)palette[p3] << 48))
+                                    | 0x8000800080008000ULL;
+                    uint64_t out1 = ((uint64_t)palette[p4]
+                                    | ((uint64_t)palette[p5] << 16)
+                                    | ((uint64_t)palette[p6] << 32)
+                                    | ((uint64_t)palette[p7] << 48))
+                                    | 0x8000800080008000ULL;
+                    memcpy(dst, &out0, sizeof(out0));
+                    memcpy(dst + 4, &out1, sizeof(out1));
+                }
+                else
+                {
+                    if (p0) dst[0] = palette[p0] | (1 << 15);
+                    if (p1) dst[1] = palette[p1] | (1 << 15);
+                    if (p2) dst[2] = palette[p2] | (1 << 15);
+                    if (p3) dst[3] = palette[p3] | (1 << 15);
+                    if (p4) dst[4] = palette[p4] | (1 << 15);
+                    if (p5) dst[5] = palette[p5] | (1 << 15);
+                    if (p6) dst[6] = palette[p6] | (1 << 15);
+                    if (p7) dst[7] = palette[p7] | (1 << 15);
+                }
             }
         }
         else if (!flipX)
@@ -1374,19 +1494,126 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
     }
 }
 
+static inline void Draw8bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tiledata, const uint16_t *palette,
+                                           int xCenter, int minLocalX, int maxLocalX,
+                                           unsigned int halfWidth, unsigned int width,
+                                           unsigned int tileNum, unsigned int rowBlockOffset,
+                                           unsigned int tileY, unsigned int tileLimit,
+                                           bool flipX, bool hasHandles, bool semiTransBlend)
+{
+    const uint8_t *rowOffsetData = tiledata + tileY * 8;
+
+    for (int local_x = minLocalX; local_x <= maxLocalX; )
+    {
+        unsigned int tex_x = (unsigned int)(local_x + (int)halfWidth);
+        unsigned int span = 8 - (tex_x & 7);
+        int rem = maxLocalX - local_x + 1;
+        if ((int)span > rem)
+            span = (unsigned int)rem;
+
+        unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
+        unsigned int block_x = src_tex_x >> 3;
+        unsigned int pixelTile = tileNum + (rowBlockOffset + block_x) * 2;
+#ifdef PLATFORM_SDL2
+        if (!hasHandles)
+            pixelTile %= LEGACY_OBJ_TILE_COUNT;
+        if (pixelTile + 1 >= tileLimit)
+        {
+            local_x += (int)span;
+            continue;
+        }
+#endif
+        const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
+        uint64_t packed;
+        memcpy(&packed, rowData, sizeof(packed));
+        if (packed == 0)
+        {
+            local_x += (int)span;
+            continue;
+        }
+
+        uint16_t *dst = &pixels[local_x + xCenter];
+        unsigned int startTileX = src_tex_x & 7;
+        if (semiTransBlend)
+        {
+            if (!flipX)
+            {
+                for (unsigned int k = 0; k < span; k++)
+                {
+                    uint8_t pixel = rowData[startTileX + k];
+                    if (pixel != 0)
+                        dst[k] = alphaBlendColor(palette[pixel], dst[k]) | (1 << 15);
+                }
+            }
+            else
+            {
+                for (unsigned int k = 0; k < span; k++)
+                {
+                    uint8_t pixel = rowData[startTileX - k];
+                    if (pixel != 0)
+                        dst[k] = alphaBlendColor(palette[pixel], dst[k]) | (1 << 15);
+                }
+            }
+        }
+        else if (span == 8)
+        {
+            if (!flipX)
+            {
+                if (rowData[0]) dst[0] = palette[rowData[0]] | (1 << 15);
+                if (rowData[1]) dst[1] = palette[rowData[1]] | (1 << 15);
+                if (rowData[2]) dst[2] = palette[rowData[2]] | (1 << 15);
+                if (rowData[3]) dst[3] = palette[rowData[3]] | (1 << 15);
+                if (rowData[4]) dst[4] = palette[rowData[4]] | (1 << 15);
+                if (rowData[5]) dst[5] = palette[rowData[5]] | (1 << 15);
+                if (rowData[6]) dst[6] = palette[rowData[6]] | (1 << 15);
+                if (rowData[7]) dst[7] = palette[rowData[7]] | (1 << 15);
+            }
+            else
+            {
+                if (rowData[7]) dst[0] = palette[rowData[7]] | (1 << 15);
+                if (rowData[6]) dst[1] = palette[rowData[6]] | (1 << 15);
+                if (rowData[5]) dst[2] = palette[rowData[5]] | (1 << 15);
+                if (rowData[4]) dst[3] = palette[rowData[4]] | (1 << 15);
+                if (rowData[3]) dst[4] = palette[rowData[3]] | (1 << 15);
+                if (rowData[2]) dst[5] = palette[rowData[2]] | (1 << 15);
+                if (rowData[1]) dst[6] = palette[rowData[1]] | (1 << 15);
+                if (rowData[0]) dst[7] = palette[rowData[0]] | (1 << 15);
+            }
+        }
+        else if (!flipX)
+        {
+            for (unsigned int k = 0; k < span; k++)
+            {
+                uint8_t pixel = rowData[startTileX + k];
+                if (pixel != 0)
+                    dst[k] = palette[pixel] | (1 << 15);
+            }
+        }
+        else
+        {
+            for (unsigned int k = 0; k < span; k++)
+            {
+                uint8_t pixel = rowData[startTileX - k];
+                if (pixel != 0)
+                    dst[k] = palette[pixel] | (1 << 15);
+            }
+        }
+        local_x += (int)span;
+    }
+}
+
 static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigned int prio)
 {
     const struct ActiveOamEntry *list = sActiveSpritesByPrio[prio];
-    int count = sActiveSpritePrioCount[prio];
+    const uint8_t *rowIndices = sRowSpritePrioIndices[vcount][prio];
+    int count = sRowSpritePrioIndexCount[vcount][prio];
     const uint8_t *tiledata = (const uint8_t *)(VRAM_ + 0x10000);
     bool bldTgt2 = (REG_BLDCNT & (BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_BD)) != 0;
     int16_t matrix[2][2];
 
     for (int iter = 0; iter < count; iter++)
     {
-        const struct ActiveOamEntry *e = &list[iter];
-        if (vcount < e->yStart || vcount >= e->yEnd)
-            continue;
+        const struct ActiveOamEntry *e = &list[rowIndices[iter]];
 
         uint8_t flags = e->flags;
         int local_y = (flags & OAM_FLAG_MOSAIC) ? applySpriteVerticalMosaicEffect(vcount) - e->yCenter : vcount - e->yCenter;
@@ -1417,26 +1644,10 @@ static void DrawSpritesPriorityDirect(uint16_t *pixels, uint16_t vcount, unsigne
                 continue;
             }
 
-            for (int local_x = e->minLocalX; local_x <= e->maxLocalX; local_x++)
-            {
-                int global_x = local_x + e->xCenter;
-                int tex_x = local_x + e->halfWidth;
-                if (flipX)
-                    tex_x = e->width - tex_x - 1;
-
-                unsigned int block_x = (unsigned int)tex_x >> 3;
-                unsigned int tile_x = (unsigned int)tex_x & 7;
-                unsigned int pixelTile = e->tileNum + (row_block_offset + block_x) * 2;
-#ifdef PLATFORM_SDL2
-                if (!hasHandles)
-                    pixelTile %= LEGACY_OBJ_TILE_COUNT;
-                if (pixelTile + 1 >= e->tileLimit)
-                    continue;
-#endif
-                uint8_t pixel = tiledata[pixelTile * TILE_SIZE_4BPP + (tile_y * 8) + tile_x];
-                if (pixel != 0)
-                    pixels[global_x] = (semiTransBlend ? alphaBlendColor(e->palette[pixel], pixels[global_x]) : e->palette[pixel]) | (1 << 15);
-            }
+            Draw8bppDirectSpriteRow(pixels, tiledata, e->palette,
+                                    e->xCenter, e->minLocalX, e->maxLocalX,
+                                    e->halfWidth, e->width, e->tileNum, row_block_offset,
+                                    tile_y, e->tileLimit, flipX, hasHandles, semiTransBlend);
             continue;
         }
 
