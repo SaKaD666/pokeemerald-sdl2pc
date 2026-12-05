@@ -334,7 +334,7 @@ int main(int argc, char **argv)
     want.freq = 48000;
     want.format = AUDIO_F32;
     want.channels = 2;
-    want.samples = 1024;
+    want.samples = 512;
     cgb_audio_init(want.freq);
 
 
@@ -457,7 +457,8 @@ int main(int argc, char **argv)
             //this is all done to sync audio to gameplay
 #ifdef PERF_PROFILE_LOG
             uint64_t tAud0 = SDL_GetPerformanceCounter();
-            uint32_t audTarget = (fTicks > 1) ? fTicks : 1;
+            uint32_t queuedSamples = SDL_GetQueuedAudioSize(1) / 8;
+            uint32_t audTarget = (fTicks > 1) ? fTicks : ((queuedSamples < 512) ? 2 : 1);
             for (uint32_t a = 0; a < audTarget; a++)
             {
                 fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
@@ -470,7 +471,8 @@ int main(int argc, char **argv)
             }
             fAudio = (double)(SDL_GetPerformanceCounter() - tAud0) * perfFreqInvMs;
 #else
-            u32 audTarget = (ticks > 1) ? ticks : 1;
+            u32 queuedSamples = SDL_GetQueuedAudioSize(1) / 8;
+            u32 audTarget = (queuedSamples < 512) ? 2 : 1;
             for (u32 a = 0; a < audTarget; a++)
             {
                 if (SDL_GetQueuedAudioSize(1) / 8 >= 2000)
