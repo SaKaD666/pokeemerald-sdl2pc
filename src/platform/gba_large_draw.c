@@ -2849,6 +2849,7 @@ void FillGpuOamHandles(uint32_t *dst)
             flags |= 1u;
             if (h->palette >= 16)
                 flags |= 2u;
+            flags |= ((uint32_t)(h->palette & 0x1Fu) << 2);
             flags |= ((uint32_t)h->tile << 16);
         }
 #else
@@ -2902,8 +2903,13 @@ static void CaptureGpuScanlineState(uint16_t vcount, struct GpuScanlineState *ou
                    | (IsWideFieldUi() ? GPU_VIEW_FLAG_WIDE_FIELD_UI : 0u)
                    | (sFrameWeatherIdentity ? GPU_VIEW_FLAG_WEATHER_IDENTITY : 0u);
     out->glowEnabled = gbaView ? 0u : 1u;
-    out->pad[0] = 0;
-    out->pad[1] = 0;
+#ifdef PLATFORM_SDL2
+    out->pad[0] = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
+    out->pad[1] = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
+#else
+    out->pad[0] = ((uint32_t)(REG_WIN0H >> 8) << 16) | (REG_WIN0H & 0xFFu);
+    out->pad[1] = ((uint32_t)(REG_WIN1H >> 8) << 16) | (REG_WIN1H & 0xFFu);
+#endif
     (void)vcount;
 }
 
