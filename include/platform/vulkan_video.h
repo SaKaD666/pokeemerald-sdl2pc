@@ -8,7 +8,6 @@
 
 bool PlatformVulkan_Init(SDL_Window *window);
 bool PlatformVulkan_RenderFrame(const uint16_t *pixels);
-bool PlatformVulkan_IsMailbox(void);
 #ifdef PERF_PROFILE_LOG
 void PlatformVulkan_GetGpuPerfMs(double *outDrawMs, double *outTotalMs);
 #endif

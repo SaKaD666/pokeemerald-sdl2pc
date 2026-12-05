@@ -434,16 +434,6 @@ int main(int argc, char **argv)
                 fMain += (double)(t1 - t0) * perfFreqInvMs;
                 fTicks++;
 #endif
-                if (!isGameStepDrawn)
-                {
-                    VDraw();
-#ifdef PERF_PROFILE_LOG
-                    uint64_t t2 = SDL_GetPerformanceCounter();
-                    fDraw += (double)(t2 - t1) * perfFreqInvMs;
-                    perfDraws++;
-#endif
-                    isGameStepDrawn = true;
-                }
 #ifdef PERF_PROFILE_LOG
                 uint64_t tVb0 = SDL_GetPerformanceCounter();
 #endif
@@ -452,6 +442,16 @@ int main(int argc, char **argv)
                 uint64_t tVb1 = SDL_GetPerformanceCounter();
                 fVBlank += (double)(tVb1 - tVb0) * perfFreqInvMs;
 #endif
+                if (!isGameStepDrawn)
+                {
+                    VDraw();
+#ifdef PERF_PROFILE_LOG
+                    uint64_t t2 = SDL_GetPerformanceCounter();
+                    fDraw += (double)(t2 - tVb1) * perfFreqInvMs;
+                    perfDraws++;
+#endif
+                    isGameStepDrawn = true;
+                }
 
                 accumulator -= fixedTimestep;
             }
@@ -512,24 +512,6 @@ int main(int argc, char **argv)
 #ifdef PLATFORM_VULKAN
         if (!PlatformVulkan_RenderFrame(isGameStepDrawn ? videoFrame : NULL))
             isRunning = false;
-        if (isRunning && PlatformVulkan_IsMailbox())
-        {
-            static uint64_t nextFrameCounter = 0;
-            uint64_t freq = SDL_GetPerformanceFrequency();
-            uint64_t frameTicks = freq / 60;
-            uint64_t now = SDL_GetPerformanceCounter();
-            if (nextFrameCounter == 0 || now > nextFrameCounter + frameTicks * 2)
-                nextFrameCounter = now + frameTicks;
-            else
-                nextFrameCounter += frameTicks;
-            while (now < nextFrameCounter)
-            {
-                double remainMs = (double)(nextFrameCounter - now) * 1000.0 / (double)freq;
-                if (remainMs > 2.0)
-                    SDL_Delay((uint32_t)(remainMs - 1.5));
-                now = SDL_GetPerformanceCounter();
-            }
-        }
 #else
         SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
         SDL_RenderPresent(sdlRenderer);
