@@ -612,16 +612,15 @@ void main()
             int wgY0 = int(gl_WorkGroupID.y) * 16;
             int wgX1 = wgX0 + 16;
             int wgY1 = wgY0 + 16;
-            ScanlineState stWg = scanlines[min(wgY0, 179)];
-            uint vf = stWg.viewFlags;
+            uint vf = scanlines[0].viewFlags;
             if ((vf & 1u) != 0u)
             {
                 if ((vf & 2u) != 0u)
                 {
-                    wgX0 = (wgX0 * 240) / 320;
-                    wgX1 = ((wgX1 - 1) * 240) / 320 + 1;
-                    wgY0 = (wgY0 * 160) / 180;
-                    wgY1 = ((wgY1 - 1) * 160) / 180 + 1;
+                    wgX0 = (wgX0 * 3) / 4;
+                    wgX1 = ((wgX1 - 1) * 3) / 4 + 1;
+                    wgY0 = 12 + (wgY0 * 3) / 4;
+                    wgY1 = 12 + ((wgY1 - 1) * 3) / 4 + 1;
                 }
                 else
                 {
@@ -629,6 +628,7 @@ void main()
                     wgY0 -= 10; wgY1 -= 10;
                 }
             }
+            ScanlineState stWg = scanlines[clamp(wgY0, 0, ((vf & 1u) != 0u) ? 159 : 179)];
             int mosPadX = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 8) & 0xFu) : 0;
             int mosPadY = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 12) & 0xFu) : 0;
             if (sx < wgX1 && sx + boxW + mosPadX > wgX0 && sy < wgY1 && sy + boxH + mosPadY > wgY0)
@@ -646,16 +646,15 @@ void main()
     if (pos.x >= 320 || pos.y >= 180)
         return;
 
-    ScanlineState st = scanlines[pos.y];
+    uint vf = scanlines[0].viewFlags;
     int sampleX = pos.x;
     int sampleY = pos.y;
-    if ((st.viewFlags & 1u) != 0u)
+    if ((vf & 1u) != 0u)
     {
-        if ((st.viewFlags & 2u) != 0u)
+        if ((vf & 2u) != 0u)
         {
-            sampleX = (pos.x * 240) / 320;
-            sampleY = (pos.y * 160) / 180;
-            st = scanlines[sampleY];
+            sampleX = (pos.x * 3) / 4;
+            sampleY = 12 + (pos.y * 3) / 4;
         }
         else
         {
@@ -666,9 +665,9 @@ void main()
             }
             sampleX = pos.x - 40;
             sampleY = pos.y - 10;
-            st = scanlines[sampleY];
         }
     }
+    ScanlineState st = scanlines[sampleY];
 
     uint mode = st.dispcnt & 7u;
     if ((st.dispcnt & (1u << 7)) != 0u)
@@ -678,10 +677,11 @@ void main()
     }
     uint winMask = ComputeWindowMask(st, sampleX, sampleY);
 
-    uint topColor = st.backdropColor;
+    uint backdrop = ReadPlttU16(0u);
+    uint topColor = backdrop;
     uint topMask = 1u << 5;
     int topPrio = 4;
-    uint botColor = st.backdropColor;
+    uint botColor = backdrop;
     uint botMask = 1u << 5;
     int botPrio = 4;
     bool topSemi = false;
