@@ -67,6 +67,8 @@ layout(std430, binding = 10) readonly buffer GlowBuffer
 
 shared uint sTileSpriteMask[8];
 shared uint sTileObjWinMask[8];
+shared uint sTileSpritePrioMask;
+shared uint sTileGlowMask[2];
 
 void ReadOamMatrix(uint matIdx, out int pa, out int pb, out int pc, out int pd)
 {
@@ -554,9 +556,15 @@ uint ApplyGlow(ivec2 pos, uint color)
     uint cg = (color >> 5) & 0x1Fu;
     uint cb = (color >> 10) & 0x1Fu;
 
-    for (uint i = 0u; i < glowCount; i++)
+    for (uint wIdx = 0u; wIdx < 2u; wIdx++)
     {
-        GlowEntry g = glows[i];
+        uint mask = sTileGlowMask[wIdx];
+        while (mask != 0u)
+        {
+            uint bit = uint(findLSB(mask));
+            mask &= mask - 1u;
+            uint i = wIdx * 32u + bit;
+            GlowEntry g = glows[i];
         int dy = pos.y - g.screenY;
         int rad = int(g.radius);
         if (dy <= -rad || dy >= rad)
@@ -576,6 +584,7 @@ uint ApplyGlow(ivec2 pos, uint color)
             cg = min(cg + ((gg * w) >> 4), 31u);
             cb = min(cb + ((gb * w) >> 4), 31u);
         }
+        }
     }
     return cr | (cg << 5) | (cb << 10);
 }
@@ -587,6 +596,22 @@ void main()
     {
         sTileSpriteMask[tid] = 0u;
         sTileObjWinMask[tid] = 0u;
+    }
+    if (tid < 2u)
+        sTileGlowMask[tid] = 0u;
+    if (tid == 0u)
+        sTileSpritePrioMask = 0u;
+    if (tid < glowCount && glowFadeScale > 0u)
+    {
+        GlowEntry g = glows[tid];
+        int rad = int(g.radius);
+        int wgScreenX0 = int(gl_WorkGroupID.x) * 16;
+        int wgScreenY0 = int(gl_WorkGroupID.y) * 16;
+        if (g.screenX - rad < wgScreenX0 + 16 && g.screenX + rad > wgScreenX0
+            && g.screenY - rad < wgScreenY0 + 16 && g.screenY + rad > wgScreenY0)
+        {
+            atomicOr(sTileGlowMask[tid >> 5], 1u << (tid & 31u));
+        }
     }
     barrier();
 
@@ -634,10 +659,27 @@ void main()
             if (sx < wgX1 && sx + boxW + mosPadX > wgX0 && sy < wgY1 && sy + boxH + mosPadY > wgY0)
             {
                 if (objMode < 2u)
+                {
+                    uint a2 = ReadOamU16(tid * 4u + 2u);
+                    uint prio = (a2 >> 10) & 3u;
                     atomicOr(sTileSpriteMask[tid >> 5], 1u << (tid & 31u));
+                    atomicOr(sTileSpritePrioMask, 1u << prio);
+                }
                 else
                     atomicOr(sTileObjWinMask[tid >> 5], 1u << (tid & 31u));
             }
+        }
+    }
+    if (tid < glowCount && glowFadeScale > 0u)
+    {
+        GlowEntry g = glows[tid];
+        int rad = int(g.radius);
+        int wgScreenX0 = int(gl_WorkGroupID.x) * 16;
+        int wgScreenY0 = int(gl_WorkGroupID.y) * 16;
+        if (g.screenX - rad < wgScreenX0 + 16 && g.screenX + rad > wgScreenX0
+            && g.screenY - rad < wgScreenY0 + 16 && g.screenY + rad > wgScreenY0)
+        {
+            atomicOr(sTileGlowMask[tid >> 5], 1u << (tid & 31u));
         }
     }
     barrier();
@@ -676,6 +718,8 @@ void main()
         return;
     }
     uint winMask = ComputeWindowMask(st, sampleX, sampleY);
+    bool allowBlend = (winMask & (1u << 5)) != 0u;
+    bool needBot = false;
 
     uint backdrop = ReadPlttU16(0u);
     uint topColor = backdrop;
@@ -690,7 +734,7 @@ void main()
 
     for (int prio = 0; prio < 4 && !hasBot; prio++)
     {
-        if ((st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u && topMask != (1u << 4))
+        if ((sTileSpritePrioMask & (1u << uint(prio))) != 0u && (st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u && topMask != (1u << 4))
         {
             uint sc0, sc1;
             bool semi0;
@@ -704,6 +748,7 @@ void main()
                     topPrio = prio;
                     topSemi = semi0;
                     hasTop = true;
+                    needBot = topSemi || (allowBlend && ((st.bldcnt >> 6) & 3u) == 1u && (st.bldcnt & topMask) != 0u);
                     if (hits == 2)
                     {
                         botColor = sc1;
@@ -712,6 +757,8 @@ void main()
                         hasBot = true;
                         break;
                     }
+                    if (!needBot)
+                        break;
                 }
                 else
                 {
@@ -751,6 +798,9 @@ void main()
                     topMask = 1u << uint(bg);
                     topPrio = prio;
                     hasTop = true;
+                    needBot = allowBlend && ((st.bldcnt >> 6) & 3u) == 1u && (st.bldcnt & topMask) != 0u;
+                    if (!needBot)
+                        break;
                 }
                 else
                 {
@@ -768,10 +818,9 @@ void main()
     {
         if (topPrio > 0)
             topColor = ApplyGlow(pos, topColor);
-        if (botPrio > 0)
+        if (needBot && botPrio > 0)
             botColor = ApplyGlow(pos, botColor);
     }
-    bool allowBlend = (winMask & (1u << 5)) != 0u;
     uint finalColor = (allowBlend || topSemi)
         ? BlendColors(topColor, botColor, st.bldcnt, st.bldalpha, st.bldy, topMask, botMask, topSemi, allowBlend)
         : topColor;
