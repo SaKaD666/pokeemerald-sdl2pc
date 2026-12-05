@@ -635,7 +635,7 @@ void DayNight_UpdateOverworldGlows(void)
 
     for (dy = 0; dy <= 14; dy++)
     {
-        for (dx = -4; dx <= 17; dx++)
+        for (dx = -6; dx <= 19; dx++)
         {
             s16 mapX = originX + dx;
             s16 mapY = originY + dy;
