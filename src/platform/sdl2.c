@@ -334,7 +334,11 @@ int main(int argc, char **argv)
     want.freq = 48000;
     want.format = AUDIO_F32;
     want.channels = 2;
+#ifdef __SWITCH__
+    want.samples = 1024;
+#else
     want.samples = 512;
+#endif
     cgb_audio_init(want.freq);
 
 
@@ -464,7 +468,7 @@ int main(int argc, char **argv)
                 fAudioQ = SDL_GetQueuedAudioSize(1) / 8;
                 if (fAudioQ < minAudioQ) minAudioQ = fAudioQ;
                 if (fAudioQ > maxAudioQ) maxAudioQ = fAudioQ;
-                if (fAudioQ >= 2000)
+                if (fAudioQ >= 4096)
                     break;
                 AudioUpdate();
                 perfAudios++;
@@ -475,7 +479,7 @@ int main(int argc, char **argv)
             u32 audTarget = (queuedSamples < 512) ? 2 : 1;
             for (u32 a = 0; a < audTarget; a++)
             {
-                if (SDL_GetQueuedAudioSize(1) / 8 >= 2000)
+                if (SDL_GetQueuedAudioSize(1) / 8 >= 4096)
                     break;
                 AudioUpdate();
             }
@@ -508,6 +512,24 @@ int main(int argc, char **argv)
 #ifdef PLATFORM_VULKAN
         if (!PlatformVulkan_RenderFrame(isGameStepDrawn ? videoFrame : NULL))
             isRunning = false;
+        if (isRunning && PlatformVulkan_IsMailbox())
+        {
+            static uint64_t nextFrameCounter = 0;
+            uint64_t freq = SDL_GetPerformanceFrequency();
+            uint64_t frameTicks = freq / 60;
+            uint64_t now = SDL_GetPerformanceCounter();
+            if (nextFrameCounter == 0 || now > nextFrameCounter + frameTicks * 2)
+                nextFrameCounter = now + frameTicks;
+            else
+                nextFrameCounter += frameTicks;
+            while (now < nextFrameCounter)
+            {
+                double remainMs = (double)(nextFrameCounter - now) * 1000.0 / (double)freq;
+                if (remainMs > 2.0)
+                    SDL_Delay((uint32_t)(remainMs - 1.5));
+                now = SDL_GetPerformanceCounter();
+            }
+        }
 #else
         SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
         SDL_RenderPresent(sdlRenderer);

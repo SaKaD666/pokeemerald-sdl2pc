@@ -90,6 +90,7 @@ struct VulkanVideo
     bool frameImageInitialized;
     bool recreateSwapchain;
     bool initialized;
+    bool isMailbox;
 #ifdef PERF_PROFILE_LOG
     VkQueryPool timestampPool;
     double timestampPeriodMs;
@@ -703,6 +704,8 @@ static bool RecreateSwapchain(void)
     else if (VulkanShader_IsActive())
         VulkanShader_Shutdown();
 
+    VkPresentModeKHR presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+
     VkSwapchainCreateInfoKHR createInfo = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
         .surface = sVulkan.surface,
@@ -715,10 +718,11 @@ static bool RecreateSwapchain(void)
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .preTransform = capabilities.currentTransform,
         .compositeAlpha = compositeAlpha,
-        .presentMode = VK_PRESENT_MODE_FIFO_KHR,
+        .presentMode = presentMode,
         .clipped = VK_TRUE,
         .oldSwapchain = sVulkan.swapchain,
     };
+    sVulkan.isMailbox = (presentMode == VK_PRESENT_MODE_MAILBOX_KHR);
     VkSwapchainKHR newSwapchain = VK_NULL_HANDLE;
     if (!VulkanCheck(vkCreateSwapchainKHR(sVulkan.device, &createInfo, NULL, &newSwapchain),
                      "vkCreateSwapchainKHR"))
@@ -1036,6 +1040,11 @@ static void RecordFrameBlit(VkCommandBuffer cmd, VkImage destination)
     vkCmdBlitImage(cmd, sVulkan.frameImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                    destination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                    1, &blit, VK_FILTER_NEAREST);
+}
+
+bool PlatformVulkan_IsMailbox(void)
+{
+    return sVulkan.isMailbox;
 }
 
 bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
