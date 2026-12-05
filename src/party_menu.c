@@ -2640,6 +2640,8 @@ static void SetPartyMonSelectionActions(struct Pokemon *mons, u8 slotId, u8 acti
             action = ACTIONS_SUMMARY_ONLY;
 
         numActions = sPartyMenuActionCounts[action];
+        if (numActions > ARRAY_COUNT(sPartyMenuInternal->actions))
+            numActions = ARRAY_COUNT(sPartyMenuInternal->actions);
         sPartyMenuInternal->numActions = numActions;
         for (i = 0; i < numActions; i++)
             sPartyMenuInternal->actions[i] = sPartyMenuActions[action][i];

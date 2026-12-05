@@ -9,12 +9,13 @@
 #include "platform/gpu_renderer.h"
 #include "embedded_gba_compute.h"
 
-extern const uint8_t *GetPublishedBgTilemapPackedBanks(uint8_t bg, uint16_t bgcnt, uint32_t entrySize, uint32_t *outCount);
+#include "global.h"
+#include "bg.h"
+#include "sprite.h"
 extern uint8_t gFieldUiUpperTiles[0x4000];
 extern void FillGpuFieldSecBuffer(void *dst);
 extern void FillGpuOamHandles(uint32_t *dst);
 extern void DayNight_FillGpuGlowData(void *out);
-extern const int16_t gPublishedOamMatrices[64 * 4];
 #ifdef __SWITCH__
 #include <switch.h>
 #include <vulkan/vulkan_vi.h>
