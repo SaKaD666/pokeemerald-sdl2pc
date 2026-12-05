@@ -134,7 +134,11 @@ EWRAM_DATA u32 gBattle_WIN0H = 0;
 EWRAM_DATA u16 gBattle_WIN0V = 0;
 EWRAM_DATA u32 gBattle_WIN1H = 0;
 EWRAM_DATA u16 gBattle_WIN1V = 0;
+#ifdef PORTABLE
+EWRAM_DATA u8 gDisplayedStringBattle[512] = {0};
+#else
 EWRAM_DATA u8 gDisplayedStringBattle[300] = {0};
+#endif
 EWRAM_DATA u8 gBattleTextBuff1[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff2[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff3[TEXT_BUFF_ARRAY_COUNT] = {0};

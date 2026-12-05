@@ -626,7 +626,11 @@ extern u32 gBattle_WIN0H;
 extern u16 gBattle_WIN0V;
 extern u32 gBattle_WIN1H;
 extern u16 gBattle_WIN1V;
+#ifdef PORTABLE
+extern u8 gDisplayedStringBattle[512];
+#else
 extern u8 gDisplayedStringBattle[300];
+#endif
 extern u8 gBattleTextBuff1[TEXT_BUFF_ARRAY_COUNT];
 extern u8 gBattleTextBuff2[TEXT_BUFF_ARRAY_COUNT];
 extern u8 gBattleTextBuff3[TEXT_BUFF_ARRAY_COUNT];
