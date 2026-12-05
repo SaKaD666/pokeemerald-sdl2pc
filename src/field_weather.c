@@ -5,8 +5,10 @@
 #include "util.h"
 #include "event_object_movement.h"
 #include "day_night.h"
+#include "event_data.h"
 #include "field_camera.h"
 #include "field_weather.h"
+#include "fieldmap.h"
 #include "main.h"
 #include "menu.h"
 #include "palette.h"
@@ -276,6 +278,23 @@ static void Task_WeatherMain(u8 taskId)
     {
         u32 tintKey = DayNight_GetTintKey();
         bool8 litWindows = DayNight_IsLitWindowActive();
+
+        // Reload the map palettes when the season changes while playing
+        // (month rollover, or the `u` key in the debug build).
+#ifndef BOTIS_DEBUG_TOOLS
+        if ((gMain.vblankCounter1 & 63) == 0)
+#endif
+        {
+            static u8 sLastSeason = 0xFF;
+            u8 season = GetCurrentSeason();
+
+            if (sLastSeason != 0xFF && season != sLastSeason)
+            {
+                LoadMapTilesetPalettes(gMapHeader.mapLayout);
+                sLastDayNightTintKey = ~tintKey;
+            }
+            sLastSeason = season;
+        }
 
         if (litWindows != sLastLitWindowsActive)
         {

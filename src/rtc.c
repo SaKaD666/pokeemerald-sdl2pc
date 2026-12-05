@@ -352,3 +352,23 @@ u32 RtcGetLocalDayCount(void)
 {
     return RtcGetDayCount(&sRtc);
 }
+
+// Meteorological seasons from the system date (northern hemisphere).
+u8 RtcGetSeason(void)
+{
+    struct SiiRtcInfo rtc;
+    u32 month;
+
+    RtcGetRawInfo(&rtc);
+    month = ConvertBcdToBinary(rtc.month);
+
+    if (month == 0 || month > MONTH_COUNT)
+        return SEASON_SPRING;
+    if (month >= MONTH_MAR && month <= MONTH_MAY)
+        return SEASON_SPRING;
+    if (month >= MONTH_JUN && month <= MONTH_AUG)
+        return SEASON_SUMMER;
+    if (month >= MONTH_SEP && month <= MONTH_NOV)
+        return SEASON_AUTUMN;
+    return SEASON_WINTER;
+}

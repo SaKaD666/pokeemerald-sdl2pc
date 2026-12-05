@@ -7,6 +7,9 @@ const struct Tileset gTileset_General =
     .metatiles = gMetatiles_General,
     .metatileAttributes = gMetatileAttributes_General,
     .callback = InitTilesetAnim_General,
+    .palettesSummer = gTilesetPalettes_General_Summer,
+    .palettesAutumn = gTilesetPalettes_General_Autumn,
+    .palettesWinter = gTilesetPalettes_General_Winter,
 };
 
 const struct Tileset gTileset_Petalburg =

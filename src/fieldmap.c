@@ -2,6 +2,7 @@
 #include "battle_pyramid.h"
 #include "bg.h"
 #include "decompress.h"
+#include "event_data.h"
 #include "event_object_movement.h"
 #include "fieldmap.h"
 #include "fldeff.h"
@@ -861,26 +862,48 @@ static void UNUSED ApplyGlobalTintToPaletteSlot(u8 slot, u8 count)
 
 }
 
+static const u16 (*GetTilesetPalettesForSeason(struct Tileset const *tileset))[16]
+{
+    const u16 (*palettes)[16] = NULL;
+
+    switch (GetCurrentSeason())
+    {
+    case SEASON_SUMMER:
+        palettes = tileset->palettesSummer;
+        break;
+    case SEASON_AUTUMN:
+        palettes = tileset->palettesAutumn;
+        break;
+    case SEASON_WINTER:
+        palettes = tileset->palettesWinter;
+        break;
+    }
+
+    return palettes != NULL ? palettes : tileset->palettes;
+}
+
 static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u16 size)
 {
     u16 black = RGB_BLACK;
 
     if (tileset)
     {
+        const u16 (*palettes)[16] = GetTilesetPalettesForSeason(tileset);
+
         if (tileset->isSecondary == FALSE)
         {
             LoadPalette(&black, destOffset, PLTT_SIZEOF(1));
-            LoadPalette(tileset->palettes[0] + 1, destOffset + 1, size - PLTT_SIZEOF(1));
+            LoadPalette(palettes[0] + 1, destOffset + 1, size - PLTT_SIZEOF(1));
             ApplyGlobalTintToPaletteEntries(destOffset + 1, (size - PLTT_SIZEOF(1)) >> 1);
         }
         else if (tileset->isSecondary == TRUE)
         {
-            LoadPalette(tileset->palettes[NUM_PALS_IN_PRIMARY], destOffset, size);
+            LoadPalette(palettes[NUM_PALS_IN_PRIMARY], destOffset, size);
             ApplyGlobalTintToPaletteEntries(destOffset, size >> 1);
         }
         else
         {
-            LoadCompressedPalette((const u32 *)tileset->palettes, destOffset, size);
+            LoadCompressedPalette((const u32 *)palettes, destOffset, size);
             ApplyGlobalTintToPaletteEntries(destOffset, size >> 1);
         }
     }

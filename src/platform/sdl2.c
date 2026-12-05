@@ -120,6 +120,12 @@ bool32 IsWideFieldUi(void);
 static FILE *sDebugLogFile = NULL;
 #ifdef BOTIS_DEBUG_TOOLS
 static u16 sDebugMinuteOffset = 0;
+static u8 sDebugSeasonOffset = 0;
+
+u8 DebugGetSeasonOffset(void)
+{
+    return sDebugSeasonOffset;
+}
 #endif
 
 void DebugLogInit(void)
@@ -816,6 +822,10 @@ void ProcessEvents(void)
 #ifdef BOTIS_DEBUG_TOOLS
             case SDLK_o:
                 DebugDumpSnapshot();
+                break;
+            case SDLK_u:
+                if (event.key.repeat == 0)
+                    sDebugSeasonOffset = (sDebugSeasonOffset + 1) & 3;
                 break;
 #endif
             }

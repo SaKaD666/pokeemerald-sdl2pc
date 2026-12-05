@@ -1,6 +1,10 @@
 #include "global.h"
 #include "event_data.h"
 #include "pokedex.h"
+#include "rtc.h"
+#ifdef PORTABLE
+#include "platform/debug_tools.h"
+#endif
 
 #define SPECIAL_FLAGS_SIZE  (NUM_SPECIAL_FLAGS / 8)  // 8 flags per byte
 #define TEMP_FLAGS_SIZE     (NUM_TEMP_FLAGS / 8)
@@ -230,4 +234,16 @@ bool8 FlagGet(u16 id)
         return FALSE;
 
     return TRUE;
+}
+
+u8 GetCurrentSeason(void)
+{
+#ifdef PORTABLE
+    // Real system date (see RtcGetSeason); the debug build can shift it with the `u` key.
+    return (RtcGetSeason() + DebugGetSeasonOffset()) & 3;
+#else
+    u16 season = VarGet(VAR_CURRENT_SEASON);
+
+    return season <= SEASON_WINTER ? season : SEASON_SPRING;
+#endif
 }
