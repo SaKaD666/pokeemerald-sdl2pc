@@ -1,0 +1,80 @@
+# Botis-perf log (times in ms)
+[SPIKE] dt=31.86 cpu=0.21 (ev=0.03 main=0.04 draw=0.11 vb=0.02 aud=0.02) vk=11.43 gpu=(draw=0.08 tot=0.12) ticks=1 audQ=2304
+[1s] fps=63 ticks=59 draws=59 auds=61 slow=1 | avg(dt=16.00 cpu=0.14 ev=0.03 main=0.02 draw=0.06 vb=0.01 aud=0.01 vk=15.79 gpuDraw=0.06 gpuTot=0.10) | max(dt=31.86 cpu=1.21 ev=0.12 main=0.78 draw=0.28 vb=0.03 aud=0.02 vk=31.81 gpuDraw=0.11 gpuTot=0.17) | audQ=[0..4768]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=44 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=60 slow=0 | avg(dt=16.69 cpu=0.12 ev=0.03 main=0.01 draw=0.06 vb=0.01 aud=0.01 vk=16.57 gpuDraw=0.07 gpuTot=0.11) | max(dt=18.85 cpu=0.16 ev=0.04 main=0.02 draw=0.10 vb=0.02 aud=0.02 vk=18.71 gpuDraw=0.22 gpuTot=0.35) | audQ=[2656..3232]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=61 ticks=61 draws=61 auds=61 slow=0 | avg(dt=16.67 cpu=0.29 ev=0.03 main=0.05 draw=0.17 vb=0.01 aud=0.04 vk=16.37 gpuDraw=0.07 gpuTot=0.11) | max(dt=19.68 cpu=1.28 ev=0.07 main=0.75 draw=0.62 vb=0.04 aud=0.13 vk=19.55 gpuDraw=0.17 gpuTot=0.20) | audQ=[2624..3200]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=24 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=61 ticks=61 draws=61 auds=61 slow=0 | avg(dt=16.58 cpu=0.67 ev=0.03 main=0.05 draw=0.47 vb=0.01 aud=0.12 vk=15.84 gpuDraw=0.25 gpuTot=0.34) | max(dt=20.37 cpu=1.00 ev=0.07 main=0.15 draw=0.66 vb=0.03 aud=0.19 vk=19.71 gpuDraw=0.66 gpuTot=0.91) | audQ=[2720..3520]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=61 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=60 slow=0 | avg(dt=16.65 cpu=0.65 ev=0.03 main=0.04 draw=0.45 vb=0.01 aud=0.11 vk=16.05 gpuDraw=0.23 gpuTot=0.31) | max(dt=19.94 cpu=0.90 ev=0.10 main=0.07 draw=0.64 vb=0.05 aud=0.18 vk=19.30 gpuDraw=0.72 gpuTot=0.97) | audQ=[2912..3424]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[SPIKE] dt=98.51 cpu=0.93 (ev=0.07 main=0.18 draw=0.44 vb=0.03 aud=0.20) vk=12.97 gpu=(draw=0.09 tot=0.20) ticks=5 audQ=4672
+[SPIKE] dt=69.50 cpu=0.76 (ev=0.03 main=0.22 draw=0.48 vb=0.03 aud=0.00) vk=15.92 gpu=(draw=0.09 tot=0.13) ticks=5 audQ=4160
+[SPIKE] dt=83.75 cpu=0.97 (ev=0.05 main=0.19 draw=0.51 vb=0.03 aud=0.19) vk=16.95 gpu=(draw=0.11 tot=0.15) ticks=5 audQ=4736
+[SPIKE] dt=89.73 cpu=0.81 (ev=0.04 main=0.20 draw=0.44 vb=0.03 aud=0.10) vk=14.87 gpu=(draw=0.72 tot=0.96) ticks=5 audQ=4512
+[SPIKE] dt=78.54 cpu=0.89 (ev=0.03 main=0.18 draw=0.53 vb=0.03 aud=0.12) vk=16.34 gpu=(draw=0.14 tot=0.19) ticks=5 audQ=4800
+[SPIKE] dt=86.48 cpu=2.06 (ev=0.06 main=1.37 draw=0.47 vb=0.02 aud=0.14) vk=13.83 gpu=(draw=0.09 tot=0.13) ticks=5 audQ=4576
+[SPIKE] dt=79.71 cpu=0.41 (ev=0.02 main=0.09 draw=0.09 vb=0.04 aud=0.18) vk=17.19 gpu=(draw=0.72 tot=0.93) ticks=5 audQ=4864
+[SPIKE] dt=88.22 cpu=0.28 (ev=0.03 main=0.06 draw=0.05 vb=0.03 aud=0.11) vk=15.36 gpu=(draw=0.39 tot=0.47) ticks=5 audQ=4640
+[SPIKE] dt=78.40 cpu=0.18 (ev=0.03 main=0.08 draw=0.04 vb=0.03 aud=0.00) vk=16.83 gpu=(draw=0.09 tot=0.17) ticks=5 audQ=4128
+[SPIKE] dt=85.24 cpu=0.35 (ev=0.02 main=0.05 draw=0.07 vb=0.03 aud=0.18) vk=16.92 gpu=(draw=0.08 tot=0.12) ticks=5 audQ=4704
+[SPIKE] dt=86.47 cpu=0.10 (ev=0.01 main=0.03 draw=0.03 vb=0.02 aud=0.00) vk=16.96 gpu=(draw=0.56 tot=0.81) ticks=5 audQ=4192
+[SPIKE] dt=85.58 cpu=0.49 (ev=0.04 main=0.04 draw=0.06 vb=0.04 aud=0.31) vk=16.01 gpu=(draw=0.17 tot=0.25) ticks=5 audQ=4768
+[SPIKE] dt=82.55 cpu=0.35 (ev=0.02 main=0.13 draw=0.04 vb=0.03 aud=0.12) vk=16.08 gpu=(draw=0.28 tot=0.40) ticks=5 audQ=4544
+[SPIKE] dt=82.42 cpu=1.09 (ev=0.04 main=0.15 draw=0.73 vb=0.03 aud=0.14) vk=16.08 gpu=(draw=0.13 tot=0.17) ticks=5 audQ=4832
+[SPIKE] dt=86.03 cpu=1.15 (ev=0.03 main=0.16 draw=0.72 vb=0.04 aud=0.20) vk=14.05 gpu=(draw=0.11 tot=0.17) ticks=5 audQ=4608
+[SPIKE] dt=76.10 cpu=0.93 (ev=0.02 main=0.19 draw=0.68 vb=0.03 aud=0.00) vk=15.66 gpu=(draw=0.08 tot=0.12) ticks=5 audQ=4096
+[SPIKE] dt=83.19 cpu=1.25 (ev=0.03 main=0.16 draw=0.72 vb=0.04 aud=0.31) vk=16.65 gpu=(draw=0.07 tot=0.11) ticks=5 audQ=4672
+[SPIKE] dt=89.73 cpu=1.07 (ev=0.03 main=0.16 draw=0.72 vb=0.04 aud=0.13) vk=14.59 gpu=(draw=0.07 tot=0.11) ticks=5 audQ=4448
+[SPIKE] dt=78.71 cpu=1.21 (ev=0.06 main=0.23 draw=0.72 vb=0.04 aud=0.16) vk=17.62 gpu=(draw=0.13 tot=0.19) ticks=5 audQ=4736
+[SPIKE] dt=94.11 cpu=1.07 (ev=0.03 main=0.18 draw=0.70 vb=0.03 aud=0.13) vk=15.06 gpu=(draw=0.56 tot=0.82) ticks=5 audQ=4512
+[SPIKE] dt=80.83 cpu=1.07 (ev=0.03 main=0.17 draw=0.71 vb=0.04 aud=0.13) vk=15.00 gpu=(draw=0.10 tot=0.15) ticks=5 audQ=4800
+[SPIKE] dt=80.50 cpu=1.10 (ev=0.02 main=0.15 draw=0.76 vb=0.03 aud=0.13) vk=16.08 gpu=(draw=0.10 tot=0.14) ticks=5 audQ=4576
+[SPIKE] dt=86.19 cpu=1.26 (ev=0.04 main=0.17 draw=0.78 vb=0.04 aud=0.24) vk=14.78 gpu=(draw=0.15 tot=0.21) ticks=5 audQ=4864
+[SPIKE] dt=80.48 cpu=1.19 (ev=0.05 main=0.17 draw=0.75 vb=0.04 aud=0.19) vk=16.59 gpu=(draw=0.11 tot=0.17) ticks=5 audQ=4640
+[SPIKE] dt=88.99 cpu=1.01 (ev=0.03 main=0.14 draw=0.70 vb=0.03 aud=0.12) vk=13.71 gpu=(draw=0.13 tot=0.18) ticks=5 audQ=4416
+[SPIKE] dt=73.79 cpu=0.96 (ev=0.02 main=0.13 draw=0.65 vb=0.03 aud=0.13) vk=16.65 gpu=(draw=0.14 tot=0.19) ticks=5 audQ=4704
+[SPIKE] dt=88.26 cpu=0.97 (ev=0.02 main=0.13 draw=0.60 vb=0.03 aud=0.19) vk=14.65 gpu=(draw=0.09 tot=0.13) ticks=5 audQ=4480
+[SPIKE] dt=78.30 cpu=1.11 (ev=0.03 main=0.17 draw=0.72 vb=0.04 aud=0.16) vk=17.62 gpu=(draw=0.12 tot=0.17) ticks=5 audQ=4768
+[SPIKE] dt=94.16 cpu=1.19 (ev=0.09 main=0.17 draw=0.73 vb=0.04 aud=0.16) vk=13.64 gpu=(draw=0.09 tot=0.12) ticks=6 audQ=4544
+[SPIKE] dt=74.17 cpu=0.85 (ev=0.02 main=0.05 draw=0.63 vb=0.03 aud=0.11) vk=15.83 gpu=(draw=0.10 tot=0.15) ticks=4 audQ=4832
+[SPIKE] dt=83.52 cpu=0.95 (ev=0.02 main=0.09 draw=0.63 vb=0.04 aud=0.17) vk=16.37 gpu=(draw=0.21 tot=0.30) ticks=5 audQ=4608
+[SPIKE] dt=86.77 cpu=0.74 (ev=0.02 main=0.04 draw=0.64 vb=0.03 aud=0.00) vk=15.62 gpu=(draw=0.21 tot=0.30) ticks=5 audQ=4096
+[SPIKE] dt=81.98 cpu=1.69 (ev=0.02 main=0.77 draw=0.67 vb=0.03 aud=0.19) vk=16.87 gpu=(draw=0.18 tot=0.25) ticks=5 audQ=4672
+[SPIKE] dt=93.49 cpu=0.42 (ev=0.04 main=0.19 draw=0.05 vb=0.03 aud=0.11) vk=14.23 gpu=(draw=0.33 tot=0.46) ticks=6 audQ=4448
+[SPIKE] dt=73.49 cpu=0.50 (ev=0.03 main=0.20 draw=0.07 vb=0.03 aud=0.17) vk=17.51 gpu=(draw=0.13 tot=0.19) ticks=4 audQ=4736
+[SPIKE] dt=90.28 cpu=0.40 (ev=0.04 main=0.18 draw=0.05 vb=0.03 aud=0.10) vk=14.14 gpu=(draw=0.40 tot=0.54) ticks=6 audQ=4512
+[SPIKE] dt=72.83 cpu=0.39 (ev=0.03 main=0.16 draw=0.05 vb=0.02 aud=0.14) vk=18.43 gpu=(draw=0.20 tot=0.33) ticks=4 audQ=4800
+[SPIKE] dt=94.30 cpu=0.67 (ev=0.03 main=0.39 draw=0.08 vb=0.04 aud=0.13) vk=13.91 gpu=(draw=0.05 tot=0.09) ticks=6 audQ=4576
+[SPIKE] dt=73.06 cpu=0.39 (ev=0.03 main=0.12 draw=0.06 vb=0.02 aud=0.16) vk=16.58 gpu=(draw=0.09 tot=0.15) ticks=4 audQ=4864
+[SPIKE] dt=84.96 cpu=0.34 (ev=0.02 main=0.12 draw=0.05 vb=0.02 aud=0.13) vk=18.51 gpu=(draw=0.50 tot=0.75) ticks=5 audQ=4640
+[1s] fps=60 ticks=220 draws=60 auds=61 slow=40 | avg(dt=61.30 cpu=0.78 ev=0.03 main=0.14 draw=0.44 vb=0.03 aud=0.14 vk=15.87 gpuDraw=0.21 gpuTot=0.30) | max(dt=98.51 cpu=2.06 ev=0.09 main=1.37 draw=0.78 vb=0.04 aud=0.31 vk=19.00 gpuDraw=0.72 gpuTot=0.96) | audQ=[2848..4864]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=48 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.11)
+[SPIKE] dt=84.22 cpu=0.59 (ev=0.06 main=0.27 draw=0.07 vb=0.03 aud=0.15) vk=17.92 gpu=(draw=0.24 tot=0.36) ticks=5 audQ=4160
+[SPIKE] dt=92.58 cpu=0.47 (ev=0.03 main=0.21 draw=0.06 vb=0.04 aud=0.14) vk=14.85 gpu=(draw=0.07 tot=0.11) ticks=5 audQ=4448
+[SPIKE] dt=76.77 cpu=0.41 (ev=0.02 main=0.14 draw=0.06 vb=0.03 aud=0.16) vk=17.10 gpu=(draw=0.07 tot=0.11) ticks=5 audQ=4224
+[SPIKE] dt=87.86 cpu=3.12 (ev=0.04 main=2.93 draw=0.06 vb=0.03 aud=0.07) vk=13.46 gpu=(draw=0.07 tot=0.10) ticks=5 audQ=4800
+[SPIKE] dt=83.04 cpu=0.74 (ev=0.03 main=0.57 draw=0.06 vb=0.09 aud=0.00) vk=16.62 gpu=(draw=0.13 tot=0.19) ticks=5 audQ=4288
+[SPIKE] dt=87.06 cpu=1.07 (ev=0.03 main=0.80 draw=0.07 vb=0.05 aud=0.13) vk=13.92 gpu=(draw=0.39 tot=0.52) ticks=5 audQ=4864
+[SPIKE] dt=75.15 cpu=1.02 (ev=0.02 main=0.89 draw=0.06 vb=0.04 aud=0.00) vk=16.81 gpu=(draw=0.17 tot=0.22) ticks=5 audQ=4352
+[1s] fps=61 ticks=88 draws=60 auds=60 slow=7 | avg(dt=24.24 cpu=0.40 ev=0.03 main=0.20 draw=0.06 vb=0.02 aud=0.09 vk=16.15 gpuDraw=0.25 gpuTot=0.33) | max(dt=92.58 cpu=3.12 ev=0.06 main=2.93 draw=0.08 vb=0.09 aud=0.21 vk=18.83 gpuDraw=0.94 gpuTot=1.19) | audQ=[2848..4864]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=45 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=60 slow=0 | avg(dt=16.67 cpu=0.31 ev=0.03 main=0.12 draw=0.06 vb=0.01 aud=0.09 vk=16.36 gpuDraw=0.29 gpuTot=0.37) | max(dt=19.38 cpu=0.41 ev=0.05 main=0.16 draw=0.11 vb=0.02 aud=0.15 vk=19.03 gpuDraw=0.93 gpuTot=1.18) | audQ=[3104..3680]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=60 slow=0 | avg(dt=16.74 cpu=0.38 ev=0.03 main=0.12 draw=0.06 vb=0.01 aud=0.14 vk=16.32 gpuDraw=0.32 gpuTot=0.39) | max(dt=19.22 cpu=0.88 ev=0.06 main=0.26 draw=0.14 vb=0.05 aud=0.49 vk=18.79 gpuDraw=0.94 gpuTot=1.19) | audQ=[2912..3552]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[SPIKE] dt=33.33 cpu=0.39 (ev=0.05 main=0.14 draw=0.09 vb=0.01 aud=0.11) vk=17.10 gpu=(draw=0.28 tot=1.66) ticks=1 audQ=1056
+[1s] fps=60 ticks=57 draws=57 auds=57 slow=1 | avg(dt=16.11 cpu=0.34 ev=0.03 main=0.11 draw=0.06 vb=0.01 aud=0.13 vk=16.33 gpuDraw=0.27 gpuTot=0.98) | max(dt=33.33 cpu=0.65 ev=0.09 main=0.21 draw=0.11 vb=0.05 aud=0.42 vk=64.16 gpuDraw=0.94 gpuTot=2.61) | audQ=[576..4128]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=57 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=61 slow=0 | avg(dt=16.71 cpu=0.35 ev=0.04 main=0.11 draw=0.06 vb=0.02 aud=0.13 vk=16.35 gpuDraw=0.17 gpuTot=1.18) | max(dt=19.46 cpu=0.75 ev=0.08 main=0.16 draw=0.13 vb=0.11 aud=0.48 vk=19.15 gpuDraw=0.45 gpuTot=2.20) | audQ=[480..1856]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=60 ticks=60 draws=60 auds=60 slow=0 | avg(dt=16.72 cpu=0.37 ev=0.03 main=0.12 draw=0.06 vb=0.01 aud=0.15 vk=16.28 gpuDraw=0.18 gpuTot=1.16) | max(dt=19.27 cpu=0.74 ev=0.06 main=0.17 draw=0.09 vb=0.02 aud=0.50 vk=18.86 gpuDraw=0.94 gpuTot=2.87) | audQ=[1248..1824]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=60 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[SPIKE] dt=33.33 cpu=0.53 (ev=0.14 main=0.13 draw=0.06 vb=0.01 aud=0.18) vk=10.95 gpu=(draw=0.12 tot=0.82) ticks=1 audQ=800
+[SPIKE] dt=33.33 cpu=0.49 (ev=0.04 main=0.13 draw=0.07 vb=0.02 aud=0.24) vk=18.74 gpu=(draw=0.19 tot=0.24) ticks=1 audQ=704
+[1s] fps=53 ticks=50 draws=50 auds=55 slow=2 | avg(dt=16.10 cpu=0.37 ev=0.03 main=0.11 draw=0.06 vb=0.01 aud=0.15 vk=18.76 gpuDraw=0.21 gpuTot=1.20) | max(dt=33.33 cpu=1.02 ev=0.14 main=0.26 draw=0.24 vb=0.04 aud=0.47 vk=152.39 gpuDraw=0.47 gpuTot=2.90) | audQ=[0..3488]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=50 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)
+[1s] fps=61 ticks=61 draws=61 auds=61 slow=0 | avg(dt=16.68 cpu=0.38 ev=0.03 main=0.13 draw=0.07 vb=0.01 aud=0.14 vk=16.30 gpuDraw=0.41 gpuTot=0.52) | max(dt=19.18 cpu=0.79 ev=0.09 main=0.24 draw=0.12 vb=0.03 aud=0.53 vk=18.81 gpuDraw=0.95 gpuTot=1.20) | audQ=[1536..2048]
+[1s-draw] direct=0 slowPath=0 (win=0 blend=0 semi=0 wId=61 hit=0 miss=0) | avg(oam=0.00 bd=0.00 bg0=0.00 bg1=0.00 bg2=0.00 bg3=0.00 spr=0.00 glow=0.00 scan=0.00 comp=0.00 dma=0.00)

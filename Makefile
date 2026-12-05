@@ -572,14 +572,6 @@ ifneq ($(NODEP),1)
 -include $(addprefix $(OBJ_DIR)/,$(DATA_ASM_SRCS:.s=.d))
 endif
 
-$(ASSETS_DIR_NAME)/embedded_shader.h: shader.slangp shader.slang
-	@mkdir -p $(dir $@)
-	xxd -i shader.slangp > $@
-	xxd -i shader.slang >> $@
-
-$(C_BUILDDIR)/platform/vulkan_shader.o: $(ASSETS_DIR_NAME)/embedded_shader.h
-$(C_BUILDDIR)/platform/vulkan_shader.d: $(ASSETS_DIR_NAME)/embedded_shader.h
-
 $(ASSETS_DIR_NAME)/embedded_icon.h: $(C_SUBDIR)/platform/win32res/icon.bmp
 	@mkdir -p $(dir $@)
 	(cd $(C_SUBDIR)/platform/win32res && xxd -i icon.bmp) > $(abspath $@)

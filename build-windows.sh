@@ -207,13 +207,13 @@ check_tools
 
 if [[ "$BITS" == 64 || "$BITS" == all ]]; then
     check_windows_deps x86_64-w64-mingw32
-    ensure_librashader win64
+    # librashader replaced by native lcd_perfect Vulkan pipeline
     build_windows 1 64
 fi
 
 if [[ "$BITS" == 32 || "$BITS" == all ]]; then
     check_windows_deps i686-w64-mingw32
-    ensure_librashader win32
+    # librashader replaced by native lcd_perfect Vulkan pipeline
     build_windows 0 32
 fi
 

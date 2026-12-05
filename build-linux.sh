@@ -193,13 +193,13 @@ build_linux() {
 }
 
 if [[ "$BITS" == 64 || "$BITS" == all ]]; then
-    ensure_librashader linux64
+    # librashader replaced by native lcd_perfect Vulkan pipeline
     build_linux 1 64
 fi
 
 if [[ "$BITS" == 32 || "$BITS" == all ]]; then
     check_linux32_toolchain
-    ensure_librashader linux32
+    # librashader replaced by native lcd_perfect Vulkan pipeline
     build_linux 0 32
 fi
 
