@@ -21,6 +21,9 @@ const struct Tileset gTileset_Petalburg =
     .metatiles = gMetatiles_Petalburg,
     .metatileAttributes = gMetatileAttributes_Petalburg,
     .callback = InitTilesetAnim_Petalburg,
+    .palettesSummer = gTilesetPalettes_Petalburg_Summer,
+    .palettesAutumn = gTilesetPalettes_Petalburg_Autumn,
+    .palettesWinter = gTilesetPalettes_Petalburg_Winter,
 };
 
 const struct Tileset gTileset_Rustboro =
@@ -32,6 +35,9 @@ const struct Tileset gTileset_Rustboro =
     .metatiles = gMetatiles_Rustboro,
     .metatileAttributes = gMetatileAttributes_Rustboro,
     .callback = InitTilesetAnim_Rustboro,
+    .palettesSummer = gTilesetPalettes_Rustboro_Summer,
+    .palettesAutumn = gTilesetPalettes_Rustboro_Autumn,
+    .palettesWinter = gTilesetPalettes_Rustboro_Winter,
 };
 
 const struct Tileset gTileset_Dewford =
@@ -43,6 +49,9 @@ const struct Tileset gTileset_Dewford =
     .metatiles = gMetatiles_Dewford,
     .metatileAttributes = gMetatileAttributes_Dewford,
     .callback = InitTilesetAnim_Dewford,
+    .palettesSummer = gTilesetPalettes_Dewford_Summer,
+    .palettesAutumn = gTilesetPalettes_Dewford_Autumn,
+    .palettesWinter = gTilesetPalettes_Dewford_Winter,
 };
 
 const struct Tileset gTileset_Slateport =
@@ -54,6 +63,9 @@ const struct Tileset gTileset_Slateport =
     .metatiles = gMetatiles_Slateport,
     .metatileAttributes = gMetatileAttributes_Slateport,
     .callback = InitTilesetAnim_Slateport,
+    .palettesSummer = gTilesetPalettes_Slateport_Summer,
+    .palettesAutumn = gTilesetPalettes_Slateport_Autumn,
+    .palettesWinter = gTilesetPalettes_Slateport_Winter,
 };
 
 const struct Tileset gTileset_Mauville =
@@ -65,6 +77,9 @@ const struct Tileset gTileset_Mauville =
     .metatiles = gMetatiles_Mauville,
     .metatileAttributes = gMetatileAttributes_Mauville,
     .callback = InitTilesetAnim_Mauville,
+    .palettesSummer = gTilesetPalettes_Mauville_Summer,
+    .palettesAutumn = gTilesetPalettes_Mauville_Autumn,
+    .palettesWinter = gTilesetPalettes_Mauville_Winter,
 };
 
 const struct Tileset gTileset_Lavaridge =
@@ -76,6 +91,9 @@ const struct Tileset gTileset_Lavaridge =
     .metatiles = gMetatiles_Lavaridge,
     .metatileAttributes = gMetatileAttributes_Lavaridge,
     .callback = InitTilesetAnim_Lavaridge,
+    .palettesSummer = gTilesetPalettes_Lavaridge_Summer,
+    .palettesAutumn = gTilesetPalettes_Lavaridge_Autumn,
+    .palettesWinter = gTilesetPalettes_Lavaridge_Winter,
 };
 
 const struct Tileset gTileset_Fallarbor =
@@ -87,6 +105,9 @@ const struct Tileset gTileset_Fallarbor =
     .metatiles = gMetatiles_Fallarbor,
     .metatileAttributes = gMetatileAttributes_Fallarbor,
     .callback = InitTilesetAnim_Fallarbor,
+    .palettesSummer = gTilesetPalettes_Fallarbor_Summer,
+    .palettesAutumn = gTilesetPalettes_Fallarbor_Autumn,
+    .palettesWinter = gTilesetPalettes_Fallarbor_Winter,
 };
 
 const struct Tileset gTileset_Fortree =
@@ -98,6 +119,9 @@ const struct Tileset gTileset_Fortree =
     .metatiles = gMetatiles_Fortree,
     .metatileAttributes = gMetatileAttributes_Fortree,
     .callback = InitTilesetAnim_Fortree,
+    .palettesSummer = gTilesetPalettes_Fortree_Summer,
+    .palettesAutumn = gTilesetPalettes_Fortree_Autumn,
+    .palettesWinter = gTilesetPalettes_Fortree_Winter,
 };
 
 const struct Tileset gTileset_Lilycove =
@@ -109,6 +133,9 @@ const struct Tileset gTileset_Lilycove =
     .metatiles = gMetatiles_Lilycove,
     .metatileAttributes = gMetatileAttributes_Lilycove,
     .callback = InitTilesetAnim_Lilycove,
+    .palettesSummer = gTilesetPalettes_Lilycove_Summer,
+    .palettesAutumn = gTilesetPalettes_Lilycove_Autumn,
+    .palettesWinter = gTilesetPalettes_Lilycove_Winter,
 };
 
 const struct Tileset gTileset_Mossdeep =
@@ -120,6 +147,9 @@ const struct Tileset gTileset_Mossdeep =
     .metatiles = gMetatiles_Mossdeep,
     .metatileAttributes = gMetatileAttributes_Mossdeep,
     .callback = InitTilesetAnim_Mossdeep,
+    .palettesSummer = gTilesetPalettes_Mossdeep_Summer,
+    .palettesAutumn = gTilesetPalettes_Mossdeep_Autumn,
+    .palettesWinter = gTilesetPalettes_Mossdeep_Winter,
 };
 
 const struct Tileset gTileset_EverGrande =
@@ -131,6 +161,9 @@ const struct Tileset gTileset_EverGrande =
     .metatiles = gMetatiles_EverGrande,
     .metatileAttributes = gMetatileAttributes_EverGrande,
     .callback = InitTilesetAnim_EverGrande,
+    .palettesSummer = gTilesetPalettes_EverGrande_Summer,
+    .palettesAutumn = gTilesetPalettes_EverGrande_Autumn,
+    .palettesWinter = gTilesetPalettes_EverGrande_Winter,
 };
 
 const struct Tileset gTileset_Pacifidlog =
@@ -142,6 +175,9 @@ const struct Tileset gTileset_Pacifidlog =
     .metatiles = gMetatiles_Pacifidlog,
     .metatileAttributes = gMetatileAttributes_Pacifidlog,
     .callback = InitTilesetAnim_Pacifidlog,
+    .palettesSummer = gTilesetPalettes_Pacifidlog_Summer,
+    .palettesAutumn = gTilesetPalettes_Pacifidlog_Autumn,
+    .palettesWinter = gTilesetPalettes_Pacifidlog_Winter,
 };
 
 const struct Tileset gTileset_Sootopolis =
@@ -164,6 +200,9 @@ const struct Tileset gTileset_BattleFrontierOutsideWest =
     .metatiles = gMetatiles_BattleFrontierOutsideWest,
     .metatileAttributes = gMetatileAttributes_BattleFrontierOutsideWest,
     .callback = InitTilesetAnim_BattleFrontierOutsideWest,
+    .palettesSummer = gTilesetPalettes_BattleFrontierOutsideWest_Summer,
+    .palettesAutumn = gTilesetPalettes_BattleFrontierOutsideWest_Autumn,
+    .palettesWinter = gTilesetPalettes_BattleFrontierOutsideWest_Winter,
 };
 
 const struct Tileset gTileset_BattleFrontierOutsideEast =
@@ -175,6 +214,9 @@ const struct Tileset gTileset_BattleFrontierOutsideEast =
     .metatiles = gMetatiles_BattleFrontierOutsideEast,
     .metatileAttributes = gMetatileAttributes_BattleFrontierOutsideEast,
     .callback = InitTilesetAnim_BattleFrontierOutsideEast,
+    .palettesSummer = gTilesetPalettes_BattleFrontierOutsideEast_Summer,
+    .palettesAutumn = gTilesetPalettes_BattleFrontierOutsideEast_Autumn,
+    .palettesWinter = gTilesetPalettes_BattleFrontierOutsideEast_Winter,
 };
 
 const struct Tileset gTileset_Building =
@@ -761,6 +803,9 @@ const struct Tileset gTileset_IslandHarbor =
     .metatiles = gMetatiles_IslandHarbor,
     .metatileAttributes = gMetatileAttributes_IslandHarbor,
     .callback = NULL,
+    .palettesSummer = gTilesetPalettes_IslandHarbor_Summer,
+    .palettesAutumn = gTilesetPalettes_IslandHarbor_Autumn,
+    .palettesWinter = gTilesetPalettes_IslandHarbor_Winter,
 };
 
 const struct Tileset gTileset_TrainerHill =

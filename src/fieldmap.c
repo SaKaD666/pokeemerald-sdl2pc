@@ -862,11 +862,21 @@ static void UNUSED ApplyGlobalTintToPaletteSlot(u8 slot, u8 count)
 
 }
 
-static const u16 (*GetTilesetPalettesForSeason(struct Tileset const *tileset))[16]
+// Season used for the tileset palettes currently loaded in the palette buffers.
+// It is only refreshed when the primary palettes are loaded, so the primary and
+// secondary tilesets always agree (see LoadMapTilesetPalettes).
+static u8 sLoadedSeason = SEASON_SPRING;
+
+u8 GetLoadedSeason(void)
+{
+    return sLoadedSeason;
+}
+
+const u16 (*GetTilesetPalettesForSeason(struct Tileset const *tileset))[16]
 {
     const u16 (*palettes)[16] = NULL;
 
-    switch (GetCurrentSeason())
+    switch (sLoadedSeason)
     {
     case SEASON_SUMMER:
         palettes = tileset->palettesSummer;
@@ -926,6 +936,7 @@ void CopySecondaryTilesetToVramUsingHeap(struct MapLayout const *mapLayout)
 
 static void LoadPrimaryTilesetPalette(struct MapLayout const *mapLayout)
 {
+    sLoadedSeason = GetCurrentSeason();
     LoadTilesetPalette(mapLayout->primaryTileset, BG_PLTT_ID(0), NUM_PALS_IN_PRIMARY * PLTT_SIZE_4BPP);
 }
 

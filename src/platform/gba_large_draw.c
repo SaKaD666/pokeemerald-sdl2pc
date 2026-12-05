@@ -488,13 +488,13 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
                         cachedWeatherTileset = source->tileset;
                         cachedWeatherPalNum = paletteNum;
                         for (unsigned int p = 1; p < 16; p++)
-                            dstWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][p]);
+                            dstWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, GetTilesetPalettesForSeason(source->tileset)[paletteNum][p]);
                     }
                     tilePal = dstWeatherPal;
                 }
                 else
                 {
-                    tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
+                    tilePal = isFieldSecPal ? GetTilesetPalettesForSeason(source->tileset)[paletteNum] : &pal[16 * paletteNum];
                 }
                 if (populateCache && cacheCount < BG_ROW_CACHE_MAX_TILES)
                 {
@@ -656,7 +656,7 @@ static bool RenderBGScanline(int bgNum, uint16_t control, uint16_t hoffs, uint16
             {
                 hasPixels = true;
                 if (source != NULL && paletteNum >= NUM_PALS_IN_PRIMARY && paletteNum < NUM_PALS_TOTAL)
-                    line[x] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][pixel]) | 0x8000;
+                    line[x] = GetDisplayedFieldPaletteWeatherColor(paletteNum, GetTilesetPalettesForSeason(source->tileset)[paletteNum][pixel]) | 0x8000;
                 else
                     line[x] = pal[16 * paletteNum + pixel] | 0x8000;
             }
@@ -2823,7 +2823,7 @@ void FillGpuFieldSecBuffer(void *dst)
             {
                 for (unsigned int c = 0; c < 16; c++)
                 {
-                    uint16_t col = src->tileset->palettes[p][c];
+                    uint16_t col = GetTilesetPalettesForSeason(src->tileset)[p][c];
                     if (DayNight_IsLitWindowActive() && (DayNight_GetLitWindowMask((u8)p) & (1u << c)) != 0)
                         col = DayNight_GetWindowColor((u8)c, col);
                     else if (!sFrameWeatherIdentity && p >= NUM_PALS_IN_PRIMARY && p < NUM_PALS_TOTAL && c > 0)
@@ -3092,13 +3092,13 @@ static void RenderBG4bppTileRows(int bgNum, uint16_t control, uint16_t hoffs, ui
                     cachedWeatherTileset = source->tileset;
                     cachedWeatherPalNum = paletteNum;
                     for (unsigned int p = 1; p < 16; p++)
-                        cachedWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, source->tileset->palettes[paletteNum][p]);
+                        cachedWeatherPal[p] = GetDisplayedFieldPaletteWeatherColor(paletteNum, GetTilesetPalettesForSeason(source->tileset)[paletteNum][p]);
                 }
                 tilePal = cachedWeatherPal;
             }
             else
             {
-                tilePal = isFieldSecPal ? source->tileset->palettes[paletteNum] : &pal[16 * paletteNum];
+                tilePal = isFieldSecPal ? GetTilesetPalettesForSeason(source->tileset)[paletteNum] : &pal[16 * paletteNum];
             }
 
             for (unsigned int r = 0; r < rows; r++)

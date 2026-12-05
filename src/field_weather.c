@@ -285,15 +285,11 @@ static void Task_WeatherMain(u8 taskId)
         if ((gMain.vblankCounter1 & 63) == 0)
 #endif
         {
-            static u8 sLastSeason = 0xFF;
-            u8 season = GetCurrentSeason();
-
-            if (sLastSeason != 0xFF && season != sLastSeason)
+            if (GetCurrentSeason() != GetLoadedSeason())
             {
                 LoadMapTilesetPalettes(gMapHeader.mapLayout);
                 sLastDayNightTintKey = ~tintKey;
             }
-            sLastSeason = season;
         }
 
         if (litWindows != sLastLitWindowsActive)
