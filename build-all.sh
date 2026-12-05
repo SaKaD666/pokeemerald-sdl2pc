@@ -140,6 +140,40 @@ ensure_mingw_vulkan() {
     printf 'MinGW Vulkan dependencies ready.\n'
 }
 
+ensure_mingw_sdl2() {
+    local sdk64="$SDL2_DIR/x86_64-w64-mingw32"
+    local sdk32="$SDL2_DIR/i686-w64-mingw32"
+    local url="https://archive.org/download/sdl-2-2.0.16/SDL2-devel-2.0.16-mingw.tar.gz"
+    local tmp archive
+
+    if [[ -f "$sdk64/include/SDL2/SDL.h" && -f "$sdk64/lib/libSDL2.a" && -f "$sdk64/lib/libSDL2main.a" \
+       && -f "$sdk32/include/SDL2/SDL.h" && -f "$sdk32/lib/libSDL2.a" && -f "$sdk32/lib/libSDL2main.a" ]]; then
+        return 0
+    fi
+
+    for tool in curl tar; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            printf 'Missing required tool "%s" to download MinGW SDL2 dependencies.\n' "$tool" >&2
+            exit 1
+        fi
+    done
+
+    tmp="$(mktemp -d)"
+    archive="$tmp/SDL2-devel-2.0.16-mingw.tar.gz"
+    printf 'Downloading SDL2 2.0.16 MinGW SDK...\n'
+    if ! curl --fail --location --silent --show-error "$url" --output "$archive"; then
+        rm -rf -- "$tmp"
+        printf 'Could not download SDL2 MinGW SDK from %s\n' "$url" >&2
+        exit 1
+    fi
+
+    mkdir -p "$SDL2_DIR"
+    tar -xzf "$archive" -C "$SDL2_DIR" --strip-components=1 \
+        SDL2-2.0.16/x86_64-w64-mingw32 SDL2-2.0.16/i686-w64-mingw32
+    rm -rf -- "$tmp"
+    printf 'MinGW SDL2 dependencies ready.\n'
+}
+
 if ! pkg-config --exists sdl2 libpng vulkan; then
     printf 'Linux SDL2, libpng, and Vulkan development packages are required; see INSTALL_PC.md.\n' >&2
     exit 1
@@ -173,17 +207,19 @@ check_linux32_link_dependencies() {
 
 check_linux32_link_dependencies
 
+ensure_mingw_sdl2
+
 sdk="$SDL2_DIR/x86_64-w64-mingw32"
 if [[ ! -f "$sdk/include/SDL2/SDL.h" || ! -f "$sdk/lib/libSDL2.a" || ! -f "$sdk/lib/libSDL2main.a" ]]; then
     printf 'The 64-bit SDL2 MinGW SDK is missing or incomplete: %s\n' "$sdk" >&2
-    printf 'Install it as described in INSTALL_PC.md.\n' >&2
+    printf 'Install it as described in INSTALL.md.\n' >&2
     exit 1
 fi
 
 sdk="$SDL2_DIR/i686-w64-mingw32"
 if [[ ! -f "$sdk/include/SDL2/SDL.h" || ! -f "$sdk/lib/libSDL2.a" || ! -f "$sdk/lib/libSDL2main.a" ]]; then
     printf 'The 32-bit SDL2 MinGW SDK is missing or incomplete: %s\n' "$sdk" >&2
-    printf 'Install it as described in INSTALL_PC.md.\n' >&2
+    printf 'Install it as described in INSTALL.md.\n' >&2
     exit 1
 fi
 

@@ -6,6 +6,7 @@
 
 #include <SDL2/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
+#include "platform/vulkan_video.h"
 #include "platform/gpu_renderer.h"
 #include "embedded_gba_compute.h"
 
@@ -23,7 +24,6 @@ extern void DayNight_FillGpuGlowData(void *out);
 
 #include "gba/defines.h"
 #include "platform/vulkan_shader.h"
-#include "platform/vulkan_video.h"
 
 #define VULKAN_FRAMES_IN_FLIGHT 2
 
