@@ -2779,13 +2779,23 @@ uint32_t gGpuSnapshotOamHandles[256];
 uint8_t gGpuSnapshotOamMatrices[512];
 bool gGpuSnapshotValid = false;
 
-void FillGpuFieldSecBuffer(void *dst)
+struct GpuFieldSecCache
+{
+    const struct FieldTileSource *slots[4];
+    bool litWindow;
+};
+
+static struct GpuFieldSecCache sGpuFieldSecCache[4];
+
+void FillGpuFieldSecBuffer(void *dst, uint32_t frameIdx)
 {
     uint8_t *out = (uint8_t *)dst;
     uint8_t *tileMap = out;
     uint16_t *secPals = (uint16_t *)(out + 2048);
     uint8_t *secTiles = out + 4096;
     const struct FieldTileSource *slots[4] = { NULL, NULL, NULL, NULL };
+    struct GpuFieldSecCache *cache = &sGpuFieldSecCache[frameIdx & 3u];
+    bool litWindow = DayNight_IsLitWindowActive();
     int slotCount = 0;
 
     memset(tileMap, 0, 2048);
@@ -2817,8 +2827,12 @@ void FillGpuFieldSecBuffer(void *dst)
         {
             found = slotCount++;
             slots[found] = src;
-            memcpy(secTiles + found * 16384, src->tiles, 16384);
-            DayNight_PatchTilesetData(src->tileset, secTiles + found * 16384);
+            if (cache->slots[found] != src || cache->litWindow != litWindow)
+            {
+                memcpy(secTiles + found * 16384, src->tiles, 16384);
+                DayNight_PatchTilesetData(src->tileset, secTiles + found * 16384);
+                cache->slots[found] = src;
+            }
             for (unsigned int p = 0; p < 16; p++)
             {
                 for (unsigned int c = 0; c < 16; c++)
@@ -2835,6 +2849,7 @@ void FillGpuFieldSecBuffer(void *dst)
         if (found >= 0)
             tileMap[idx] = (uint8_t)(found + 1);
     }
+    cache->litWindow = litWindow;
 }
 
 void FillGpuOamHandles(uint32_t *dst)

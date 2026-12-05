@@ -823,7 +823,8 @@ void main()
         if (needBot && botPrio > 0)
             botColor = ApplyGlow(pos, botColor);
     }
-    uint finalColor = (allowBlend || topSemi)
+    uint blendMode = (st.bldcnt >> 6) & 3u;
+    uint finalColor = (topSemi || (allowBlend && blendMode != 0u))
         ? BlendColors(topColor, botColor, st.bldcnt, st.bldalpha, st.bldy, topMask, botMask, topSemi, allowBlend)
         : topColor;
     imageStore(outImage, pos, UnpackRgb555(finalColor));

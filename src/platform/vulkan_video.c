@@ -14,7 +14,7 @@
 #include "bg.h"
 #include "sprite.h"
 extern uint8_t gFieldUiUpperTiles[0x4000];
-extern void FillGpuFieldSecBuffer(void *dst);
+extern void FillGpuFieldSecBuffer(void *dst, uint32_t frameIdx);
 extern void FillGpuOamHandles(uint32_t *dst);
 extern void DayNight_FillGpuGlowData(void *out);
 #ifdef __SWITCH__
@@ -1128,13 +1128,14 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)VRAM_;
         const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
         const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
-        memcpy(sVulkan.gpuVramMapping[frameIdx], srcVram, VRAM_SIZE);
+        memcpy(sVulkan.gpuVramMapping[frameIdx], srcVram, 0x18000);
+        memcpy((uint8_t *)sVulkan.gpuVramMapping[frameIdx] + 0x20000, (const uint8_t *)srcVram + 0x20000, 0x10000);
         memcpy(sVulkan.gpuPlttMapping[frameIdx], srcPltt, PLTT_SIZE);
         memcpy(sVulkan.gpuOamMapping[frameIdx], srcOam, OAM_SIZE);
         memcpy(sVulkan.gpuScanlineMapping[frameIdx], gGpuScanlineStates, sizeof(gGpuScanlineStates));
         if ((gGpuScanlineStates[0].viewFlags & GPU_VIEW_FLAG_WIDE_FIELD_UI) != 0u)
             memcpy(sVulkan.gpuFieldUiMapping[frameIdx], gFieldUiUpperTiles, sizeof(gFieldUiUpperTiles));
-        FillGpuFieldSecBuffer(sVulkan.gpuFieldSecMapping[frameIdx]);
+        FillGpuFieldSecBuffer(sVulkan.gpuFieldSecMapping[frameIdx], frameIdx);
         if (gGpuSnapshotValid)
         {
             memcpy(sVulkan.gpuOamHandleMapping[frameIdx], gGpuSnapshotOamHandles, 255 * sizeof(uint32_t));
