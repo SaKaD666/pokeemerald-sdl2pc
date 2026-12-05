@@ -1151,8 +1151,11 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
             for (int bg = 0; bg < 4; bg++)
             {
                 uint32_t count = 0;
+                uint8_t entrySize = ((gGpuScanlineStates[0].dispcnt & 7u) != 0u && bg >= 2)
+                    ? (uint8_t)sizeof(uint8_t)
+                    : (uint8_t)sizeof(uint16_t);
                 const uint8_t *src = GetPublishedBgTilemapPackedBanks((uint8_t)bg, (uint16_t)gGpuScanlineStates[0].bgcnt[bg],
-                                                                      sizeof(uint16_t), &count);
+                                                                      entrySize, &count);
                 uint32_t bytes = (count + 3u) >> 2;
                 if (bytes > 1024u)
                     bytes = 1024u;

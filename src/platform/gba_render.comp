@@ -722,7 +722,7 @@ void main()
     bool allowBlend = (winMask & (1u << 5)) != 0u;
     bool needBot = false;
 
-    uint backdrop = ReadPlttU16(0u);
+    uint backdrop = st.backdropColor;
     uint topColor = backdrop;
     uint topMask = 1u << 5;
     int topPrio = 4;
