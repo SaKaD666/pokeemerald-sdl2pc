@@ -7,7 +7,7 @@ Supported platforms:
 - **Windows** (32-bit and 64-bit MinGW with SDL2 + Vulkan, built from Linux or WSL)
 - **Nintendo Switch** (`Botis.nro` via devkitA64, SDL2 + Vulkan)
 
-Port highlights include 16:9 widescreen rendering (`320×180` via `RENDERER_LARGE_DRAW`) and Vulkan presentation with embedded `librashader` shader support (`shader.slangp` / `shader.slang`).
+Port highlights include 16:9 widescreen rendering (`320×180` via `RENDERER_LARGE_DRAW`), a hardware-accelerated Vulkan compute renderer (`gba_render.comp`), and Vulkan presentation with embedded `librashader` shader support (`shader.slangp` / `shader.slang`).
 
 To set up the repository and build all targets, see [INSTALL.md](INSTALL.md).
 
