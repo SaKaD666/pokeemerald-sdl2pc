@@ -109,8 +109,10 @@ void MainLoop()
      && JOY_HELD_RAW(A_BUTTON)
      && JOY_HELD_RAW(B_START_SELECT) == B_START_SELECT)
     {
+#ifndef PORTABLE
         rfu_REQ_stopMode();
         rfu_waitREQComplete();
+#endif
         DoSoftReset();
     }
 
@@ -483,6 +485,25 @@ void DoSoftReset(void)
     SiiRtcProtect();
     SoftReset(RESET_ALL);
 }
+
+#ifdef PORTABLE
+void PortableSoftReset(void)
+{
+    REG_IME = 1;
+    m4aSoundVSyncOn();
+    m4aSoundInit();
+    InitMapMusic();
+    ClearDma3Requests();
+    ResetBgs();
+    InitHeap(gHeap, HEAP_SIZE);
+    gSoftResetDisabled = FALSE;
+    gMain.vblankCounter1 = 0;
+    gTrainerHillVBlankCounter = NULL;
+    gMain.vblankCounter2 = 0;
+    gMain.callback1 = NULL;
+    SetMainCallback2(CB2_InitCopyrightScreenAfterBootup);
+}
+#endif
 
 void ClearPokemonCrySongs(void)
 {

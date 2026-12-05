@@ -97,7 +97,11 @@ static FILE *sSaveFile = NULL;
 
 extern void AgbMain(void);
 extern void MainLoop(void);
+#include <setjmp.h>
 extern void DoSoftReset(void);
+extern void PortableSoftReset(void);
+static jmp_buf sSoftResetJmp;
+static bool sSoftResetJmpReady = false;
 
 int DoMain(void *param);
 void ProcessEvents(void);
@@ -419,6 +423,17 @@ int main(int argc, char **argv)
                 if (accumulator > maxAccumulator)
                     accumulator = maxAccumulator;
             }
+
+            if (setjmp(sSoftResetJmp) != 0)
+            {
+                memset((void *)VRAM, 0, VRAM_SIZE);
+                memset((void *)PLTT, 0, PLTT_SIZE);
+                memset((void *)OAM, 0, OAM_SIZE);
+                SetFrameViewGbaZoom(FALSE);
+                PortableSoftReset();
+                accumulator = 0.0;
+            }
+            sSoftResetJmpReady = true;
 
             while (accumulator >= fixedTimestep)
             {
@@ -1170,8 +1185,9 @@ void Platform_SetAlarm(u8 *alarmData)
 
 void SoftReset(u32 resetFlags)
 {
-    puts("Soft Reset called. Exiting.");
-    exit(0);
+    (void)resetFlags;
+    if (sSoftResetJmpReady)
+        longjmp(sSoftResetJmp, 1);
 }
 
 #endif
