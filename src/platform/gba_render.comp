@@ -138,9 +138,9 @@ vec4 UnpackRgb555(uint color)
     return vec4(r, g, b, 1.0);
 }
 
-bool SampleBgText(int bg, ScanlineState st, int x, int y, out uint outColor)
+bool SampleBgText(int bg, int sy, int x, int y, out uint outColor)
 {
-    uint cnt = st.bgcnt[bg];
+    uint cnt = scanlines[sy].bgcnt[bg];
     uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
     uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
     bool is8bpp = ((cnt >> 7) & 1u) != 0u;
@@ -148,8 +148,8 @@ bool SampleBgText(int bg, ScanlineState st, int x, int y, out uint outColor)
     uint mapW = (sizeMode == 1u || sizeMode == 3u) ? 64u : 32u;
     uint mapH = (sizeMode == 2u || sizeMode == 3u) ? 64u : 32u;
 
-    uint xx = (uint(x) + (st.bghofs[bg] & 0x1FFu)) & 0x1FFu;
-    uint yy = (uint(y) + (st.bgvoffs[bg] & 0x1FFu)) & 0x1FFu;
+    uint xx = (uint(x) + (scanlines[sy].bghofs[bg] & 0x1FFu)) & 0x1FFu;
+    uint yy = (uint(y) + (scanlines[sy].bgvoffs[bg] & 0x1FFu)) & 0x1FFu;
 
     uint blockX = (mapW == 64u) ? (xx >> 8) : 0u;
     uint blockY = (mapH == 64u) ? (yy >> 8) : 0u;
@@ -172,7 +172,7 @@ bool SampleBgText(int bg, ScanlineState st, int x, int y, out uint outColor)
         uint tileLoc = tileNum * 32u;
         uint secSlot = (sizeMode == 1u && tileIdx < 2048u) ? ReadFieldSecU8(tileIdx) : 0u;
         bool useSecTile = (secSlot > 0u) && (tileNum >= 512u) && ((banks & 1u) == 0u);
-        bool useFieldUi = (bg == 0) && ((st.viewFlags & 4u) != 0u) && ((banks & 1u) == 0u) && (tileLoc >= 0x4000u);
+        bool useFieldUi = (bg == 0) && ((scanlines[sy].viewFlags & 4u) != 0u) && ((banks & 1u) == 0u) && (tileLoc >= 0x4000u);
         uint byteVal;
         if (useSecTile)
             byteVal = ReadFieldSecU8(4096u + (secSlot - 1u) * 16384u + (tileNum - 512u) * 32u + ty * 4u + (tx >> 1));
@@ -200,17 +200,17 @@ bool SampleBgText(int bg, ScanlineState st, int x, int y, out uint outColor)
     }
 }
 
-bool SampleBgAffine(int bg, ScanlineState st, int x, int y, out uint outColor)
+bool SampleBgAffine(int bg, int sy, int x, int y, out uint outColor)
 {
-    uint cnt = st.bgcnt[bg];
+    uint cnt = scanlines[sy].bgcnt[bg];
     uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
     uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
     uint sizeMode = (cnt >> 14) & 3u;
     int size = 128 << int(sizeMode);
     bool wrap = ((cnt >> 13) & 1u) != 0u;
 
-    int rx = (bg == 2) ? (st.bg2x + y * st.bg2pb + x * st.bg2pa) : (st.bg3x + y * st.bg3pb + x * st.bg3pa);
-    int ry = (bg == 2) ? (st.bg2y + y * st.bg2pd + x * st.bg2pc) : (st.bg3y + y * st.bg3pd + x * st.bg3pc);
+    int rx = (bg == 2) ? (scanlines[sy].bg2x + y * scanlines[sy].bg2pb + x * scanlines[sy].bg2pa) : (scanlines[sy].bg3x + y * scanlines[sy].bg3pb + x * scanlines[sy].bg3pa);
+    int ry = (bg == 2) ? (scanlines[sy].bg2y + y * scanlines[sy].bg2pd + x * scanlines[sy].bg2pc) : (scanlines[sy].bg3y + y * scanlines[sy].bg3pd + x * scanlines[sy].bg3pc);
     int px = rx >> 8;
     int py = ry >> 8;
 
@@ -247,14 +247,14 @@ void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
     h = (idx < 12u) ? heights[idx] : 8;
 }
 
-int SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, bool needSecond,
+int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond,
                     out uint outColor0, out bool outSemiTrans0, out uint outColor1)
 {
     int hits = 0;
     outColor0 = 0u;
     outSemiTrans0 = false;
     outColor1 = 0u;
-    bool obj1D = (st.dispcnt & (1u << 6)) != 0u;
+    bool obj1D = (scanlines[sy].dispcnt & (1u << 6)) != 0u;
     for (uint wIdx = 0u; wIdx < 8u; wIdx++)
     {
         uint mask = sTileSpriteMask[wIdx];
@@ -293,8 +293,8 @@ int SampleSpritesAt(ScanlineState st, int x, int y, int targetPrio, bool needSec
         int sprY = y;
         if ((a0 & (1u << 12)) != 0u)
         {
-            uint objMosX = ((st.mosaic >> 8) & 0xFu) + 1u;
-            uint objMosY = ((st.mosaic >> 12) & 0xFu) + 1u;
+            uint objMosX = ((scanlines[sy].mosaic >> 8) & 0xFu) + 1u;
+            uint objMosY = ((scanlines[sy].mosaic >> 12) & 0xFu) + 1u;
             if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
             if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
         }
@@ -399,11 +399,11 @@ bool InWindowRect(int x, int y, uint hBounds, uint vBounds, bool isWide)
         && InWindowAxis(y, vBounds, 160, isWide ? 180 : 160);
 }
 
-bool SampleObjWinAt(ScanlineState st, int x, int y)
+bool SampleObjWinAt(int sy, int x, int y)
 {
-    if ((st.dispcnt & (1u << 15)) == 0u || (st.dispcnt & (1u << 12)) == 0u)
+    if ((scanlines[sy].dispcnt & (1u << 15)) == 0u || (scanlines[sy].dispcnt & (1u << 12)) == 0u)
         return false;
-    bool obj1D = (st.dispcnt & (1u << 6)) != 0u;
+    bool obj1D = (scanlines[sy].dispcnt & (1u << 6)) != 0u;
     for (uint wIdx = 0u; wIdx < 8u; wIdx++)
     {
         uint mask = sTileObjWinMask[wIdx];
@@ -434,8 +434,8 @@ bool SampleObjWinAt(ScanlineState st, int x, int y)
         int sprY = y;
         if ((a0 & (1u << 12)) != 0u)
         {
-            uint objMosX = ((st.mosaic >> 8) & 0xFu) + 1u;
-            uint objMosY = ((st.mosaic >> 12) & 0xFu) + 1u;
+            uint objMosX = ((scanlines[sy].mosaic >> 8) & 0xFu) + 1u;
+            uint objMosY = ((scanlines[sy].mosaic >> 12) & 0xFu) + 1u;
             if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
             if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
         }
@@ -487,18 +487,18 @@ bool SampleObjWinAt(ScanlineState st, int x, int y)
     return false;
 }
 
-uint ComputeWindowMask(ScanlineState st, int x, int y)
+uint ComputeWindowMask(int sy, int x, int y)
 {
-    if ((st.dispcnt & (7u << 13)) == 0u)
+    if ((scanlines[sy].dispcnt & (7u << 13)) == 0u)
         return 0x3Fu;
-    bool isWide = (st.viewFlags & 1u) == 0u;
-    if ((st.dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, st.win0h, st.win0v, isWide))
-        return st.winin & 0x3Fu;
-    if ((st.dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, st.win1h, st.win1v, isWide))
-        return (st.winin >> 8) & 0x3Fu;
-    if (SampleObjWinAt(st, x, y))
-        return (st.winout >> 8) & 0x3Fu;
-    return st.winout & 0x3Fu;
+    bool isWide = (scanlines[sy].viewFlags & 1u) == 0u;
+    if ((scanlines[sy].dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, scanlines[sy].win0h, scanlines[sy].win0v, isWide))
+        return scanlines[sy].winin & 0x3Fu;
+    if ((scanlines[sy].dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, scanlines[sy].win1h, scanlines[sy].win1v, isWide))
+        return (scanlines[sy].winin >> 8) & 0x3Fu;
+    if (SampleObjWinAt(sy, x, y))
+        return (scanlines[sy].winout >> 8) & 0x3Fu;
+    return scanlines[sy].winout & 0x3Fu;
 }
 
 uint BlendColors(uint top, uint bot, uint bldcnt, uint bldalpha, uint bldy, uint topMask, uint botMask, bool semiTrans, bool allowBlend)
@@ -717,7 +717,7 @@ void main()
         imageStore(outImage, pos, vec4(1.0, 1.0, 1.0, 1.0));
         return;
     }
-    uint winMask = ComputeWindowMask(st, sampleX, sampleY);
+    uint winMask = ComputeWindowMask(sampleY, sampleX, sampleY);
     bool allowBlend = (winMask & (1u << 5)) != 0u;
     bool needBot = false;
 
@@ -738,7 +738,7 @@ void main()
         {
             uint sc0, sc1;
             bool semi0;
-            int hits = SampleSpritesAt(st, sampleX, sampleY, prio, false, sc0, semi0, sc1);
+            int hits = SampleSpritesAt(sampleY, sampleX, sampleY, prio, false, sc0, semi0, sc1);
             if (hits >= 1)
             {
                 if (!hasTop)
@@ -788,8 +788,8 @@ void main()
             }
             uint c;
             bool hit = (mode != 0u && bg >= 2)
-                ? SampleBgAffine(bg, st, bgX, bgY, c)
-                : SampleBgText(bg, st, bgX, bgY, c);
+                ? SampleBgAffine(bg, sampleY, bgX, bgY, c)
+                : SampleBgText(bg, sampleY, bgX, bgY, c);
             if (hit)
             {
                 if (!hasTop)
