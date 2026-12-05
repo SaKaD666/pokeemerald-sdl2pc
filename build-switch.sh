@@ -190,7 +190,7 @@ ensure_librashader_switch() {
 
 ensure_switch_deps
 ensure_switch_vulkan
-ensure_librashader_switch
+# librashader replaced by native lcd_perfect Vulkan pipeline
 
 if [[ "$DEPS_ONLY" -eq 1 ]]; then
     exit 0

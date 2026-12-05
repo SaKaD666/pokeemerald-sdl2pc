@@ -193,10 +193,7 @@ ifeq ($(PORTABLE),1)
 
   LIBRASHADER_LIB := $(LIBRASHADER_DIR)/lib/$(LIBRASHADER_ARCH)/liblibrashader_capi.a
   LIBRASHADER_LINK_FLAGS :=
-  ifneq ($(wildcard $(LIBRASHADER_LIB)),)
-    PLATFORM_INCLUDES += -DUSE_LIBRASHADER -I$(LIBRASHADER_DIR)/include
-    LIBRASHADER_LINK_FLAGS := $(LIBRASHADER_LIB) $(LIBRASHADER_LFLAGS)
-  endif
+  # librashader replaced by native lcd_perfect Vulkan pipeline
 
   ifeq ($(TARGET_OS),SWITCH)
     PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 $(LIBRASHADER_LINK_FLAGS) -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
@@ -594,8 +591,14 @@ $(ASSETS_DIR_NAME)/embedded_gba_compute.h: $(C_SUBDIR)/platform/gba_render.comp
 	glslangValidator -V $< -o $(ASSETS_DIR_NAME)/gba_render.spv
 	(cd $(ASSETS_DIR_NAME) && xxd -i gba_render.spv) > $@
 
-$(C_BUILDDIR)/platform/vulkan_video.o: $(ASSETS_DIR_NAME)/embedded_gba_compute.h
-$(C_BUILDDIR)/platform/vulkan_video.d: $(ASSETS_DIR_NAME)/embedded_gba_compute.h
+$(ASSETS_DIR_NAME)/embedded_lcd_perfect.h: $(C_SUBDIR)/platform/lcd_perfect.vert $(C_SUBDIR)/platform/lcd_perfect.frag
+	@mkdir -p $(dir $@)
+	glslangValidator -V $(C_SUBDIR)/platform/lcd_perfect.vert -o $(ASSETS_DIR_NAME)/lcd_perfect_vert.spv
+	glslangValidator -V $(C_SUBDIR)/platform/lcd_perfect.frag -o $(ASSETS_DIR_NAME)/lcd_perfect_frag.spv
+	(cd $(ASSETS_DIR_NAME) && xxd -i lcd_perfect_vert.spv && xxd -i lcd_perfect_frag.spv) > $@
+
+$(C_BUILDDIR)/platform/vulkan_video.o: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_lcd_perfect.h
+$(C_BUILDDIR)/platform/vulkan_video.d: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_lcd_perfect.h
 $(C_BUILDDIR)/platform/sdl2.d: $(ASSETS_DIR_NAME)/embedded_icon.h
 
 $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win32res/icon.ico

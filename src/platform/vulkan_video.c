@@ -9,6 +9,7 @@
 #include "platform/vulkan_video.h"
 #include "platform/gpu_renderer.h"
 #include "embedded_gba_compute.h"
+#include "embedded_lcd_perfect.h"
 
 #include "global.h"
 #include "bg.h"
@@ -23,7 +24,6 @@ extern void DayNight_FillGpuGlowData(void *out);
 #endif
 
 #include "gba/defines.h"
-#include "platform/vulkan_shader.h"
 
 #define VULKAN_FRAMES_IN_FLIGHT 2
 
@@ -83,6 +83,16 @@ struct VulkanVideo
     VkPipeline computePipeline;
     VkDescriptorPool computeDescPool;
     VkDescriptorSet computeDescSets[VULKAN_FRAMES_IN_FLIGHT];
+    VkImageView *swapchainImageViews;
+    VkFramebuffer *swapchainFramebuffers;
+    VkRenderPass lcdRenderPass;
+    VkFormat lcdRenderPassFormat;
+    VkSampler lcdSampler;
+    VkDescriptorSetLayout lcdDescLayout;
+    VkPipelineLayout lcdPipelineLayout;
+    VkPipeline lcdPipeline;
+    VkDescriptorPool lcdDescPool;
+    VkDescriptorSet lcdDescSet;
     VkCommandPool commandPool;
     VkCommandBuffer commandBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkSemaphore imageAvailable[VULKAN_FRAMES_IN_FLIGHT];
@@ -555,8 +565,310 @@ static bool CreateComputePipeline(void)
     return true;
 }
 
+static void DestroyLcdSwapchainResources(void)
+{
+    if (sVulkan.swapchainFramebuffers != NULL)
+    {
+        for (uint32_t i = 0; i < sVulkan.swapchainImageCount; i++)
+        {
+            if (sVulkan.swapchainFramebuffers[i] != VK_NULL_HANDLE)
+                vkDestroyFramebuffer(sVulkan.device, sVulkan.swapchainFramebuffers[i], NULL);
+        }
+        free(sVulkan.swapchainFramebuffers);
+        sVulkan.swapchainFramebuffers = NULL;
+    }
+    if (sVulkan.swapchainImageViews != NULL)
+    {
+        for (uint32_t i = 0; i < sVulkan.swapchainImageCount; i++)
+        {
+            if (sVulkan.swapchainImageViews[i] != VK_NULL_HANDLE)
+                vkDestroyImageView(sVulkan.device, sVulkan.swapchainImageViews[i], NULL);
+        }
+        free(sVulkan.swapchainImageViews);
+        sVulkan.swapchainImageViews = NULL;
+    }
+}
+
+static bool CreateLcdSwapchainResources(void)
+{
+    if (sVulkan.lcdRenderPass == VK_NULL_HANDLE || sVulkan.swapchainImageCount == 0)
+        return true;
+
+    sVulkan.swapchainImageViews = calloc(sVulkan.swapchainImageCount, sizeof(VkImageView));
+    sVulkan.swapchainFramebuffers = calloc(sVulkan.swapchainImageCount, sizeof(VkFramebuffer));
+    if (sVulkan.swapchainImageViews == NULL || sVulkan.swapchainFramebuffers == NULL)
+    {
+        DestroyLcdSwapchainResources();
+        return false;
+    }
+
+    for (uint32_t i = 0; i < sVulkan.swapchainImageCount; i++)
+    {
+        VkImageViewCreateInfo viewInfo = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+            .image = sVulkan.swapchainImages[i],
+            .viewType = VK_IMAGE_VIEW_TYPE_2D,
+            .format = sVulkan.swapchainFormat,
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+        };
+        if (vkCreateImageView(sVulkan.device, &viewInfo, NULL, &sVulkan.swapchainImageViews[i]) != VK_SUCCESS)
+        {
+            DestroyLcdSwapchainResources();
+            return false;
+        }
+        VkFramebufferCreateInfo fbInfo = {
+            .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
+            .renderPass = sVulkan.lcdRenderPass,
+            .attachmentCount = 1,
+            .pAttachments = &sVulkan.swapchainImageViews[i],
+            .width = sVulkan.swapchainExtent.width,
+            .height = sVulkan.swapchainExtent.height,
+            .layers = 1,
+        };
+        if (vkCreateFramebuffer(sVulkan.device, &fbInfo, NULL, &sVulkan.swapchainFramebuffers[i]) != VK_SUCCESS)
+        {
+            DestroyLcdSwapchainResources();
+            return false;
+        }
+    }
+    return true;
+}
+
+static void DestroyLcdPerfectPipeline(void)
+{
+    DestroyLcdSwapchainResources();
+    if (sVulkan.device == VK_NULL_HANDLE)
+        return;
+    if (sVulkan.lcdPipeline != VK_NULL_HANDLE)
+        vkDestroyPipeline(sVulkan.device, sVulkan.lcdPipeline, NULL);
+    if (sVulkan.lcdPipelineLayout != VK_NULL_HANDLE)
+        vkDestroyPipelineLayout(sVulkan.device, sVulkan.lcdPipelineLayout, NULL);
+    if (sVulkan.lcdDescPool != VK_NULL_HANDLE)
+        vkDestroyDescriptorPool(sVulkan.device, sVulkan.lcdDescPool, NULL);
+    if (sVulkan.lcdDescLayout != VK_NULL_HANDLE)
+        vkDestroyDescriptorSetLayout(sVulkan.device, sVulkan.lcdDescLayout, NULL);
+    if (sVulkan.lcdSampler != VK_NULL_HANDLE)
+        vkDestroySampler(sVulkan.device, sVulkan.lcdSampler, NULL);
+    if (sVulkan.lcdRenderPass != VK_NULL_HANDLE)
+        vkDestroyRenderPass(sVulkan.device, sVulkan.lcdRenderPass, NULL);
+    sVulkan.lcdPipeline = VK_NULL_HANDLE;
+    sVulkan.lcdPipelineLayout = VK_NULL_HANDLE;
+    sVulkan.lcdDescPool = VK_NULL_HANDLE;
+    sVulkan.lcdDescLayout = VK_NULL_HANDLE;
+    sVulkan.lcdSampler = VK_NULL_HANDLE;
+    sVulkan.lcdRenderPass = VK_NULL_HANDLE;
+}
+
+static bool CreateLcdPerfectPipeline(void)
+{
+    VkSamplerCreateInfo samplerInfo = {
+        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+        .magFilter = VK_FILTER_LINEAR,
+        .minFilter = VK_FILTER_LINEAR,
+        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+        .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .maxLod = 1.0f,
+    };
+    if (vkCreateSampler(sVulkan.device, &samplerInfo, NULL, &sVulkan.lcdSampler) != VK_SUCCESS)
+        return false;
+
+    VkAttachmentDescription colorAttachment = {
+        .format = sVulkan.swapchainFormat,
+        .samples = VK_SAMPLE_COUNT_1_BIT,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+        .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+        .initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+    };
+    VkAttachmentReference colorRef = {
+        .attachment = 0,
+        .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+    };
+    VkSubpassDescription subpass = {
+        .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
+        .colorAttachmentCount = 1,
+        .pColorAttachments = &colorRef,
+    };
+    VkRenderPassCreateInfo rpInfo = {
+        .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
+        .attachmentCount = 1,
+        .pAttachments = &colorAttachment,
+        .subpassCount = 1,
+        .pSubpasses = &subpass,
+    };
+    if (vkCreateRenderPass(sVulkan.device, &rpInfo, NULL, &sVulkan.lcdRenderPass) != VK_SUCCESS)
+        return false;
+    sVulkan.lcdRenderPassFormat = sVulkan.swapchainFormat;
+
+    VkDescriptorSetLayoutBinding binding = {
+        .binding = 0,
+        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .descriptorCount = 1,
+        .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+    };
+    VkDescriptorSetLayoutCreateInfo dslInfo = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .bindingCount = 1,
+        .pBindings = &binding,
+    };
+    if (vkCreateDescriptorSetLayout(sVulkan.device, &dslInfo, NULL, &sVulkan.lcdDescLayout) != VK_SUCCESS)
+        return false;
+
+    VkDescriptorPoolSize poolSize = {
+        .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .descriptorCount = 1,
+    };
+    VkDescriptorPoolCreateInfo poolInfo = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+        .maxSets = 1,
+        .poolSizeCount = 1,
+        .pPoolSizes = &poolSize,
+    };
+    if (vkCreateDescriptorPool(sVulkan.device, &poolInfo, NULL, &sVulkan.lcdDescPool) != VK_SUCCESS)
+        return false;
+
+    VkDescriptorSetAllocateInfo allocInfo = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+        .descriptorPool = sVulkan.lcdDescPool,
+        .descriptorSetCount = 1,
+        .pSetLayouts = &sVulkan.lcdDescLayout,
+    };
+    if (vkAllocateDescriptorSets(sVulkan.device, &allocInfo, &sVulkan.lcdDescSet) != VK_SUCCESS)
+        return false;
+
+    VkDescriptorImageInfo imgInfo = {
+        .sampler = sVulkan.lcdSampler,
+        .imageView = sVulkan.frameStorageView,
+        .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+    };
+    VkWriteDescriptorSet write = {
+        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet = sVulkan.lcdDescSet,
+        .dstBinding = 0,
+        .descriptorCount = 1,
+        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .pImageInfo = &imgInfo,
+    };
+    vkUpdateDescriptorSets(sVulkan.device, 1, &write, 0, NULL);
+
+    VkPushConstantRange pushRange = {
+        .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+        .offset = 0,
+        .size = sizeof(float) * 6,
+    };
+    VkPipelineLayoutCreateInfo plInfo = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+        .setLayoutCount = 1,
+        .pSetLayouts = &sVulkan.lcdDescLayout,
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &pushRange,
+    };
+    if (vkCreatePipelineLayout(sVulkan.device, &plInfo, NULL, &sVulkan.lcdPipelineLayout) != VK_SUCCESS)
+        return false;
+
+    VkShaderModule vertMod = VK_NULL_HANDLE;
+    VkShaderModule fragMod = VK_NULL_HANDLE;
+    VkShaderModuleCreateInfo vertInfo = {
+        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+        .codeSize = lcd_perfect_vert_spv_len,
+        .pCode = (const uint32_t *)lcd_perfect_vert_spv,
+    };
+    VkShaderModuleCreateInfo fragInfo = {
+        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+        .codeSize = lcd_perfect_frag_spv_len,
+        .pCode = (const uint32_t *)lcd_perfect_frag_spv,
+    };
+    if (vkCreateShaderModule(sVulkan.device, &vertInfo, NULL, &vertMod) != VK_SUCCESS
+     || vkCreateShaderModule(sVulkan.device, &fragInfo, NULL, &fragMod) != VK_SUCCESS)
+    {
+        if (vertMod != VK_NULL_HANDLE) vkDestroyShaderModule(sVulkan.device, vertMod, NULL);
+        if (fragMod != VK_NULL_HANDLE) vkDestroyShaderModule(sVulkan.device, fragMod, NULL);
+        return false;
+    }
+
+    VkPipelineShaderStageCreateInfo stages[2] = {
+        {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_VERTEX_BIT,
+            .module = vertMod,
+            .pName = "main",
+        },
+        {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .module = fragMod,
+            .pName = "main",
+        },
+    };
+    VkPipelineVertexInputStateCreateInfo vertexInput = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+    };
+    VkPipelineInputAssemblyStateCreateInfo inputAssembly = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+        .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+    };
+    VkPipelineViewportStateCreateInfo viewportState = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+        .viewportCount = 1,
+        .scissorCount = 1,
+    };
+    VkPipelineRasterizationStateCreateInfo rasterizer = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+        .polygonMode = VK_POLYGON_MODE_FILL,
+        .cullMode = VK_CULL_MODE_NONE,
+        .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
+        .lineWidth = 1.0f,
+    };
+    VkPipelineMultisampleStateCreateInfo multisample = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+        .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
+    };
+    VkPipelineColorBlendAttachmentState blendAttachment = {
+        .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
+                        | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+    };
+    VkPipelineColorBlendStateCreateInfo colorBlend = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+        .attachmentCount = 1,
+        .pAttachments = &blendAttachment,
+    };
+    VkDynamicState dynStates[2] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+    VkPipelineDynamicStateCreateInfo dynamicState = {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+        .dynamicStateCount = 2,
+        .pDynamicStates = dynStates,
+    };
+    VkGraphicsPipelineCreateInfo pipeInfo = {
+        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+        .stageCount = 2,
+        .pStages = stages,
+        .pVertexInputState = &vertexInput,
+        .pInputAssemblyState = &inputAssembly,
+        .pViewportState = &viewportState,
+        .pRasterizationState = &rasterizer,
+        .pMultisampleState = &multisample,
+        .pColorBlendState = &colorBlend,
+        .pDynamicState = &dynamicState,
+        .layout = sVulkan.lcdPipelineLayout,
+        .renderPass = sVulkan.lcdRenderPass,
+        .subpass = 0,
+    };
+    VkResult res = vkCreateGraphicsPipelines(sVulkan.device, VK_NULL_HANDLE, 1, &pipeInfo, NULL, &sVulkan.lcdPipeline);
+    vkDestroyShaderModule(sVulkan.device, vertMod, NULL);
+    vkDestroyShaderModule(sVulkan.device, fragMod, NULL);
+    if (res != VK_SUCCESS)
+        return false;
+
+    return CreateLcdSwapchainResources();
+}
+
 static void DestroySwapchain(void)
 {
+    DestroyLcdSwapchainResources();
     if (sVulkan.renderFinishedSemaphores != NULL)
     {
         for (uint32_t i = 0; i < sVulkan.swapchainImageCount; i++)
@@ -701,8 +1013,8 @@ static bool RecreateSwapchain(void)
     VkImageUsageFlags imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     if ((capabilities.supportedUsageFlags & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0)
         imageUsage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-    else if (VulkanShader_IsActive())
-        VulkanShader_Shutdown();
+    else if (sVulkan.lcdPipeline != VK_NULL_HANDLE)
+        DestroyLcdPerfectPipeline();
 
     VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
 
@@ -779,7 +1091,7 @@ static bool RecreateSwapchain(void)
     sVulkan.swapchainFormat = selected.format;
     sVulkan.swapchainExtent = extent;
     sVulkan.recreateSwapchain = false;
-    return true;
+    return CreateLcdSwapchainResources();
 }
 
 static bool CreateInstanceAndSurface(void)
@@ -947,7 +1259,7 @@ bool PlatformVulkan_Init(SDL_Window *window)
     }
 
     sVulkan.initialized = true;
-    VulkanShader_Init(sVulkan.instance, sVulkan.physicalDevice, sVulkan.device, sVulkan.queue);
+    CreateLcdPerfectPipeline();
     return true;
 }
 
@@ -1122,7 +1434,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     }
 #endif
 
-    bool useShader = VulkanShader_IsActive();
+    bool useShader = (sVulkan.lcdPipeline != VK_NULL_HANDLE && sVulkan.swapchainFramebuffers != NULL);
     if (pixels != NULL && gUseGpuComputeRenderer)
     {
         const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)VRAM_;
@@ -1328,14 +1640,46 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                                  1, &swapToColor);
         }
 
-        VulkanShader_RenderFrame(cmd,
-                                 sVulkan.frameImage, VK_FORMAT_R8G8B8A8_UNORM,
-                                 DISPLAY_WIDTH, DISPLAY_HEIGHT,
-                                 sVulkan.swapchainImages[imageIndex], sVulkan.swapchainFormat,
-                                 sVulkan.swapchainExtent.width, sVulkan.swapchainExtent.height,
-                                 (float)destinationOffsets[0].x, (float)destinationOffsets[0].y,
-                                 (uint32_t)(destinationOffsets[1].x - destinationOffsets[0].x),
-                                 (uint32_t)(destinationOffsets[1].y - destinationOffsets[0].y));
+        {
+            VkClearValue clearColor = { .color = { .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } } };
+            VkRenderPassBeginInfo rpBegin = {
+                .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+                .renderPass = sVulkan.lcdRenderPass,
+                .framebuffer = sVulkan.swapchainFramebuffers[imageIndex],
+                .renderArea = { .offset = { 0, 0 }, .extent = sVulkan.swapchainExtent },
+                .clearValueCount = 1,
+                .pClearValues = &clearColor,
+            };
+            float dstW = (float)(destinationOffsets[1].x - destinationOffsets[0].x);
+            float dstH = (float)(destinationOffsets[1].y - destinationOffsets[0].y);
+            VkViewport viewport = {
+                .x = (float)destinationOffsets[0].x,
+                .y = (float)destinationOffsets[0].y,
+                .width = dstW,
+                .height = dstH,
+                .minDepth = 0.0f,
+                .maxDepth = 1.0f,
+            };
+            VkRect2D scissor = {
+                .offset = { destinationOffsets[0].x, destinationOffsets[0].y },
+                .extent = { (uint32_t)dstW, (uint32_t)dstH },
+            };
+            float pushData[6] = {
+                dstW, dstH,
+                (float)DISPLAY_WIDTH, (float)DISPLAY_HEIGHT,
+                (float)DISPLAY_WIDTH, (float)DISPLAY_HEIGHT,
+            };
+            vkCmdBeginRenderPass(cmd, &rpBegin, VK_SUBPASS_CONTENTS_INLINE);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipeline);
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipelineLayout,
+                                    0, 1, &sVulkan.lcdDescSet, 0, NULL);
+            vkCmdSetViewport(cmd, 0, 1, &viewport);
+            vkCmdSetScissor(cmd, 0, 1, &scissor);
+            vkCmdPushConstants(cmd, sVulkan.lcdPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
+                               0, sizeof(pushData), pushData);
+            vkCmdDraw(cmd, 3, 1, 0, 0);
+            vkCmdEndRenderPass(cmd);
+        }
 
         VkImageMemoryBarrier swapToPresent = {
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
@@ -1434,7 +1778,7 @@ void PlatformVulkan_Shutdown(void)
 {
     if (sVulkan.device != VK_NULL_HANDLE)
         vkDeviceWaitIdle(sVulkan.device);
-    VulkanShader_Shutdown();
+    DestroyLcdPerfectPipeline();
     DestroySwapchain();
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {

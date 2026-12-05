@@ -253,7 +253,7 @@ ensure_librashader() {
     done
 }
 
-ensure_librashader
+# librashader replaced by native lcd_perfect Vulkan pipeline
 
 for arch in i686-w64-mingw32 x86_64-w64-mingw32; do
     if [[ ! -f "$VULKAN_DIR/$arch/lib/libvulkan-1.dll.a" ]]; then
