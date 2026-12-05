@@ -1521,7 +1521,7 @@ const u16 gTilesetPalettes_General_Winter[][16] =
     INCGFX_U16("data/tilesets/primary/general/palettes/00.pal", ".gbapal"),
     INCGFX_U16("data/tilesets/primary/general/palettes/winter/01.pal", ".gbapal"),
     INCGFX_U16("data/tilesets/primary/general/palettes/winter/02.pal", ".gbapal"),
-    INCGFX_U16("data/tilesets/primary/general/palettes/summer/03.pal", ".gbapal"),
+    INCGFX_U16("data/tilesets/primary/general/palettes/winter/03.pal", ".gbapal"),
     INCGFX_U16("data/tilesets/primary/general/palettes/04.pal", ".gbapal"),
     INCGFX_U16("data/tilesets/primary/general/palettes/winter/05.pal", ".gbapal"),
     INCGFX_U16("data/tilesets/primary/general/palettes/06.pal", ".gbapal"),
