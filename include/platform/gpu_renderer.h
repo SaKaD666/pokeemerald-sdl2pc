@@ -49,5 +49,11 @@ struct GpuScanlineState
 
 extern struct GpuScanlineState gGpuScanlineStates[180];
 extern bool gUseGpuComputeRenderer;
+extern uint8_t gGpuSnapshotVram[];
+extern uint8_t gGpuSnapshotPltt[];
+extern uint8_t gGpuSnapshotOam[];
+extern uint32_t gGpuSnapshotOamHandles[];
+extern uint8_t gGpuSnapshotOamMatrices[];
+extern bool gGpuSnapshotValid;
 
 #endif /* GUARD_GPU_RENDERER_H */

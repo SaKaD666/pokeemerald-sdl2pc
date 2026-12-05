@@ -1131,15 +1131,26 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     bool useShader = VulkanShader_IsActive();
     if (pixels != NULL && gUseGpuComputeRenderer)
     {
-        memcpy(sVulkan.gpuVramMapping[frameIdx], (const void *)VRAM_, VRAM_SIZE);
-        memcpy(sVulkan.gpuPlttMapping[frameIdx], (const void *)PLTT, PLTT_SIZE);
-        memcpy(sVulkan.gpuOamMapping[frameIdx], (const void *)OAM, OAM_SIZE);
+        const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)VRAM_;
+        const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
+        const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
+        memcpy(sVulkan.gpuVramMapping[frameIdx], srcVram, VRAM_SIZE);
+        memcpy(sVulkan.gpuPlttMapping[frameIdx], srcPltt, PLTT_SIZE);
+        memcpy(sVulkan.gpuOamMapping[frameIdx], srcOam, OAM_SIZE);
         memcpy(sVulkan.gpuScanlineMapping[frameIdx], gGpuScanlineStates, sizeof(gGpuScanlineStates));
         if ((gGpuScanlineStates[0].viewFlags & GPU_VIEW_FLAG_WIDE_FIELD_UI) != 0u)
             memcpy(sVulkan.gpuFieldUiMapping[frameIdx], gFieldUiUpperTiles, sizeof(gFieldUiUpperTiles));
         FillGpuFieldSecBuffer(sVulkan.gpuFieldSecMapping[frameIdx]);
-        FillGpuOamHandles((uint32_t *)sVulkan.gpuOamHandleMapping[frameIdx]);
-        memcpy(sVulkan.gpuOamMatrixMapping[frameIdx], gPublishedOamMatrices, 512);
+        if (gGpuSnapshotValid)
+        {
+            memcpy(sVulkan.gpuOamHandleMapping[frameIdx], gGpuSnapshotOamHandles, 255 * sizeof(uint32_t));
+            memcpy(sVulkan.gpuOamMatrixMapping[frameIdx], gGpuSnapshotOamMatrices, 512);
+        }
+        else
+        {
+            FillGpuOamHandles((uint32_t *)sVulkan.gpuOamHandleMapping[frameIdx]);
+            memcpy(sVulkan.gpuOamMatrixMapping[frameIdx], gPublishedOamMatrices, 512);
+        }
         DayNight_FillGpuGlowData(sVulkan.gpuGlowMapping[frameIdx]);
         {
             uint8_t *dstBanks = (uint8_t *)sVulkan.gpuBankMapping[frameIdx];

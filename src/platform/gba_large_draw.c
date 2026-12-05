@@ -2772,6 +2772,12 @@ static void DrawScanline(uint16_t *pixels, uint16_t vcount, const struct FrameRe
 
 struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
 bool gUseGpuComputeRenderer = false;
+uint8_t gGpuSnapshotVram[VRAM_SIZE];
+uint8_t gGpuSnapshotPltt[PLTT_SIZE];
+uint8_t gGpuSnapshotOam[OAM_SIZE];
+uint32_t gGpuSnapshotOamHandles[256];
+uint8_t gGpuSnapshotOamMatrices[512];
+bool gGpuSnapshotValid = false;
 
 void FillGpuFieldSecBuffer(void *dst)
 {
@@ -3356,6 +3362,16 @@ void DrawFrame(uint16_t *pixels)
 #endif
         }
         REG_DISPSTAT &= ~INTR_FLAG_VCOUNT;
+    }
+
+    if (gUseGpuComputeRenderer)
+    {
+        memcpy(gGpuSnapshotVram, (const void *)VRAM_, VRAM_SIZE);
+        memcpy(gGpuSnapshotPltt, (const void *)PLTT, PLTT_SIZE);
+        memcpy(gGpuSnapshotOam, (const void *)OAM, OAM_SIZE);
+        FillGpuOamHandles(gGpuSnapshotOamHandles);
+        memcpy(gGpuSnapshotOamMatrices, gPublishedOamMatrices, 512);
+        gGpuSnapshotValid = true;
     }
 
 #ifdef PLATFORM_SDL2
