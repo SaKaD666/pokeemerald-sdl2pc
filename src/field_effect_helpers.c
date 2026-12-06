@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/event_objects.h"
 #include "bg.h"
 #include "event_object_movement.h"
 #include "field_camera.h"
@@ -53,7 +54,7 @@ void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, boo
     u8 palette = GetSpritePaletteHandle(sprite);
     u8 spriteId;
 
-    if (palette >= ARRAY_COUNT(gReflectionEffectPaletteMap))
+    if (objectEvent->localId != OBJ_EVENT_ID_FOLLOWER && palette >= ARRAY_COUNT(gReflectionEffectPaletteMap))
         return;
 
     spriteId = CreateCopySpriteAt(sprite, sprite->x, sprite->y, 152);
@@ -64,7 +65,13 @@ void SetUpReflection(struct ObjectEvent *objectEvent, struct Sprite *sprite, boo
     reflectionSprite = &gSprites[spriteId];
     reflectionSprite->callback = UpdateObjectReflectionSprite;
     reflectionSprite->oam.priority = 3;
-    SetSpritePaletteHandle(reflectionSprite, gReflectionEffectPaletteMap[palette]);
+    if (objectEvent->localId == OBJ_EVENT_ID_FOLLOWER)
+    {
+        u8 reflSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
+        SetSpritePaletteHandle(reflectionSprite, reflSlot != 0xFF ? reflSlot : palette);
+    }
+    else
+        SetSpritePaletteHandle(reflectionSprite, gReflectionEffectPaletteMap[palette]);
     reflectionSprite->usingSheet = TRUE;
     reflectionSprite->anims = gDummySpriteAnimTable;
     StartSpriteAnim(reflectionSprite, 0);
@@ -153,7 +160,12 @@ static void UpdateObjectReflectionSprite(struct Sprite *reflectionSprite)
         struct Sprite *mainSprite = &gSprites[objectEvent->spriteId];
         u8 palette = GetSpritePaletteHandle(mainSprite);
 
-        if (palette < ARRAY_COUNT(gReflectionEffectPaletteMap))
+        if (objectEvent->localId == OBJ_EVENT_ID_FOLLOWER)
+        {
+            u8 reflSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
+            SetSpritePaletteHandle(reflectionSprite, reflSlot != 0xFF ? reflSlot : palette);
+        }
+        else if (palette < ARRAY_COUNT(gReflectionEffectPaletteMap))
             SetSpritePaletteHandle(reflectionSprite, gReflectionEffectPaletteMap[palette]);
         reflectionSprite->oam.shape = mainSprite->oam.shape;
         reflectionSprite->oam.size = mainSprite->oam.size;

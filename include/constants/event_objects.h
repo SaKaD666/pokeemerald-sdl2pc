@@ -318,6 +318,7 @@
 #define OBJ_EVENT_GFX_POKE_BALL            OBJ_EVENT_GFX_ITEM_BALL
 #define OBJ_EVENT_GFX_OW_MON               OBJ_EVENT_GFX_REGICE
 #define OBJ_EVENT_PAL_TAG_DYNAMIC          0x11FE
+#define OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION 0x11FF
 #define OW_MON_BOBBING                     TRUE
 #define LARGE_OW_SUPPORT                   TRUE
 #define OW_MON_POKEBALLS                   FALSE

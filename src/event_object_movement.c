@@ -2254,8 +2254,27 @@ void LoadFollowerPalette(u16 species, bool8 isShiny)
     palData = isShiny ? gMonShinyPaletteTable[species].data : gMonPaletteTable[species].data;
     if (palData != NULL)
     {
+        u8 reflSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
+
         LZDecompressWram(palData, gDecompressionBuffer);
         LoadPalette(gDecompressionBuffer, OBJ_PLTT_ID(palSlot), PLTT_SIZE_4BPP);
+
+        if (reflSlot == 0xFF)
+            reflSlot = AllocSpritePalette(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
+        if (reflSlot != 0xFF)
+        {
+            u16 *pal = (u16 *)gDecompressionBuffer;
+            u32 i;
+            for (i = 0; i < 16; i++)
+            {
+                u16 c = pal[i];
+                u16 r = ((c & 0x1F) + 11) / 2;
+                u16 g = (((c >> 5) & 0x1F) + 22) / 2;
+                u16 b = (((c >> 10) & 0x1F) + 31) / 2;
+                pal[i] = r | (g << 5) | (b << 10);
+            }
+            LoadPalette(gDecompressionBuffer, OBJ_PLTT_ID(reflSlot), PLTT_SIZE_4BPP);
+        }
     }
 }
 
@@ -4680,7 +4699,7 @@ static bool8 MovementType_FollowPlayer_Active(struct ObjectEvent *objectEvent, s
         objectEvent->invisible = FALSE;
         if (moveType == COPY_MOVE_WALK_FASTER)
             action = GetWalkFasterMovementAction(dir);
-        else if (moveType == COPY_MOVE_WALK_FAST || dist > 2)
+        else if (moveType == COPY_MOVE_WALK_FAST || dist > 2 || TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_DASH))
             action = GetWalkFastMovementAction(dir);
         else
             action = GetWalkNormalMovementAction(dir);
