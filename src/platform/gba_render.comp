@@ -1,6 +1,6 @@
 #version 450
 
-layout(local_size_x = 16, local_size_y = 16) in;
+layout(local_size_x = 32, local_size_y = 8) in;
 
 struct ScanlineState
 {
@@ -65,19 +65,24 @@ layout(std430, binding = 10) readonly buffer GlowBuffer
     GlowEntry glows[64];
 };
 
-shared uint sTileSpriteMask[8];
+shared uint sPltt[512];
+shared uint sTileSpriteMask[4][8];
+shared uint sPrioWordMask[4];
 shared uint sTileObjWinMask[8];
-shared uint sTileSpritePrioMask;
+shared uint sObjWinWordMask;
 shared uint sTileGlowMask[2];
+shared uint sViewFlags;
+shared uint sWgMosaic;
+shared ivec4 sWgBounds;
 
 void ReadOamMatrix(uint matIdx, out int pa, out int pb, out int pc, out int pd)
 {
     uint w0 = oamMatrices[matIdx * 2u + 0u];
     uint w1 = oamMatrices[matIdx * 2u + 1u];
-    pa = int(w0 & 0xFFFFu); if (pa >= 32768) pa -= 65536;
-    pb = int(w0 >> 16);     if (pb >= 32768) pb -= 65536;
-    pc = int(w1 & 0xFFFFu); if (pc >= 32768) pc -= 65536;
-    pd = int(w1 >> 16);     if (pd >= 32768) pd -= 65536;
+    pa = bitfieldExtract(int(w0), 0, 16);
+    pb = bitfieldExtract(int(w0), 16, 16);
+    pc = bitfieldExtract(int(w1), 0, 16);
+    pd = bitfieldExtract(int(w1), 16, 16);
 }
 
 uint ReadFieldSecU8(uint addr)
@@ -100,10 +105,8 @@ uint ReadFieldUiU8(uint addr)
 
 uint ReadPackedBank(int bg, uint tileIdx)
 {
-    uint byteIdx = uint(bg) * 1024u + (tileIdx >> 2);
-    uint word = packedBanks[byteIdx >> 2];
-    uint byteVal = (word >> ((byteIdx & 3u) * 8u)) & 0xFFu;
-    return (byteVal >> ((tileIdx & 3u) * 2u)) & 3u;
+    uint word = packedBanks[(uint(bg) << 8) + (tileIdx >> 4)];
+    return (word >> ((tileIdx & 15u) * 2u)) & 3u;
 }
 
 uint ReadVramU8(uint addr)
@@ -120,27 +123,30 @@ uint ReadVramU16(uint addr)
 
 uint ReadPlttU16(uint addr)
 {
-    uint word = pltt[addr >> 2];
+    uint word = sPltt[addr >> 2];
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
-}
-
-uint ReadOamU16(uint index)
-{
-    uint word = oam[index >> 1];
-    return (word >> ((index & 1u) * 16u)) & 0xFFFFu;
 }
 
 vec4 UnpackRgb555(uint color)
 {
-    float r = float(color & 0x1Fu) / 31.0;
-    float g = float((color >> 5) & 0x1Fu) / 31.0;
-    float b = float((color >> 10) & 0x1Fu) / 31.0;
-    return vec4(r, g, b, 1.0);
+    const float inv31 = 1.0 / 31.0;
+    return vec4(
+        float(color & 0x1Fu) * inv31,
+        float((color >> 5) & 0x1Fu) * inv31,
+        float((color >> 10) & 0x1Fu) * inv31,
+        1.0
+    );
 }
 
-bool SampleBgText(int bg, int sy, int x, int y, out uint outColor)
+void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
 {
-    uint cnt = scanlines[sy].bgcnt[bg];
+    uint shift = (shape * 4u + sizeBits) * 2u;
+    w = 8 << int((0x90E9E4u >> shift) & 3u);
+    h = 8 << int((0xE990E4u >> shift) & 3u);
+}
+
+bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
+{
     uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
     uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
     bool is8bpp = ((cnt >> 7) & 1u) != 0u;
@@ -170,24 +176,41 @@ bool SampleBgText(int bg, int sy, int x, int y, out uint outColor)
     if (!is8bpp)
     {
         uint tileLoc = tileNum * 32u;
-        uint secSlot = (sizeMode == 1u && tileIdx < 2048u) ? ReadFieldSecU8(tileIdx) : 0u;
-        bool useSecTile = (secSlot > 0u) && (tileNum >= 512u) && ((banks & 1u) == 0u);
-        bool useFieldUi = (bg == 0) && (((cnt >> 8) & 0x1Fu) == 30u) && (((cnt >> 2) & 3u) == 2u) && (sizeMode == 1u)
-                       && ((scanlines[sy].viewFlags & 4u) != 0u) && ((banks & 1u) == 0u) && (tileLoc >= 0x4000u);
+        uint secSlot = 0u;
+        bool secLoaded = false;
         uint byteVal;
-        if (useSecTile)
-            byteVal = ReadFieldSecU8(4096u + (secSlot - 1u) * 16384u + (tileNum - 512u) * 32u + ty * 4u + (tx >> 1));
-        else if (useFieldUi)
-            byteVal = ReadFieldUiU8(tileLoc - 0x4000u + ty * 4u + (tx >> 1));
+        if (sizeMode == 1u && tileNum >= 512u && (banks & 1u) == 0u)
+        {
+            secSlot = ReadFieldSecU8(tileIdx);
+            secLoaded = true;
+            if (secSlot > 0u)
+                byteVal = ReadFieldSecU8(4096u + (secSlot - 1u) * 16384u + (tileNum - 512u) * 32u + ty * 4u + (tx >> 1));
+            else if (bg == 0 && ((cnt >> 8) & 0x1Fu) == 30u && ((cnt >> 2) & 3u) == 2u
+                  && (scanlines[sy].viewFlags & 4u) != 0u)
+                byteVal = ReadFieldUiU8(tileLoc - 0x4000u + ty * 4u + (tx >> 1));
+            else
+                byteVal = ReadVramU8(tileBase + tileLoc + ty * 4u + (tx >> 1));
+        }
         else
+        {
             byteVal = ReadVramU8(tileBase + tileLoc + ty * 4u + (tx >> 1));
+        }
+
         uint pix = ((tx & 1u) != 0u) ? (byteVal >> 4) : (byteVal & 0xFu);
         if (pix == 0u)
             return false;
-        if (secSlot > 0u && palNum >= 6u && palNum < 13u)
-            outColor = ReadFieldSecU16(2048u + ((secSlot - 1u) * 256u + palNum * 16u + pix) * 2u);
-        else
-            outColor = ReadPlttU16(palBase + (palNum * 16u + pix) * 2u);
+
+        if (sizeMode == 1u && palNum >= 6u && palNum < 13u)
+        {
+            if (!secLoaded)
+                secSlot = ReadFieldSecU8(tileIdx);
+            if (secSlot > 0u)
+            {
+                outColor = ReadFieldSecU16(2048u + ((secSlot - 1u) * 256u + palNum * 16u + pix) * 2u);
+                return true;
+            }
+        }
+        outColor = ReadPlttU16(palBase + (palNum * 16u + pix) * 2u);
         return true;
     }
     else
@@ -201,17 +224,20 @@ bool SampleBgText(int bg, int sy, int x, int y, out uint outColor)
     }
 }
 
-bool SampleBgAffine(int bg, int sy, int x, int y, out uint outColor)
+bool SampleBgAffine(int bg, int sy, int x, int y, uint cnt, out uint outColor)
 {
-    uint cnt = scanlines[sy].bgcnt[bg];
     uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
     uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
     uint sizeMode = (cnt >> 14) & 3u;
     int size = 128 << int(sizeMode);
     bool wrap = ((cnt >> 13) & 1u) != 0u;
 
-    int rx = (bg == 2) ? (bitfieldExtract(scanlines[sy].bg2x, 0, 28) + y * scanlines[sy].bg2pb + x * scanlines[sy].bg2pa) : (bitfieldExtract(scanlines[sy].bg3x, 0, 28) + y * scanlines[sy].bg3pb + x * scanlines[sy].bg3pa);
-    int ry = (bg == 2) ? (bitfieldExtract(scanlines[sy].bg2y, 0, 28) + y * scanlines[sy].bg2pd + x * scanlines[sy].bg2pc) : (bitfieldExtract(scanlines[sy].bg3y, 0, 28) + y * scanlines[sy].bg3pd + x * scanlines[sy].bg3pc);
+    int rx = (bg == 2)
+        ? (bitfieldExtract(scanlines[sy].bg2x, 0, 28) + y * scanlines[sy].bg2pb + x * scanlines[sy].bg2pa)
+        : (bitfieldExtract(scanlines[sy].bg3x, 0, 28) + y * scanlines[sy].bg3pb + x * scanlines[sy].bg3pa);
+    int ry = (bg == 2)
+        ? (bitfieldExtract(scanlines[sy].bg2y, 0, 28) + y * scanlines[sy].bg2pd + x * scanlines[sy].bg2pc)
+        : (bitfieldExtract(scanlines[sy].bg3y, 0, 28) + y * scanlines[sy].bg3pd + x * scanlines[sy].bg3pc);
     int px = rx >> 8;
     int py = ry >> 8;
 
@@ -239,111 +265,107 @@ bool SampleBgAffine(int bg, int sy, int x, int y, out uint outColor)
     return true;
 }
 
-void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
-{
-    const int widths[12]  = int[12](8, 16, 32, 64, 16, 32, 32, 64, 8, 8, 16, 32);
-    const int heights[12] = int[12](8, 16, 32, 64, 8,  8,  16, 32, 16, 32, 32, 64);
-    uint idx = shape * 4u + sizeBits;
-    w = (idx < 12u) ? widths[idx] : 8;
-    h = (idx < 12u) ? heights[idx] : 8;
-}
-
-int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond,
+int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond, bool obj1D,
                     out uint outColor0, out bool outSemiTrans0, out uint outColor1)
 {
     int hits = 0;
     outColor0 = 0u;
     outSemiTrans0 = false;
     outColor1 = 0u;
-    bool obj1D = (scanlines[sy].dispcnt & (1u << 6)) != 0u;
-    for (uint wIdx = 0u; wIdx < 8u; wIdx++)
+
+    uint wordMask = sPrioWordMask[targetPrio];
+    while (wordMask != 0u)
     {
-        uint mask = sTileSpriteMask[wIdx];
+        uint wIdx = uint(findLSB(wordMask));
+        wordMask &= wordMask - 1u;
+        uint mask = sTileSpriteMask[targetPrio][wIdx];
         while (mask != 0u)
         {
-            int bit = findLSB(mask);
+            uint bit = uint(findLSB(mask));
             mask &= mask - 1u;
-            int i = int(wIdx * 32u) + bit;
-            uint a0 = ReadOamU16(uint(i * 4 + 0));
-            uint a1 = ReadOamU16(uint(i * 4 + 1));
-            uint a2 = ReadOamU16(uint(i * 4 + 2));
+            uint i = wIdx * 32u + bit;
+            uint w01 = oam[i * 2u];
+            uint a0 = w01 & 0xFFFFu;
+            uint a1 = w01 >> 16;
 
-            uint objMode = (a0 >> 10) & 3u;
-            if (objMode >= 2u)
-                continue;
             bool isAffine = (a0 & (1u << 8)) != 0u;
             bool doubleSize = isAffine && ((a0 & (1u << 9)) != 0u);
-            if (!isAffine && ((a0 & (1u << 9)) != 0u))
+
+            int w, h;
+            GetSpriteSize((a0 >> 14) & 3u, (a1 >> 14) & 3u, w, h);
+            int boxW = doubleSize ? (w * 2) : w;
+            int boxH = doubleSize ? (h * 2) : h;
+
+            int spriteY = int(a0 & 0xFFu);
+            if (spriteY >= 180) spriteY -= 256;
+            int sx = int(a1 & 0x1FFu);
+            if (sx >= 320) sx -= 512;
+
+            int sprX = x;
+            int sprY = y;
+            if ((a0 & (1u << 12)) != 0u)
+            {
+                uint mos = scanlines[sy].mosaic;
+                uint objMosX = ((mos >> 8) & 0xFu) + 1u;
+                uint objMosY = ((mos >> 12) & 0xFu) + 1u;
+                if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
+                if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
+            }
+
+            if (sprX < sx || sprX >= sx + boxW || sprY < spriteY || sprY >= spriteY + boxH)
                 continue;
 
-            int prio = int((a2 >> 10) & 3u);
-            if (prio != targetPrio)
-                continue;
+            int tx = sprX - sx;
+            int ty = sprY - spriteY;
+            if (!isAffine)
+            {
+                if ((a1 & (1u << 12)) != 0u) tx = w - 1 - tx;
+                if ((a1 & (1u << 13)) != 0u) ty = h - 1 - ty;
+            }
+            else
+            {
+                uint matIdx = (a1 >> 9) & 0x1Fu;
+                int pa, pb, pc, pd;
+                ReadOamMatrix(matIdx, pa, pb, pc, pd);
+                int lx = tx - (boxW >> 1);
+                int ly = ty - (boxH >> 1);
+                tx = ((pa * lx + pb * ly) >> 8) + (w >> 1);
+                ty = ((pc * lx + pd * ly) >> 8) + (h >> 1);
+                if (tx < 0 || tx >= w || ty < 0 || ty >= h)
+                    continue;
+            }
 
-        int w, h;
-        GetSpriteSize((a0 >> 14) & 3u, (a1 >> 14) & 3u, w, h);
-        int boxW = doubleSize ? (w * 2) : w;
-        int boxH = doubleSize ? (h * 2) : h;
+            uint a2 = oam[i * 2u + 1u] & 0xFFFFu;
+            uint hFlags = oamHandles[i];
+            uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
+            bool is8bpp = (a0 & (1u << 13)) != 0u;
+            uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
+            uint curTile = tileNum + (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
 
-        int spriteY = int(a0 & 0xFFu);
-        if (spriteY >= 180) spriteY -= 256;
-        int sx = int(a1 & 0x1FFu);
-        if (sx >= 320) sx -= 512;
+            uint c;
+            if (!is8bpp)
+            {
+                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint b = ReadVramU8(addr);
+                uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
+                if (pix == 0u)
+                    continue;
+                uint palNum = ((hFlags & 1u) != 0u) ? ((hFlags >> 2) & 0x1Fu) : ((a2 >> 12) & 0xFu);
+                c = ReadPlttU16(0x400u + (palNum * 16u + pix) * 2u);
+            }
+            else
+            {
+                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                uint pix = ReadVramU8(addr);
+                if (pix == 0u)
+                    continue;
+                c = ReadPlttU16(0x400u + pix * 2u);
+            }
 
-        int sprX = x;
-        int sprY = y;
-        if ((a0 & (1u << 12)) != 0u)
-        {
-            uint objMosX = ((scanlines[sy].mosaic >> 8) & 0xFu) + 1u;
-            uint objMosY = ((scanlines[sy].mosaic >> 12) & 0xFu) + 1u;
-            if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
-            if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
-        }
-
-        if (sprX < sx || sprX >= sx + boxW || sprY < spriteY || sprY >= spriteY + boxH)
-            continue;
-
-        int tx = sprX - sx;
-        int ty = sprY - spriteY;
-        if (!isAffine)
-        {
-            if ((a1 & (1u << 12)) != 0u) tx = w - 1 - tx;
-            if ((a1 & (1u << 13)) != 0u) ty = h - 1 - ty;
-        }
-        else
-        {
-            uint matIdx = (a1 >> 9) & 0x1Fu;
-            int pa, pb, pc, pd;
-            ReadOamMatrix(matIdx, pa, pb, pc, pd);
-            int lx = tx - boxW / 2;
-            int ly = ty - boxH / 2;
-            tx = ((pa * lx + pb * ly) >> 8) + w / 2;
-            ty = ((pc * lx + pd * ly) >> 8) + h / 2;
-            if (tx < 0 || tx >= w || ty < 0 || ty >= h)
-                continue;
-        }
-
-        uint hFlags = oamHandles[i];
-        uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
-        bool is8bpp = (a0 & (1u << 13)) != 0u;
-        uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
-        uint bx = uint(tx >> 3);
-        uint by = uint(ty >> 3);
-        uint curTile = tileNum + (by * tilesPerRow + bx) * (is8bpp ? 2u : 1u);
-
-        if (!is8bpp)
-        {
-            uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
-            uint b = ReadVramU8(addr);
-            uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
-            if (pix == 0u)
-                continue;
-            uint palNum = ((hFlags & 1u) != 0u) ? ((hFlags >> 2) & 0x1Fu) : ((a2 >> 12) & 0xFu);
-            uint c = ReadPlttU16(0x400u + (palNum * 16u + pix) * 2u);
             if (hits == 0)
             {
                 outColor0 = c;
-                outSemiTrans0 = (objMode == 1u);
+                outSemiTrans0 = (((a0 >> 10) & 3u) == 1u);
                 hits = 1;
                 if (!needSecond)
                     return 1;
@@ -353,28 +375,6 @@ int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond,
                 outColor1 = c;
                 return 2;
             }
-        }
-        else
-        {
-            uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
-            uint pix = ReadVramU8(addr);
-            if (pix == 0u)
-                continue;
-            uint c = ReadPlttU16(0x400u + pix * 2u);
-            if (hits == 0)
-            {
-                outColor0 = c;
-                outSemiTrans0 = (objMode == 1u);
-                hits = 1;
-                if (!needSecond)
-                    return 1;
-            }
-            else
-            {
-                outColor1 = c;
-                return 2;
-            }
-        }
         }
     }
     return hits;
@@ -412,104 +412,106 @@ bool InWindowRect(int x, int y, uint hBounds, uint vBounds, bool isWide)
         && InWindowAxis(y, vBounds, 160, isWide ? 180 : 160);
 }
 
-bool SampleObjWinAt(int sy, int x, int y)
+bool SampleObjWinAt(int sy, int x, int y, uint dispcnt)
 {
-    if ((scanlines[sy].dispcnt & (1u << 15)) == 0u || (scanlines[sy].dispcnt & (1u << 12)) == 0u)
+    if (sObjWinWordMask == 0u || (dispcnt & (1u << 15)) == 0u || (dispcnt & (1u << 12)) == 0u)
         return false;
-    bool obj1D = (scanlines[sy].dispcnt & (1u << 6)) != 0u;
-    for (uint wIdx = 0u; wIdx < 8u; wIdx++)
+    bool obj1D = (dispcnt & (1u << 6)) != 0u;
+    uint wordMask = sObjWinWordMask;
+    while (wordMask != 0u)
     {
+        uint wIdx = uint(findLSB(wordMask));
+        wordMask &= wordMask - 1u;
         uint mask = sTileObjWinMask[wIdx];
         while (mask != 0u)
         {
-            int bit = findLSB(mask);
+            uint bit = uint(findLSB(mask));
             mask &= mask - 1u;
-            int i = int(wIdx * 32u) + bit;
-            uint a0 = ReadOamU16(uint(i * 4 + 0));
-        if (((a0 >> 10) & 3u) != 2u)
-            continue;
-        uint a1 = ReadOamU16(uint(i * 4 + 1));
-        uint a2 = ReadOamU16(uint(i * 4 + 2));
-        bool isAffine = (a0 & (1u << 8)) != 0u;
-        bool doubleSize = isAffine && ((a0 & (1u << 9)) != 0u);
-        if (!isAffine && ((a0 & (1u << 9)) != 0u))
-            continue;
+            uint i = wIdx * 32u + bit;
+            uint w01 = oam[i * 2u];
+            uint a0 = w01 & 0xFFFFu;
+            uint a1 = w01 >> 16;
 
-        int w, h;
-        GetSpriteSize((a0 >> 14) & 3u, (a1 >> 14) & 3u, w, h);
-        int boxW = doubleSize ? (w * 2) : w;
-        int boxH = doubleSize ? (h * 2) : h;
-        int spriteY = int(a0 & 0xFFu);
-        if (spriteY >= 180) spriteY -= 256;
-        int sx = int(a1 & 0x1FFu);
-        if (sx >= 320) sx -= 512;
-        int sprX = x;
-        int sprY = y;
-        if ((a0 & (1u << 12)) != 0u)
-        {
-            uint objMosX = ((scanlines[sy].mosaic >> 8) & 0xFu) + 1u;
-            uint objMosY = ((scanlines[sy].mosaic >> 12) & 0xFu) + 1u;
-            if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
-            if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
-        }
+            bool isAffine = (a0 & (1u << 8)) != 0u;
+            bool doubleSize = isAffine && ((a0 & (1u << 9)) != 0u);
 
-        if (sprX < sx || sprX >= sx + boxW || sprY < spriteY || sprY >= spriteY + boxH)
-            continue;
+            int w, h;
+            GetSpriteSize((a0 >> 14) & 3u, (a1 >> 14) & 3u, w, h);
+            int boxW = doubleSize ? (w * 2) : w;
+            int boxH = doubleSize ? (h * 2) : h;
+            int spriteY = int(a0 & 0xFFu);
+            if (spriteY >= 180) spriteY -= 256;
+            int sx = int(a1 & 0x1FFu);
+            if (sx >= 320) sx -= 512;
+            int sprX = x;
+            int sprY = y;
+            if ((a0 & (1u << 12)) != 0u)
+            {
+                uint mos = scanlines[sy].mosaic;
+                uint objMosX = ((mos >> 8) & 0xFu) + 1u;
+                uint objMosY = ((mos >> 12) & 0xFu) + 1u;
+                if (objMosX > 1u) sprX = int(uint(sprX) - (uint(sprX) % objMosX));
+                if (objMosY > 1u) sprY = int(uint(sprY) - (uint(sprY) % objMosY));
+            }
 
-        int tx = sprX - sx;
-        int ty = sprY - spriteY;
-        if (!isAffine)
-        {
-            if ((a1 & (1u << 12)) != 0u) tx = w - 1 - tx;
-            if ((a1 & (1u << 13)) != 0u) ty = h - 1 - ty;
-        }
-        else
-        {
-            uint matIdx = (a1 >> 9) & 0x1Fu;
-            int pa, pb, pc, pd;
-            ReadOamMatrix(matIdx, pa, pb, pc, pd);
-            int lx = tx - boxW / 2;
-            int ly = ty - boxH / 2;
-            tx = ((pa * lx + pb * ly) >> 8) + w / 2;
-            ty = ((pc * lx + pd * ly) >> 8) + h / 2;
-            if (tx < 0 || tx >= w || ty < 0 || ty >= h)
+            if (sprX < sx || sprX >= sx + boxW || sprY < spriteY || sprY >= spriteY + boxH)
                 continue;
-        }
 
-        uint hFlags = oamHandles[i];
-        uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
-        bool is8bpp = (a0 & (1u << 13)) != 0u;
-        uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
-        uint curTile = tileNum + (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
-        if (!is8bpp)
-        {
-            uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
-            uint b = ReadVramU8(addr);
-            uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
-            if (pix != 0u)
-                return true;
-        }
-        else
-        {
-            uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
-            if (ReadVramU8(addr) != 0u)
-                return true;
-        }
+            int tx = sprX - sx;
+            int ty = sprY - spriteY;
+            if (!isAffine)
+            {
+                if ((a1 & (1u << 12)) != 0u) tx = w - 1 - tx;
+                if ((a1 & (1u << 13)) != 0u) ty = h - 1 - ty;
+            }
+            else
+            {
+                uint matIdx = (a1 >> 9) & 0x1Fu;
+                int pa, pb, pc, pd;
+                ReadOamMatrix(matIdx, pa, pb, pc, pd);
+                int lx = tx - (boxW >> 1);
+                int ly = ty - (boxH >> 1);
+                tx = ((pa * lx + pb * ly) >> 8) + (w >> 1);
+                ty = ((pc * lx + pd * ly) >> 8) + (h >> 1);
+                if (tx < 0 || tx >= w || ty < 0 || ty >= h)
+                    continue;
+            }
+
+            uint a2 = oam[i * 2u + 1u] & 0xFFFFu;
+            uint hFlags = oamHandles[i];
+            uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
+            bool is8bpp = (a0 & (1u << 13)) != 0u;
+            uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
+            uint curTile = tileNum + (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
+            if (!is8bpp)
+            {
+                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint b = ReadVramU8(addr);
+                uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
+                if (pix != 0u)
+                    return true;
+            }
+            else
+            {
+                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                if (ReadVramU8(addr) != 0u)
+                    return true;
+            }
         }
     }
     return false;
 }
 
-uint ComputeWindowMask(int sy, int x, int y)
+uint ComputeWindowMask(int sy, int x, int y, uint dispcnt)
 {
-    if ((scanlines[sy].dispcnt & (7u << 13)) == 0u)
+    if ((dispcnt & (7u << 13)) == 0u)
         return 0x3Fu;
     bool isWide = (scanlines[sy].viewFlags & 1u) == 0u;
-    if ((scanlines[sy].dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, scanlines[sy].pad0, scanlines[sy].win0v, isWide))
+    if ((dispcnt & (1u << 13)) != 0u && InWindowRect(x, y, scanlines[sy].pad0, scanlines[sy].win0v, isWide))
         return scanlines[sy].winin & 0x3Fu;
-    if ((scanlines[sy].dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, scanlines[sy].pad1, scanlines[sy].win1v, isWide))
+    if ((dispcnt & (1u << 14)) != 0u && InWindowRect(x, y, scanlines[sy].pad1, scanlines[sy].win1v, isWide))
         return (scanlines[sy].winin >> 8) & 0x3Fu;
-    if (SampleObjWinAt(sy, x, y))
+    if (SampleObjWinAt(sy, x, y, dispcnt))
         return (scanlines[sy].winout >> 8) & 0x3Fu;
     return scanlines[sy].winout & 0x3Fu;
 }
@@ -562,9 +564,6 @@ uint BlendColors(uint top, uint bot, uint bldcnt, uint bldalpha, uint bldy, uint
 
 uint ApplyGlow(ivec2 pos, uint color)
 {
-    if (glowCount == 0u || glowFadeScale == 0u)
-        return color;
-
     uint cr = color & 0x1Fu;
     uint cg = (color >> 5) & 0x1Fu;
     uint cb = (color >> 10) & 0x1Fu;
@@ -578,25 +577,25 @@ uint ApplyGlow(ivec2 pos, uint color)
             mask &= mask - 1u;
             uint i = wIdx * 32u + bit;
             GlowEntry g = glows[i];
-        int dy = pos.y - g.screenY;
-        int rad = int(g.radius);
-        if (dy <= -rad || dy >= rad)
-            continue;
-        int dx = pos.x - g.screenX;
-        if (dx <= -rad || dx >= rad)
-            continue;
-        int r2 = rad * rad;
-        int d2 = dx * dx + dy * dy;
-        if (d2 < r2)
-        {
-            uint w = uint(((r2 - d2) * int(glowFadeScale)) / r2);
-            uint gr = g.rgb & 0xFFu;
-            uint gg = (g.rgb >> 8) & 0xFFu;
-            uint gb = (g.rgb >> 16) & 0xFFu;
-            cr = min(cr + ((gr * w) >> 4), 31u);
-            cg = min(cg + ((gg * w) >> 4), 31u);
-            cb = min(cb + ((gb * w) >> 4), 31u);
-        }
+            int dy = pos.y - g.screenY;
+            int rad = int(g.radius);
+            if (dy <= -rad || dy >= rad)
+                continue;
+            int dx = pos.x - g.screenX;
+            if (dx <= -rad || dx >= rad)
+                continue;
+            int r2 = rad * rad;
+            int d2 = dx * dx + dy * dy;
+            if (d2 < r2)
+            {
+                uint w = uint(((r2 - d2) * int(glowFadeScale)) / r2);
+                uint gr = g.rgb & 0xFFu;
+                uint gg = (g.rgb >> 8) & 0xFFu;
+                uint gb = (g.rgb >> 16) & 0xFFu;
+                cr = min(cr + ((gr * w) >> 4), 31u);
+                cg = min(cg + ((gg * w) >> 4), 31u);
+                cb = min(cb + ((gb * w) >> 4), 31u);
+            }
         }
     }
     return cr | (cg << 5) | (cb << 10);
@@ -605,37 +604,73 @@ uint ApplyGlow(ivec2 pos, uint color)
 void main()
 {
     uint tid = gl_LocalInvocationIndex;
+
+    uint plttLen = uint(pltt.length());
+    if (tid < plttLen)
+        sPltt[tid] = pltt[tid];
+    uint tid2 = tid + 256u;
+    if (tid2 < plttLen)
+        sPltt[tid2] = pltt[tid2];
+
+    if (tid < 32u)
+        sTileSpriteMask[tid >> 3][tid & 7u] = 0u;
     if (tid < 8u)
-    {
-        sTileSpriteMask[tid] = 0u;
         sTileObjWinMask[tid] = 0u;
-    }
+    if (tid < 4u)
+        sPrioWordMask[tid] = 0u;
     if (tid < 2u)
         sTileGlowMask[tid] = 0u;
     if (tid == 0u)
-        sTileSpritePrioMask = 0u;
-    if (tid < glowCount && glowFadeScale > 0u)
+    {
+        sObjWinWordMask = 0u;
+        uint vf = scanlines[0].viewFlags;
+        sViewFlags = vf;
+        int x0 = int(gl_WorkGroupID.x) * 32;
+        int y0 = int(gl_WorkGroupID.y) * 8;
+        int x1 = x0 + 32;
+        int y1 = y0 + 8;
+        if ((vf & 1u) != 0u)
+        {
+            if ((vf & 2u) != 0u)
+            {
+                x0 = (x0 * 3) / 4;
+                x1 = ((x1 - 1) * 3) / 4 + 1;
+                y0 = 12 + (y0 * 3) / 4;
+                y1 = 12 + ((y1 - 1) * 3) / 4 + 1;
+            }
+            else
+            {
+                x0 -= 40; x1 -= 40;
+                y0 -= 10; y1 -= 10;
+            }
+        }
+        sWgBounds = ivec4(x0, y0, x1, y1);
+        sWgMosaic = scanlines[clamp(y0, 0, ((vf & 1u) != 0u) ? 159 : 179)].mosaic;
+    }
+    barrier();
+
+    if (tid < min(glowCount, 64u) && glowFadeScale > 0u)
     {
         GlowEntry g = glows[tid];
         int rad = int(g.radius);
-        int wgScreenX0 = int(gl_WorkGroupID.x) * 16;
-        int wgScreenY0 = int(gl_WorkGroupID.y) * 16;
-        if (g.screenX - rad < wgScreenX0 + 16 && g.screenX + rad > wgScreenX0
-            && g.screenY - rad < wgScreenY0 + 16 && g.screenY + rad > wgScreenY0)
+        int wgScreenX0 = int(gl_WorkGroupID.x) * 32;
+        int wgScreenY0 = int(gl_WorkGroupID.y) * 8;
+        if (g.screenX - rad < wgScreenX0 + 32 && g.screenX + rad > wgScreenX0
+            && g.screenY - rad < wgScreenY0 + 8 && g.screenY + rad > wgScreenY0)
         {
             atomicOr(sTileGlowMask[tid >> 5], 1u << (tid & 31u));
         }
     }
-    barrier();
 
     if (tid < 255u)
     {
-        uint a0 = ReadOamU16(tid * 4u + 0u);
+        uint w01 = oam[tid * 2u];
+        uint a0 = w01 & 0xFFFFu;
         uint objMode = (a0 >> 10) & 3u;
         bool isAffine = (a0 & (1u << 8)) != 0u;
         if (objMode < 3u && (isAffine || (a0 & (1u << 9)) == 0u))
         {
-            uint a1 = ReadOamU16(tid * 4u + 1u);
+            uint a1 = w01 >> 16;
             int w, h;
             GetSpriteSize((a0 >> 14) & 3u, (a1 >> 14) & 3u, w, h);
             bool doubleSize = isAffine && ((a0 & (1u << 9)) != 0u);
@@ -646,40 +681,25 @@ void main()
             int sx = int(a1 & 0x1FFu);
             if (sx >= 320) sx -= 512;
 
-            int wgX0 = int(gl_WorkGroupID.x) * 16;
-            int wgY0 = int(gl_WorkGroupID.y) * 16;
-            int wgX1 = wgX0 + 16;
-            int wgY1 = wgY0 + 16;
-            uint vf = scanlines[0].viewFlags;
-            if ((vf & 1u) != 0u)
+            int mosPadX = ((a0 & (1u << 12)) != 0u) ? int((sWgMosaic >> 8) & 0xFu) : 0;
+            int mosPadY = ((a0 & (1u << 12)) != 0u) ? int((sWgMosaic >> 12) & 0xFu) : 0;
+            if (sx < sWgBounds.z && sx + boxW + mosPadX > sWgBounds.x
+                && sy < sWgBounds.w && sy + boxH + mosPadY > sWgBounds.y)
             {
-                if ((vf & 2u) != 0u)
-                {
-                    wgX0 = (wgX0 * 3) / 4;
-                    wgX1 = ((wgX1 - 1) * 3) / 4 + 1;
-                    wgY0 = 12 + (wgY0 * 3) / 4;
-                    wgY1 = 12 + ((wgY1 - 1) * 3) / 4 + 1;
-                }
-                else
-                {
-                    wgX0 -= 40; wgX1 -= 40;
-                    wgY0 -= 10; wgY1 -= 10;
-                }
-            }
-            ScanlineState stWg = scanlines[clamp(wgY0, 0, ((vf & 1u) != 0u) ? 159 : 179)];
-            int mosPadX = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 8) & 0xFu) : 0;
-            int mosPadY = ((a0 & (1u << 12)) != 0u) ? int((stWg.mosaic >> 12) & 0xFu) : 0;
-            if (sx < wgX1 && sx + boxW + mosPadX > wgX0 && sy < wgY1 && sy + boxH + mosPadY > wgY0)
-            {
+                uint wIdx = tid >> 5;
+                uint bitMask = 1u << (tid & 31u);
                 if (objMode < 2u)
                 {
-                    uint a2 = ReadOamU16(tid * 4u + 2u);
+                    uint a2 = oam[tid * 2u + 1u] & 0xFFFFu;
                     uint prio = (a2 >> 10) & 3u;
-                    atomicOr(sTileSpriteMask[tid >> 5], 1u << (tid & 31u));
-                    atomicOr(sTileSpritePrioMask, 1u << prio);
+                    atomicOr(sTileSpriteMask[prio][wIdx], bitMask);
+                    atomicOr(sPrioWordMask[prio], 1u << wIdx);
                 }
                 else
-                    atomicOr(sTileObjWinMask[tid >> 5], 1u << (tid & 31u));
+                {
+                    atomicOr(sTileObjWinMask[wIdx], bitMask);
+                    atomicOr(sObjWinWordMask, 1u << wIdx);
+                }
             }
         }
     }
@@ -689,7 +709,7 @@ void main()
     if (pos.x >= 320 || pos.y >= 180)
         return;
 
-    uint vf = scanlines[0].viewFlags;
+    uint vf = sViewFlags;
     int sampleX = pos.x;
     int sampleY = pos.y;
     if ((vf & 1u) != 0u)
@@ -710,19 +730,31 @@ void main()
             sampleY = pos.y - 10;
         }
     }
-    ScanlineState st = scanlines[sampleY];
 
-    uint mode = st.dispcnt & 7u;
-    if ((st.dispcnt & (1u << 7)) != 0u)
+    uint dispcnt = scanlines[sampleY].dispcnt;
+    if ((dispcnt & (1u << 7)) != 0u)
     {
         imageStore(outImage, pos, vec4(1.0, 1.0, 1.0, 1.0));
         return;
     }
-    uint winMask = ComputeWindowMask(sampleY, sampleX, sampleY);
-    bool allowBlend = (winMask & (1u << 5)) != 0u;
-    bool needBot = false;
 
-    uint backdrop = st.backdropColor;
+    uint mode = dispcnt & 7u;
+    uint winMask = ComputeWindowMask(sampleY, sampleX, sampleY, dispcnt);
+    uint bldcnt = scanlines[sampleY].bldcnt;
+    uint blendMode = (bldcnt >> 6) & 3u;
+    bool allowBlend = (winMask & (1u << 5)) != 0u;
+    bool objEnabled = (dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u;
+    bool obj1D = (dispcnt & (1u << 6)) != 0u;
+    uint bgEnabled = (dispcnt >> 8) & (winMask & 0xFu);
+
+    uint bgPrioMask = 0u;
+    uint bgcnt0 = 0u, bgcnt1 = 0u, bgcnt2 = 0u, bgcnt3 = 0u;
+    if ((bgEnabled & 1u) != 0u) { bgcnt0 = scanlines[sampleY].bgcnt[0]; bgPrioMask |= 1u << ((bgcnt0 & 3u) * 4u + 0u); }
+    if ((bgEnabled & 2u) != 0u) { bgcnt1 = scanlines[sampleY].bgcnt[1]; bgPrioMask |= 1u << ((bgcnt1 & 3u) * 4u + 1u); }
+    if ((bgEnabled & 4u) != 0u) { bgcnt2 = scanlines[sampleY].bgcnt[2]; bgPrioMask |= 1u << ((bgcnt2 & 3u) * 4u + 2u); }
+    if ((bgEnabled & 8u) != 0u) { bgcnt3 = scanlines[sampleY].bgcnt[3]; bgPrioMask |= 1u << ((bgcnt3 & 3u) * 4u + 3u); }
+
+    uint backdrop = scanlines[sampleY].backdropColor;
     uint topColor = backdrop;
     uint topMask = 1u << 5;
     int topPrio = 4;
@@ -731,16 +763,17 @@ void main()
     int botPrio = 4;
     bool topSemi = false;
     bool hasTop = false;
-    bool hasBot = false;
+    bool needBot = false;
+    bool done = false;
 
-    for (int prio = 0; prio < 4 && !hasBot; prio++)
+    for (int prio = 0; prio < 4 && !done; prio++)
     {
-        if ((sTileSpritePrioMask & (1u << uint(prio))) != 0u && (st.dispcnt & (1u << 12)) != 0u && (winMask & (1u << 4)) != 0u && topMask != (1u << 4))
+        if (objEnabled && sPrioWordMask[prio] != 0u && topMask != (1u << 4))
         {
             uint sc0, sc1;
             bool semi0;
-            bool needSecond = !hasTop && allowBlend && ((st.bldcnt & (1u << 12)) != 0u);
-            int hits = SampleSpritesAt(sampleY, sampleX, sampleY, prio, needSecond, sc0, semi0, sc1);
+            bool needSecond = !hasTop && allowBlend && ((bldcnt & (1u << 12)) != 0u);
+            int hits = SampleSpritesAt(sampleY, sampleX, sampleY, prio, needSecond, obj1D, sc0, semi0, sc1);
             if (hits >= 1)
             {
                 if (!hasTop)
@@ -750,48 +783,53 @@ void main()
                     topPrio = prio;
                     topSemi = semi0;
                     hasTop = true;
-                    needBot = topSemi || (allowBlend && ((st.bldcnt >> 6) & 3u) == 1u && (st.bldcnt & topMask) != 0u);
+                    needBot = topSemi || (allowBlend && blendMode == 1u && (bldcnt & topMask) != 0u);
                     if (hits == 2)
                     {
                         botColor = sc1;
                         botMask = 1u << 4;
                         botPrio = prio;
-                        hasBot = true;
+                        done = true;
                         break;
                     }
                     if (!needBot)
+                    {
+                        done = true;
                         break;
+                    }
                 }
                 else
                 {
                     botColor = sc0;
                     botMask = 1u << 4;
                     botPrio = prio;
-                    hasBot = true;
+                    done = true;
                     break;
                 }
             }
         }
-        for (int bg = 0; bg < 4; bg++)
+
+        uint bgMask = (bgPrioMask >> (uint(prio) * 4u)) & 0xFu;
+        while (bgMask != 0u)
         {
-            if ((st.dispcnt & (1u << (8 + bg))) == 0u || (winMask & (1u << uint(bg))) == 0u)
-                continue;
-            if (int(st.bgcnt[bg] & 3u) != prio)
-                continue;
+            int bg = findLSB(bgMask);
+            bgMask &= bgMask - 1u;
+            uint cnt = (bg == 0) ? bgcnt0 : ((bg == 1) ? bgcnt1 : ((bg == 2) ? bgcnt2 : bgcnt3));
 
             int bgX = sampleX;
             int bgY = sampleY;
-            if ((st.bgcnt[bg] & (1u << 6)) != 0u)
+            if ((cnt & (1u << 6)) != 0u)
             {
-                uint bgMosX = (st.mosaic & 0xFu) + 1u;
-                uint bgMosY = ((st.mosaic >> 4) & 0xFu) + 1u;
+                uint mos = scanlines[sampleY].mosaic;
+                uint bgMosX = (mos & 0xFu) + 1u;
+                uint bgMosY = ((mos >> 4) & 0xFu) + 1u;
                 if (bgMosX > 1u) bgX = int(uint(bgX) - (uint(bgX) % bgMosX));
                 if (bgMosY > 1u) bgY = int(uint(bgY) - (uint(bgY) % bgMosY));
             }
             uint c;
             bool hit = (mode != 0u && bg >= 2)
-                ? SampleBgAffine(bg, sampleY, bgX, bgY, c)
-                : SampleBgText(bg, sampleY, bgX, bgY, c);
+                ? SampleBgAffine(bg, sampleY, bgX, bgY, cnt, c)
+                : SampleBgText(bg, sampleY, bgX, bgY, cnt, c);
             if (hit)
             {
                 if (!hasTop)
@@ -800,32 +838,39 @@ void main()
                     topMask = 1u << uint(bg);
                     topPrio = prio;
                     hasTop = true;
-                    needBot = allowBlend && ((st.bldcnt >> 6) & 3u) == 1u && (st.bldcnt & topMask) != 0u;
+                    needBot = allowBlend && blendMode == 1u && (bldcnt & topMask) != 0u;
                     if (!needBot)
+                    {
+                        done = true;
                         break;
+                    }
                 }
                 else
                 {
                     botColor = c;
                     botMask = 1u << uint(bg);
                     botPrio = prio;
-                    hasBot = true;
+                    done = true;
                     break;
                 }
             }
         }
     }
 
-    if (st.glowEnabled != 0u)
+    if (scanlines[sampleY].glowEnabled != 0u && (sTileGlowMask[0] | sTileGlowMask[1]) != 0u)
     {
         if (topPrio > 0)
             topColor = ApplyGlow(pos, topColor);
         if (needBot && botPrio > 0)
             botColor = ApplyGlow(pos, botColor);
     }
-    uint blendMode = (st.bldcnt >> 6) & 3u;
-    uint finalColor = (topSemi || (allowBlend && blendMode != 0u))
-        ? BlendColors(topColor, botColor, st.bldcnt, st.bldalpha, st.bldy, topMask, botMask, topSemi, allowBlend)
-        : topColor;
+
+    uint finalColor = topColor;
+    if (topSemi || (allowBlend && blendMode != 0u))
+    {
+        finalColor = BlendColors(topColor, botColor, bldcnt,
+                                 scanlines[sampleY].bldalpha, scanlines[sampleY].bldy,
+                                 topMask, botMask, topSemi, allowBlend);
+    }
     imageStore(outImage, pos, UnpackRgb555(finalColor));
 }
