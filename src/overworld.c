@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "global.h"
 #include "overworld.h"
+#include "qol_field_moves.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -2011,10 +2012,14 @@ static void InitCurrentFlashLevelScanlineEffect(void)
         WriteBattlePyramidViewScanlineEffectBuffer();
         StartFieldCircleScanlineEffect();
     }
-    else if ((flashLevel = GetFlashLevel()))
+    else
     {
-        WriteFlashScanlineEffectBuffer(flashLevel);
-        StartFieldCircleScanlineEffect();
+        TryUseFlash();
+        if ((flashLevel = GetFlashLevel()))
+        {
+            WriteFlashScanlineEffectBuffer(flashLevel);
+            StartFieldCircleScanlineEffect();
+        }
     }
 }
 

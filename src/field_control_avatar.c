@@ -20,6 +20,7 @@
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "qol_field_moves.h"
 #include "safari_zone.h"
 #include "script.h"
 #include "secret_base.h"
@@ -317,6 +318,12 @@ static const u8 *GetInteractedObjectEventScript(struct MapPosition *position, u8
         script = GetObjectEventScriptPointerByObjectEventId(objectEventId);
 
     script = GetRamScript(gSpecialVar_LastTalked, gObjectEvents[objectEventId].mapGroup, gObjectEvents[objectEventId].mapNum, script);
+    if (gObjectEvents[objectEventId].graphicsId == OBJ_EVENT_GFX_CUTTABLE_TREE && CanUseCut(position->x, position->y))
+        return UseCut();
+    if (gObjectEvents[objectEventId].graphicsId == OBJ_EVENT_GFX_BREAKABLE_ROCK && CanUseRockSmash(position->x, position->y))
+        return UseRockSmash();
+    if (gObjectEvents[objectEventId].graphicsId == OBJ_EVENT_GFX_PUSHABLE_BOULDER && CanUseStrength())
+        return UseStrength();
     return script;
 }
 
@@ -454,11 +461,15 @@ static const u8 *GetInteractedMetatileScript(struct MapPosition *position, u8 me
 
 static const u8 *GetInteractedWaterScript(struct MapPosition *unused1, u8 metatileBehavior, u8 direction)
 {
+    if (CanUseSurf())
+        return UseSurf();
     if (FlagGet(FLAG_BADGE05_GET) == TRUE && PartyHasMonWithSurf() == TRUE && IsPlayerFacingSurfableFishableWater() == TRUE)
         return EventScript_UseSurf;
 
     if (MetatileBehavior_IsWaterfall(metatileBehavior) == TRUE)
     {
+        if (CanUseWaterfall())
+            return UseWaterfall();
         if (FlagGet(FLAG_BADGE08_GET) == TRUE && IsPlayerSurfingNorth() == TRUE)
             return EventScript_UseWaterfall;
         else
@@ -469,6 +480,11 @@ static const u8 *GetInteractedWaterScript(struct MapPosition *unused1, u8 metati
 
 static bool32 TrySetupDiveDownScript(void)
 {
+    if (CanUseDiveDown())
+    {
+        ScriptContext_SetupScript(UseDive());
+        return TRUE;
+    }
     if (FlagGet(FLAG_BADGE07_GET) && TrySetDiveWarp() == 2)
     {
         ScriptContext_SetupScript(EventScript_UseDive);
@@ -479,6 +495,11 @@ static bool32 TrySetupDiveDownScript(void)
 
 static bool32 TrySetupDiveEmergeScript(void)
 {
+    if (CanUseDiveEmerge())
+    {
+        ScriptContext_SetupScript(UseDive());
+        return TRUE;
+    }
     if (FlagGet(FLAG_BADGE07_GET) && gMapHeader.mapType == MAP_TYPE_UNDERWATER && TrySetDiveWarp() == 1)
     {
         ScriptContext_SetupScript(EventScript_UseDiveUnderwater);

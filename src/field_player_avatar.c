@@ -11,6 +11,7 @@
 #include "menu.h"
 #include "metatile_behavior.h"
 #include "overworld.h"
+#include "qol_field_moves.h"
 #include "party_menu.h"
 #include "random.h"
 #include "rotating_gate.h"
@@ -753,6 +754,9 @@ static bool8 ShouldJumpLedge(s16 x, s16 y, u8 direction)
 
 static bool8 TryPushBoulder(s16 x, s16 y, u8 direction)
 {
+    if (!FlagGet(FLAG_SYS_USE_STRENGTH) && CanUseStrength())
+        FlagSet(FLAG_SYS_USE_STRENGTH);
+
     if (FlagGet(FLAG_SYS_USE_STRENGTH))
     {
         u8 objectEventId = GetObjectEventIdByXY(x, y);

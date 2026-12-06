@@ -204,6 +204,12 @@ EventScript_EndWaterfall::
 	releaseall
 	end
 
+EventScript_QoLUseWaterfall::
+	lockall
+	dofieldeffect FLDEFF_USE_WATERFALL
+	releaseall
+	end
+
 Text_CantWaterfall:
 	.string "A wall of water is crashing down with\n"
 	.string "a mighty roar.$"
@@ -235,6 +241,12 @@ EventScript_CantDive::
 	end
 
 EventScript_EndDive::
+	releaseall
+	end
+
+EventScript_QoLUseDive::
+	lockall
+	dofieldeffect FLDEFF_USE_DIVE
 	releaseall
 	end
 

@@ -12,3 +12,9 @@ EventScript_ReleaseUseSurf::
 	releaseall
 EventScript_EndUseSurf::
 	end
+
+EventScript_QoLUseSurf::
+	lockall
+	dofieldeffect FLDEFF_USE_SURF
+	releaseall
+	end
