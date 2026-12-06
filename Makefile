@@ -583,14 +583,14 @@ $(ASSETS_DIR_NAME)/embedded_gba_compute.h: $(C_SUBDIR)/platform/gba_render.comp
 	glslangValidator -V $< -o $(ASSETS_DIR_NAME)/gba_render.spv
 	(cd $(ASSETS_DIR_NAME) && xxd -i gba_render.spv) > $@
 
-$(ASSETS_DIR_NAME)/embedded_lcd_perfect.h: $(C_SUBDIR)/platform/lcd_perfect.vert $(C_SUBDIR)/platform/lcd_perfect.frag
+$(ASSETS_DIR_NAME)/embedded_botis_lcd_perfect.h: $(C_SUBDIR)/platform/botis_lcd_perfect.vert $(C_SUBDIR)/platform/botis_lcd_perfect.frag
 	@mkdir -p $(dir $@)
-	glslangValidator -V $(C_SUBDIR)/platform/lcd_perfect.vert -o $(ASSETS_DIR_NAME)/lcd_perfect_vert.spv
-	glslangValidator -V $(C_SUBDIR)/platform/lcd_perfect.frag -o $(ASSETS_DIR_NAME)/lcd_perfect_frag.spv
-	(cd $(ASSETS_DIR_NAME) && xxd -i lcd_perfect_vert.spv && xxd -i lcd_perfect_frag.spv) > $@
+	glslangValidator -V $(C_SUBDIR)/platform/botis_lcd_perfect.vert -o $(ASSETS_DIR_NAME)/botis_lcd_perfect_vert.spv
+	glslangValidator -V $(C_SUBDIR)/platform/botis_lcd_perfect.frag -o $(ASSETS_DIR_NAME)/botis_lcd_perfect_frag.spv
+	(cd $(ASSETS_DIR_NAME) && xxd -i botis_lcd_perfect_vert.spv && xxd -i botis_lcd_perfect_frag.spv) > $@
 
-$(C_BUILDDIR)/platform/vulkan_video.o: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_lcd_perfect.h
-$(C_BUILDDIR)/platform/vulkan_video.d: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_lcd_perfect.h
+$(C_BUILDDIR)/platform/vulkan_video.o: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_botis_lcd_perfect.h
+$(C_BUILDDIR)/platform/vulkan_video.d: $(ASSETS_DIR_NAME)/embedded_gba_compute.h $(ASSETS_DIR_NAME)/embedded_botis_lcd_perfect.h
 $(C_BUILDDIR)/platform/sdl2.d: $(ASSETS_DIR_NAME)/embedded_icon.h
 
 $(OBJ_DIR)/res.o: $(C_SUBDIR)/platform/win32res/res.rc $(C_SUBDIR)/platform/win32res/icon.ico
