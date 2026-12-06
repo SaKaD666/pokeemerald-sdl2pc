@@ -927,6 +927,10 @@ static void DestroySwapchain(void)
     sVulkan.swapchainImageCount = 0;
 }
 
+#ifdef PERF_PROFILE_LOG
+static char sPresentModeLog[128] = "";
+#endif
+
 static bool RecreateSwapchain(void)
 {
     int drawableWidth, drawableHeight;
@@ -1056,7 +1060,28 @@ static bool RecreateSwapchain(void)
     else if (sVulkan.lcdPipeline != VK_NULL_HANDLE)
         DestroyLcdPerfectPipeline();
 
-    VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
+    VkPresentModeKHR presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+    {
+        uint32_t pmCount = 0;
+        if (vkGetPhysicalDeviceSurfacePresentModesKHR(sVulkan.physicalDevice, sVulkan.surface, &pmCount, NULL) == VK_SUCCESS && pmCount > 0)
+        {
+            VkPresentModeKHR modes[16];
+            uint32_t cap = pmCount > 16 ? 16 : pmCount;
+            if (vkGetPhysicalDeviceSurfacePresentModesKHR(sVulkan.physicalDevice, sVulkan.surface, &cap, modes) == VK_SUCCESS)
+            {
+                fprintf(stderr, "Vulkan: supported presentModes (%u):", cap);
+                for (uint32_t i = 0; i < cap; i++)
+                    fprintf(stderr, " %d", (int)modes[i]);
+                fprintf(stderr, " | forcing %d\n", (int)presentMode);
+#ifdef PERF_PROFILE_LOG
+                int off = snprintf(sPresentModeLog, sizeof(sPresentModeLog), "Vulkan: supported presentModes (%u):", cap);
+                for (uint32_t i = 0; i < cap && off > 0 && off < (int)sizeof(sPresentModeLog) - 8; i++)
+                    off += snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " %d", (int)modes[i]);
+                snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " | forcing %d", (int)presentMode);
+#endif
+            }
+        }
+    }
 
     VkSwapchainCreateInfoKHR createInfo = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
@@ -1898,6 +1923,11 @@ void PlatformVulkan_Shutdown(void)
 }
 
 #ifdef PERF_PROFILE_LOG
+const char *PlatformVulkan_GetPresentModeLog(void)
+{
+    return sPresentModeLog;
+}
+
 void PlatformVulkan_GetGpuPerfMs(double *outDrawMs, double *outTotalMs)
 {
     if (outDrawMs != NULL)

@@ -385,6 +385,11 @@ int main(int argc, char **argv)
     if (perfFile != NULL)
     {
         fprintf(perfFile, "# Botis-perf log (times in ms)\n");
+#ifdef PLATFORM_VULKAN
+        const char *pmLog = PlatformVulkan_GetPresentModeLog();
+        if (pmLog != NULL && pmLog[0] != '\0')
+            fprintf(perfFile, "# %s\n", pmLog);
+#endif
         fflush(perfFile);
     }
 #endif
@@ -613,6 +618,21 @@ int main(int argc, char **argv)
             minAudioQ = UINT32_MAX; maxAudioQ = 0;
         }
 #endif
+        {
+            uint64_t perfFreq = SDL_GetPerformanceFrequency();
+            double targetFrameTicks = fixedTimestep * (double)perfFreq;
+            uint64_t targetEnd = lastGameTime + (uint64_t)targetFrameTicks;
+            uint64_t now = SDL_GetPerformanceCounter();
+            if (now < targetEnd)
+            {
+                double remainingMs = (double)(targetEnd - now) * 1000.0 / (double)perfFreq;
+                if (remainingMs > 2.0)
+                    SDL_Delay((uint32_t)(remainingMs - 1.5));
+                while (SDL_GetPerformanceCounter() < targetEnd)
+                {
+                }
+            }
+        }
     }
 
 #ifdef PERF_PROFILE_LOG
