@@ -2130,6 +2130,16 @@ void PlatformVulkan_Shutdown(void)
 #endif
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.commandPool != VK_NULL_HANDLE)
         vkDestroyCommandPool(sVulkan.device, sVulkan.commandPool, NULL);
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.computePipeline != VK_NULL_HANDLE)
+        vkDestroyPipeline(sVulkan.device, sVulkan.computePipeline, NULL);
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.computePipelineLayout != VK_NULL_HANDLE)
+        vkDestroyPipelineLayout(sVulkan.device, sVulkan.computePipelineLayout, NULL);
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.computeDescPool != VK_NULL_HANDLE)
+        vkDestroyDescriptorPool(sVulkan.device, sVulkan.computeDescPool, NULL);
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.computeDescLayout != VK_NULL_HANDLE)
+        vkDestroyDescriptorSetLayout(sVulkan.device, sVulkan.computeDescLayout, NULL);
+    if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameStorageView != VK_NULL_HANDLE)
+        vkDestroyImageView(sVulkan.device, sVulkan.frameStorageView, NULL);
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameImage != VK_NULL_HANDLE)
         vkDestroyImage(sVulkan.device, sVulkan.frameImage, NULL);
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameImageMemory != VK_NULL_HANDLE)
