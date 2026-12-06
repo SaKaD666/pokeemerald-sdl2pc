@@ -582,9 +582,9 @@ int main(int argc, char **argv)
             {
                 double invF = 1.0 / (double)(perfFrames ? perfFrames : 1);
                 fprintf(perfFile,
-                        "[1s] fps=%u ticks=%u draws=%u auds=%u slow=%u | avg(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuTot=%.2f) | max(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuTot=%.2f) | audQ=[%u..%u]\n",
+                        "[1s] fps=%u ticks=%u draws=%u auds=%u slow=%u | avg(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuLcd=%.2f gpuTot=%.2f) | max(dt=%.2f cpu=%.2f ev=%.2f main=%.2f draw=%.2f vb=%.2f aud=%.2f vk=%.2f gpuDraw=%.2f gpuTot=%.2f) | audQ=[%u..%u]\n",
                         perfFrames, perfTicks, perfDraws, perfAudios, perfSlow,
-                        sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF, sumGpuDraw * invF, sumGpuTot * invF,
+                        sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF, sumGpuDraw * invF, (sumGpuTot - sumGpuDraw) * invF, sumGpuTot * invF,
                         maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk, maxGpuDraw, maxGpuTot,
                         minAudioQ, maxAudioQ);
                 if (perfDraws > 0)
