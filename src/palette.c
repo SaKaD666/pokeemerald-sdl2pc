@@ -177,6 +177,49 @@ static PaletteMask ExpandFullPaletteMask(PaletteMask selectedPalettes)
     return selectedPalettes;
 }
 
+#ifdef PLATFORM_SDL2
+static u16 sFadeYFine = 0;
+static u16 sFadeTargetYFine = 0;
+static u16 sFadeStepFine = 0;
+
+static void BlendPaletteFine(u16 palOffset, u16 numEntries, u32 coeff, u16 blendColor)
+{
+    u16 i;
+    s8 r2 = GET_R(blendColor);
+    s8 g2 = GET_G(blendColor);
+    s8 b2 = GET_B(blendColor);
+
+    for (i = 0; i < numEntries; i++)
+    {
+        u16 index = i + palOffset;
+        struct PlttData *data1 = (struct PlttData *)&gPlttBufferUnfaded[index];
+        s8 r1 = data1->r;
+        s8 g1 = data1->g;
+        s8 b1 = data1->b;
+
+        gPlttBufferFaded[index] = RGB(
+            r1 + (((r2 - r1) * (s32)coeff) >> 8),
+            g1 + (((g2 - g1) * (s32)coeff) >> 8),
+            b1 + (((b2 - b1) * (s32)coeff) >> 8)
+        );
+    }
+}
+
+static void BlendPalettesFine(PaletteMask selectedPalettes, u32 coeff, u16 color)
+{
+    u8 bank;
+
+    selectedPalettes = ExpandFullPaletteMask(selectedPalettes);
+
+    for (bank = 0; selectedPalettes; bank++)
+    {
+        if (selectedPalettes & 1)
+            BlendPaletteFine(PaletteBankOffset(bank), 16, coeff, color);
+        selectedPalettes >>= 1;
+    }
+}
+#endif
+
 bool8 BeginNormalPaletteFade(PaletteMask selectedPalettes, s8 delay, u8 startY, u8 targetY, u16 blendColor)
 {
     u8 temp;
@@ -209,6 +252,22 @@ bool8 BeginNormalPaletteFade(PaletteMask selectedPalettes, s8 delay, u8 startY, 
             gPaletteFade.yDec = 0;
         else
             gPaletteFade.yDec = 1;
+
+#ifdef PLATFORM_SDL2
+        {
+            u16 diff = (startY < targetY) ? (targetY - startY) : (startY - targetY);
+            u16 steps = (diff + gPaletteFade.deltaY - 1) / gPaletteFade.deltaY;
+            u16 totalPairs = steps * (delay + 1);
+            sFadeYFine = (u16)startY << 4;
+            sFadeTargetYFine = (u16)targetY << 4;
+            sFadeStepFine = (totalPairs > 0) ? (((diff << 4) + totalPairs - 1) / totalPairs) : 0;
+            if (sFadeStepFine > 0)
+            {
+                gPaletteFade.delayCounter = 0;
+                gPaletteFade_delay = 0;
+            }
+        }
+#endif
 
         UpdatePaletteFade();
 
@@ -452,12 +511,43 @@ static u8 UpdateNormalPaletteFade(void)
         }
 
         layerMask = gPaletteFade.objPaletteToggle ? PALETTES_OBJECTS_FULL : PALETTES_BG_FULL;
+#ifdef PLATFORM_SDL2
+        BlendPalettesFine(gPaletteFade_selectedPalettes & layerMask, sFadeYFine, gPaletteFade.blendColor);
+#else
         BlendPalettes(gPaletteFade_selectedPalettes & layerMask, gPaletteFade.y, gPaletteFade.blendColor);
+#endif
 
         gPaletteFade.objPaletteToggle ^= 1;
 
         if (!gPaletteFade.objPaletteToggle)
         {
+#ifdef PLATFORM_SDL2
+            if (sFadeYFine == sFadeTargetYFine)
+            {
+                gPaletteFade.y = gPaletteFade.targetY;
+                gPaletteFade_selectedPalettes = 0;
+                gPaletteFade.softwareFadeFinishing = TRUE;
+            }
+            else
+            {
+                s32 valFine = sFadeYFine;
+
+                if (!gPaletteFade.yDec)
+                {
+                    valFine += sFadeStepFine;
+                    if (valFine > sFadeTargetYFine)
+                        valFine = sFadeTargetYFine;
+                }
+                else
+                {
+                    valFine -= sFadeStepFine;
+                    if (valFine < sFadeTargetYFine)
+                        valFine = sFadeTargetYFine;
+                }
+                sFadeYFine = (u16)valFine;
+                gPaletteFade.y = sFadeYFine >> 4;
+            }
+#else
             if (gPaletteFade.y == gPaletteFade.targetY)
             {
                 gPaletteFade_selectedPalettes = 0;
@@ -484,6 +574,7 @@ static u8 UpdateNormalPaletteFade(void)
                     gPaletteFade.y = val;
                 }
             }
+#endif
         }
 
         // gPaletteFade.active cannot change since the last time it was checked. So this
