@@ -16,27 +16,7 @@
 #include "embedded_icon.h"
 #endif
 
-#ifdef PERF_PROFILE_LOG
-struct PerfDrawStats {
-    uint64_t oamTicks;
-    uint64_t bgTicks[4];
-    uint64_t sprTicks;
-    uint64_t dmaTicks;
-    uint64_t backdropTicks;
-    uint64_t compTicks;
-    uint64_t glowTicks;
-    uint64_t scanTicks;
-    uint32_t directFrames;
-    uint32_t slowFrames;
-    uint32_t winFrames;
-    uint32_t blendFrames;
-    uint32_t semiFrames;
-    uint32_t weatherIdFrames;
-    uint32_t bgCacheHits;
-    uint32_t bgCacheMisses;
-};
-extern struct PerfDrawStats gPerfDrawStats;
-#endif
+
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -206,8 +186,6 @@ void DebugDumpSnapshot(void)
     }
 
 #ifdef PLATFORM_VULKAN
-    extern bool gUseGpuComputeRenderer;
-    if (gUseGpuComputeRenderer)
     {
         extern bool VulkanVideo_ReadbackFrameRGBA8(void *dst320x180);
         static uint32_t sGpuReadback[DISPLAY_WIDTH * DISPLAY_HEIGHT];
@@ -587,27 +565,6 @@ int main(int argc, char **argv)
                         sumDt * invF, sumCpu * invF, sumEvents * invF, sumMain * invF, sumDraw * invF, sumVBlank * invF, sumAudio * invF, sumVk * invF, sumGpuDraw * invF, (sumGpuTot - sumGpuDraw) * invF, sumGpuTot * invF,
                         maxDt, maxCpu, maxEvents, maxMain, maxDraw, maxVBlank, maxAudio, maxVk, maxGpuDraw, maxGpuTot,
                         minAudioQ, maxAudioQ);
-                if (perfDraws > 0)
-                {
-                    double invD = perfFreqInvMs / (double)perfDraws;
-                    fprintf(perfFile,
-                            "[1s-draw] direct=%u slowPath=%u (win=%u blend=%u semi=%u wId=%u hit=%u miss=%u) | avg(oam=%.2f bd=%.2f bg0=%.2f bg1=%.2f bg2=%.2f bg3=%.2f spr=%.2f glow=%.2f scan=%.2f comp=%.2f dma=%.2f)\n",
-                            gPerfDrawStats.directFrames, gPerfDrawStats.slowFrames,
-                            gPerfDrawStats.winFrames, gPerfDrawStats.blendFrames, gPerfDrawStats.semiFrames,
-                            gPerfDrawStats.weatherIdFrames, gPerfDrawStats.bgCacheHits, gPerfDrawStats.bgCacheMisses,
-                            (double)gPerfDrawStats.oamTicks * invD,
-                            (double)gPerfDrawStats.backdropTicks * invD,
-                            (double)gPerfDrawStats.bgTicks[0] * invD,
-                            (double)gPerfDrawStats.bgTicks[1] * invD,
-                            (double)gPerfDrawStats.bgTicks[2] * invD,
-                            (double)gPerfDrawStats.bgTicks[3] * invD,
-                            (double)gPerfDrawStats.sprTicks * invD,
-                            (double)gPerfDrawStats.glowTicks * invD,
-                            (double)gPerfDrawStats.scanTicks * invD,
-                            (double)gPerfDrawStats.compTicks * invD,
-                            (double)gPerfDrawStats.dmaTicks * invD);
-                }
-                memset(&gPerfDrawStats, 0, sizeof(gPerfDrawStats));
                 fflush(perfFile);
             }
             perfWinStart = nowMs;

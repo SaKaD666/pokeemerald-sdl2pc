@@ -45,9 +45,6 @@ struct VulkanVideo
     uint32_t swapchainImageCount;
     VkImage frameImage;
     VkDeviceMemory frameImageMemory;
-    VkBuffer stagingBuffer[VULKAN_FRAMES_IN_FLIGHT];
-    VkDeviceMemory stagingMemory[VULKAN_FRAMES_IN_FLIGHT];
-    void *stagingMapping[VULKAN_FRAMES_IN_FLIGHT];
     VkBuffer gpuVramBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkDeviceMemory gpuVramMemory[VULKAN_FRAMES_IN_FLIGHT];
     void *gpuVramMapping[VULKAN_FRAMES_IN_FLIGHT];
@@ -118,23 +115,6 @@ struct VulkanVideo
 };
 
 static struct VulkanVideo sVulkan;
-static uint32_t sRgb555ToRgba8[32768];
-static bool sRgb555LutInitialized = false;
-
-static void InitRgb555Lut(void)
-{
-    if (sRgb555LutInitialized)
-        return;
-
-    for (uint32_t color = 0; color < 32768; color++)
-    {
-        uint32_t r = ((color >> 0) & 0x1F) * 255u / 31u;
-        uint32_t g = ((color >> 5) & 0x1F) * 255u / 31u;
-        uint32_t b = ((color >> 10) & 0x1F) * 255u / 31u;
-        sRgb555ToRgba8[color] = r | (g << 8) | (b << 16) | 0xFF000000u;
-    }
-    sRgb555LutInitialized = true;
-}
 
 static bool VulkanCheck(VkResult result, const char *operation)
 {
@@ -378,32 +358,8 @@ static bool CreateFrameResources(void)
                                           sVulkan.frameImageMemory, 0), "vkBindImageMemory"))
         return false;
 
-    VkBufferCreateInfo bufferInfo = {
-        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        .size = DISPLAY_WIDTH * DISPLAY_HEIGHT * 4,
-        .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-    };
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {
-        if (!VulkanCheck(vkCreateBuffer(sVulkan.device, &bufferInfo, NULL,
-                                        &sVulkan.stagingBuffer[i]), "vkCreateBuffer"))
-            return false;
-
-        vkGetBufferMemoryRequirements(sVulkan.device, sVulkan.stagingBuffer[i], &requirements);
-        if (!FindMemoryType(requirements.memoryTypeBits,
-                            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                            &memoryType))
-            return false;
-        allocation.allocationSize = requirements.size;
-        allocation.memoryTypeIndex = memoryType;
-        if (!VulkanCheck(vkAllocateMemory(sVulkan.device, &allocation, NULL,
-                                          &sVulkan.stagingMemory[i]), "vkAllocateMemory")
-            || !VulkanCheck(vkBindBufferMemory(sVulkan.device, sVulkan.stagingBuffer[i],
-                                              sVulkan.stagingMemory[i], 0), "vkBindBufferMemory")
-            || !VulkanCheck(vkMapMemory(sVulkan.device, sVulkan.stagingMemory[i], 0,
-                                       VK_WHOLE_SIZE, 0, &sVulkan.stagingMapping[i]), "vkMapMemory"))
-            return false;
         if (!CreateMappedBuffer(VRAM_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                 &sVulkan.gpuVramBuffer[i], &sVulkan.gpuVramMemory[i], &sVulkan.gpuVramMapping[i])
             || !CreateMappedBuffer(PLTT_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -1361,17 +1317,6 @@ static bool RecreateSwapchain(void)
                     presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
                 else if (hasFifoRelaxed)
                     presentMode = VK_PRESENT_MODE_FIFO_RELAXED_KHR;
-
-                fprintf(stderr, "Vulkan: supported presentModes (%u):", cap);
-                for (uint32_t i = 0; i < cap; i++)
-                    fprintf(stderr, " %d", (int)modes[i]);
-                fprintf(stderr, " | selected %d\n", (int)presentMode);
-#ifdef PERF_PROFILE_LOG
-                int off = snprintf(sPresentModeLog, sizeof(sPresentModeLog), "Vulkan: supported presentModes (%u):", cap);
-                for (uint32_t i = 0; i < cap && off > 0 && off < (int)sizeof(sPresentModeLog) - 8; i++)
-                    off += snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " %d", (int)modes[i]);
-                snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " | selected %d", (int)presentMode);
-#endif
             }
         }
     }
@@ -1598,11 +1543,8 @@ static bool CreateCommandResources(void)
 
 bool PlatformVulkan_Init(SDL_Window *window)
 {
-    InitRgb555Lut();
     memset(&sVulkan, 0, sizeof(sVulkan));
     sVulkan.window = window;
-    const char *gpuEnv = getenv("BOTIS_GPU_RENDER");
-    gUseGpuComputeRenderer = !(gpuEnv != NULL && gpuEnv[0] == '0');
 
     if (!CreateInstanceAndSurface()
         || !FindPhysicalDevice()
@@ -1619,26 +1561,6 @@ bool PlatformVulkan_Init(SDL_Window *window)
     sVulkan.initialized = true;
     CreateLcdPerfectPipeline();
     return true;
-}
-
-static void ConvertFrame(const uint16_t *source, uint32_t *destination)
-{
-    const size_t total = DISPLAY_WIDTH * DISPLAY_HEIGHT;
-    size_t i = 0;
-
-    for (; i + 4 <= total; i += 4)
-    {
-        uint32_t p0 = sRgb555ToRgba8[source[i] & 0x7FFF];
-        uint32_t p1 = sRgb555ToRgba8[source[i + 1] & 0x7FFF];
-        uint32_t p2 = sRgb555ToRgba8[source[i + 2] & 0x7FFF];
-        uint32_t p3 = sRgb555ToRgba8[source[i + 3] & 0x7FFF];
-        destination[i] = p0;
-        destination[i + 1] = p1;
-        destination[i + 2] = p2;
-        destination[i + 3] = p3;
-    }
-    for (; i < total; i++)
-        destination[i] = sRgb555ToRgba8[source[i] & 0x7FFF];
 }
 
 static void GetAspectFitRect(VkExtent2D extent, VkOffset3D *topLeft, VkOffset3D *bottomRight)
@@ -1770,8 +1692,6 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         return VulkanCheck(acquire, "vkAcquireNextImageKHR");
     bool acquiredSuboptimal = acquire == VK_SUBOPTIMAL_KHR;
 
-    if (pixels != NULL && !gUseGpuComputeRenderer)
-        ConvertFrame(pixels, (uint32_t *)sVulkan.stagingMapping[frameIdx]);
     if (!VulkanCheck(vkResetFences(sVulkan.device, 1, &sVulkan.frameFence[frameIdx]), "vkResetFences")
         || !VulkanCheck(vkResetCommandBuffer(cmd, 0), "vkResetCommandBuffer"))
         return false;
@@ -1793,7 +1713,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
 #endif
 
     bool useShader = (sVulkan.lcdPipeline != VK_NULL_HANDLE && sVulkan.swapchainFramebuffers != NULL);
-    if (pixels != NULL && gUseGpuComputeRenderer)
+    if (pixels != NULL)
     {
         const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)VRAM_;
         const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
@@ -1890,52 +1810,6 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                              useShader ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT,
                              0, 0, NULL, 0, NULL, 1, &computeToRead);
         sVulkan.frameImageInitialized = true;
-    }
-    else if (pixels != NULL || !sVulkan.frameImageInitialized)
-    {
-        VkImageMemoryBarrier frameToTransfer = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-            .srcAccessMask = sVulkan.frameImageInitialized
-                ? (useShader ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT)
-                : 0,
-            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .oldLayout = sVulkan.frameImageInitialized
-                ? (useShader ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
-                : VK_IMAGE_LAYOUT_UNDEFINED,
-            .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = sVulkan.frameImage,
-            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-        };
-        vkCmdPipelineBarrier(cmd,
-                             sVulkan.frameImageInitialized
-                                 ? (useShader ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT)
-                                 : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &frameToTransfer);
-
-        VkBufferImageCopy copy = {
-            .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
-            .imageExtent = { DISPLAY_WIDTH, DISPLAY_HEIGHT, 1 },
-        };
-        vkCmdCopyBufferToImage(cmd, sVulkan.stagingBuffer[frameIdx], sVulkan.frameImage,
-                               VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
-
-        VkImageMemoryBarrier frameToRead = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
-            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .dstAccessMask = useShader ? VK_ACCESS_SHADER_READ_BIT : VK_ACCESS_TRANSFER_READ_BIT,
-            .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            .newLayout = useShader ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-                                   : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = sVulkan.frameImage,
-            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
-        };
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             useShader ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             0, 0, NULL, 0, NULL, 1, &frameToRead);
     }
 
     if (useShader)
@@ -2103,14 +1977,10 @@ void PlatformVulkan_Shutdown(void)
     DestroySwapchain();
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {
-        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMapping[i] != NULL)
-            vkUnmapMemory(sVulkan.device, sVulkan.stagingMemory[i]);
         if (sVulkan.device != VK_NULL_HANDLE && sVulkan.frameFence[i] != VK_NULL_HANDLE)
             vkDestroyFence(sVulkan.device, sVulkan.frameFence[i], NULL);
         if (sVulkan.device != VK_NULL_HANDLE && sVulkan.imageAvailable[i] != VK_NULL_HANDLE)
             vkDestroySemaphore(sVulkan.device, sVulkan.imageAvailable[i], NULL);
-        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingBuffer[i] != VK_NULL_HANDLE)
-            vkDestroyBuffer(sVulkan.device, sVulkan.stagingBuffer[i], NULL);
         DestroyMappedBuffer(&sVulkan.gpuVramBuffer[i], &sVulkan.gpuVramMemory[i], &sVulkan.gpuVramMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuPlttBuffer[i], &sVulkan.gpuPlttMemory[i], &sVulkan.gpuPlttMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuOamBuffer[i], &sVulkan.gpuOamMemory[i], &sVulkan.gpuOamMapping[i]);
@@ -2121,8 +1991,6 @@ void PlatformVulkan_Shutdown(void)
         DestroyMappedBuffer(&sVulkan.gpuOamHandleBuffer[i], &sVulkan.gpuOamHandleMemory[i], &sVulkan.gpuOamHandleMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuOamMatrixBuffer[i], &sVulkan.gpuOamMatrixMemory[i], &sVulkan.gpuOamMatrixMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i]);
-        if (sVulkan.device != VK_NULL_HANDLE && sVulkan.stagingMemory[i] != VK_NULL_HANDLE)
-            vkFreeMemory(sVulkan.device, sVulkan.stagingMemory[i], NULL);
     }
 #ifdef PERF_PROFILE_LOG
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.timestampPool != VK_NULL_HANDLE)
