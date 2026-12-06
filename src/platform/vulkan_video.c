@@ -1338,7 +1338,7 @@ static bool RecreateSwapchain(void)
     else if (sVulkan.lcdPipeline != VK_NULL_HANDLE)
         DestroyLcdPerfectPipeline();
 
-    VkPresentModeKHR presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+    VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
     {
         uint32_t pmCount = 0;
         if (vkGetPhysicalDeviceSurfacePresentModesKHR(sVulkan.physicalDevice, sVulkan.surface, &pmCount, NULL) == VK_SUCCESS && pmCount > 0)
@@ -1347,15 +1347,29 @@ static bool RecreateSwapchain(void)
             uint32_t cap = pmCount > 16 ? 16 : pmCount;
             if (vkGetPhysicalDeviceSurfacePresentModesKHR(sVulkan.physicalDevice, sVulkan.surface, &cap, modes) == VK_SUCCESS)
             {
+                bool hasMailbox = false;
+                bool hasFifoRelaxed = false;
+                for (uint32_t i = 0; i < cap; i++)
+                {
+                    if (modes[i] == VK_PRESENT_MODE_MAILBOX_KHR)
+                        hasMailbox = true;
+                    else if (modes[i] == VK_PRESENT_MODE_FIFO_RELAXED_KHR)
+                        hasFifoRelaxed = true;
+                }
+                if (hasMailbox)
+                    presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+                else if (hasFifoRelaxed)
+                    presentMode = VK_PRESENT_MODE_FIFO_RELAXED_KHR;
+
                 fprintf(stderr, "Vulkan: supported presentModes (%u):", cap);
                 for (uint32_t i = 0; i < cap; i++)
                     fprintf(stderr, " %d", (int)modes[i]);
-                fprintf(stderr, " | forcing %d\n", (int)presentMode);
+                fprintf(stderr, " | selected %d\n", (int)presentMode);
 #ifdef PERF_PROFILE_LOG
                 int off = snprintf(sPresentModeLog, sizeof(sPresentModeLog), "Vulkan: supported presentModes (%u):", cap);
                 for (uint32_t i = 0; i < cap && off > 0 && off < (int)sizeof(sPresentModeLog) - 8; i++)
                     off += snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " %d", (int)modes[i]);
-                snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " | forcing %d", (int)presentMode);
+                snprintf(sPresentModeLog + off, sizeof(sPresentModeLog) - (size_t)off, " | selected %d", (int)presentMode);
 #endif
             }
         }
