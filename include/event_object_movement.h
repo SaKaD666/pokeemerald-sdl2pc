@@ -48,6 +48,13 @@ enum ReflectionTypes
     NUM_REFLECTION_TYPES
 };
 
+enum FollowerTransformTypes
+{
+    TRANSFORM_TYPE_NONE,
+    TRANSFORM_TYPE_PERMANENT,
+    TRANSFORM_TYPE_RANDOM_WILD,
+};
+
 #define FIGURE_8_LENGTH 72
 
 #define GROUND_EFFECT_FLAG_TALL_GRASS_ON_SPAWN   (1 << 0)
@@ -209,6 +216,14 @@ void UnfreezeObjectEvents(void);
 void FreezeObjectEventsExceptOne(u8 objectEventId);
 void FreezeObjectEventsExceptTwo(u8 objectEventId1, u8 objectEventId2);
 void FreezeObjectEvents(void);
+struct Pokemon *GetFirstLiveMon(void);
+void UpdateFollowingPokemon(void);
+void RemoveFollowingPokemon(void);
+struct ObjectEvent *GetFollowerObject(void);
+void LoadFollowerPalette(u16 species, bool8 isShiny);
+void MovementType_FollowPlayer(struct Sprite *sprite);
+void ClearObjectEventMovement(struct ObjectEvent *objectEvent, struct Sprite *sprite);
+u8 GetDirectionToFace(s16 x, s16 y, s16 targetX, s16 targetY);
 bool8 FreezeObjectEvent(struct ObjectEvent *objectEvent);
 u8 GetMoveDirectionFastAnimNum(u8 direction);
 u8 GetMoveDirectionFasterAnimNum(u8 direction);

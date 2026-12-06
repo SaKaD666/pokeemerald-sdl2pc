@@ -1,4 +1,5 @@
 #include "global.h"
+#include "event_scripts.h"
 #include "frontier_util.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -1594,6 +1595,19 @@ bool8 ScrCmd_bufferleadmonspeciesname(struct ScriptContext *ctx)
     return FALSE;
 }
 
+bool8 ScrFunc_bufferlivemonnickname(struct ScriptContext *ctx)
+{
+    u8 stringVarIndex = ScriptReadByte(ctx);
+    struct Pokemon *mon = GetFirstLiveMon();
+
+    if (mon != NULL)
+    {
+        GetMonData(mon, MON_DATA_NICKNAME, sScriptStringVars[stringVarIndex]);
+        StringGet_Nickname(sScriptStringVars[stringVarIndex]);
+    }
+    return FALSE;
+}
+
 bool8 ScrCmd_bufferpartymonnick(struct ScriptContext *ctx)
 {
     u8 stringVarIndex = ScriptReadByte(ctx);
@@ -2055,6 +2069,36 @@ bool8 ScrCmd_playmoncry(struct ScriptContext *ctx)
 
     PlayCry_Script(species, mode);
     return FALSE;
+}
+
+bool8 ScrFunc_playfirstmoncry(struct ScriptContext *ctx)
+{
+    struct Pokemon *mon = GetFirstLiveMon();
+
+    if (mon != NULL)
+    {
+        u16 species = GetMonData(mon, MON_DATA_SPECIES);
+        PlayCry_Script(species, 0);
+    }
+    return FALSE;
+}
+
+bool8 ScrFunc_getfolloweraction(struct ScriptContext *ctx)
+{
+    ScriptJump(ctx, EventScript_FollowerEnd);
+    ScriptCall(ctx, EventScript_FollowerLovesYou);
+    return FALSE;
+}
+
+bool8 ScrCmd_callfunc(struct ScriptContext *ctx)
+{
+    uintptr_t addr;
+    bool8 (*func)(struct ScriptContext *);
+
+    memcpy(&addr, ctx->scriptPtr, sizeof(addr));
+    ctx->scriptPtr += sizeof(addr);
+    func = (bool8 (*)(struct ScriptContext *))addr;
+    return func(ctx);
 }
 
 bool8 ScrCmd_waitmoncry(struct ScriptContext *ctx)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "event_object_movement.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -3862,6 +3863,12 @@ bool8 FieldCallback_PrepareFadeInFromMenu(void)
     FadeInFromBlack();
     CreateTask(Task_FieldMoveWaitForFade, 8);
     return TRUE;
+}
+
+bool8 FieldCallback_PrepareFadeInForTeleport(void)
+{
+    RemoveFollowingPokemon();
+    return FieldCallback_PrepareFadeInFromMenu();
 }
 
 static void Task_FieldMoveWaitForFade(u8 taskId)

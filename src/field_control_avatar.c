@@ -288,6 +288,9 @@ const u8 *GetInteractedLinkPlayerScript(struct MapPosition *position, u8 metatil
     gSelectedObjectEvent = objectEventId;
     gSpecialVar_LastTalked = gObjectEvents[objectEventId].localId;
     gSpecialVar_Facing = direction;
+
+    if (gObjectEvents[objectEventId].localId == OBJ_EVENT_ID_FOLLOWER)
+        return EventScript_Follower;
     return GetObjectEventScriptPointerByObjectEventId(objectEventId);
 }
 
@@ -311,6 +314,9 @@ static const u8 *GetInteractedObjectEventScript(struct MapPosition *position, u8
     gSelectedObjectEvent = objectEventId;
     gSpecialVar_LastTalked = gObjectEvents[objectEventId].localId;
     gSpecialVar_Facing = direction;
+
+    if (gObjectEvents[objectEventId].localId == OBJ_EVENT_ID_FOLLOWER)
+        return EventScript_Follower;
 
     if (InTrainerHill() == TRUE)
         script = GetTrainerHillTrainerScript();

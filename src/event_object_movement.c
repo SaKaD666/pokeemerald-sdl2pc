@@ -1,9 +1,12 @@
 #include "global.h"
+#include "platform/debug_tools.h"
 #include "script_movement.h"
 #include "malloc.h"
 #include "battle_pyramid.h"
 #include "berry.h"
+#include "data.h"
 #include "day_night.h"
+#include "decompress.h"
 #include "decoration.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -30,6 +33,7 @@
 #include "constants/field_effects.h"
 #include "constants/items.h"
 #include "constants/maps.h"
+#include "constants/map_types.h"
 #include "constants/mauville_old_man.h"
 #include "constants/trainer_types.h"
 #include "constants/union_room.h"
@@ -163,7 +167,7 @@ static void CameraObject_Init(struct Sprite *);
 static void CameraObject_UpdateMove(struct Sprite *);
 static void CameraObject_UpdateFrozen(struct Sprite *);
 static const struct ObjectEventTemplate *FindObjectEventTemplateByLocalId(u8, const struct ObjectEventTemplate *, u8);
-static void ClearObjectEventMovement(struct ObjectEvent *, struct Sprite *);
+void ClearObjectEventMovement(struct ObjectEvent *, struct Sprite *);
 static void ObjectEventSetSingleMovement(struct ObjectEvent *, struct Sprite *, u8);
 static void SetSpriteDataForNormalStep(struct Sprite *, u8, u8);
 static void InitSpriteForFigure8Anim(struct Sprite *);
@@ -285,6 +289,7 @@ static void (*const sMovementTypeCallbacks[])(struct Sprite *) =
     [MOVEMENT_TYPE_TREE_DISGUISE] = MovementType_TreeDisguise,
     [MOVEMENT_TYPE_MOUNTAIN_DISGUISE] = MovementType_MountainDisguise,
     [MOVEMENT_TYPE_COPY_PLAYER_IN_GRASS] = MovementType_CopyPlayerInGrass,
+    [MOVEMENT_TYPE_FOLLOW_PLAYER] = MovementType_FollowPlayer,
     [MOVEMENT_TYPE_COPY_PLAYER_OPPOSITE_IN_GRASS] = MovementType_CopyPlayerInGrass,
     [MOVEMENT_TYPE_COPY_PLAYER_COUNTERCLOCKWISE_IN_GRASS] = MovementType_CopyPlayerInGrass,
     [MOVEMENT_TYPE_COPY_PLAYER_CLOCKWISE_IN_GRASS] = MovementType_CopyPlayerInGrass,
@@ -347,6 +352,7 @@ static const bool8 sMovementTypeHasRange[NUM_MOVEMENT_TYPES] = {
     [MOVEMENT_TYPE_COPY_PLAYER_COUNTERCLOCKWISE] = TRUE,
     [MOVEMENT_TYPE_COPY_PLAYER_CLOCKWISE] = TRUE,
     [MOVEMENT_TYPE_COPY_PLAYER_IN_GRASS] = TRUE,
+    [MOVEMENT_TYPE_FOLLOW_PLAYER] = TRUE,
     [MOVEMENT_TYPE_COPY_PLAYER_OPPOSITE_IN_GRASS] = TRUE,
     [MOVEMENT_TYPE_COPY_PLAYER_COUNTERCLOCKWISE_IN_GRASS] = TRUE,
     [MOVEMENT_TYPE_COPY_PLAYER_CLOCKWISE_IN_GRASS] = TRUE,
@@ -413,6 +419,7 @@ const u8 gInitialMovementTypeFacingDirections[] = {
     [MOVEMENT_TYPE_TREE_DISGUISE] = DIR_SOUTH,
     [MOVEMENT_TYPE_MOUNTAIN_DISGUISE] = DIR_SOUTH,
     [MOVEMENT_TYPE_COPY_PLAYER_IN_GRASS] = DIR_NORTH,
+    [MOVEMENT_TYPE_FOLLOW_PLAYER] = DIR_SOUTH,
     [MOVEMENT_TYPE_COPY_PLAYER_OPPOSITE_IN_GRASS] = DIR_SOUTH,
     [MOVEMENT_TYPE_COPY_PLAYER_COUNTERCLOCKWISE_IN_GRASS] = DIR_WEST,
     [MOVEMENT_TYPE_COPY_PLAYER_CLOCKWISE_IN_GRASS] = DIR_EAST,
@@ -481,6 +488,7 @@ const u8 gInitialMovementTypeFacingDirections[] = {
 #include "data/object_events/base_oam.h"
 #include "data/object_events/object_event_subsprites.h"
 #include "data/object_events/object_event_graphics_info.h"
+#include "data/object_events/object_event_graphics_info_followers.h"
 
 static const struct SpritePalette sObjectEventSpritePalettes[] = {
     {gObjectEventPal_Npc1,                  OBJ_EVENT_PAL_TAG_NPC_1},
@@ -2213,7 +2221,16 @@ void FreeAndReserveObjectSpritePalettes(void)
 
 static void LoadObjectEventPalette(u16 paletteTag)
 {
-    u16 i = FindObjectEventPaletteIndexByTag(paletteTag);
+    u16 i;
+
+    if (paletteTag == OBJ_EVENT_PAL_TAG_DYNAMIC)
+    {
+        if (IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC) == 0xFF)
+            AllocSpritePalette(OBJ_EVENT_PAL_TAG_DYNAMIC);
+        return;
+    }
+
+    i = FindObjectEventPaletteIndexByTag(paletteTag);
 
 // FindObjectEventPaletteIndexByTag returns 0xFF on failure, not OBJ_EVENT_PAL_TAG_NONE.
 #ifdef BUGFIX
@@ -2222,6 +2239,187 @@ static void LoadObjectEventPalette(u16 paletteTag)
     if (i != OBJ_EVENT_PAL_TAG_NONE)
 #endif
         LoadSpritePaletteIfTagExists(&sObjectEventSpritePalettes[i]);
+}
+
+void LoadFollowerPalette(u16 species, bool8 isShiny)
+{
+    u8 palSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC);
+    const u32 *palData;
+
+    if (palSlot == 0xFF)
+        palSlot = AllocSpritePalette(OBJ_EVENT_PAL_TAG_DYNAMIC);
+    if (palSlot == 0xFF)
+        return;
+
+    palData = isShiny ? gMonShinyPaletteTable[species].data : gMonPaletteTable[species].data;
+    if (palData != NULL)
+    {
+        LZDecompressWram(palData, gDecompressionBuffer);
+        LoadPalette(gDecompressionBuffer, OBJ_PLTT_ID(palSlot), PLTT_SIZE_4BPP);
+    }
+}
+
+struct Pokemon *GetFirstLiveMon(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_HP) > 0
+            && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
+            return &gPlayerParty[i];
+    }
+    return NULL;
+}
+
+struct ObjectEvent *GetFollowerObject(void)
+{
+    u32 i;
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        if (gObjectEvents[i].localId == OBJ_EVENT_ID_FOLLOWER && gObjectEvents[i].active)
+            return &gObjectEvents[i];
+    }
+    return NULL;
+}
+
+static const struct ObjectEventGraphicsInfo *SpeciesToGraphicsInfo(u16 species, u8 form)
+{
+    const struct ObjectEventGraphicsInfo *graphicsInfo;
+
+    switch (species)
+    {
+    case SPECIES_UNOWN:
+        form %= NUM_UNOWN_FORMS;
+        graphicsInfo = &gPokemonObjectGraphics[form ? SPECIES_UNOWN_B + form - 1 : species];
+        break;
+    default:
+        graphicsInfo = &gPokemonObjectGraphics[species];
+        break;
+    }
+
+    if (graphicsInfo->tileTag == 0 && species < NUM_SPECIES)
+        return &gPokemonObjectGraphics[SPECIES_NONE];
+    else if (graphicsInfo->tileTag != TAG_NONE && species >= NUM_SPECIES)
+        return &gPokemonObjectGraphics[SPECIES_NONE];
+    else
+        return graphicsInfo;
+}
+
+void RemoveFollowingPokemon(void)
+{
+    struct ObjectEvent *objectEvent = GetFollowerObject();
+    if (objectEvent == NULL)
+        return;
+    RemoveObjectEvent(objectEvent);
+}
+
+static bool32 UNUSED IsFollowerVisible(void)
+{
+    return !(TestPlayerAvatarFlags(FOLLOWER_INVISIBLE_FLAGS)
+        || MetatileBehavior_IsSurfableWaterOrUnderwater(gObjectEvents[gPlayerAvatar.objectEventId].previousMetatileBehavior)
+        || MetatileBehavior_IsForcedMovementTile(gObjectEvents[gPlayerAvatar.objectEventId].currentMetatileBehavior));
+}
+
+static bool8 UNUSED SpeciesHasType(u16 species, u8 type)
+{
+    return gSpeciesInfo[species].types[0] == type || gSpeciesInfo[species].types[1] == type;
+}
+
+static bool8 GetFollowerInfo(u16 *species, u8 *form, u8 *shiny)
+{
+    struct Pokemon *mon = GetFirstLiveMon();
+    if (!mon)
+    {
+        *species = SPECIES_NONE;
+        *form = 0;
+        *shiny = 0;
+        return FALSE;
+    }
+    *species = GetMonData(mon, MON_DATA_SPECIES);
+    *shiny = IsMonShiny(mon);
+    *form = 0;
+    if (*species == SPECIES_UNOWN)
+        *form = GET_UNOWN_LETTER(GetMonData(mon, MON_DATA_PERSONALITY));
+    return TRUE;
+}
+
+static void FollowerSetGraphics(struct ObjectEvent *objEvent, u16 species, u8 form, bool8 shiny, bool8 doPalette)
+{
+    const struct ObjectEventGraphicsInfo *graphicsInfo = SpeciesToGraphicsInfo(species, form);
+    struct Sprite *sprite = &gSprites[objEvent->spriteId];
+
+    objEvent->graphicsId = OBJ_EVENT_GFX_OW_MON;
+    objEvent->extra.mon.species = species;
+    objEvent->extra.mon.form = form;
+    objEvent->extra.mon.shiny = shiny;
+    sprite->oam.size = graphicsInfo->oam->size;
+    sprite->oam.shape = graphicsInfo->oam->shape;
+    sprite->anims = graphicsInfo->anims;
+    sprite->images = graphicsInfo->images;
+    sprite->subspriteTables = graphicsInfo->subspriteTables;
+
+    if (graphicsInfo->paletteTag == OBJ_EVENT_PAL_TAG_DYNAMIC && doPalette)
+    {
+        u8 palSlot;
+
+        LoadFollowerPalette(species, shiny);
+        palSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC);
+        if (palSlot != 0xFF)
+        {
+            sprite->oam.paletteNum = palSlot;
+            SetSpritePaletteHandle(sprite, palSlot);
+        }
+    }
+}
+
+void UpdateFollowingPokemon(void)
+{
+    struct ObjectEvent *objEvent = GetFollowerObject();
+    struct Sprite *sprite;
+    u16 species;
+    bool8 shiny;
+    u8 form;
+
+    if (!GetFollowerInfo(&species, &form, &shiny) ||
+        (gMapHeader.mapType == MAP_TYPE_INDOOR && SpeciesToGraphicsInfo(species, 0)->oam->size > ST_OAM_SIZE_2) ||
+        FlagGet(FLAG_TEMP_HIDE_FOLLOWER))
+    {
+        DebugLog("FOLLOWER: UpdateFollowingPokemon skipped (species=%u mapType=%u hide=%u)",
+                 species, gMapHeader.mapType, FlagGet(FLAG_TEMP_HIDE_FOLLOWER));
+        RemoveFollowingPokemon();
+        return;
+    }
+
+    if (objEvent == NULL)
+    {
+        u32 objId = gPlayerAvatar.objectEventId;
+        struct ObjectEventTemplate template = {
+            .localId = OBJ_EVENT_ID_FOLLOWER,
+            .graphicsId = OBJ_EVENT_GFX_OW_MON,
+            .flagId = 0,
+            .x = gSaveBlock1Ptr->pos.x,
+            .y = gSaveBlock1Ptr->pos.y,
+            .elevation = gObjectEvents[objId].active ? gObjectEvents[objId].currentElevation : 3,
+            .movementType = MOVEMENT_TYPE_FOLLOW_PLAYER,
+        };
+        if ((objId = SpawnSpecialObjectEvent(&template)) >= OBJECT_EVENTS_COUNT)
+            return;
+        objEvent = &gObjectEvents[objId];
+        objEvent->invisible = TRUE;
+    }
+    sprite = &gSprites[objEvent->spriteId];
+    if (species != objEvent->extra.mon.species ||
+        shiny != objEvent->extra.mon.shiny ||
+        form != objEvent->extra.mon.form)
+    {
+        MoveObjectEventToMapCoords(objEvent, gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x, gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y);
+        objEvent->invisible = TRUE;
+    }
+    FollowerSetGraphics(objEvent, species, form, shiny, TRUE);
+    sprite->data[6] = 0;
+    objEvent->extra.mon.species = species;
+    objEvent->extra.mon.shiny = shiny;
+    objEvent->extra.mon.form = form;
 }
 
 static void UNUSED LoadObjectEventPaletteSet(u16 *paletteTags)
@@ -4422,6 +4620,105 @@ bool8 MovementType_CopyPlayer_Step2(struct ObjectEvent *objectEvent, struct Spri
     return FALSE;
 }
 
+static bool8 MovementType_FollowPlayer_Shadow(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    ClearObjectEventMovement(objectEvent, sprite);
+    if (!IsFollowerVisible())
+    {
+        objectEvent->invisible = TRUE;
+        MoveObjectEventToMapCoords(
+            objectEvent,
+            gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x,
+            gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y);
+        objectEvent->triggerGroundEffectsOnMove = FALSE;
+        return FALSE;
+    }
+    if (objectEvent->invisible)
+    {
+        MoveObjectEventToMapCoords(
+            objectEvent,
+            gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.x,
+            gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y);
+        objectEvent->triggerGroundEffectsOnMove = FALSE;
+    }
+    sprite->sTypeFuncId = 1;
+    return TRUE;
+}
+
+static bool8 MovementType_FollowPlayer_Active(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    u8 moveType;
+    u8 dir;
+    s16 dx, dy;
+    u16 dist;
+    struct ObjectEvent *playerObj = &gObjectEvents[gPlayerAvatar.objectEventId];
+
+    if (!IsFollowerVisible())
+    {
+        objectEvent->invisible = TRUE;
+        sprite->sTypeFuncId = 0;
+        return FALSE;
+    }
+
+    dx = playerObj->currentCoords.x - objectEvent->currentCoords.x;
+    dy = playerObj->currentCoords.y - objectEvent->currentCoords.y;
+    dist = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    moveType = PlayerGetCopyableMovement();
+
+    if (dist > 1)
+    {
+        u8 action;
+
+        dir = GetDirectionToFace(objectEvent->currentCoords.x, objectEvent->currentCoords.y,
+                                 playerObj->previousCoords.x, playerObj->previousCoords.y);
+        if (dir == DIR_NONE)
+            dir = GetDirectionToFace(objectEvent->currentCoords.x, objectEvent->currentCoords.y,
+                                     playerObj->currentCoords.x, playerObj->currentCoords.y);
+        if (dir == DIR_NONE)
+            return FALSE;
+
+        objectEvent->invisible = FALSE;
+        if (moveType == COPY_MOVE_WALK_FASTER)
+            action = GetWalkFasterMovementAction(dir);
+        else if (moveType == COPY_MOVE_WALK_FAST || dist > 2)
+            action = GetWalkFastMovementAction(dir);
+        else
+            action = GetWalkNormalMovementAction(dir);
+
+        ObjectEventSetSingleMovement(objectEvent, sprite, action);
+        objectEvent->singleMovementActive = TRUE;
+        sprite->sTypeFuncId = 2;
+        return TRUE;
+    }
+
+    if (moveType != COPY_MOVE_NONE)
+        objectEvent->invisible = FALSE;
+    return FALSE;
+}
+
+static bool8 MovementType_FollowPlayer_Moving(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+{
+    if (ObjectEventExecSingleMovementAction(objectEvent, sprite))
+    {
+        objectEvent->singleMovementActive = 0;
+        if (sprite->sTypeFuncId)
+            sprite->sTypeFuncId = 1;
+    }
+    else if (OW_MON_BOBBING == TRUE && (sprite->data[5] & 7) == 2)
+    {
+        sprite->y2 ^= -1;
+    }
+    return FALSE;
+}
+
+static bool8 (*const gMovementTypeFuncs_FollowPlayer[])(struct ObjectEvent *, struct Sprite *) = {
+    MovementType_FollowPlayer_Shadow,
+    MovementType_FollowPlayer_Active,
+    MovementType_FollowPlayer_Moving,
+};
+
+movement_type_def(MovementType_FollowPlayer, gMovementTypeFuncs_FollowPlayer)
+
 bool8 CopyablePlayerMovement_None(struct ObjectEvent *objectEvent, struct Sprite *sprite, u8 playerDirection, bool8 tileCallback(u8))
 {
     return FALSE;
@@ -4455,6 +4752,10 @@ bool8 CopyablePlayerMovement_WalkNormal(struct ObjectEvent *objectEvent, struct 
             sprite->sTypeFuncId = 2;
             return TRUE;
         }
+    }
+    else if (objectEvent->localId == OBJ_EVENT_ID_FOLLOWER)
+    {
+        direction = playerDirection;
     }
     else
     {
@@ -4722,7 +5023,7 @@ bool8 MovementType_Invisible_Step2(struct ObjectEvent *objectEvent, struct Sprit
     return FALSE;
 }
 
-static void ClearObjectEventMovement(struct ObjectEvent *objectEvent, struct Sprite *sprite)
+void ClearObjectEventMovement(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
     objectEvent->singleMovementActive = FALSE;
     objectEvent->heldMovementActive = FALSE;
@@ -4876,7 +5177,7 @@ void SetTrainerMovementType(struct ObjectEvent *objectEvent, u8 movementType)
 {
     objectEvent->movementType = movementType;
     objectEvent->directionSequenceIndex = 0;
-    objectEvent->playerCopyableMovement = 0;
+    objectEvent->extra.playerCopyableMovement = 0;
     gSprites[objectEvent->spriteId].callback = sMovementTypeCallbacks[movementType];
     gSprites[objectEvent->spriteId].sTypeFuncId = 0;
 }
@@ -4968,7 +5269,7 @@ static bool8 DoesObjectCollideWithObjectAt(struct ObjectEvent *objectEvent, s16 
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
         curObject = &gObjectEvents[i];
-        if (curObject->active && curObject != objectEvent)
+        if (curObject->active && (curObject->movementType != MOVEMENT_TYPE_FOLLOW_PLAYER || objectEvent != &gObjectEvents[gPlayerAvatar.objectEventId]) && curObject != objectEvent)
         {
             if ((curObject->currentCoords.x == x && curObject->currentCoords.y == y) || (curObject->previousCoords.x == x && curObject->previousCoords.y == y))
             {
@@ -8427,7 +8728,15 @@ void UnfreezeObjectEvents(void)
     u8 i;
     for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
         if (gObjectEvents[i].active)
+        {
             UnfreezeObjectEvent(&gObjectEvents[i]);
+            if (gObjectEvents[i].localId == OBJ_EVENT_ID_FOLLOWER)
+            {
+                ObjectEventClearHeldMovementIfActive(&gObjectEvents[i]);
+                gObjectEvents[i].singleMovementActive = 0;
+                gSprites[gObjectEvents[i].spriteId].sTypeFuncId = 0;
+            }
+        }
 }
 
 static void Step1(struct Sprite *sprite, u8 dir)

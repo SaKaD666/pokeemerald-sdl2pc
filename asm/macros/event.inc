@@ -1734,6 +1734,12 @@
 	.byte \mode
 	.endm
 
+	@ Like callnative, but function expects a ctx
+	.macro callfunc func:req
+	.byte 0xe3
+	ptrvalue \func
+	.endm
+
 	/* Buffers the specified trainer's class name to the given string var.*/
 	/* If the trainer id is >= TRAINERS_COUNT it will be treated as TRAINER_NONE.*/
 	.macro buffertrainerclassname stringVarId:req, trainerId:req

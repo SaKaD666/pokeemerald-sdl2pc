@@ -280,7 +280,8 @@
 #define SHADOW_SIZE_S   0
 #define SHADOW_SIZE_M   1
 #define SHADOW_SIZE_L   2
-#define SHADOW_SIZE_XL  3
+#define SHADOW_SIZE_XL   3 // unused; repurposed to mean no shadow
+#define SHADOW_SIZE_NONE 3
 
 #define F_INANIMATE                        (1 << 6)
 #define F_DISABLE_REFLECTION_PALETTE_LOAD  (1 << 7)
@@ -288,6 +289,9 @@
 #define TRACKS_NONE       0
 #define TRACKS_FOOT       1
 #define TRACKS_BIKE_TIRE  2
+#define TRACKS_SLITHER    3
+#define TRACKS_SPOT       4
+#define TRACKS_BUG        5
 
 #define FIRST_DECORATION_SPRITE_GFX OBJ_EVENT_GFX_PICHU_DOLL
 
@@ -302,10 +306,20 @@
 #define LOCALID_NONE                         0
 #define LOCALID_CAMERA                     127
 #define LOCALID_BERRY_BLENDER_PLAYER_END   240 // This will use 5 (MAX_RFU_PLAYERS) IDs ending at 240, i.e. 236-240
+#define LOCALID_FOLLOWER                   254
 #define LOCALID_PLAYER                     255
 
 // Aliases for old names. "object event id" normally refers to an index into gObjectEvents, which these are not.
-#define OBJ_EVENT_ID_CAMERA LOCALID_CAMERA
-#define OBJ_EVENT_ID_PLAYER LOCALID_PLAYER
+#define OBJ_EVENT_ID_CAMERA   LOCALID_CAMERA
+#define OBJ_EVENT_ID_FOLLOWER LOCALID_FOLLOWER
+#define OBJ_EVENT_ID_PLAYER   LOCALID_PLAYER
+
+// Follower configuration
+#define OBJ_EVENT_GFX_POKE_BALL            OBJ_EVENT_GFX_ITEM_BALL
+#define OBJ_EVENT_GFX_OW_MON               OBJ_EVENT_GFX_REGICE
+#define OBJ_EVENT_PAL_TAG_DYNAMIC          0x11FE
+#define OW_MON_BOBBING                     TRUE
+#define LARGE_OW_SUPPORT                   TRUE
+#define OW_MON_POKEBALLS                   FALSE
 
 #endif  // GUARD_CONSTANTS_EVENT_OBJECTS_H
