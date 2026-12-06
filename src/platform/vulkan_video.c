@@ -88,6 +88,11 @@ struct VulkanVideo
     VkRenderPass lcdRenderPass;
     VkFormat lcdRenderPassFormat;
     VkSampler lcdSampler;
+    VkSampler lcdTileSampler;
+    VkImage lcdTileImage;
+    VkDeviceMemory lcdTileMemory;
+    VkImageView lcdTileView;
+    int lcdTileScale;
     VkDescriptorSetLayout lcdDescLayout;
     VkPipelineLayout lcdPipelineLayout;
     VkPipeline lcdPipeline;
@@ -634,9 +639,26 @@ static bool CreateLcdSwapchainResources(void)
     return true;
 }
 
+static void DestroyLcdTileResources(void)
+{
+    if (sVulkan.device == VK_NULL_HANDLE)
+        return;
+    if (sVulkan.lcdTileView != VK_NULL_HANDLE)
+        vkDestroyImageView(sVulkan.device, sVulkan.lcdTileView, NULL);
+    if (sVulkan.lcdTileImage != VK_NULL_HANDLE)
+        vkDestroyImage(sVulkan.device, sVulkan.lcdTileImage, NULL);
+    if (sVulkan.lcdTileMemory != VK_NULL_HANDLE)
+        vkFreeMemory(sVulkan.device, sVulkan.lcdTileMemory, NULL);
+    sVulkan.lcdTileView = VK_NULL_HANDLE;
+    sVulkan.lcdTileImage = VK_NULL_HANDLE;
+    sVulkan.lcdTileMemory = VK_NULL_HANDLE;
+    sVulkan.lcdTileScale = 0;
+}
+
 static void DestroyLcdPerfectPipeline(void)
 {
     DestroyLcdSwapchainResources();
+    DestroyLcdTileResources();
     if (sVulkan.device == VK_NULL_HANDLE)
         return;
     if (sVulkan.lcdPipeline != VK_NULL_HANDLE)
@@ -647,6 +669,8 @@ static void DestroyLcdPerfectPipeline(void)
         vkDestroyDescriptorPool(sVulkan.device, sVulkan.lcdDescPool, NULL);
     if (sVulkan.lcdDescLayout != VK_NULL_HANDLE)
         vkDestroyDescriptorSetLayout(sVulkan.device, sVulkan.lcdDescLayout, NULL);
+    if (sVulkan.lcdTileSampler != VK_NULL_HANDLE)
+        vkDestroySampler(sVulkan.device, sVulkan.lcdTileSampler, NULL);
     if (sVulkan.lcdSampler != VK_NULL_HANDLE)
         vkDestroySampler(sVulkan.device, sVulkan.lcdSampler, NULL);
     if (sVulkan.lcdRenderPass != VK_NULL_HANDLE)
@@ -655,8 +679,266 @@ static void DestroyLcdPerfectPipeline(void)
     sVulkan.lcdPipelineLayout = VK_NULL_HANDLE;
     sVulkan.lcdDescPool = VK_NULL_HANDLE;
     sVulkan.lcdDescLayout = VK_NULL_HANDLE;
+    sVulkan.lcdTileSampler = VK_NULL_HANDLE;
     sVulkan.lcdSampler = VK_NULL_HANDLE;
     sVulkan.lcdRenderPass = VK_NULL_HANDLE;
+}
+
+static double ClampD(double v, double lo, double hi)
+{
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+static double SmoothstepD(double e0, double e1, double x)
+{
+    double t = ClampD((x - e0) / (e1 - e0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+static void BuildLcdTile2D(int scale, float *tile)
+{
+    const double TAU       = 6.283185307179586;
+    const double PI        = 3.141592653589793;
+    const double COS_TAU_6 = 0.5;
+    const double SIN_TAU_6 = 0.866025403784439;
+
+    const float cfg_grid       = 0.30f;
+    const float cfg_balance    = 0.60f;
+    const float cfg_subpixels  = 0.20f;
+    const float cfg_layout     = 0.0f;
+    const float cfg_brightness = 1.25f;
+
+    if (scale != 4 && scale != 6)
+        scale = 4;
+
+    double f    = 1.0 / (double)scale;
+    double fade = 1.0 - SmoothstepD(0.34, 0.5, f);
+    double hh   = 0.4995 * f;
+    double sinY = sin(TAU * hh);
+
+    double amp_x     = ClampD(cfg_grid * 2.0 * cfg_balance, 0.0, 1.0) * fade;
+    double amp_y     = ClampD(cfg_grid * 2.0 * (1.0 - cfg_balance), 0.0, 1.0) * fade;
+    double k_x       = amp_x / TAU;
+    double k_y       = amp_y / TAU;
+    double invNorm_x = 1.0 / (2.0 * hh * (1.0 + amp_x));
+    double invNorm_y = 1.0 / (2.0 * hh * (1.0 + amp_y));
+
+    double ac = 0.0;
+    double invSqrtCorr[3] = { 1.0, 1.0, 1.0 };
+    if (cfg_subpixels > 0.0f) {
+        double sx   = PI * f;
+        double sinc = sin(sx) / sx;
+        ac          = cfg_subpixels * sinc * fade;
+        double M    = amp_x * sinc;
+        double c_rb = 1.0 - 0.5 * M * ac * COS_TAU_6;
+        double c_g  = 1.0 - 0.5 * M * ac * (-1.0);
+        invSqrtCorr[0] = 1.0 / sqrt(fmax(c_rb, 1e-3));
+        invSqrtCorr[1] = 1.0 / sqrt(fmax(c_g,  1e-3));
+        invSqrtCorr[2] = invSqrtCorr[0];
+    }
+
+    double mx[6][3];
+    double my[6];
+    for (int r = 0; r < scale; r++) {
+        double X    = TAU * ((double)r / (double)scale);
+        double sinX = sin(X);
+        double cosX = cos(X);
+
+        double gx = fmax(2.0 * hh - k_x * (2.0 * cosX * sinY), 1e-6) * invNorm_x;
+        double gy = fmax(2.0 * hh - k_y * (2.0 * cosX * sinY), 1e-6) * invNorm_y;
+
+        double st[3] = { 1.0, 1.0, 1.0 };
+        if (cfg_subpixels > 0.0f) {
+            double cr = 1.0 + ac * (COS_TAU_6 * cosX + SIN_TAU_6 * sinX);
+            double cg = 1.0 + ac * (-cosX);
+            double cb = 3.0 - cr - cg;
+            st[0] = cr * invSqrtCorr[0];
+            st[1] = cg * invSqrtCorr[1];
+            st[2] = cb * invSqrtCorr[2];
+            if (cfg_layout >= 0.5f) {
+                double tmp = st[0]; st[0] = st[2]; st[2] = tmp;
+            }
+        }
+
+        double base = gx * cfg_brightness;
+        mx[r][0] = sqrt(fmax(st[0] * base, 0.0));
+        mx[r][1] = sqrt(fmax(st[1] * base, 0.0));
+        mx[r][2] = sqrt(fmax(st[2] * base, 0.0));
+        my[r]    = sqrt(fmax(gy, 0.0));
+    }
+
+    for (int y = 0; y < scale; y++) {
+        for (int x = 0; x < scale; x++) {
+            int i = (y * scale + x) * 4;
+            tile[i + 0] = (float)(mx[x][0] * my[y]);
+            tile[i + 1] = (float)(mx[x][1] * my[y]);
+            tile[i + 2] = (float)(mx[x][2] * my[y]);
+            tile[i + 3] = 1.0f;
+        }
+    }
+}
+
+static bool UpdateLcdTile2D(int scale)
+{
+    if (scale != 4 && scale != 6)
+        scale = 4;
+    if (sVulkan.lcdTileScale == scale && sVulkan.lcdTileView != VK_NULL_HANDLE)
+        return true;
+
+    DestroyLcdTileResources();
+    float tile[6 * 6 * 4];
+    BuildLcdTile2D(scale, tile);
+    size_t byteSize = (size_t)scale * (size_t)scale * 4 * sizeof(float);
+
+    VkImageCreateInfo imgInfo = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+        .imageType = VK_IMAGE_TYPE_2D,
+        .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+        .extent = { (uint32_t)scale, (uint32_t)scale, 1 },
+        .mipLevels = 1,
+        .arrayLayers = 1,
+        .samples = VK_SAMPLE_COUNT_1_BIT,
+        .tiling = VK_IMAGE_TILING_OPTIMAL,
+        .usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+    };
+    if (vkCreateImage(sVulkan.device, &imgInfo, NULL, &sVulkan.lcdTileImage) != VK_SUCCESS)
+        return false;
+
+    VkMemoryRequirements memReq;
+    vkGetImageMemoryRequirements(sVulkan.device, sVulkan.lcdTileImage, &memReq);
+    uint32_t memIdx = 0;
+    if (!FindMemoryType(memReq.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &memIdx))
+        return false;
+    VkMemoryAllocateInfo allocInfo = {
+        .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        .allocationSize = memReq.size,
+        .memoryTypeIndex = memIdx,
+    };
+    if (vkAllocateMemory(sVulkan.device, &allocInfo, NULL, &sVulkan.lcdTileMemory) != VK_SUCCESS)
+        return false;
+    if (vkBindImageMemory(sVulkan.device, sVulkan.lcdTileImage, sVulkan.lcdTileMemory, 0) != VK_SUCCESS)
+        return false;
+
+    VkImageViewCreateInfo viewInfo = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+        .image = sVulkan.lcdTileImage,
+        .viewType = VK_IMAGE_VIEW_TYPE_2D,
+        .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+    };
+    if (vkCreateImageView(sVulkan.device, &viewInfo, NULL, &sVulkan.lcdTileView) != VK_SUCCESS)
+        return false;
+
+    VkBuffer stagingBuf = VK_NULL_HANDLE;
+    VkDeviceMemory stagingMem = VK_NULL_HANDLE;
+    VkBufferCreateInfo bufInfo = {
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .size = byteSize,
+        .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+        .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+    };
+    if (vkCreateBuffer(sVulkan.device, &bufInfo, NULL, &stagingBuf) != VK_SUCCESS)
+        return false;
+    VkMemoryRequirements bufReq;
+    vkGetBufferMemoryRequirements(sVulkan.device, stagingBuf, &bufReq);
+    uint32_t stgIdx = 0;
+    if (!FindMemoryType(bufReq.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &stgIdx))
+        return false;
+    VkMemoryAllocateInfo stgAlloc = {
+        .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+        .allocationSize = bufReq.size,
+        .memoryTypeIndex = stgIdx,
+    };
+    if (vkAllocateMemory(sVulkan.device, &stgAlloc, NULL, &stagingMem) != VK_SUCCESS)
+        return false;
+    vkBindBufferMemory(sVulkan.device, stagingBuf, stagingMem, 0);
+    void *mapped = NULL;
+    vkMapMemory(sVulkan.device, stagingMem, 0, byteSize, 0, &mapped);
+    memcpy(mapped, tile, byteSize);
+    vkUnmapMemory(sVulkan.device, stagingMem);
+
+    VkCommandBufferAllocateInfo cmdAlloc = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+        .commandPool = sVulkan.commandPool,
+        .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+        .commandBufferCount = 1,
+    };
+    VkCommandBuffer cmd = VK_NULL_HANDLE;
+    vkAllocateCommandBuffers(sVulkan.device, &cmdAlloc, &cmd);
+    VkCommandBufferBeginInfo beginInfo = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+        .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
+    };
+    vkBeginCommandBuffer(cmd, &beginInfo);
+
+    VkImageMemoryBarrier toTransfer = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+        .srcAccessMask = 0,
+        .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+        .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = sVulkan.lcdTileImage,
+        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+    };
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                         0, 0, NULL, 0, NULL, 1, &toTransfer);
+
+    VkBufferImageCopy region = {
+        .bufferOffset = 0,
+        .bufferRowLength = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+        .imageOffset = { 0, 0, 0 },
+        .imageExtent = { (uint32_t)scale, (uint32_t)scale, 1 },
+    };
+    vkCmdCopyBufferToImage(cmd, stagingBuf, sVulkan.lcdTileImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+    VkImageMemoryBarrier toShader = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+        .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = sVulkan.lcdTileImage,
+        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+    };
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                         0, 0, NULL, 0, NULL, 1, &toShader);
+
+    vkEndCommandBuffer(cmd);
+    VkSubmitInfo submitInfo = {
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+        .commandBufferCount = 1,
+        .pCommandBuffers = &cmd,
+    };
+    vkQueueSubmit(sVulkan.queue, 1, &submitInfo, VK_NULL_HANDLE);
+    vkQueueWaitIdle(sVulkan.queue);
+    vkFreeCommandBuffers(sVulkan.device, sVulkan.commandPool, 1, &cmd);
+    vkDestroyBuffer(sVulkan.device, stagingBuf, NULL);
+    vkFreeMemory(sVulkan.device, stagingMem, NULL);
+
+    VkDescriptorImageInfo tileInfo = {
+        .sampler = sVulkan.lcdTileSampler,
+        .imageView = sVulkan.lcdTileView,
+        .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+    };
+    VkWriteDescriptorSet write = {
+        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet = sVulkan.lcdDescSet,
+        .dstBinding = 1,
+        .descriptorCount = 1,
+        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        .pImageInfo = &tileInfo,
+    };
+    vkUpdateDescriptorSets(sVulkan.device, 1, &write, 0, NULL);
+    sVulkan.lcdTileScale = scale;
+    return true;
 }
 
 static bool CreateLcdPerfectPipeline(void)
@@ -674,14 +956,27 @@ static bool CreateLcdPerfectPipeline(void)
     if (vkCreateSampler(sVulkan.device, &samplerInfo, NULL, &sVulkan.lcdSampler) != VK_SUCCESS)
         return false;
 
+    VkSamplerCreateInfo tileSamplerInfo = {
+        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+        .magFilter = VK_FILTER_NEAREST,
+        .minFilter = VK_FILTER_NEAREST,
+        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+        .addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .maxLod = 1.0f,
+    };
+    if (vkCreateSampler(sVulkan.device, &tileSamplerInfo, NULL, &sVulkan.lcdTileSampler) != VK_SUCCESS)
+        return false;
+
     VkAttachmentDescription colorAttachment = {
         .format = sVulkan.swapchainFormat,
         .samples = VK_SAMPLE_COUNT_1_BIT,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
         .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
         .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-        .initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
         .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
     };
     VkAttachmentReference colorRef = {
@@ -704,23 +999,31 @@ static bool CreateLcdPerfectPipeline(void)
         return false;
     sVulkan.lcdRenderPassFormat = sVulkan.swapchainFormat;
 
-    VkDescriptorSetLayoutBinding binding = {
-        .binding = 0,
-        .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .descriptorCount = 1,
-        .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+    VkDescriptorSetLayoutBinding bindings[2] = {
+        {
+            .binding = 0,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+        },
+        {
+            .binding = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+        },
     };
     VkDescriptorSetLayoutCreateInfo dslInfo = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 1,
-        .pBindings = &binding,
+        .bindingCount = 2,
+        .pBindings = bindings,
     };
     if (vkCreateDescriptorSetLayout(sVulkan.device, &dslInfo, NULL, &sVulkan.lcdDescLayout) != VK_SUCCESS)
         return false;
 
     VkDescriptorPoolSize poolSize = {
         .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-        .descriptorCount = 1,
+        .descriptorCount = 2,
     };
     VkDescriptorPoolCreateInfo poolInfo = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
@@ -755,17 +1058,12 @@ static bool CreateLcdPerfectPipeline(void)
     };
     vkUpdateDescriptorSets(sVulkan.device, 1, &write, 0, NULL);
 
-    VkPushConstantRange pushRange = {
-        .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
-        .offset = 0,
-        .size = sizeof(float) * 6,
-    };
     VkPipelineLayoutCreateInfo plInfo = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .setLayoutCount = 1,
         .pSetLayouts = &sVulkan.lcdDescLayout,
-        .pushConstantRangeCount = 1,
-        .pPushConstantRanges = &pushRange,
+        .pushConstantRangeCount = 0,
+        .pPushConstantRanges = NULL,
     };
     if (vkCreatePipelineLayout(sVulkan.device, &plInfo, NULL, &sVulkan.lcdPipelineLayout) != VK_SUCCESS)
         return false;
@@ -1689,19 +1987,14 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                 .offset = { destinationOffsets[0].x, destinationOffsets[0].y },
                 .extent = { (uint32_t)dstW, (uint32_t)dstH },
             };
-            float pushData[6] = {
-                dstW, dstH,
-                (float)DISPLAY_WIDTH, (float)DISPLAY_HEIGHT,
-                (float)DISPLAY_WIDTH, (float)DISPLAY_HEIGHT,
-            };
+            int scale = ((int)dstH >= 1000) ? 6 : 4;
+            UpdateLcdTile2D(scale);
             vkCmdBeginRenderPass(cmd, &rpBegin, VK_SUBPASS_CONTENTS_INLINE);
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipeline);
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipelineLayout,
                                     0, 1, &sVulkan.lcdDescSet, 0, NULL);
             vkCmdSetViewport(cmd, 0, 1, &viewport);
             vkCmdSetScissor(cmd, 0, 1, &scissor);
-            vkCmdPushConstants(cmd, sVulkan.lcdPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
-                               0, sizeof(pushData), pushData);
             vkCmdDraw(cmd, 3, 1, 0, 0);
             vkCmdEndRenderPass(cmd);
         }
