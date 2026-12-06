@@ -103,6 +103,7 @@ static void MoveSelectionDisplayPPNumber(void);
 static void MoveSelectionDisplayPPString(void);
 static void MoveSelectionDisplayMoveType(void);
 static void MoveSelectionDisplayMoveNames(void);
+static void MoveSelectionDisplayMoveNamesForTarget(u8 target);
 static void HandleMoveSwitching(void);
 static void SwitchIn_HandleSoundAndEnd(void);
 static void WaitForMonSelection(void);
@@ -334,6 +335,7 @@ static void UNUSED UnusedEndBounceEffect(void)
 {
     EndBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX);
     EndBounceEffect(gActiveBattler, BOUNCE_MON);
+    MoveSelectionDisplayMoveNamesForTarget(gMultiUsePlayerCursor);
     gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseTarget;
 }
 
@@ -378,6 +380,7 @@ static void HandleInputChooseTarget(void)
         DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(gActiveBattler, BOUNCE_MON, 7, 1);
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
+        MoveSelectionDisplayMoveNames();
     }
     else if (JOY_NEW(DPAD_LEFT | DPAD_UP))
     {
@@ -424,6 +427,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveNamesForTarget(gMultiUsePlayerCursor);
     }
     else if (JOY_NEW(DPAD_RIGHT | DPAD_DOWN))
     {
@@ -466,6 +470,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveNamesForTarget(gMultiUsePlayerCursor);
     }
 }
 
@@ -539,6 +544,7 @@ static void HandleInputChooseMove(void)
                 gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
 
             gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+            MoveSelectionDisplayMoveNamesForTarget(gMultiUsePlayerCursor);
         }
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
@@ -1458,21 +1464,69 @@ static void PlayerHandleYesNoInput(void)
     }
 }
 
-static void MoveSelectionDisplayMoveNames(void)
+static u8 GetMoveEffectivenessColor(u16 move, u8 attacker, u8 target)
+{
+    u8 flags;
+    s32 savedDamage;
+
+    if (move == MOVE_NONE || move == MOVE_STRUGGLE || gBattleMoves[move].power == 0)
+        return 13;
+
+    if (target >= MAX_BATTLERS_COUNT || GetBattlerSide(target) != B_SIDE_OPPONENT)
+        return 13;
+
+    if ((gAbsentBattlerFlags & gBitTable[target]) || gBattleMons[target].hp == 0)
+        return 13;
+
+    savedDamage = gBattleMoveDamage;
+    flags = TypeCalc(move, attacker, target);
+    gBattleMoveDamage = savedDamage;
+
+    if (flags & MOVE_RESULT_DOESNT_AFFECT_FOE)
+        return 10; // Grey (immune)
+    if ((flags & MOVE_RESULT_SUPER_EFFECTIVE) && !(flags & MOVE_RESULT_NOT_VERY_EFFECTIVE))
+        return 8;  // Green (super effective)
+    if ((flags & MOVE_RESULT_NOT_VERY_EFFECTIVE) && !(flags & MOVE_RESULT_SUPER_EFFECTIVE))
+        return 9;  // Red (not very effective)
+
+    return 13; // Default black (neutral)
+}
+
+static void MoveSelectionDisplayMoveNamesForTarget(u8 target)
 {
     s32 i;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
     gNumberOfMovesToChoose = 0;
 
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 8] = RGB(0, 18, 0);
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 9] = RGB(24, 3, 3);
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 10] = RGB(15, 15, 15);
+    CpuCopy16(&gPlttBufferUnfaded[BG_PLTT_ID(5) + 8], &gPlttBufferFaded[BG_PLTT_ID(5) + 8], PLTT_SIZEOF(3));
+
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
+        u8 color = GetMoveEffectivenessColor(moveInfo->moves[i], gActiveBattler, target);
+        u8 *txtPtr = gDisplayedStringBattle;
+
         MoveSelectionDestroyCursorAt(i);
-        StringCopy(gDisplayedStringBattle, gMoveNames[moveInfo->moves[i]]);
+        if (color != 13)
+        {
+            *txtPtr++ = EXT_CTRL_CODE_BEGIN;
+            *txtPtr++ = EXT_CTRL_CODE_COLOR;
+            *txtPtr++ = color;
+        }
+        StringCopy(txtPtr, gMoveNames[moveInfo->moves[i]]);
         // Prints on windows B_WIN_MOVE_NAME_1, B_WIN_MOVE_NAME_2, B_WIN_MOVE_NAME_3, B_WIN_MOVE_NAME_4
         BattlePutTextOnWindow(gDisplayedStringBattle, i + B_WIN_MOVE_NAME_1);
         if (moveInfo->moves[i] != MOVE_NONE)
             gNumberOfMovesToChoose++;
     }
+}
+
+static void MoveSelectionDisplayMoveNames(void)
+{
+    u8 target = (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) ? MAX_BATTLERS_COUNT : BATTLE_OPPOSITE(gActiveBattler);
+    MoveSelectionDisplayMoveNamesForTarget(target);
 }
 
 static void MoveSelectionDisplayPPString(void)
