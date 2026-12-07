@@ -251,7 +251,7 @@ static void DebugAction_HealParty(u8 taskId)
 
 static void DebugAction_MaxMoney(u8 taskId)
 {
-    SetMoney(&gSaveBlock1Ptr->money, 999999);
+    SetMoney(&gSaveBlock1Ptr->money, 999999999);
     PlaySE(SE_SHOP);
     Debug_DestroyMenu(taskId);
     UnfreezeObjectEvents();
