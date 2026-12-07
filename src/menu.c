@@ -21,10 +21,18 @@
 #include "constants/songs.h"
 
 #define DLG_WINDOW_PALETTE_NUM 15
+#ifdef PLATFORM_SDL2
+#define DLG_WINDOW_BASE_TILE_NUM (IsWideFieldUi() ? 0x010 : 0x200)
+#else
 #define DLG_WINDOW_BASE_TILE_NUM 0x200
+#endif
 #define STD_WINDOW_PALETTE_NUM 14
 #define STD_WINDOW_PALETTE_SIZE PLTT_SIZEOF(10)
+#ifdef PLATFORM_SDL2
+#define STD_WINDOW_BASE_TILE_NUM (IsWideFieldUi() ? 0x024 : 0x214)
+#else
 #define STD_WINDOW_BASE_TILE_NUM 0x214
+#endif
 
 struct MenuInfoIcon
 {
@@ -103,7 +111,7 @@ static const struct WindowTemplate sWideFieldTextBoxTemplates[] =
         .width = 27,
         .height = 4,
         .paletteNum = 15,
-        .baseBlock = 0x300,
+        .baseBlock = 0x194,
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -522,7 +530,6 @@ u8 AddStartMenuWindow(u8 numActions)
             u8 totalRows = DISPLAY_HEIGHT / TILE_HEIGHT;
             left = DISPLAY_WIDTH / TILE_WIDTH - 8;
             top = (totalRows > height) ? (totalRows - height) / 2 : 1;
-            baseBlock = 0x240;
         }
         sStartMenuWindowId = AddWindowParameterized(0, left, top, 7, height, 15, baseBlock);
     }
