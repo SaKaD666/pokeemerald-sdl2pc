@@ -24,6 +24,8 @@ enum {
     COPYWIN_FULL,
 };
 
+#define WINDOW_BASE_BLOCK_AUTO 0
+
 struct WindowTemplate
 {
     u8 bg;

@@ -4,6 +4,11 @@
 #include "bg.h"
 #include "blit.h"
 #include "dma3.h"
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_bg.h"
+#include "platform/ppu_alloc.h"
+#include "platform/debug_tools.h"
+#endif
 
 // This global is set to 0 and never changed.
 COMMON_DATA u8 gTransparentTileNumber = 0;
@@ -18,6 +23,37 @@ static u8 GetNumActiveWindowsOnBg(u8 bgId);
 static u8 GetNumActiveWindowsOnBg8Bit(u8 bgId);
 
 static const struct WindowTemplate sDummyWindowTemplate = DUMMY_WIN_TEMPLATE;
+
+#ifdef PLATFORM_SDL2
+static bool8 sWindowDynAlloc[WINDOWS_MAX] = {0};
+
+static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount)
+{
+    struct PpuTilePool *pool = PpuBg_GetTilePool(bgLayer);
+
+    if (pool == NULL)
+        return baseBlock;
+
+    if (baseBlock == WINDOW_BASE_BLOCK_AUTO || gWindowTileAutoAllocEnabled == TRUE)
+    {
+        u32 allocated = PpuAlloc_Alloc(pool, tileCount);
+#ifdef BOTIS_DEBUG_TOOLS
+        DebugLog("WindowAllocTilesSdl2: win=%u bg=%u AUTO count=%u -> %u (used=%u)", win, bgLayer, tileCount, allocated, pool->usedTiles);
+#endif
+        if (allocated == PPU_ALLOC_INVALID)
+            return -1;
+        sWindowDynAlloc[win] = TRUE;
+        return (int)allocated;
+    }
+
+    PpuAlloc_Reserve(pool, baseBlock, tileCount);
+#ifdef BOTIS_DEBUG_TOOLS
+    DebugLog("WindowAllocTilesSdl2: win=%u bg=%u FIXED base=%u count=%u (used=%u)", win, bgLayer, baseBlock, tileCount, pool->usedTiles);
+#endif
+    sWindowDynAlloc[win] = FALSE;
+    return (int)baseBlock;
+}
+#endif
 
 static void DummyWindowBgTilemap(void)
 {
@@ -144,6 +180,11 @@ u16 AddWindow(const struct WindowTemplate *template)
     bgLayer = template->bg;
     allocatedBaseBlock = 0;
 
+#ifdef PLATFORM_SDL2
+    allocatedBaseBlock = WindowAllocTilesSdl2((u8)win, bgLayer, template->baseBlock, (u32)template->width * template->height);
+    if (allocatedBaseBlock == -1)
+        return WINDOW_NONE;
+#else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
         allocatedBaseBlock = BgTileAllocOp(bgLayer, 0, template->width * template->height, 0);
@@ -151,6 +192,7 @@ u16 AddWindow(const struct WindowTemplate *template)
         if (allocatedBaseBlock == -1)
             return WINDOW_NONE;
     }
+#endif
 
     if (gWindowBgTilemapBuffers[bgLayer] == NULL)
     {
@@ -185,11 +227,15 @@ u16 AddWindow(const struct WindowTemplate *template)
     gWindows[win].tileData = allocatedTilemapBuffer;
     gWindows[win].window = *template;
 
+#ifdef PLATFORM_SDL2
+    gWindows[win].window.baseBlock = (u16)allocatedBaseBlock;
+#else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
         gWindows[win].window.baseBlock = allocatedBaseBlock;
         BgTileAllocOp(bgLayer, allocatedBaseBlock, gWindows[win].window.width * gWindows[win].window.height, 1);
     }
+#endif
 
     return win;
 }
@@ -212,6 +258,11 @@ int AddWindowWithoutTileMap(const struct WindowTemplate *template)
     bgLayer = template->bg;
     allocatedBaseBlock = 0;
 
+#ifdef PLATFORM_SDL2
+    allocatedBaseBlock = WindowAllocTilesSdl2((u8)win, bgLayer, template->baseBlock, (u32)template->width * template->height);
+    if (allocatedBaseBlock == -1)
+        return WINDOW_NONE;
+#else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
         allocatedBaseBlock = BgTileAllocOp(bgLayer, 0, template->width * template->height, 0);
@@ -219,14 +270,19 @@ int AddWindowWithoutTileMap(const struct WindowTemplate *template)
         if (allocatedBaseBlock == -1)
             return WINDOW_NONE;
     }
+#endif
 
     gWindows[win].window = *template;
 
+#ifdef PLATFORM_SDL2
+    gWindows[win].window.baseBlock = (u16)allocatedBaseBlock;
+#else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
         gWindows[win].window.baseBlock = allocatedBaseBlock;
         BgTileAllocOp(bgLayer, allocatedBaseBlock, gWindows[win].window.width * gWindows[win].window.height, 1);
     }
+#endif
 
     return win;
 }
@@ -235,8 +291,16 @@ void RemoveWindow(u8 windowId)
 {
     u8 bgLayer = gWindows[windowId].window.bg;
 
+#ifdef PLATFORM_SDL2
+    if (sWindowDynAlloc[windowId])
+    {
+        PpuAlloc_Free(PpuBg_GetTilePool(bgLayer), gWindows[windowId].window.baseBlock, (u32)gWindows[windowId].window.width * gWindows[windowId].window.height);
+        sWindowDynAlloc[windowId] = FALSE;
+    }
+#else
     if (gWindowTileAutoAllocEnabled == TRUE)
         BgTileAllocOp(bgLayer, gWindows[windowId].window.baseBlock, gWindows[windowId].window.width * gWindows[windowId].window.height, 2);
+#endif
 
     gWindows[windowId].window = sDummyWindowTemplate;
 
@@ -265,7 +329,22 @@ void FreeAllWindowBuffers(void)
         {
             FreeWindowBgTilemapBuffer(i);
         }
+#ifdef PLATFORM_SDL2
+        {
+            struct PpuTilePool *pool = PpuBg_GetTilePool((u8)i);
+#ifdef BOTIS_DEBUG_TOOLS
+            if (pool != NULL && pool->usedTiles > 0)
+                DebugLog("FreeAllWindowBuffers: BG%d resetting pool with %u usedTiles", i, pool->usedTiles);
+#endif
+            PpuAlloc_Reset(pool);
+        }
+#endif
     }
+
+#ifdef PLATFORM_SDL2
+    for (i = 0; i < WINDOWS_MAX; ++i)
+        sWindowDynAlloc[i] = FALSE;
+#endif
 
     for (i = 0; i < WINDOWS_MAX; ++i)
     {

@@ -1,6 +1,11 @@
 #include "global.h"
 #include "sprite.h"
 #ifdef PLATFORM_SDL2
+#include "platform/ppu_oam.h"
+#include "platform/ppu_alloc.h"
+#include "platform/debug_tools.h"
+#endif
+#ifdef PLATFORM_SDL2
 #include "platform/ppu_static.h"
 #endif
 #include "main.h"
@@ -418,6 +423,16 @@ void ResetSpriteData(void)
     gOamLimit = 64;
     gReservedSpriteTileCount = 0;
     AllocSpriteTiles(0, TOTAL_OBJ_TILE_COUNT);
+#ifdef PLATFORM_SDL2
+    {
+        struct PpuTilePool *pool = PpuOam_GetTilePool();
+#ifdef BOTIS_DEBUG_TOOLS
+        if (pool != NULL && pool->usedTiles > 0)
+            DebugLog("ResetSpriteData: resetting OBJ pool with %u usedTiles", pool->usedTiles);
+#endif
+        PpuAlloc_Reset(pool);
+    }
+#endif
     gSpriteCoordOffsetX = 0;
     gSpriteCoordOffsetY = 0;
 }
@@ -890,6 +905,28 @@ void CalcCenterToCornerVec(struct Sprite *sprite, u8 shape, u8 size, u8 affineMo
 
 s16 AllocSpriteTiles(u16 tileCount, u16 tileLimit)
 {
+#ifdef PLATFORM_SDL2
+    struct PpuTilePool *pool = PpuOam_GetTilePool();
+
+    if (tileCount == 0)
+    {
+        CancelObjCopiesToTileRange(gReservedSpriteTileCount, tileLimit);
+        PpuAlloc_Reset(pool);
+        if (gReservedSpriteTileCount > 0)
+            PpuAlloc_Reserve(pool, 0, gReservedSpriteTileCount);
+        return 0;
+    }
+
+    if (gReservedSpriteTileCount > 0)
+        PpuAlloc_Reserve(pool, 0, gReservedSpriteTileCount);
+
+    {
+        u32 allocated = PpuAlloc_Alloc(pool, tileCount);
+        if (allocated == PPU_ALLOC_INVALID)
+            return -1;
+        return (s16)allocated;
+    }
+#else
     u16 i;
     u16 numTilesFound = 0;
 
@@ -925,6 +962,7 @@ s16 AllocSpriteTiles(u16 tileCount, u16 tileLimit)
     }
 
     return -1;
+#endif
 }
 
 u8 SpriteTileAllocBitmapOp(u16 bit, u8 op)
@@ -1825,6 +1863,21 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
         return SPRITE_TILE_NONE;
 
     tileCount = (sheet->size + TILE_SIZE_4BPP - 1) / TILE_SIZE_4BPP;
+#ifdef PLATFORM_SDL2
+    {
+        u32 allocated = PpuAlloc_Alloc(PpuOam_GetTilePool(), tileCount);
+        if (allocated == PPU_ALLOC_INVALID)
+            return SPRITE_TILE_NONE;
+        tileStart = (s16)allocated;
+        sSpriteTileRangeTags[rangeIndex] = sheet->tag;
+        SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
+        PpuOam_WriteDynTiles(allocated * TILE_SIZE_4BPP, sheet->data, sheet->size);
+        if (allocated + tileCount <= TOTAL_OBJ_TILE_COUNT)
+            CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * allocated, sheet->size);
+        PpuStatic_Register(sheet->data, sheet->size, PPU_ASSET_TILES_4BPP, sheet->tag, FALSE);
+        return (u16)allocated;
+    }
+#else
     tileStart = AllocSpriteTiles(tileCount, TOTAL_OBJ_TILE_COUNT);
     if (tileStart < 0)
         return SPRITE_TILE_NONE;
@@ -1832,10 +1885,8 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     sSpriteTileRangeTags[rangeIndex] = sheet->tag;
     SET_SPRITE_TILE_RANGE(rangeIndex, tileStart, tileCount);
     CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
-#ifdef PLATFORM_SDL2
-    PpuStatic_Register(sheet->data, sheet->size, PPU_ASSET_TILES_4BPP, sheet->tag, FALSE);
-#endif
     return tileStart;
+#endif
 }
 
 void LoadSpriteSheets(const struct SpriteSheet *sheets)
@@ -1860,8 +1911,17 @@ void FreeSpriteTilesByTag(u16 tag)
         count = sSpriteTileRanges[index][1];
 
         CancelObjCopiesToTileRange(start, start + count);
+#ifdef PLATFORM_SDL2
+        PpuAlloc_Free(PpuOam_GetTilePool(), start, count);
+        if (start + count <= TOTAL_OBJ_TILE_COUNT)
+        {
+            for (i = start; i < start + count; i++)
+                FREE_SPRITE_TILE(i);
+        }
+#else
         for (i = start; i < start + count; i++)
             FREE_SPRITE_TILE(i);
+#endif
 
         sSpriteTileRangeTags[index] = TAG_NONE;
     }

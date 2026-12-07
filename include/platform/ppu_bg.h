@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "platform/ppu_static.h"
+#include "platform/ppu_alloc.h"
 
 #define PPU_BG_COUNT 4u
 #define PPU_BG_MAX_TILEMAP_ENTRIES 4096u  // 64x64 tilemap max (8 KB)
@@ -15,6 +16,7 @@ struct PpuBgLayerMem
     u32 tilemapEntries;
     u32 dynTilesBytes;
     PpuAssetHandle staticTileset;
+    struct PpuTilePool tilePool;
     u8 active;
 };
 
@@ -26,5 +28,6 @@ void PpuBg_SetStaticTileset(u8 bg, PpuAssetHandle handle);
 void PpuBg_WriteTilemap(u8 bg, u32 entryOffset, const u16 *src, u32 entryCount);
 void PpuBg_WriteDynTiles(u8 bg, u32 byteOffset, const void *src, u32 sizeBytes);
 const struct PpuBgLayerMem *PpuBg_GetLayer(u8 bg);
+struct PpuTilePool *PpuBg_GetTilePool(u8 bg);
 
 #endif // GUARD_PLATFORM_PPU_BG_H

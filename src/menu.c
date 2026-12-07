@@ -18,6 +18,10 @@
 #include "task.h"
 #include "text_window.h"
 #include "window.h"
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_bg.h"
+#include "platform/ppu_alloc.h"
+#endif
 #include "constants/songs.h"
 
 #define DLG_WINDOW_PALETTE_NUM 15
@@ -164,6 +168,9 @@ static const struct MenuInfoIcon sMenuInfoIcons[] =
 void InitStandardTextBoxWindows(void)
 {
     const struct WindowTemplate *templates = sStandardTextBox_WindowTemplates;
+#ifdef PLATFORM_SDL2
+    PpuAlloc_Reserve(PpuBg_GetTilePool(0), DLG_WINDOW_BASE_TILE_NUM, 14);
+#endif
     if (IsWideFieldUi())
         templates = sWideFieldTextBoxTemplates;
     InitWindows(templates);
@@ -524,7 +531,12 @@ u8 AddStartMenuWindow(u8 numActions)
         u8 left = 22;
         u8 top = 1;
         u8 height = (numActions * 2) + 2;
+#ifdef PLATFORM_SDL2
+        u16 baseBlock = WINDOW_BASE_BLOCK_AUTO;
+        PpuAlloc_Reserve(PpuBg_GetTilePool(0), DLG_WINDOW_BASE_TILE_NUM, 14);
+#else
         u16 baseBlock = 0x139;
+#endif
         if (IsWideFieldUi())
         {
             u8 totalRows = DISPLAY_HEIGHT / TILE_HEIGHT;

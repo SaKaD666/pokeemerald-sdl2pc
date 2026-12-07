@@ -2,6 +2,10 @@
 #include "text.h"
 #include "text_window.h"
 #include "window.h"
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_bg.h"
+#include "platform/ppu_alloc.h"
+#endif
 #include "palette.h"
 #include "bg.h"
 #include "graphics.h"
@@ -92,7 +96,11 @@ const struct TilesPal *GetWindowFrameTilesPal(u8 id)
 
 void LoadMessageBoxGfx(u8 windowId, u16 destOffset, u8 palOffset)
 {
-    LoadBgTiles(GetWindowAttribute(windowId, WINDOW_BG), gMessageBox_Gfx, 0x1C0, destOffset);
+    u8 bg = GetWindowAttribute(windowId, WINDOW_BG);
+#ifdef PLATFORM_SDL2
+    PpuAlloc_Reserve(PpuBg_GetTilePool(bg), destOffset, 14);
+#endif
+    LoadBgTiles(bg, gMessageBox_Gfx, 0x1C0, destOffset);
     LoadPalette(GetOverworldTextboxPalettePtr(), palOffset, PLTT_SIZE_4BPP);
 }
 
@@ -103,7 +111,11 @@ void LoadUserWindowBorderGfx_(u8 windowId, u16 destOffset, u8 palOffset)
 
 void LoadWindowGfx(u8 windowId, u8 frameId, u16 destOffset, u8 palOffset)
 {
-    LoadBgTiles(GetWindowAttribute(windowId, WINDOW_BG), sWindowFrames[frameId].tiles, 0x120, destOffset);
+    u8 bg = GetWindowAttribute(windowId, WINDOW_BG);
+#ifdef PLATFORM_SDL2
+    PpuAlloc_Reserve(PpuBg_GetTilePool(bg), destOffset, 9);
+#endif
+    LoadBgTiles(bg, sWindowFrames[frameId].tiles, 0x120, destOffset);
     LoadPalette(sWindowFrames[frameId].pal, palOffset, PLTT_SIZE_4BPP);
 }
 

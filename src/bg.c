@@ -5,6 +5,10 @@
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_bg.h"
+#include "platform/ppu_alloc.h"
+#endif
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_bg.h"
 #endif
 #include "gpu_regs.h"
 #include "palette.h"
@@ -1042,6 +1046,22 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 {
     u16 tileOffset;
     u8 cursor;
+
+#ifdef PLATFORM_SDL2
+    if (destOffset == 0xFFFF)
+    {
+        u32 tileCount = (size + 31u) / 32u;
+        u32 allocated = PpuAlloc_Alloc(PpuBg_GetTilePool(bg), tileCount);
+        if (allocated == PPU_ALLOC_INVALID)
+            return (u16)-1;
+        destOffset = (u16)allocated;
+    }
+    else if (PpuBg_IsLayerActive(bg))
+    {
+        u32 tileCount = (size + 31u) / 32u;
+        PpuAlloc_Reserve(PpuBg_GetTilePool(bg), sGpuBgConfigs2[bg].baseTile + destOffset, tileCount);
+    }
+#endif
 
     if (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0)
     {

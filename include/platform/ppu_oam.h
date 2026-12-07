@@ -5,6 +5,7 @@
 #include "gba/types.h"
 #include "platform/ppu_static.h"
 #include "platform/ppu_palette.h"
+#include "platform/ppu_alloc.h"
 
 #define PPU_OAM_MAX_ENTRIES 1024u
 #define PPU_OAM_MAX_MATRICES 256u
@@ -29,5 +30,6 @@ void PpuOam_SetMatrix(u16 matrixId, const struct OamMatrix *matrix);
 const struct OamMatrix *PpuOam_GetMatrix(u16 matrixId);
 void PpuOam_WriteDynTiles(u32 byteOffset, const void *src, u32 sizeBytes);
 const u8 *PpuOam_GetDynTiles(u32 *outUsedBytes);
+struct PpuTilePool *PpuOam_GetTilePool(void);
 
 #endif // GUARD_PLATFORM_PPU_OAM_H

@@ -1,16 +1,28 @@
 #include "platform/ppu_oam.h"
+#include "platform/debug_tools.h"
 
 static struct PpuOamExtEntry sOamEntries[PPU_OAM_MAX_ENTRIES];
 static u32 sOamEntryCount = 0;
 static struct OamMatrix sOamMatrices[PPU_OAM_MAX_MATRICES];
 static u8 sObjDynTiles[PPU_OBJ_DYN_TILES_BYTES];
 static u32 sObjDynTilesUsed = 0;
+static struct PpuTilePool sObjTilePool;
 
 void PpuOam_Init(void)
 {
+#ifdef BOTIS_DEBUG_TOOLS
+    if (sObjTilePool.totalTiles > 0 && sObjTilePool.usedTiles > 0)
+        DebugLog("PpuOam_Init: resetting OBJ pool with %u usedTiles", sObjTilePool.usedTiles);
+#endif
     PpuOam_Clear();
     memset(sObjDynTiles, 0, sizeof(sObjDynTiles));
     sObjDynTilesUsed = 0;
+    PpuAlloc_Init(&sObjTilePool, PPU_OBJ_DYN_TILES_BYTES / 32u);
+}
+
+struct PpuTilePool *PpuOam_GetTilePool(void)
+{
+    return &sObjTilePool;
 }
 
 void PpuOam_Clear(void)

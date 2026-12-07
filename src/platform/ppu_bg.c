@@ -1,4 +1,5 @@
 #include "platform/ppu_bg.h"
+#include "platform/debug_tools.h"
 
 static struct PpuBgLayerMem sBgLayers[PPU_BG_COUNT];
 
@@ -15,8 +16,21 @@ void PpuBg_ResetLayer(u8 bg)
     if (bg >= PPU_BG_COUNT)
         return;
 
+#ifdef BOTIS_DEBUG_TOOLS
+    if (sBgLayers[bg].tilePool.totalTiles > 0 && sBgLayers[bg].tilePool.usedTiles > 0)
+        DebugLog("PpuBg_ResetLayer(%u): resetting pool with %u usedTiles", bg, sBgLayers[bg].tilePool.usedTiles);
+#endif
     memset(&sBgLayers[bg], 0, sizeof(sBgLayers[bg]));
     sBgLayers[bg].staticTileset = PPU_ASSET_INVALID;
+    PpuAlloc_Init(&sBgLayers[bg].tilePool, PPU_BG_MAX_DYN_TILES_BYTES / 32u);
+}
+
+struct PpuTilePool *PpuBg_GetTilePool(u8 bg)
+{
+    if (bg >= PPU_BG_COUNT)
+        return NULL;
+
+    return &sBgLayers[bg].tilePool;
 }
 
 void PpuBg_SetLayerActive(u8 bg, bool8 active)
