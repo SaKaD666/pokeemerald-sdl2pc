@@ -1,4 +1,3 @@
-#ifdef PLATFORM_SDL2
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -1179,5 +1178,3 @@ void SoftReset(u32 resetFlags)
     if (sSoftResetJmpReady)
         longjmp(sSoftResetJmp, 1);
 }
-
-#endif

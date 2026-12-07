@@ -395,9 +395,7 @@ static bool32 _IsLinkTaskFinished(void)
 
 static void InitTradeMenu(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     ResetSpriteData();
     FreeAllSpritePalettes();
     ResetTasks();
@@ -1555,9 +1553,7 @@ static void CB_ShowTradeMonSummaryScreen(void)
 {
     if (!gPaletteFade.active)
     {
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         if (sTradeMenu->cursorPosition < PARTY_SIZE)
             ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gPlayerParty, sTradeMenu->cursorPosition, sTradeMenu->partyCounts[TRADE_PLAYER] - 1, CB2_ReturnToTradeMenu);
         else
@@ -1762,10 +1758,8 @@ static void CB_ExitCanceledTrade(void)
             Free(sTradeMenu);
             FreeAllWindowBuffers();
             DestroyWirelessStatusIndicatorSprite();
-#ifdef PLATFORM_SDL2
             SetVBlankCallback(NULL);
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldFromMultiplayer);
         }
     }
@@ -1776,10 +1770,8 @@ static void CB_ExitCanceledTrade(void)
             Free(sMenuTextTileBuffer);
             Free(sTradeMenu);
             FreeAllWindowBuffers();
-#ifdef PLATFORM_SDL2
             SetVBlankCallback(NULL);
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldFromMultiplayer);
         }
     }
@@ -2844,9 +2836,7 @@ void CB2_LinkTrade(void)
     switch (gMain.state)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         if (!gReceivedRemoteLinkPlayers)
         {
             gLinkType = LINKTYPE_TRADE_DISCONNECTED;
@@ -3018,9 +3008,7 @@ static void CB2_InitInGameTrade(void)
     switch (gMain.state)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         gSelectedTradeMonPositions[TRADE_PLAYER] = gSpecialVar_0x8005;
         gSelectedTradeMonPositions[TRADE_PARTNER] = PARTY_SIZE;
         StringCopy(gLinkPlayers[0].name, gSaveBlock2Ptr->playerName);
@@ -3909,16 +3897,12 @@ static bool8 DoTradeAnim_Cable(void)
             const u8 backgrounds[] = {3, 1, 0};
             u8 i;
 
-#ifdef PLATFORM_SDL2
             if (IsDma3ManagerBusyWithBgCopy())
                 return FALSE;
             ClearScheduledBgCopiesToVram();
-#endif
             PlayNewMapMusic(sTradeAnim->cachedMapMusic);
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             if (sTradeAnim)
             {
                 FreeAllWindowBuffers();
@@ -4423,16 +4407,12 @@ static bool8 DoTradeAnim_Wireless(void)
             const u8 backgrounds[] = {3, 1, 0};
             u8 i;
 
-#ifdef PLATFORM_SDL2
             if (IsDma3ManagerBusyWithBgCopy())
                 return FALSE;
             ClearScheduledBgCopiesToVram();
-#endif
             PlayNewMapMusic(sTradeAnim->cachedMapMusic);
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             if (sTradeAnim)
             {
                 FreeAllWindowBuffers();
@@ -4884,11 +4864,9 @@ static void CB2_FreeTradeAnim(void)
         const u8 backgrounds[] = {3, 1, 0};
         u8 i;
 
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
         ClearScheduledBgCopiesToVram();
-#endif
         SetVBlankCallback(NULL);
         FreeAllWindowBuffers();
         for (i = 0; i < ARRAY_COUNT(backgrounds); i++)
@@ -4903,9 +4881,7 @@ static void CB2_FreeTradeAnim(void)
         FREE_AND_SET_NULL(sTradeAnim);
         if (gWirelessCommType)
             DestroyWirelessStatusIndicatorSprite();
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(gMain.savedCallback == CB2_StartCreateTradeMenu);
-#endif
         SetMainCallback2(gMain.savedCallback);
         return;
     }

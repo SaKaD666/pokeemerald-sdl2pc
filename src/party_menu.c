@@ -230,9 +230,6 @@ static EWRAM_DATA u16 *sSlot1TilemapBuffer = 0; // for switching party slots
 static EWRAM_DATA u16 *sSlot2TilemapBuffer = 0; //
 EWRAM_DATA u8 gSelectedOrderFromParty[MAX_FRONTIER_PARTY_SIZE] = {0};
 static EWRAM_DATA u16 sPartyMenuItemId = 0;
-#ifndef PORTABLE
-static EWRAM_DATA u16 sUnused = 0;
-#endif
 EWRAM_DATA u8 gBattlePartyCurrentOrder[PARTY_SIZE / 2] = {0}; // bits 0-3 are the current pos of Slot 1, 4-7 are Slot 2, and so on
 
 // IWRAM common
@@ -733,7 +730,6 @@ static bool8 AllocPartyMenuBg(void)
     return TRUE;
 }
 
-#ifdef PLATFORM_SDL2
 static void InitPartyWideBgTilemap(void)
 {
     FillBgTilemapBufferRect(1, 0x0002, 0, 0, 40, 23, 1);
@@ -750,7 +746,6 @@ static void InitPartyWideBgTilemap(void)
 
     CopyToBgTilemapBufferRect_ChangePalette(1, sCancelButton_Tilemap, PARTY_BTN_LEFT, PARTY_CANCEL_TOP, 7, 2, 17);
 }
-#endif
 
 static bool8 AllocPartyMenuBgGfx(void)
 {
@@ -767,9 +762,7 @@ static bool8 AllocPartyMenuBgGfx(void)
         if (!IsDma3ManagerBusyWithBgCopy())
         {
             LZDecompressWram(gPartyMenuBg_Tilemap, sPartyBgTilemapBuffer);
-#ifdef PLATFORM_SDL2
             InitPartyWideBgTilemap();
-#endif
             sPartyMenuInternal->data[0]++;
         }
         break;

@@ -55,18 +55,7 @@
 
 #define CpuFastCopy(src, dest, size) CpuFastSet(src, dest, ((size)/(32/8) & 0x1FFFFF))
 
-#ifdef PORTABLE
 extern void DmaSet(int dmaNum, const void * src, volatile void * dest, u32 control);
-#else
-#define DmaSetUnchecked(dmaNum, src, dest, control) \
-{                                                 \
-    vu32 *dmaRegs = (vu32 *)REG_ADDR_DMA##dmaNum; \
-    dmaRegs[0] = (vu32)(src);                     \
-    dmaRegs[1] = (vu32)(dest);                    \
-    dmaRegs[2] = (vu32)(control);                 \
-    dmaRegs[2];                                   \
-}
-#endif
 
 #if MODERN && !defined PORTABLE
 // NOTE: Assumes 16-bit DMAs.
@@ -103,13 +92,8 @@ extern void DmaSet(int dmaNum, const void * src, volatile void * dest, u32 contr
 #define DMA_FILL(dmaNum, value, dest, size, bit) DMA_FILL_UNCHECKED(dmaNum, value, dest, size, bit)
 #endif
 
-#ifdef PORTABLE
 #define DmaFill16(dmaNum, value, dest, size) CpuFill16(value, dest, size)
 #define DmaFill32(dmaNum, value, dest, size) CpuFill32(value, dest, size)
-#else
-#define DmaFill16(dmaNum, value, dest, size) DMA_FILL(dmaNum, value, dest, size, 16)
-#define DmaFill32(dmaNum, value, dest, size) DMA_FILL(dmaNum, value, dest, size, 32)
-#endif
 
 // Note that the DMA clear macros cause the DMA control value to be calculated
 // at runtime rather than compile time. The size is divided by the DMA transfer
@@ -156,13 +140,8 @@ extern void DmaSet(int dmaNum, const void * src, volatile void * dest, u32 contr
 #define DMA_COPY(dmaNum, src, dest, size, bit) DMA_COPY_UNCHECKED(dmaNum, src, dest, size, bit)
 #endif
 
-#ifdef PORTABLE
 #define DmaCopy16(dmaNum, src, dest, size) CpuCopy16(src, dest, size)
 #define DmaCopy32(dmaNum, src, dest, size) CpuCopy32(src, dest, size)
-#else
-#define DmaCopy16(dmaNum, src, dest, size) DMA_COPY(dmaNum, src, dest, size, 16)
-#define DmaCopy32(dmaNum, src, dest, size) DMA_COPY(dmaNum, src, dest, size, 32)
-#endif
 
 #define DmaCopyLarge(dmaNum, src, dest, size, block, bit) \
 {                                                         \

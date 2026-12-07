@@ -358,12 +358,8 @@ static void SafariHandleDrawTrainerPic(void)
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(
       &gMultiuseSpriteTemplate,
       80,
-#ifdef PLATFORM_SDL2
       (8 - gTrainerBackPicCoords[gSaveBlock2Ptr->playerGender].size) * 4 + 80
         + (!IsDoubleBattle() ? BATTLE_PLAYER_MON_Y_SHIFT : 0),
-#else
-      (8 - gTrainerBackPicCoords[gSaveBlock2Ptr->playerGender].size) * 4 + 80,
-#endif
       30);
     SetSpritePaletteHandle(&gSprites[gBattlerSpriteIds[gActiveBattler]], gActiveBattler);
     gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = DISPLAY_WIDTH;
@@ -446,12 +442,8 @@ static void HandleChooseActionAfterDma3(void)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-#ifdef PLATFORM_SDL2
         BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-        gBattle_BG0_X = 0;
-#endif
         gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT - BATTLE_ACTION_MENU_Y_OFFSET;
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseAction;
     }
@@ -470,9 +462,7 @@ static void SafariHandleChooseAction(void)
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo2);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
-#ifdef PLATFORM_SDL2
     BattleActionMenuDeferViewportRows();
-#endif
 }
 
 static void SafariHandleYesNoBox(void)

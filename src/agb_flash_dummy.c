@@ -1,4 +1,3 @@
-#ifdef PORTABLE
 #include "global.h"
 #include "gba/gba.h"
 #include "gba/flash_internal.h"
@@ -72,4 +71,3 @@ u16 ProgramFlashSector_DUMMY(u16 sectorNum, u8 *src)
     memcpy(FLASH_BASE + (sectorNum << gFlash->sector.shift), src, gFlash->sector.size);
     return 0;
 }
-#endif //PORTABLE

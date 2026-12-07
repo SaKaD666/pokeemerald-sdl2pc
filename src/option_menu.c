@@ -68,7 +68,6 @@ enum
 #define YPOS_FRAMETYPE    (MENUITEM_FRAMETYPE * 16)
 #define YPOS_AUTORUN      (MENUITEM_P2_AUTORUN * 16)
 
-#ifdef PLATFORM_SDL2
 #define OPTION_MENU_WINDOW_WIDTH 36
 #define OPTION_MENU_FRAME_RIGHT 38
 #define OPTION_MENU_HEADER_EDGE_WIDTH 36
@@ -82,18 +81,6 @@ enum
 #define OPTION_MENU_CHOICE_RIGHT (OPTION_MENU_WINDOW_WIDTH * 8 - 10)
 #define OPTION_MENU_CHOICE_SPAN (OPTION_MENU_CHOICE_RIGHT - OPTION_MENU_CHOICE_LEFT)
 #define OPTION_MENU_HIGHLIGHT_RIGHT (DISPLAY_WIDTH - 16)
-#else
-#define OPTION_MENU_WINDOW_WIDTH 26
-#define OPTION_MENU_FRAME_RIGHT 28
-#define OPTION_MENU_HEADER_EDGE_WIDTH 27
-#define OPTION_MENU_LIST_EDGE_WIDTH 26
-#define OPTION_MENU_LIST_BOTTOM 19
-#define OPTION_MENU_LIST_EDGE_HEIGHT 18
-#define OPTION_MENU_CHOICE_LEFT 104
-#define OPTION_MENU_CHOICE_RIGHT 198
-#define OPTION_MENU_CHOICE_SPAN (OPTION_MENU_CHOICE_RIGHT - OPTION_MENU_CHOICE_LEFT)
-#define OPTION_MENU_HIGHLIGHT_RIGHT (GBA_DISPLAY_WIDTH - 16)
-#endif
 
 static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
@@ -164,11 +151,7 @@ static const struct WindowTemplate sOptionMenuWinTemplates[] =
         .width = OPTION_MENU_WINDOW_WIDTH,
         .height = OPTION_MENU_LIST_HEIGHT,
         .paletteNum = 1,
-#ifdef PLATFORM_SDL2
         .baseBlock = OPTION_MENU_LIST_BASE_BLOCK
-#else
-        .baseBlock = 0x36
-#endif
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -178,28 +161,17 @@ static const struct BgTemplate sOptionMenuBgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
     },
     {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .charBaseIndex = 0,
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .charBaseIndex = 1,
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -229,9 +201,7 @@ void CB2_InitOptionMenu(void)
     {
     default:
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetVBlankCallback(NULL);
         gMain.state++;
         break;
@@ -480,9 +450,7 @@ static void Task_OptionMenuFadeOut(u8 taskId)
         SetBgTilemapBuffer(1, NULL);
         ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(gMain.savedCallback);
     }
 }
@@ -493,11 +461,7 @@ static void HighlightOptionMenuItem(u8 index)
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * 16 + 40, index * 16 + 56));
 }
 
-#ifdef PLATFORM_SDL2
 static void DrawOptionMenuChoice(const u8 *text, u16 x, u8 y, u8 style)
-#else
-static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
-#endif
 {
     u8 dst[16];
     u16 i;
@@ -792,10 +756,8 @@ static void DrawOptionMenuTexts(u8 page)
     u8 i;
 
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-#ifdef PLATFORM_SDL2
     // Reuse the unmodified background tile for the two rows below the window.
     LoadBgTiles(0, GetWindowTileData(WIN_OPTIONS), TILE_SIZE_4BPP, OPTION_MENU_BOTTOM_FILL_TILE);
-#endif
     if (page == OPTION_PAGE_GENERAL)
     {
         for (i = 0; i < MENUITEM_COUNT; i++)
@@ -841,10 +803,8 @@ static void DrawBgWindowFrames(void)
     FillBgTilemapBufferRect(1, TILE_BOT_EDGE,      2, OPTION_MENU_LIST_BOTTOM, OPTION_MENU_LIST_EDGE_WIDTH, 1, 7);
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_R, OPTION_MENU_FRAME_RIGHT, OPTION_MENU_LIST_BOTTOM, 1, 1, 7);
 
-#ifdef PLATFORM_SDL2
     // Keep the list background solid through the bottom frame.
     FillBgTilemapBufferRect(0, OPTION_MENU_BOTTOM_FILL_TILE, 2, 19, OPTION_MENU_WINDOW_WIDTH, 2, 1);
-#endif
 
     CopyBgTilemapBufferToVram(1);
 }

@@ -1,10 +1,7 @@
-#ifdef PORTABLE
 #include "global.h"
 #include "platform/dma.h"
-#ifdef PLATFORM_SDL2
 #include "bg.h"
 #include "sprite.h"
-#endif
 
 struct DMATransfer {
     union {
@@ -23,7 +20,6 @@ struct DMATransfer {
 
 struct DMATransfer DMASet[DMA_COUNT];
 
-#ifdef PLATFORM_SDL2
 static void InvalidateDmaDestination(const struct DMATransfer *dma)
 {
     uintptr_t start = (uintptr_t)dma->dst;
@@ -47,7 +43,6 @@ static void InvalidateDmaDestination(const struct DMATransfer *dma)
     InvalidateBgTilemapVramRange((void *)start, units * unit);
     InvalidateOamResourceHandles((void *)start, units * unit);
 }
-#endif
 
 bool8 HasEnabledDma(u32 type)
 {
@@ -76,9 +71,7 @@ void RunDMAs(u32 type)
         if ( (dma->control & DMA_ENABLE) &&
            (((dma->control & DMA_START_MASK) >> 12) == type))
         {
-#ifdef PLATFORM_SDL2
             InvalidateDmaDestination(dma);
-#endif
             //printf("DMA%d src=%p, dest=%p, control=%d\n", dmaNum, dma->src, dma->dst, dma->control);
             u16 destMode = dma->control & DMA_DEST_MASK;
             u16 srcMode = dma->control & DMA_SRC_MASK;
@@ -172,4 +165,3 @@ void DmaSet(int dmaNum, const void *src, volatile void *dest, u32 control)
 
     RunDMAs(DMA_NOW);
 }
-#endif //PORTABLE

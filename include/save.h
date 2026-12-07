@@ -24,11 +24,7 @@
 
 #define SECTOR_ID_SAVEBLOCK2          0
 #define SECTOR_ID_SAVEBLOCK1_START    1
-#ifdef PORTABLE
 #define SECTOR_ID_SAVEBLOCK1_END      5
-#else
-#define SECTOR_ID_SAVEBLOCK1_END      4
-#endif
 #define SECTOR_ID_PKMN_STORAGE_START  (SECTOR_ID_SAVEBLOCK1_END + 1)
 #define SECTOR_ID_PKMN_STORAGE_END    (SECTOR_ID_PKMN_STORAGE_START + 8)
 #define NUM_SECTORS_PER_SLOT          (SECTOR_ID_PKMN_STORAGE_END + 1)
@@ -93,11 +89,7 @@ struct SaveSector
 extern u16 gLastWrittenSector;
 extern u32 gLastSaveCounter;
 extern u16 gLastKnownGoodSector;
-#ifdef PORTABLE
 typedef u64 SaveSectorMask;
-#else
-typedef u32 SaveSectorMask;
-#endif
 
 #define SAVE_SECTOR_BIT(sector) ((SaveSectorMask)1 << (sector))
 extern SaveSectorMask gDamagedSaveSectors;

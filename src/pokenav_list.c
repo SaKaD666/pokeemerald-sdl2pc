@@ -57,11 +57,7 @@ struct PokenavList
     struct Sprite *upArrow;
     struct Sprite *downArrow;
     u8 itemTextBuffer[64];
-#ifdef PLATFORM_SDL2
     u8 tilemapBuffer[BG_SCREEN_SIZE * 2];
-#else
-    u8 tilemapBuffer[BG_SCREEN_SIZE];
-#endif
     struct PokenavListWindowState windowState;
     s32 eraseIndex;
     u32 loopedTaskId;
@@ -170,11 +166,7 @@ static void InitPokenavListBg(struct PokenavList *list)
     BgDmaFill(list->listWindow.bg, PIXEL_FILL(1), list->listWindow.tileOffset, 1);
     BgDmaFill(list->listWindow.bg, PIXEL_FILL(4), list->listWindow.tileOffset + 1, 1);
     SetBgTilemapBuffer(list->listWindow.bg, list->tilemapBuffer);
-#ifdef PLATFORM_SDL2
     FillBgTilemapBufferRect_Palette0(list->listWindow.bg, tileNum, 0, 0, GetBgAttribute(list->listWindow.bg, BG_ATTR_SCREENSIZE) == 1 ? 64 : 32, 32);
-#else
-    FillBgTilemapBufferRect_Palette0(list->listWindow.bg, tileNum, 0, 0, 32, 32);
-#endif
     ChangeBgY(list->listWindow.bg, 0, BG_COORD_SET);
     ChangeBgX(list->listWindow.bg, 0, BG_COORD_SET);
     ChangeBgY(list->listWindow.bg, list->listWindow.y << 11, BG_COORD_SUB);
@@ -705,7 +697,6 @@ static void SetListMarginTile(struct PokenavListMenuWindow *listWindow, bool32 d
 
     rowPtr[0] = var;
     rowPtr[0x20] = var;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapRamRange(&rowPtr[0], sizeof(*rowPtr));
     InvalidateBgTilemapRamRange(&rowPtr[0x20], sizeof(*rowPtr));
     if (GetBgAttribute(bg, BG_ATTR_SCREENSIZE) == 1 && listWindow->x + listWindow->width < 39)
@@ -720,7 +711,6 @@ static void SetListMarginTile(struct PokenavListMenuWindow *listWindow, bool32 d
             InvalidateBgTilemapRamRange(&cell[0x20], sizeof(*cell));
         }
     }
-#endif
 }
 
 // Print the trainer's name and title at the top of their check page
@@ -869,14 +859,10 @@ static void CreateListArrowSprites(const struct PokenavListWindowState *windowSt
     spriteId = CreateSprite(&sSpriteTemplate_RightArrow, list->listWindow.x * 8 + 3, (list->listWindow.y + 1) * 8, 7);
     list->rightArrow = &gSprites[spriteId];
 
-#ifdef PLATFORM_SDL2
     if (GetBgAttribute(list->listWindow.bg, BG_ATTR_SCREENSIZE) == 1)
         x = (list->listWindow.x * 8 + DISPLAY_WIDTH) / 2 - 4;
     else
         x = list->listWindow.x * 8 + (list->listWindow.width - 1) * 4;
-#else
-    x = list->listWindow.x * 8 + (list->listWindow.width - 1) * 4;
-#endif
     spriteId = CreateSprite(&sSpriteTemplate_UpDownArrow, x, list->listWindow.y * 8 + windowState->entriesOnscreen * 16, 7);
     list->downArrow = &gSprites[spriteId];
     SetSpriteSheetTileOffset(list->downArrow, 2);

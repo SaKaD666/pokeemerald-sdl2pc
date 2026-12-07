@@ -18,9 +18,7 @@
 #include "palette.h"
 #include "window.h"
 #include "decompress.h"
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
-#endif
 #include "menu_helpers.h"
 #include "menu.h"
 #include "bg.h"
@@ -599,17 +597,13 @@ static void ResetGpuRegsAndBgs(void)
 void ShowFrontierPass(void (*callback)(void))
 {
     AllocateFrontierPassData(callback);
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     SetMainCallback2(CB2_InitFrontierPass);
 }
 
 static void LeaveFrontierPass(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     SetMainCallback2(sPassData->callback);
     FreeFrontierPassData();
 }
@@ -864,10 +858,8 @@ static bool32 HideFrontierPass(void)
         FreeCursorAndSymbolSprites();
         break;
     case 4:
-#ifdef PLATFORM_SDL2
         ClearScheduledBgCopiesToVram();
         ClearDma3Requests();
-#endif
         ResetGpuRegsAndBgs();
         ResetTasks();
         ResetSpriteData();
@@ -914,9 +906,7 @@ void CB2_ReshowFrontierPass(void)
 {
     u8 taskId;
 
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     if (!InitFrontierPass())
         return;
 
@@ -974,15 +964,11 @@ static void CB2_ShowFrontierPassFeature(void)
         sSavedPassData.cursorX = sPassData->cursorX;
         sSavedPassData.cursorY = sPassData->cursorY;
         FreeFrontierPassData();
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         PlayRecordedBattle(CB2_ReturnFromRecord);
         break;
     case CURSOR_AREA_CARD:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         ShowPlayerTrainerCard(CB2_ReshowFrontierPass);
         break;
     }

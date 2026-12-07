@@ -8,11 +8,7 @@
 
 #define EMPTY_SLOT 0xFF
 
-#ifdef PLATFORM_SDL2
 #define GPU_REG_WRITE_START_LINE DISPLAY_HEIGHT
-#else
-#define GPU_REG_WRITE_START_LINE 161
-#endif
 
 static ALIGNED(2) u8 sGpuRegBuffer[GPU_REG_BUF_SIZE]; // sGpuRegBuffer is read as u16 so it needs to be properly aligned
 static u8 sGpuRegWaitingList[GPU_REG_BUF_SIZE];
@@ -20,7 +16,6 @@ static vbool8 sGpuRegBufferLocked;
 static vbool8 sShouldSyncRegIE;
 static vu16 sRegIE;
 
-#ifdef PLATFORM_SDL2
 #define GPU_WINDOW_H_LEGACY 0xFFFFFFFFu
 
 static vu32 sGpuWindowHorizontalBounds[GPU_WINDOW_COUNT] =
@@ -80,7 +75,6 @@ void SetCenteredGbaWindow0(void)
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_ALL);
     SetGpuReg(REG_OFFSET_WINOUT, 0);
 }
-#endif
 
 static void CopyBufferedValueToGpuReg(u8 regOffset);
 static void SyncRegIE(void);
@@ -99,12 +93,10 @@ void InitGpuRegManager(void)
     sGpuRegBufferLocked = FALSE;
     sShouldSyncRegIE = FALSE;
     sRegIE = 0;
-#ifdef PLATFORM_SDL2
     ResetGpuWindowHorizontalBounds(GPU_WINDOW_0);
     ResetGpuWindowHorizontalBounds(GPU_WINDOW_1);
     SetBufferedLegacyWindowBounds(REG_OFFSET_WIN0H);
     SetBufferedLegacyWindowBounds(REG_OFFSET_WIN1H);
-#endif
 }
 
 static void CopyBufferedValueToGpuReg(u8 regOffset)
@@ -117,11 +109,9 @@ static void CopyBufferedValueToGpuReg(u8 regOffset)
     else
     {
         GPU_REG(regOffset) = GPU_REG_BUF(regOffset);
-#ifdef PLATFORM_SDL2
         u8 window = GetWindowIndexForOffset(regOffset);
         if (window != GPU_WINDOW_COUNT)
             sGpuWindowHorizontalBounds[window] = sBufferedGpuWindowHorizontalBounds[window];
-#endif
     }
 }
 
@@ -180,9 +170,7 @@ static void SetGpuRegValue(u8 regOffset, u16 value)
 
 void SetGpuReg(u8 regOffset, u16 value)
 {
-#ifdef PLATFORM_SDL2
     SetBufferedLegacyWindowBounds(regOffset);
-#endif
     SetGpuRegValue(regOffset, value);
 }
 
@@ -191,7 +179,6 @@ void SetGpuWindowHorizontalRange(u8 regOffset, u16 left, u16 right)
     if (regOffset != REG_OFFSET_WIN0H && regOffset != REG_OFFSET_WIN1H)
         return;
 
-#ifdef PLATFORM_SDL2
     if (left > 255 || right > 255)
     {
         u8 window = GetWindowIndexForOffset(regOffset);
@@ -200,7 +187,6 @@ void SetGpuWindowHorizontalRange(u8 regOffset, u16 left, u16 right)
         SetGpuRegValue(regOffset, WIN_RANGE(min(left, 255), min(right, 255)));
         return;
     }
-#endif
     SetGpuReg(regOffset, WIN_RANGE(left, right));
 }
 
@@ -208,9 +194,7 @@ void SetGpuReg_ForcedBlank(u8 regOffset, u16 value)
 {
     if (regOffset < GPU_REG_BUF_SIZE)
     {
-#ifdef PLATFORM_SDL2
         SetBufferedLegacyWindowBounds(regOffset);
-#endif
         GPU_REG_BUF(regOffset) = value;
 
         if (REG_DISPCNT & DISPCNT_FORCED_BLANK)

@@ -4,7 +4,6 @@
 // Vertical distance between the message, action and move panels in the BG0 tilemap.
 #define BATTLE_TEXTBOX_PAGE_HEIGHT (20 * 8)
 
-#ifdef PLATFORM_SDL2
 #define BATTLE_TERRAIN_MAP_BASE 22
 #define BATTLE_TEXTBOX_X_OFFSET ((DISPLAY_WIDTH - 240) / 2)
 #define BATTLE_ACTION_WINDOW_TOP 37
@@ -67,65 +66,16 @@
 #define BATTLE_LEVEL_UP_BG_X_OFFSET 1
 #define BATTLE_LEVEL_UP_BG_Y_OFFSET 509
 void DrawCaughtMonBattleBackground(void);
-#else
-#define BATTLE_TERRAIN_MAP_BASE 26
-#define BATTLE_ACTION_WINDOW_TOP 35
-#define BATTLE_ACTION_PROMPT_LEFT 1
-#define BATTLE_ACTION_PROMPT_WIDTH 14
-#define BATTLE_ACTION_PROMPT_BASE_BLOCK 0x01C0
-#define BATTLE_ACTION_MENU_LEFT 17
-#define BATTLE_ACTION_MENU_WIDTH 12
-#define BATTLE_ACTION_MENU_BASE_BLOCK 0x0190
-#define BATTLE_ACTION_MENU_CURSOR_LEFT (BATTLE_ACTION_MENU_LEFT - 1)
-#define BATTLE_ACTION_MENU_CURSOR_COLUMN_STEP 7
-#define BATTLE_ACTION_MENU_Y_OFFSET 0
-#define BATTLE_MESSAGE_WINDOW_LEFT 2
-#define BATTLE_MESSAGE_WINDOW_TOP 15
-#define BATTLE_MESSAGE_WINDOW_WIDTH 26
-#define BATTLE_MESSAGE_WINDOW_Y_OFFSET 0
-#define BATTLE_MESSAGE_WINDOW_BASE_BLOCK 0x0090
-#define BATTLE_MOVE_WINDOW_TOP 55
-#define BATTLE_MOVE_WINDOW_LEFT 2
-#define BATTLE_MOVE_WINDOW_SECOND_LEFT 11
-#define BATTLE_MOVE_WINDOW_WIDTH 8
-#define BATTLE_MOVE_INFO_LEFT 21
-#define BATTLE_MOVE_INFO_VALUE_LEFT 25
-#define BATTLE_MOVE_INFO_WIDTH 8
-#define BATTLE_MOVE_CURSOR_LEFT 1
-#define BATTLE_MOVE_CURSOR_COLUMN_STEP 9
-#define BATTLE_MOVE_MENU_Y_OFFSET 0
-#define BATTLE_MOVE_NAME_1_BASE_BLOCK 0x0300
-#define BATTLE_MOVE_NAME_2_BASE_BLOCK 0x0310
-#define BATTLE_MOVE_NAME_3_BASE_BLOCK 0x0320
-#define BATTLE_MOVE_NAME_4_BASE_BLOCK 0x0330
-#define BATTLE_MOVE_TYPE_BASE_BLOCK 0x02A0
-#define BATTLE_YESNO_BOX_LEFT 26
-#define BATTLE_YESNO_BOX_TOP 9
-#define BATTLE_YESNO_CURSOR_LEFT 0x19
-#define BATTLE_TERRAIN_SCROLL_Y_OFFSET 0
-#define BATTLE_PLAYER_MON_Y_SHIFT 0
-#define BATTLE_OPPONENT_TRAINER_X_SHIFT 0
-#define BATTLE_LEVEL_UP_BOX_LEFT 19
-#define BATTLE_LEVEL_UP_BOX_TOP 8
-#define BATTLE_LEVEL_UP_FRAME_LEFT 18
-#define BATTLE_LEVEL_UP_FRAME_TOP 7
-#define BATTLE_LEVEL_UP_FRAME_RIGHT 29
-#define BATTLE_LEVEL_UP_FRAME_BOTTOM 19
-#define BATTLE_LEVEL_UP_BG_X_OFFSET 0
-#define BATTLE_LEVEL_UP_BG_Y_OFFSET 0
-#endif
 
 void BattleInitBgsAndWindows(void);
 void InitBattleBgsVideo(void);
 void LoadBattleMenuWindowGfx(void);
 void DrawMainBattleBackground(void);
 void LoadBattleTextboxAndBackground(void);
-#ifdef PLATFORM_SDL2
 void BattleMessagePrepareViewport(void);
 void BattleActionMenuDeferViewportRows(void);
 void BattleActionMenuPrepareViewport(void);
 void BattleMoveMenuPrepareViewport(void);
-#endif
 void InitLinkBattleVsScreen(u8 taskId);
 void DrawBattleEntryBackground(void);
 bool8 LoadChosenBattleElement(u8 caseId);

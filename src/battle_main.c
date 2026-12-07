@@ -134,11 +134,7 @@ EWRAM_DATA u32 gBattle_WIN0H = 0;
 EWRAM_DATA u16 gBattle_WIN0V = 0;
 EWRAM_DATA u32 gBattle_WIN1H = 0;
 EWRAM_DATA u16 gBattle_WIN1V = 0;
-#ifdef PORTABLE
 EWRAM_DATA u8 gDisplayedStringBattle[512] = {0};
-#else
-EWRAM_DATA u8 gDisplayedStringBattle[300] = {0};
-#endif
 EWRAM_DATA u8 gBattleTextBuff1[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff2[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff3[TEXT_BUFF_ARRAY_COUNT] = {0};
@@ -665,11 +661,7 @@ static void CB2_InitBattleInternal(void)
     }
 
     ResetPaletteFade();
-#ifdef PLATFORM_SDL2
     gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-    gBattle_BG0_X = 0;
-#endif
     gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
@@ -2101,11 +2093,7 @@ void VBlankCB_Battle(void)
     if (!(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
         Random();
 
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X - BATTLE_TEXTBOX_X_OFFSET);
-#else
-    SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
-#endif
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BG1HOFS, gBattle_BG1_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
@@ -5174,7 +5162,6 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
 {
     if (!gPaletteFade.active)
     {
-#ifdef PORTABLE
     FreeAllWindowBuffers(); // This needs to be moved up here to avoid a use-after-free
     if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
     {
@@ -5182,7 +5169,6 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
         FreeBattleResources();
         FreeBattleSpritesData();
     }
-#endif
         ResetSpriteData();
         if (gLeveledUpInBattle == 0 || gBattleOutcome != B_OUTCOME_WON)
         {
@@ -5195,15 +5181,6 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
         }
     }
 
-#ifndef PORTABLE
-    FreeAllWindowBuffers();
-    if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
-    {
-        FreeMonSpritesGfx();
-        FreeBattleResources();
-        FreeBattleSpritesData();
-    }
-#endif
 }
 
 static void TryEvolvePokemon(void)

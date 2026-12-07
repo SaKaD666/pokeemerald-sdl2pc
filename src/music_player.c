@@ -1,4 +1,3 @@
-#ifdef PORTABLE
 #include "mp2k_common.h"
 #include "music_player.h"
 #include "gba/types.h"
@@ -763,7 +762,6 @@ void MP2K_event_mod(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
 void m4aSoundVSync(void)
 {
     struct SoundMixerState *mixer = SOUND_MIXER_INFO_PTR;
-#ifdef PORTABLE
     if(mixer->lockStatus-PLAYER_UNLOCKED <= 1)
     {
         s32 samplesPerFrame = mixer->samplesPerFrame * 2;
@@ -778,20 +776,6 @@ void m4aSoundVSync(void)
         if((s8)(--mixer->dmaCounter) <= 0)
             mixer->dmaCounter = mixer->framesPerDmaCycle;
     }
-#else
-    if(mixer->lockStatus-PLAYER_UNLOCKED <= 1 && (s8)(--mixer->dmaCounter) <= 0)
-    {
-        mixer->dmaCounter = mixer->framesPerDmaCycle;
-        if(REG_DMA1CNT & (DMA_REPEAT << 16))
-            REG_DMA1CNT = (DMA_ENABLE | DMA_START_NOW | DMA_32BIT | DMA_SRC_INC | DMA_DEST_FIXED) << 16 | 4;
-        if(REG_DMA2CNT & (DMA_REPEAT << 16))
-            REG_DMA2CNT = (DMA_ENABLE | DMA_START_NOW | DMA_32BIT | DMA_SRC_INC | DMA_DEST_FIXED) << 16 | 4;
-        REG_DMA1CNT_H = DMA_32BIT;
-        REG_DMA2CNT_H = DMA_32BIT;
-        REG_DMA1CNT_H = DMA_ENABLE | DMA_START_SPECIAL | DMA_32BIT | DMA_REPEAT;
-        REG_DMA2CNT_H = DMA_ENABLE | DMA_START_SPECIAL | DMA_32BIT | DMA_REPEAT;
-    }
-#endif
 }
 
 #if 0
@@ -824,4 +808,3 @@ u32 MidiKeyToFreq(struct WaveData2 *wav, u8 key, u8 pitch) {
     return umul3232H32(freq, baseFreq1 + freqDifference);
 }
 #endif
-#endif //PORTABLE

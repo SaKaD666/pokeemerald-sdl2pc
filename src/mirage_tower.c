@@ -366,19 +366,15 @@ static void PlayerDescendMirageTower(u8 taskId)
 
 static s16 GetMirageViewOffsetX(void)
 {
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         return GBA_VIEW_X;
-#endif
     return 0;
 }
 
 static s16 GetMirageViewOffsetY(void)
 {
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         return GBA_VIEW_Y;
-#endif
     return 0;
 }
 

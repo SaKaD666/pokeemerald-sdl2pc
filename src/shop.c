@@ -43,7 +43,6 @@
 #define TAG_SCROLL_ARROW   2100
 #define TAG_ITEM_ICON_BASE 2110
 
-#ifdef PLATFORM_SDL2
 #define MAX_ITEMS_SHOWN 9
 #define SHOP_TILEMAP_BUFFER_SIZE 0x800
 #define SHOP_MAP_METATILE_WIDTH  20
@@ -58,22 +57,6 @@
 #define SHOP_ITEM_ICON_Y_OFFSET  16
 #define SHOP_SCROLL_CENTER_X     (SHOP_LIST_LEFT * TILE_WIDTH + SHOP_LIST_WIDTH * TILE_WIDTH / 2)
 #define SHOP_SCROLL_BOTTOM_Y     (16 + SHOP_LIST_HEIGHT * TILE_HEIGHT + 4)
-#else
-#define MAX_ITEMS_SHOWN 8
-#define SHOP_TILEMAP_BUFFER_SIZE 0x400
-#define SHOP_MAP_METATILE_WIDTH  15
-#define SHOP_MAP_METATILE_HEIGHT 10
-#define SHOP_OBJ_VIEW_WIDTH      7
-#define SHOP_OBJ_VIEW_HEIGHT     5
-#define SHOP_LIST_LEFT           14
-#define SHOP_LIST_WIDTH          15
-#define SHOP_LIST_HEIGHT         (MAX_ITEMS_SHOWN * 2)
-#define SHOP_DESC_TOP            13
-#define SHOP_DESC_WIDTH          14
-#define SHOP_ITEM_ICON_Y_OFFSET  0
-#define SHOP_SCROLL_CENTER_X     172
-#define SHOP_SCROLL_BOTTOM_Y     148
-#endif
 #define SHOP_MENU_PALETTE_ID 12
 
 enum {
@@ -256,13 +239,8 @@ static const struct BgTemplate sShopBuyMenuBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 24,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -270,13 +248,8 @@ static const struct BgTemplate sShopBuyMenuBgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -284,13 +257,8 @@ static const struct BgTemplate sShopBuyMenuBgTemplates[] =
     {
         .bg = 2,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 29,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -298,13 +266,8 @@ static const struct BgTemplate sShopBuyMenuBgTemplates[] =
     {
         .bg = 3,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 28,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -338,65 +301,34 @@ static const struct WindowTemplate sShopBuyMenuWindowTemplates[] =
         .width = SHOP_DESC_WIDTH,
         .height = 6,
         .paletteNum = 15,
-#ifdef PLATFORM_SDL2
         .baseBlock = 0x0140,
-#else
-        .baseBlock = 0x0122,
-#endif
     },
     [WIN_QUANTITY_IN_BAG] = {
         .bg = 0,
         .tilemapLeft = 1,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 13,
-#else
-        .tilemapTop = 11,
-#endif
         .width = 12,
         .height = 2,
         .paletteNum = 15,
-#ifdef PLATFORM_SDL2
         .baseBlock = 0x0140,
-#else
-        .baseBlock = 0x0176,
-#endif
     },
     [WIN_QUANTITY_PRICE] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 25,
         .tilemapTop = 13,
-#else
-        .tilemapLeft = 18,
-        .tilemapTop = 11,
-#endif
         .width = 10,
         .height = 2,
         .paletteNum = 15,
-#ifdef PLATFORM_SDL2
         .baseBlock = 0x0158,
-#else
-        .baseBlock = 0x018E,
-#endif
     },
     [WIN_MESSAGE] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 4,
         .tilemapTop = 17,
         .width = 32,
-#else
-        .tilemapLeft = 2,
-        .tilemapTop = 15,
-        .width = 27,
-#endif
         .height = 4,
         .paletteNum = 15,
-#ifdef PLATFORM_SDL2
         .baseBlock = 0x016C,
-#else
-        .baseBlock = 0x01A2,
-#endif
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -404,21 +336,12 @@ static const struct WindowTemplate sShopBuyMenuWindowTemplates[] =
 static const struct WindowTemplate sShopBuyMenuYesNoWindowTemplates =
 {
     .bg = 0,
-#ifdef PLATFORM_SDL2
     .tilemapLeft = 30,
     .tilemapTop = 11,
-#else
-    .tilemapLeft = 21,
-    .tilemapTop = 9,
-#endif
     .width = 5,
     .height = 4,
     .paletteNum = 15,
-#ifdef PLATFORM_SDL2
     .baseBlock = 0x01EC,
-#else
-    .baseBlock = 0x020E,
-#endif
 };
 
 static const u8 sShopBuyMenuTextColors[][3] =
@@ -582,7 +505,6 @@ static void VBlankCB_BuyMenu(void)
     TransferPlttBuffer();
 }
 
-#ifdef PLATFORM_SDL2
 static inline u16 ShopTilemapIndex(s16 tileX, s16 tileY)
 {
     return (tileX >= 32 ? 0x400 : 0) + (tileY * 32) + (tileX & 31);
@@ -660,12 +582,6 @@ static void BuyMenuBuildWidescreenTilemap(u16 *dst)
     for (x = 2; x <= 22; x++)
         dst[ShopTilemapIndex(x, 21)] = 0x0b;
 }
-#else
-static inline u16 ShopTilemapIndex(s16 tileX, s16 tileY)
-{
-    return (tileY * 32) + tileX;
-}
-#endif
 
 static void CB2_InitBuyMenu(void)
 {
@@ -689,17 +605,10 @@ static void CB2_InitBuyMenu(void)
         sShopData->itemSpriteIds[1] = SPRITE_NONE;
         BuyMenuBuildListMenuTemplate();
         BuyMenuInitBgs();
-#ifdef PLATFORM_SDL2
         FillBgTilemapBufferRect(0, 0, 0, 0, 64, 32, 0);
         FillBgTilemapBufferRect(1, 0, 0, 0, 64, 32, 0);
         FillBgTilemapBufferRect(2, 0, 0, 0, 64, 32, 0);
         FillBgTilemapBufferRect(3, 0, 0, 0, 64, 32, 0);
-#else
-        FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 0x20, 0x20);
-        FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 0x20, 0x20);
-        FillBgTilemapBufferRect_Palette0(2, 0, 0, 0, 0x20, 0x20);
-        FillBgTilemapBufferRect_Palette0(3, 0, 0, 0, 0x20, 0x20);
-#endif
         BuyMenuInitWindows();
         BuyMenuDecompressBgGraphics();
         gMain.state++;
@@ -922,11 +831,7 @@ static void BuyMenuInitBgs(void)
 static void BuyMenuDecompressBgGraphics(void)
 {
     DecompressAndCopyTileDataToVram(1, gShopMenu_Gfx, 0x3A0, 0x3E3, 0);
-#ifdef PLATFORM_SDL2
     BuyMenuBuildWidescreenTilemap(sShopData->tilemapBuffers[0]);
-#else
-    LZDecompressWram(gShopMenu_Tilemap, sShopData->tilemapBuffers[0]);
-#endif
     LoadCompressedPalette(gShopMenu_Pal, BG_PLTT_ID(SHOP_MENU_PALETTE_ID), PLTT_SIZE_4BPP);
 }
 
@@ -1361,9 +1266,7 @@ static void BuyMenuReturnToItemList(u8 taskId)
     ClearDialogWindowAndFrameToTransparent(WIN_MESSAGE, FALSE);
     BuyMenuPrintCursor(tListTaskId, COLORID_ITEM_LIST);
     PutWindowTilemap(WIN_ITEM_LIST);
-#ifdef PLATFORM_SDL2
     CopyWindowToVram(WIN_ITEM_DESCRIPTION, COPYWIN_GFX);
-#endif
     PutWindowTilemap(WIN_ITEM_DESCRIPTION);
     ScheduleBgCopyTilemapToVram(0);
     BuyMenuAddScrollIndicatorArrows();

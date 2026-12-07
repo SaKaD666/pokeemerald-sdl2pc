@@ -69,12 +69,10 @@ void LoadObjEventTemplatesFromHeader(void);
 void LoadSaveblockObjEventScripts(void);
 void SetObjEventTemplateCoords(u8 localId, s16 x, s16 y);
 void SetObjEventTemplateMovementType(u8 localId, u8 movementType);
-#ifdef PLATFORM_SDL2
 void SetConnectedObjectTemplateCoords(u8 group, u8 map, u8 localId, s16 x, s16 y);
 void SetConnectedObjectTemplateMovement(u8 group, u8 map, u8 localId, u8 movementType);
 void ApplyConnectedObjectTemplateChanges(u8 group, u8 map, struct ObjectEventTemplate *template);
 void ClearConnectedObjectTemplateChanges(void);
-#endif
 const struct MapLayout *GetMapLayout(void);
 void ApplyCurrentWarp(void);
 struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum);

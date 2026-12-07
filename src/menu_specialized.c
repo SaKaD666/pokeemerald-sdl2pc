@@ -78,17 +78,8 @@ static const u8 sPlayerNameTextColors[] =
 
 static const u8 sEmptyItemName[] = _("");
 
-#ifdef PLATFORM_SDL2
 // Include the two transfers after the visible scanlines in the simulator.
 EWRAM_DATA static u32 sConditionGraphWindowBuffers[2][(DISPLAY_HEIGHT + 2) * GPU_WINDOW_COUNT] = {0};
-#else
-static const struct ScanlineEffectParams sConditionGraphScanline =
-{
-    .dmaDest = &REG_WIN0H,
-    .dmaControl = SCANLINE_EFFECT_DMACNT_32BIT,
-    .initState = 1,
-};
-#endif
 
 static const u8 sConditionToLineLength[MAX_CONDITION + 1] =
 {
@@ -110,19 +101,11 @@ static const u8 sConditionToLineLength[MAX_CONDITION + 1] =
     34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 35
 };
 
-#ifdef PLATFORM_SDL2
 #define RELEARNER_WIN_DESC_BATTLE_BASE   0x0A
 #define RELEARNER_WIN_DESC_CONTEST_BASE  (RELEARNER_WIN_DESC_BATTLE_BASE + RELEARNER_DESC_WIDTH * RELEARNER_DESC_HEIGHT)
 #define RELEARNER_WIN_LIST_BASE          (RELEARNER_WIN_DESC_CONTEST_BASE + RELEARNER_DESC_WIDTH * RELEARNER_DESC_HEIGHT)
 #define RELEARNER_WIN_MSG_BASE           (RELEARNER_WIN_LIST_BASE + RELEARNER_LIST_WIDTH * RELEARNER_LIST_HEIGHT)
 #define RELEARNER_WIN_YESNO_BASE         (RELEARNER_WIN_MSG_BASE + RELEARNER_MSG_WIDTH * 4)
-#else
-#define RELEARNER_WIN_DESC_BATTLE_BASE   0x0A
-#define RELEARNER_WIN_DESC_CONTEST_BASE  0xCA
-#define RELEARNER_WIN_LIST_BASE          0x18A
-#define RELEARNER_WIN_MSG_BASE           0x202
-#define RELEARNER_WIN_YESNO_BASE         0x25A
-#endif
 
 static const struct WindowTemplate sMoveRelearnerWindowTemplates[] =
 {
@@ -420,17 +403,11 @@ bool8 ConditionGraph_ResetScanline(struct ConditionGraph *graph)
     {
     case 0:
         ScanlineEffect_Clear();
-#ifdef PLATFORM_SDL2
         memset(sConditionGraphWindowBuffers, 0, sizeof(sConditionGraphWindowBuffers));
-#endif
         graph->scanlineResetState++;
         return TRUE;
     case 1:
-#ifdef PLATFORM_SDL2
         ScanlineEffect_SetWindowHorizontalPairBuffers(sConditionGraphWindowBuffers[0], sConditionGraphWindowBuffers[1]);
-#else
-        ScanlineEffect_SetParams(sConditionGraphScanline);
-#endif
         graph->scanlineResetState++;
         return FALSE;
     default:
@@ -450,7 +427,6 @@ void ConditionGraph_Draw(struct ConditionGraph *graph)
 
     for (i = 0; i < CONDITION_GRAPH_HEIGHT; i++)
     {
-#ifdef PLATFORM_SDL2
         u16 offset = (i + CONDITION_GRAPH_TOP_Y - 1) * GPU_WINDOW_COUNT;
 
         sConditionGraphWindowBuffers[1][offset + GPU_WINDOW_0] =
@@ -459,14 +435,6 @@ void ConditionGraph_Draw(struct ConditionGraph *graph)
         sConditionGraphWindowBuffers[1][offset + GPU_WINDOW_1] =
         sConditionGraphWindowBuffers[0][offset + GPU_WINDOW_1] =
             GPU_WINDOW_H_RANGE(graph->scanlineLeft[i][0], graph->scanlineLeft[i][1]);
-#else
-        // Draw right half
-        gScanlineEffectRegBuffers[1][(i + CONDITION_GRAPH_TOP_Y - 1) * 2 + 0] = // double assignment
-        gScanlineEffectRegBuffers[0][(i + CONDITION_GRAPH_TOP_Y - 1) * 2 + 0] = (graph->scanlineRight[i][0] << 8) | (graph->scanlineRight[i][1]);
-        // Draw left half
-        gScanlineEffectRegBuffers[1][(i + CONDITION_GRAPH_TOP_Y - 1) * 2 + 1] = // double assignment
-        gScanlineEffectRegBuffers[0][(i + CONDITION_GRAPH_TOP_Y - 1) * 2 + 1] = (graph->scanlineLeft[i][0] << 8) | (graph->scanlineLeft[i][1]);
-#endif
     }
 
     graph->needsDraw = FALSE;

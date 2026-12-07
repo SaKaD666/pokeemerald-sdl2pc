@@ -152,21 +152,12 @@ struct NamingScreenTemplate
     const u8 *title;
 };
 
-#ifdef PLATFORM_SDL2
 #define NAMING_X_OFFSET_TILES   5
 #define NAMING_Y_OFFSET_TILES   1
 #define NAMING_X_OFFSET_PX      (NAMING_X_OFFSET_TILES * 8)
 #define NAMING_Y_OFFSET_PX      (NAMING_Y_OFFSET_TILES * 8)
 #define NAMING_BG3_TILEMAP_SIZE (2 * BG_SCREEN_SIZE)
 #define NAMING_ENTRY_BASE_X     DISPLAY_WIDTH
-#else
-#define NAMING_X_OFFSET_TILES   0
-#define NAMING_Y_OFFSET_TILES   0
-#define NAMING_X_OFFSET_PX      0
-#define NAMING_Y_OFFSET_PX      0
-#define NAMING_BG3_TILEMAP_SIZE BG_SCREEN_SIZE
-#define NAMING_ENTRY_BASE_X     GBA_DISPLAY_WIDTH
-#endif
 
 struct NamingScreenData
 {
@@ -220,9 +211,7 @@ static const struct BgTemplate sBgTemplates[] =
         .bg = 0,
         .charBaseIndex = 0,
         .mapBaseIndex = 30,
-#ifdef PLATFORM_SDL2
         .screenSize = 1,
-#endif
         .priority = 0
     },
     {
@@ -240,12 +229,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 3,
         .charBaseIndex = 3,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-#endif
         .priority = 3
     }
 };
@@ -292,11 +277,7 @@ static const struct WindowTemplate sWindowTemplates[WIN_COUNT + 1] =
         .bg = 0,
         .tilemapLeft = 0,
         .tilemapTop = 0,
-#ifdef PLATFORM_SDL2
         .width = DISPLAY_WIDTH / TILE_WIDTH,
-#else
-        .width = DISPLAY_TILE_WIDTH,
-#endif
         .height = 2,
         .paletteNum = 11,
         .baseBlock = 0x074
@@ -550,15 +531,11 @@ static void NamingScreen_InitBGs(void)
     for (i = 0; i < WIN_COUNT; i++)
         sNamingScreen->windows[i] = AddWindow(&sWindowTemplates[i]);
 
-#ifdef PLATFORM_SDL2
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 56, 312);
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_ALL);
     SetGpuReg(REG_OFFSET_WINOUT, WININ_WIN0_BG0 | WININ_WIN0_BG3 | WININ_WIN0_OBJ);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON);
-#else
-    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON);
-#endif
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2);
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(12, 8));
 
@@ -568,11 +545,7 @@ static void NamingScreen_InitBGs(void)
 
     FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 0x20, 0x20);
     FillBgTilemapBufferRect_Palette0(2, 0, 0, 0, 0x20, 0x20);
-#ifdef PLATFORM_SDL2
     FillBgTilemapBufferRect_Palette0(3, 0, 0, 0, 0x40, 0x20);
-#else
-    FillBgTilemapBufferRect_Palette0(3, 0, 0, 0, 0x20, 0x20);
-#endif
 }
 
 static void CreateNamingScreenTask(void)
@@ -740,24 +713,16 @@ static bool8 MainState_Exit(void)
     {
         u8 bg;
 
-#ifndef PORTABLE // See note on TID generation in InitPlayerTrainerId in new_game.c
-        if (sNamingScreen->templateNum == NAMING_SCREEN_PLAYER)
-            SeedRngAndSetTrainerId();
-#endif
-#ifdef PLATFORM_SDL2
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
         SetGpuReg(REG_OFFSET_WININ, 0);
         SetGpuReg(REG_OFFSET_WINOUT, 0);
         ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
-#endif
         SetMainCallback2(sNamingScreen->returnCallback);
         DestroyTask(FindTaskIdByFunc(Task_NamingScreen));
-#ifdef PORTABLE
         ResetVHBlank();
         // Fix use-after-free issues with gNamingScreenData caused by sprites calling their callbacks which attempt to read from gNamingScreenData.
         ResetSpriteData();
-#endif
         ClearScheduledBgCopiesToVram();
         ClearDma3Requests();
         FreeAllWindowBuffers();
@@ -789,7 +754,6 @@ static void DisplaySentToPCMessage(void)
         stringToDisplay++;
 
     StringExpandPlaceholders(gStringVar4, sTransferredToPCMessages[stringToDisplay]);
-#ifdef PLATFORM_SDL2
     gWindows[0].window.bg = 0;
     gWindows[0].window.tilemapLeft = 2 + NAMING_X_OFFSET_TILES;
     gWindows[0].window.tilemapTop = 16 + NAMING_Y_OFFSET_TILES;
@@ -797,7 +761,6 @@ static void DisplaySentToPCMessage(void)
     gWindows[0].window.height = 4;
     gWindows[0].window.paletteNum = 15;
     gWindows[0].window.baseBlock = 0x100;
-#endif
     DrawDialogueFrame(0, FALSE);
     gTextFlags.canABSpeedUpPrint = TRUE;
     AddTextPrinterParameterized2(0, FONT_NORMAL, gStringVar4, GetPlayerTextSpeedDelay(), 0, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY);
@@ -1393,9 +1356,7 @@ static void SetPageSwapButtonGfx(u8 page, struct Sprite *text, struct Sprite *bu
 {
     SetSpritePaletteFromTag(button, sPageSwapPalTags[page]);
     text->sheetTileStart = GetSpriteTileStartByTag(sPageSwapGfxTags[page]);
-#ifdef PLATFORM_SDL2
     SetSpriteSheetTileOffset(text, 0);
-#endif
     text->subspriteTableNum = page;
 }
 
@@ -1958,7 +1919,6 @@ static void LoadPalettes(void)
     LoadPalette(GetTextWindowPalette(2), BG_PLTT_ID(11), PLTT_SIZE_4BPP);
 }
 
-#ifdef PLATFORM_SDL2
 #define NAMING_BG3_TILE_OFFSET(x, y) ((((x) >> 5) << 10) | ((y) << 5) | ((x) & 31))
 
 static void ExpandNamingBackgroundTilemap(void)
@@ -2023,17 +1983,14 @@ static void ShiftNamingKeyboardTilemap(u8 bg)
             map[(9 + NAMING_Y_OFFSET_TILES + y) * 32 + (2 + NAMING_X_OFFSET_TILES + x)] = kbBox[y][x];
     }
 }
-#endif
 
 static void DrawBgTilemap(u8 bg, const void *src)
 {
     CopyToBgTilemapBuffer(bg, src, 0, 0);
-#ifdef PLATFORM_SDL2
     if (bg == 3)
         ExpandNamingBackgroundTilemap();
     else
         ShiftNamingKeyboardTilemap(bg);
-#endif
 }
 
 static void NamingScreen_Dummy(u8 bg, u8 page)

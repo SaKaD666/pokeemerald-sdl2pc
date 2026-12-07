@@ -400,7 +400,6 @@ struct ItemIcon
     bool8 active;
 };
 
-#ifdef PLATFORM_SDL2
 #define STORAGE_BOX_OFFSET_X        40
 #define STORAGE_BOX_OFFSET_Y        8
 #define STORAGE_BOX_TILE_OFFSET_X   5
@@ -409,16 +408,6 @@ struct ItemIcon
 #define STORAGE_VIEW_HEIGHT         DISPLAY_HEIGHT
 #define STORAGE_SCROLL_TILES        25
 #define STORAGE_SCROLL_SPEED        8
-#else
-#define STORAGE_BOX_OFFSET_X        0
-#define STORAGE_BOX_OFFSET_Y        0
-#define STORAGE_BOX_TILE_OFFSET_X   0
-#define STORAGE_BOX_TILE_OFFSET_Y   0
-#define STORAGE_VIEW_WIDTH          GBA_DISPLAY_WIDTH
-#define STORAGE_VIEW_HEIGHT         GBA_DISPLAY_HEIGHT
-#define STORAGE_SCROLL_TILES        24
-#define STORAGE_SCROLL_SPEED        6
-#endif
 
 struct PokemonStorageSystemData
 {
@@ -455,9 +444,7 @@ struct PokemonStorageSystemData
     u8 ALIGNED(2) boxTitleTiles[1024];
     u8 boxTitleCycleId;
     u8 wallpaperLoadState; // Written to, but never read.
-#ifdef PLATFORM_SDL2
     bool8 wallpaperMapQueued;
-#endif
     u8 wallpaperLoadBoxId;
     s8 wallpaperLoadDir;
     u16 boxTitlePal[16];
@@ -576,12 +563,8 @@ struct PokemonStorageSystemData
     u8 ALIGNED(4) tileBuffer[MON_PIC_SIZE * MAX_MON_PIC_FRAMES];
     u8 ALIGNED(4) itemIconBuffer[0x800];
     u8 wallpaperBgTilemapBuffer[0x1000];
-#ifdef PLATFORM_SDL2
     u16 displayMenuTilemapBuffer[0x800];
     struct Dma3Transfer wallpaperTransfer;
-#else
-    u8 displayMenuTilemapBuffer[0x800];
-#endif
 };
 
 static u32 sItemIconGfxBuffer[98];
@@ -1008,28 +991,17 @@ static const struct WindowTemplate sWindowTemplates[] =
     },
     [WIN_MESSAGE] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 12,
         .tilemapTop = 19,
         .width = 26,
         .height = 2,
-#else
-        .tilemapLeft = 11,
-        .tilemapTop = 17,
-        .width = 18,
-        .height = 2,
-#endif
         .paletteNum = 15,
         .baseBlock = 0x14,
     },
     [WIN_ITEM_DESC] = {
         .bg = 0,
         .tilemapLeft = 0,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 15,
-#else
-        .tilemapTop = 13,
-#endif
         .width = 21,
         .height = 7,
         .paletteNum = 15,
@@ -1050,13 +1022,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 27,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 29,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -1064,13 +1031,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 29,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0x100
@@ -1078,11 +1040,7 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 25,
-#else
-        .mapBaseIndex = 27,
-#endif
         .screenSize = 1,
         .paletteMode = 0,
         .priority = 2,
@@ -1159,13 +1117,8 @@ static const struct StorageMessage sMessages[] =
 static const struct WindowTemplate sYesNoWindowTemplate =
 {
     .bg = 0,
-#ifdef PLATFORM_SDL2
     .tilemapLeft = 24 + STORAGE_BOX_TILE_OFFSET_X,
     .tilemapTop = 13,
-#else
-    .tilemapLeft = 24,
-    .tilemapTop = 11,
-#endif
     .width = 5,
     .height = 4,
     .paletteNum = 15,
@@ -2046,11 +1999,7 @@ static void VBlankCB_PokeStorage(void)
     ProcessSpriteCopyRequests();
     UnkUtil_Run();
     TransferPlttBuffer();
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG2HOFS, sStorage->bg2_X - STORAGE_BOX_OFFSET_X);
-#else
-    SetGpuReg(REG_OFFSET_BG2HOFS, sStorage->bg2_X - GBA_VIEW_X);
-#endif
 }
 
 static void CB2_PokeStorage(void)
@@ -2108,21 +2057,11 @@ static void SetStorageViewOffsets(void)
 
     for (bg = 0; bg < NUM_BACKGROUNDS; bg++)
     {
-#ifdef PLATFORM_SDL2
         ChangeBgX(bg, 0, BG_COORD_SET);
         ChangeBgY(bg, 0, BG_COORD_SET);
-#else
-        ChangeBgX(bg, GBA_VIEW_BG_X, BG_COORD_SET);
-        ChangeBgY(bg, GBA_VIEW_BG_Y, BG_COORD_SET);
-#endif
     }
-#ifdef PLATFORM_SDL2
     gSpriteCoordOffsetX = 0;
     gSpriteCoordOffsetY = 0;
-#else
-    gSpriteCoordOffsetX = GBA_VIEW_X;
-    gSpriteCoordOffsetY = GBA_VIEW_Y;
-#endif
 }
 
 static void ResetForPokeStorage(void)
@@ -2149,7 +2088,6 @@ static void InitStartingPosData(void)
     sDepositBoxId = 0;
 }
 
-#ifdef PLATFORM_SDL2
 static void SetPokeStorageWindow0(void)
 {
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 80, DISPLAY_WIDTH);
@@ -2158,7 +2096,6 @@ static void SetPokeStorageWindow0(void)
     SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ);
     SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
 }
-#endif
 
 static void SetMonIconTransparency(void)
 {
@@ -2170,9 +2107,7 @@ static void SetMonIconTransparency(void)
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(7, 11));
     }
     SetGpuReg(REG_OFFSET_DISPCNT, display);
-#ifdef PLATFORM_SDL2
     SetPokeStorageWindow0();
-#endif
 }
 
 static void SetPokeStorageTask(TaskFunc newFunc)
@@ -2306,9 +2241,7 @@ static void Task_ShowPokeStorage(u8 taskId)
     case 1:
         if (!IsComputerScreenOpenEffectActive())
         {
-#ifdef PLATFORM_SDL2
             SetPokeStorageWindow0();
-#endif
             SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
@@ -3147,11 +3080,7 @@ static void Task_ShowMarkMenu(u8 taskId)
     case 0:
         PrintMessage(MSG_MARK_POKE);
         sStorage->markMenu.markings = sStorage->displayMonMarkings;
-#ifdef PLATFORM_SDL2
         OpenMonMarkingsMenu(sStorage->displayMonMarkings, 0xb0 + STORAGE_BOX_OFFSET_X, 0x10 + STORAGE_BOX_OFFSET_Y);
-#else
-        OpenMonMarkingsMenu(sStorage->displayMonMarkings, 0xb0 + GBA_VIEW_X, 0x10 + GBA_VIEW_Y);
-#endif
         sStorage->state++;
         break;
     case 1:
@@ -3894,16 +3823,12 @@ static void FreePokeStorageData(void)
 {
     u8 bg;
 
-#ifdef PORTABLE
     SetVBlankHBlankCallbacksToNull();
     ResetSpriteData();
-#endif
     ClearScheduledBgCopiesToVram();
     ClearDma3Requests();
     ResetAllBgsCoordinates();
-#ifdef PLATFORM_SDL2
     ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
-#endif
     TilemapUtil_Free();
     MultiMove_Free();
     FreeAllWindowBuffers();
@@ -3939,7 +3864,6 @@ static void LoadPokeStorageMenuGfx(void)
 {
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
     DecompressAndLoadBgGfxUsingHeap(1, gStorageSystemMenu_Gfx, 0, 0, 0);
-#ifdef PLATFORM_SDL2
     memset(sStorage->displayMenuTilemapBuffer, 0, sizeof(sStorage->displayMenuTilemapBuffer));
     LZ77UnCompWram(sDisplayMenu_Tilemap, sStorage->displayMenuTilemapBuffer);
     {
@@ -3952,9 +3876,6 @@ static void LoadPokeStorageMenuGfx(void)
                 sStorage->displayMenuTilemapBuffer[y * 32 + x] = sStorage->displayMenuTilemapBuffer[18 * 32 + x];
         }
     }
-#else
-    LZ77UnCompWram(sDisplayMenu_Tilemap, sStorage->displayMenuTilemapBuffer);
-#endif
     SetBgTilemapBuffer(1, sStorage->displayMenuTilemapBuffer);
     ShowBg(1);
     ScheduleBgCopyTilemapToVram(1);
@@ -3988,11 +3909,7 @@ static void InitPalettesAndSprites(void)
     else
         LoadPalette(sScrollingBgMoveItems_Pal, BG_PLTT_ID(3), sizeof(sScrollingBgMoveItems_Pal));
 
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(29) | BGCNT_TXT512x256);
-#else
-    SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(30));
-#endif
     CreateDisplayMonSprite();
     CreateMarkingComboSprite();
     CreateWaveformSprites();
@@ -4006,11 +3923,7 @@ static void CreateMarkingComboSprite(void)
     sStorage->markingComboSprite->oam.priority = 1;
     sStorage->markingComboSprite->subpriority = 1;
     sStorage->markingComboSprite->x = 40;
-#ifdef PLATFORM_SDL2
     sStorage->markingComboSprite->y = 160;
-#else
-    sStorage->markingComboSprite->y = 150;
-#endif
     sStorage->markingComboTilesPtr = (void *) OBJ_VRAM0 + 32 * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO);
 }
 
@@ -4311,10 +4224,8 @@ static void StopFlashingCloseBoxButton(void)
 
 static void UpdateCloseBoxButtonFlash(void)
 {
-#ifdef PORTABLE
     if (sStorage == NULL) // UB: references sStorage after being freed
         return;
-#endif
     if (sStorage->closeBoxFlashing && ++sStorage->closeBoxFlashTimer > 30)
     {
         sStorage->closeBoxFlashTimer = 0;
@@ -4410,15 +4321,9 @@ static void UpdateBoxToSendMons(void)
 
 static void InitPokeStorageBg0(void)
 {
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(27) | BGCNT_TXT512x256);
     LoadUserWindowBorderGfx(WIN_MESSAGE, 2, BG_PLTT_ID(13));
     FillBgTilemapBufferRect(0, 0, 0, 0, 64, 32, 17);
-#else
-    SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(29));
-    LoadUserWindowBorderGfx(WIN_MESSAGE, 2, BG_PLTT_ID(13));
-    FillBgTilemapBufferRect(0, 0, 0, 0, 32, 20, 17);
-#endif
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -4798,13 +4703,8 @@ static void InitBoxMonIconScroll(u8 boxId, s8 direction)
     sStorage->iconScrollState = 0;
     sStorage->iconScrollToBoxId = boxId;
     sStorage->iconScrollDirection = direction;
-#ifdef PLATFORM_SDL2
     sStorage->iconScrollDistance = STORAGE_SCROLL_TILES;
     sStorage->iconScrollSpeed = -(STORAGE_SCROLL_SPEED * direction);
-#else
-    sStorage->iconScrollDistance = 32;
-    sStorage->iconScrollSpeed = -(6 * direction);
-#endif
     sStorage->iconScrollNumIncoming = 0;
     GetIncomingBoxMonData(boxId);
     if (direction > 0)
@@ -5242,12 +5142,8 @@ static bool8 ResetReleaseMonSpritePtr(void)
 
 static void SetMovingMonPriority(u8 priority)
 {
-#ifdef PORTABLE
     if (sStorage->movingMonSprite != NULL) // UB: Used before being created
         sStorage->movingMonSprite->oam.priority = priority;
-#else
-    sStorage->movingMonSprite->oam.priority = priority;
-#endif
 }
 
 static void SpriteCB_HeldMon(struct Sprite *sprite)
@@ -5372,18 +5268,10 @@ static void Task_InitBox(u8 taskId)
     case 0:
         sStorage->wallpaperOffset = 0;
         sStorage->bg2_X = 0;
-#ifdef PLATFORM_SDL2
         memset(sStorage->wallpaperBgTilemapBuffer, 0, sizeof(sStorage->wallpaperBgTilemapBuffer));
         InvalidateBgTilemapRamRange(sStorage->wallpaperBgTilemapBuffer, sizeof(sStorage->wallpaperBgTilemapBuffer));
-#else
-        task->tDmaIdx = RequestDma3Fill(0, sStorage->wallpaperBgTilemapBuffer, sizeof(sStorage->wallpaperBgTilemapBuffer), 1);
-#endif
         break;
     case 1:
-#ifndef PLATFORM_SDL2
-        if (CheckForSpaceForDma3Request(task->tDmaIdx) == -1)
-            return;
-#endif
 
         SetBgTilemapBuffer(2, sStorage->wallpaperBgTilemapBuffer);
         ShowBg(2);
@@ -5398,11 +5286,7 @@ static void Task_InitBox(u8 taskId)
         InitBoxTitle(task->tBoxId);
         CreateBoxScrollArrows();
         InitBoxMonSprites(task->tBoxId);
-#ifdef PLATFORM_SDL2
         SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(25) | BGCNT_TXT512x256);
-#else
-        SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(27) | BGCNT_TXT512x256);
-#endif
         break;
     case 4:
         DestroyTask(taskId);
@@ -5425,11 +5309,7 @@ static void SetUpScrollToBox(u8 boxId)
 
     sStorage->scrollSpeed = (direction > 0) ? STORAGE_SCROLL_SPEED : -STORAGE_SCROLL_SPEED;
     sStorage->scrollUnused1 = (direction > 0) ? 1 : 2;
-#ifdef PLATFORM_SDL2
     sStorage->scrollTimer = STORAGE_SCROLL_TILES;
-#else
-    sStorage->scrollTimer = 32;
-#endif
     sStorage->scrollToBoxIdUnused = boxId;
     sStorage->scrollUnused2 = (direction <= 0) ? 5 : 0;
     sStorage->scrollDirectionUnused = direction;
@@ -5547,11 +5427,7 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
     void *iconGfx;
     u32 tilesSize, iconSize;
 
-#ifdef PLATFORM_SDL2
     sStorage->wallpaperMapQueued = FALSE;
-#else
-    sStorage->wallpaperLoadState = 0;
-#endif
     sStorage->wallpaperLoadBoxId = boxId;
     sStorage->wallpaperLoadDir = direction;
     if (sStorage->wallpaperLoadDir != 0)
@@ -5600,22 +5476,16 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
             Free(iconGfx);
     }
 
-#ifdef PLATFORM_SDL2
     {
         void *dest = (void *)(BG_CHAR_ADDR(GetBgAttribute(2, BG_ATTR_CHARBASEINDEX))
                               + sStorage->wallpaperOffset * 0x100 * TILE_SIZE_4BPP);
 
         RequestDma3TrackedCopy(sStorage->wallpaperTiles, dest, tilesSize, 0, &sStorage->wallpaperTransfer);
     }
-#else
-    LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset << 8);
-    CopyBgTilemapBufferToVram(2);
-#endif
 }
 
 static bool32 WaitForWallpaperGfxLoad(void)
 {
-#ifdef PLATFORM_SDL2
     enum Dma3TransferState state = sStorage->wallpaperTransfer.state;
 
     if (state == DMA3_TRANSFER_PENDING)
@@ -5642,12 +5512,6 @@ static bool32 WaitForWallpaperGfxLoad(void)
         memset(sStorage->wallpaperBgTilemapBuffer, 0, sizeof(sStorage->wallpaperBgTilemapBuffer));
         InvalidateBgTilemapRamRange(sStorage->wallpaperBgTilemapBuffer, sizeof(sStorage->wallpaperBgTilemapBuffer));
     }
-#else
-    if (IsDma3ManagerBusyWithBgCopy())
-        return FALSE;
-
-    TRY_FREE_AND_SET_NULL(sStorage->wallpaperTiles);
-#endif
 
     return TRUE;
 }
@@ -5677,17 +5541,10 @@ static void TrimOldWallpaper(void *tilemap)
     u16 *dest = tilemap;
     s16 r3 = ((sStorage->bg2_X / 8) + 30) & 0x3F;
 
-#ifdef PLATFORM_SDL2
     if (r3 <= 31)
         dest += r3 + 0x280;
     else
         dest += r3 + 0x660;
-#else
-    if (r3 <= 31)
-        dest += r3 + 0x260;
-    else
-        dest += r3 + 0x640;
-#endif
 
     for (i = 0; i < 0x2C; i++)
     {
@@ -5895,25 +5752,15 @@ static void StartBoxScrollArrowsSlide(s8 direction)
     }
     if (direction < 0)
     {
-#ifdef PLATFORM_SDL2
         sStorage->arrowSprites[0]->sTimer = 24;
         sStorage->arrowSprites[1]->sTimer = 8;
-#else
-        sStorage->arrowSprites[0]->sTimer = 29;
-        sStorage->arrowSprites[1]->sTimer = 5;
-#endif
         sStorage->arrowSprites[0]->data[2] = 72;
         sStorage->arrowSprites[1]->data[2] = 72;
     }
     else
     {
-#ifdef PLATFORM_SDL2
         sStorage->arrowSprites[0]->sTimer = 8;
         sStorage->arrowSprites[1]->sTimer = 24;
-#else
-        sStorage->arrowSprites[0]->sTimer = 5;
-        sStorage->arrowSprites[1]->sTimer = 29;
-#endif
         sStorage->arrowSprites[0]->data[2] = STORAGE_VIEW_WIDTH + 8;
         sStorage->arrowSprites[1]->data[2] = STORAGE_VIEW_WIDTH + 8;
     }
@@ -8241,13 +8088,8 @@ static void AddMenu(void)
 {
     sStorage->menuWindow.width = sStorage->menuWidth + 2;
     sStorage->menuWindow.height = 2 * sStorage->menuItemsCount;
-#ifdef PLATFORM_SDL2
     sStorage->menuWindow.tilemapLeft = 29 + STORAGE_BOX_TILE_OFFSET_X - sStorage->menuWindow.width;
     sStorage->menuWindow.tilemapTop = 17 - sStorage->menuWindow.height;
-#else
-    sStorage->menuWindow.tilemapLeft = 29 - sStorage->menuWindow.width;
-    sStorage->menuWindow.tilemapTop = 15 - sStorage->menuWindow.height;
-#endif
     sStorage->menuWindowId = AddWindow(&sStorage->menuWindow);
     ClearWindowTilemap(sStorage->menuWindowId);
     DrawStdFrameWithCustomTileAndPalette(sStorage->menuWindowId, FALSE, 11, 14);
@@ -8412,15 +8254,9 @@ static bool8 MultiMove_Start(void)
         GetCursorBoxColumnAndRow(&sMultiMove->fromColumn, &sMultiMove->fromRow);
         sMultiMove->toColumn = sMultiMove->fromColumn;
         sMultiMove->toRow = sMultiMove->fromRow;
-#ifdef PLATFORM_SDL2
         ChangeBgX(0, -1024, BG_COORD_SET);
         ChangeBgY(0, -1024, BG_COORD_SET);
         FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 64, 32);
-#else
-        ChangeBgX(0, GBA_VIEW_BG_X - 1024, BG_COORD_SET);
-        ChangeBgY(0, GBA_VIEW_BG_Y - 1024, BG_COORD_SET);
-        FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 0x20, 0x20);
-#endif
         FillWindowPixelBuffer8Bit(sStorage->multiMoveWindowId, PIXEL_FILL(0));
         MultiMove_SetIconToBg(sMultiMove->fromColumn, sMultiMove->fromRow);
         SetBgAttribute(0, BG_ATTR_PALETTEMODE, 1);
@@ -8839,19 +8675,11 @@ static void MultiMove_SetPlacedMonData(void)
 
 static void MultiMove_ResetBg(void)
 {
-#ifdef PLATFORM_SDL2
     ChangeBgX(0, 0, BG_COORD_SET);
     ChangeBgY(0, 0, BG_COORD_SET);
     SetBgAttribute(0, BG_ATTR_PALETTEMODE, 0);
     ClearGpuRegBits(REG_OFFSET_BG0CNT, BGCNT_256COLOR);
     FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 64, 32);
-#else
-    ChangeBgX(0, GBA_VIEW_BG_X, BG_COORD_SET);
-    ChangeBgY(0, GBA_VIEW_BG_Y, BG_COORD_SET);
-    SetBgAttribute(0, BG_ATTR_PALETTEMODE, 0);
-    ClearGpuRegBits(REG_OFFSET_BG0CNT, BGCNT_256COLOR);
-    FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 32, 32);
-#endif
     CopyBgTilemapBufferToVram(0);
 }
 
@@ -9454,11 +9282,7 @@ static void InitItemInfoWindow(void)
     DrawItemInfoWindow(0);
 }
 
-#ifdef PLATFORM_SDL2
 #define STORAGE_ITEM_INFO_TOP 15
-#else
-#define STORAGE_ITEM_INFO_TOP 13
-#endif
 
 static bool8 UpdateItemInfoWindowSlideIn(void)
 {
@@ -10220,7 +10044,6 @@ static void TilemapUtil_Draw(u8 id)
 
     for (i = 0; i < sTilemapUtil[id].cur.height; i++)
     {
-#ifdef PLATFORM_SDL2
         CopyToBgTilemapBufferRect_ChangePalette(sTilemapUtil[id].bg,
                                                 tiles,
                                                 sTilemapUtil[id].cur.destX,
@@ -10228,14 +10051,6 @@ static void TilemapUtil_Draw(u8 id)
                                                 sTilemapUtil[id].cur.width,
                                                 1,
                                                 17);
-#else
-        CopyToBgTilemapBufferRect(sTilemapUtil[id].bg,
-                                  tiles,
-                                  sTilemapUtil[id].cur.destX,
-                                  sTilemapUtil[id].cur.destY + i,
-                                  sTilemapUtil[id].cur.width,
-                                  1);
-#endif
         tiles += adder;
     }
 }

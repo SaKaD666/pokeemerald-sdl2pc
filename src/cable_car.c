@@ -250,9 +250,7 @@ static void CB2_LoadCableCar(void)
     {
     case 0:
     default:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         SetVBlankCallback(NULL);
         SetBgRegs(FALSE);
         ScanlineEffect_Stop();
@@ -404,9 +402,7 @@ static void CB2_EndCableCar(void)
     DmaFill16Defvars(3, 0, (void *)PLTT, PLTT_SIZE);
     WarpIntoMap();
     gFieldCallback = NULL;
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     SetMainCallback2(CB2_LoadMap);
 }
 
@@ -555,18 +551,11 @@ static void Task_AnimateBgGoingDown(u8 taskId)
     }
 
     AnimateGroundGoingDown();
-#ifdef PLATFORM_SDL2
     // Keep the ash's 64-pixel tile phase continuous at wraparound.
     if (sCableCar->timer < sCableCar->weatherDelay)
         gSpriteCoordOffsetX = (gSpriteCoordOffsetX - 1) & 0xFF;
     else
         gWeatherPtr->ashBaseSpritesX = (gWeatherPtr->ashBaseSpritesX - 1) & 0xFF;
-#else
-    if (sCableCar->timer < sCableCar->weatherDelay)
-        gSpriteCoordOffsetX = (gSpriteCoordOffsetX + 247) % 248;
-    else
-        gWeatherPtr->ashBaseSpritesX = (gWeatherPtr->ashBaseSpritesX + 247) % 248;
-#endif
 }
 
 static void VBlankCB_CableCar(void)

@@ -523,9 +523,7 @@ static void LoadAllContestMonNames(void)
 
 static void CB2_StartShowContestResults(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     gPaletteFade.bufferTransferDisabled = TRUE;
     SetVBlankCallback(NULL);
     AllocContestResults();
@@ -1058,9 +1056,7 @@ static void Task_EndShowContestResults(u8 taskId)
             SetGpuReg(REG_OFFSET_BLDY, 0);
             DestroyTask(taskId);
             FreeAllWindowBuffers();
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
             FreeContestResults();
         }
@@ -1105,10 +1101,8 @@ static void Task_FlashStarsAndHearts(u8 taskId)
         BlendPalette(BG_PLTT_ID(6) + 14, 1, gTasks[taskId].tCoeff, RGB(30, 29, 29));
     }
 
-#ifdef PORTABLE
     if (!sContestResults)
         return;
-#endif
     if (gTasks[taskId].tCoeff == 0)
         sContestResults->data->pointsFlashing = FALSE;
     else

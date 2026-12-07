@@ -70,7 +70,6 @@ void ShowBg(u8 bg);
 void HideBg(u8 bg);
 void SetBgAttribute(u8 bg, u8 attributeId, u8 value);
 u16 GetBgAttribute(u8 bg, u8 attributeId);
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
 
 // Keep the source alive while GetBgExtendedTilesTransferState returns PENDING.
@@ -95,7 +94,6 @@ void ClearPendingBgTilemapPublications(void);
 void NotifyBgDma3WriteQueued(const void *dest, u32 size, const struct Dma3Transfer *transfer);
 u8 GetPublishedBgTilemapEntryBanks(u8 bg, u16 control, u8 entrySize, u32 entry);
 const u8 *GetPublishedBgTilemapPackedBanks(u8 bg, u16 control, u8 entrySize, u32 *count);
-#endif
 s32 ChangeBgX(u8 bg, s32 value, u8 op);
 s32 GetBgX(u8 bg);
 s32 ChangeBgY(u8 bg, s32 value, u8 op);

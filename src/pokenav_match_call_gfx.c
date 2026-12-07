@@ -45,21 +45,13 @@ struct Pokenav_MatchCallGfx
     u16 trainerPicPalOffset;
     struct Sprite *optionsCursorSprite;
     struct Sprite *trainerPicSprite;
-#ifdef PLATFORM_SDL2
     u8 bgTilemapBuffer1[BG_SCREEN_SIZE * 2];
     u8 unusedTilemapBuffer[BG_SCREEN_SIZE];
     u8 bgTilemapBuffer2[BG_SCREEN_SIZE * 2];
-#else
-    u8 bgTilemapBuffer1[BG_SCREEN_SIZE];
-    u8 unusedTilemapBuffer[BG_SCREEN_SIZE];
-    u8 bgTilemapBuffer2[BG_SCREEN_SIZE];
-#endif
     u8 *trainerPicGfxPtr;
     u8 trainerPicGfx[TRAINER_PIC_SIZE];
     u8 trainerPicPal[0x20];
-#ifdef PLATFORM_SDL2
     struct Dma3Transfer trainerPicTransfer;
-#endif
 };
 
 static bool32 GetCurrentLoopedTaskActive(void);
@@ -138,13 +130,8 @@ static const struct BgTemplate sMatchCallBgTemplates[3] =
     {
         .bg = 1,
         .charBaseIndex = 3,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 0x1E,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 0x1F,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -152,13 +139,8 @@ static const struct BgTemplate sMatchCallBgTemplates[3] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 22,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 0x06,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0x80
@@ -166,13 +148,8 @@ static const struct BgTemplate sMatchCallBgTemplates[3] =
     {
         .bg = 3,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 0x06,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 0x07,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -236,11 +213,7 @@ static const struct WindowTemplate sCallMsgBoxWindowTemplate =
     .bg = 1,
     .tilemapLeft = 1,
     .tilemapTop = 12,
-#ifdef PLATFORM_SDL2
     .width = 38,
-#else
-    .width = 28,
-#endif
     .height = 4,
     .paletteNum = 1,
     .baseBlock = 10
@@ -314,9 +287,7 @@ bool32 OpenMatchCall(void)
 
     gfx->optionsCursorSprite = NULL;
     gfx->trainerPicSprite = NULL;
-#ifdef PLATFORM_SDL2
     gfx->trainerPicTransfer.state = DMA3_TRANSFER_IDLE;
-#endif
     gfx->unused19 = 0;
     gfx->loopTaskId = CreateLoopedTask(LoopedTask_OpenMatchCall, 1);
     gfx->isTaskActiveCB = GetCurrentLoopedTaskActive;
@@ -365,12 +336,10 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
         DecompressAndCopyTileDataToVram(2, sMatchCallUI_Gfx, 0, 0, 0);
         SetBgTilemapBuffer(2, gfx->bgTilemapBuffer2);
         CopyToBgTilemapBuffer(2, sMatchCallUI_Tilemap, 0, 0);
-#ifdef PLATFORM_SDL2
         FillBgTilemapBufferRect_Palette0(2, 0x2081, 30, 0, 10, 1);
         FillBgTilemapBufferRect_Palette0(2, 0x2086, 30, 1, 10, 16);
         FillBgTilemapBufferRect_Palette0(2, 0x208a, 30, 17, 10, 1);
         FillBgTilemapBufferRect_Palette0(2, 0x2082, 30, 18, 10, 2);
-#endif
         CopyBgTilemapBufferToVram(2);
         CopyPaletteIntoBufferUnfaded(sMatchCallUI_Pal, BG_PLTT_ID(2), sizeof(sMatchCallUI_Pal));
         CopyBgTilemapBufferToVram(2);
@@ -381,11 +350,7 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
 
         BgDmaFill(1, 0, 0, 1);
         SetBgTilemapBuffer(1, gfx->bgTilemapBuffer1);
-#ifdef PLATFORM_SDL2
         FillBgTilemapBufferRect_Palette0(1, 0x1000, 0, 0, 40, 20);
-#else
-        FillBgTilemapBufferRect_Palette0(1, 0x1000, 0, 0, 32, 20);
-#endif
         CopyPaletteIntoBufferUnfaded(sCallWindow_Pal, BG_PLTT_ID(1), sizeof(sCallWindow_Pal));
         CopyBgTilemapBufferToVram(1);
         return LT_INC_AND_PAUSE;
@@ -976,11 +941,7 @@ static void TryDrawRematchPokeballIcon(u16 windowId, u32 rematchId, u32 tileOffs
 {
     u8 bg = GetWindowAttribute(windowId, WINDOW_BG);
     u16 *tilemap = GetBgTilemapBuffer(bg);
-#ifdef PLATFORM_SDL2
     tilemap += 1024 + tileOffset * 64 + 7;
-#else
-    tilemap += tileOffset * 64 + 0x1D;
-#endif
     if (ShouldDrawRematchPokeballIcon(rematchId))
     {
         tilemap[0] = POKEBALL_ICON_TOP;
@@ -991,27 +952,19 @@ static void TryDrawRematchPokeballIcon(u16 windowId, u32 rematchId, u32 tileOffs
         tilemap[0] = POKEBALL_ICON_EMPTY;
         tilemap[0x20] = POKEBALL_ICON_EMPTY;
     }
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapRamRange(&tilemap[0], sizeof(*tilemap));
     InvalidateBgTilemapRamRange(&tilemap[0x20], sizeof(*tilemap));
-#endif
 }
 
 void ClearRematchPokeballIcon(u16 windowId, u32 tileOffset)
 {
     u8 bg = GetWindowAttribute(windowId, WINDOW_BG);
     u16 *tilemap = GetBgTilemapBuffer(bg);
-#ifdef PLATFORM_SDL2
     tilemap += 1024 + tileOffset * 64 + 7;
-#else
-    tilemap += tileOffset * 64 + 0x1D;
-#endif
     tilemap[0] = POKEBALL_ICON_EMPTY;
     tilemap[0x20] = POKEBALL_ICON_EMPTY;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapRamRange(&tilemap[0], sizeof(*tilemap));
     InvalidateBgTilemapRamRange(&tilemap[0x20], sizeof(*tilemap));
-#endif
 }
 
 static void DrawMatchCallLeftColumnWindows(struct Pokenav_MatchCallGfx *gfx)
@@ -1217,11 +1170,7 @@ static bool32 WaitForMatchCallMessageText(struct Pokenav_MatchCallGfx *gfx)
 static void EraseCallMessageBox(struct Pokenav_MatchCallGfx *gfx)
 {
     HideSpinningPokenavSprite();
-#ifdef PLATFORM_SDL2
     FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 40, 20);
-#else
-    FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 32, 20);
-#endif
     CopyBgTilemapBufferToVram(1);
 }
 
@@ -1276,9 +1225,7 @@ static void AllocMatchCallSprites(void)
 static void FreeMatchCallSprites(void)
 {
     struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
-#ifdef PLATFORM_SDL2
     CancelDma3TrackedCopy(&gfx->trainerPicTransfer);
-#endif
     if (gfx->optionsCursorSprite)
         DestroySprite(gfx->optionsCursorSprite);
     if (gfx->trainerPicSprite)
@@ -1328,29 +1275,16 @@ static struct Sprite *CreateTrainerPicSprite(void)
 
 static void LoadCheckPageTrainerPic(struct Pokenav_MatchCallGfx *gfx)
 {
-#ifndef PLATFORM_SDL2
-    s16 cursor;
-#endif
     int trainerPic = GetMatchCallTrainerPic(PokenavList_GetSelectedIndex());
     if (trainerPic >= 0 && gfx->trainerPicSprite != NULL)
     {
         gfx->trainerPicSprite->invisible = TRUE;
         gfx->trainerPicSprite->callback = SpriteCallbackDummy;
-#ifdef PLATFORM_SDL2
         CancelDma3TrackedCopy(&gfx->trainerPicTransfer);
-#endif
         DecompressPicFromTable(&gTrainerFrontPicTable[trainerPic], gfx->trainerPicGfx, SPECIES_NONE);
         LZ77UnCompWram(gTrainerFrontPicPaletteTable[trainerPic].data, gfx->trainerPicPal);
-#ifdef PLATFORM_SDL2
         if (!RequestDma3TrackedCopy(gfx->trainerPicGfx, gfx->trainerPicGfxPtr, sizeof(gfx->trainerPicGfx), 1, &gfx->trainerPicTransfer))
             return;
-#else
-        cursor = RequestDma3Copy(gfx->trainerPicGfx, gfx->trainerPicGfxPtr, sizeof(gfx->trainerPicGfx), 1);
-        if (cursor < 0)
-            return;
-        LoadPalette(gfx->trainerPicPal, gfx->trainerPicPalOffset, sizeof(gfx->trainerPicPal));
-        gfx->trainerPicSprite->data[7] = cursor;
-#endif
         gfx->trainerPicSprite->data[0] = 0;
         gfx->trainerPicSprite->callback = SpriteCB_TrainerPicSlideOnscreen;
     }
@@ -1373,7 +1307,6 @@ static void SpriteCB_TrainerPicSlideOnscreen(struct Sprite *sprite)
     {
     case 0:
     {
-#ifdef PLATFORM_SDL2
         struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
 
         if (gfx->trainerPicTransfer.state == DMA3_TRANSFER_PENDING)
@@ -1384,10 +1317,6 @@ static void SpriteCB_TrainerPicSlideOnscreen(struct Sprite *sprite)
             break;
         }
         LoadPalette(gfx->trainerPicPal, gfx->trainerPicPalOffset, sizeof(gfx->trainerPicPal));
-#else
-        if (CheckForSpaceForDma3Request(sprite->data[7]) == -1)
-            break;
-#endif
         sprite->x2 = -80;
         sprite->invisible = FALSE;
         sprite->data[0]++;

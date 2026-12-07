@@ -34,9 +34,7 @@
 #include "data.h"
 #include "confetti_util.h"
 #include "constants/rgb.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 
 #define HALL_OF_FAME_MAX_TEAMS 50
 #define TAG_CONFETTI 1001
@@ -373,9 +371,7 @@ static bool8 InitHallOfFameScreen(void)
     {
     case 0:
         SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         ClearVramOamPltt_LoadHofPal();
         sHofGfxPtr = AllocZeroed(sizeof(*sHofGfxPtr));
         gMain.state = 1;
@@ -527,12 +523,7 @@ static void Task_Hof_InitTeamSaveData(u8 taskId)
 static void ReleaseHofDisplay(void)
 {
     SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifndef PLATFORM_SDL2
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     FreeAllWindowBuffers();
     UnsetBgTilemapBuffer(0);
     UnsetBgTilemapBuffer(1);
@@ -541,10 +532,8 @@ static void ReleaseHofDisplay(void)
 
 static void Task_Hof_TrySaveData(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
         return;
-#endif
     gGameContinueCallback = CB2_DoHallOfFameScreenDontSaveData;
     if (TrySavingData(SAVE_HALL_OF_FAME) == SAVE_STATUS_ERROR && gDamagedSaveSectors != 0)
     {
@@ -772,10 +761,8 @@ static void Task_Hof_HandleExit(u8 taskId)
     {
         s32 i;
 
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
-#endif
 
         for (i = 0; i < PARTY_SIZE; i++)
         {
@@ -798,9 +785,7 @@ static void Task_Hof_HandleExit(u8 taskId)
         TRY_FREE_AND_SET_NULL(sHofGfxPtr);
         TRY_FREE_AND_SET_NULL(sHofMonPtr);
 
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         StartCredits();
     }
 }
@@ -830,9 +815,7 @@ void CB2_DoHallOfFamePC(void)
     case 0:
     default:
         SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         ClearVramOamPltt_LoadHofPal();
         sHofGfxPtr = AllocZeroed(sizeof(*sHofGfxPtr));
         gMain.state = 1;
@@ -1087,10 +1070,8 @@ static void Task_HofPC_HandleExit(u8 taskId)
     {
         u8 i;
 
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
-#endif
 
         for (i = 0; i < PARTY_SIZE; i++)
         {
@@ -1113,9 +1094,7 @@ static void Task_HofPC_HandleExit(u8 taskId)
         TRY_FREE_AND_SET_NULL(sHofGfxPtr);
         TRY_FREE_AND_SET_NULL(sHofMonPtr);
 
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         ReturnFromHallOfFamePC();
     }
 }

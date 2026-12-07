@@ -1,6 +1,6 @@
-MODERN      ?= 0
+MODERN      := 1
 KEEP_TEMPS  ?= 0
-PORTABLE    ?= 0
+PORTABLE    := 1
 IS64BIT     ?= 1
 TARGET_OS       ?= NONE
 TILE_RENDERER   ?= RENDERER_LARGE_DRAW
@@ -67,8 +67,6 @@ ifeq ($(TARGET_OS),SWITCH)
   ifneq ($(wildcard $(DEVKITPRO_SWITCH)/tools/bin),)
     export PATH := $(DEVKITPRO_SWITCH)/tools/bin:$(PATH)
   endif
-else
-  TOOLCHAIN := $(DEVKITARM)
 endif
 # don't use dkP's base_tools anymore
 # because the redefinition of $(CC) conflicts
@@ -95,21 +93,17 @@ ifeq ($(IS64BIT),1)
   CPPFLAGS64 := -D VER_64BIT
 endif
 
-ifeq ($(PORTABLE),1)
-  ifeq ($(TARGET_OS),WINDOWS)
-    ifeq ($(IS64BIT),1)
-      PREFIX := x86_64-w64-mingw32-
-    else
-      PREFIX := i686-w64-mingw32-
-    endif # IS64BIT
-  else ifeq ($(TARGET_OS),SWITCH)
-    PREFIX := aarch64-none-elf-
-  else # LINUX
-    PREFIX :=
-  endif # TARGET_OS
-else
-  PREFIX := arm-none-eabi-
-endif
+ifeq ($(TARGET_OS),WINDOWS)
+  ifeq ($(IS64BIT),1)
+    PREFIX := x86_64-w64-mingw32-
+  else
+    PREFIX := i686-w64-mingw32-
+  endif # IS64BIT
+else ifeq ($(TARGET_OS),SWITCH)
+  PREFIX := aarch64-none-elf-
+else # LINUX
+  PREFIX :=
+endif # TARGET_OS
 
 OBJCOPY := $(PREFIX)objcopy
 WINDRES := $(PREFIX)windres
@@ -228,18 +222,8 @@ endif
 # we can't unconditionally use arm-none-eabi-cpp
 # as installations which install binutils-arm-none-eabi
 # don't come with it
-ifneq ($(MODERN),1)
-  ifeq ($(shell uname -s),Darwin)
-    CPP := $(PREFIX)cpp
-  else
-    CPP := $(CC) -E
-  endif
-else
-  CPP := $(PREFIX)cpp
-endif
+CPP := $(PREFIX)cpp
 
-OBJ_DIR_NAME := $(BUILD_DIR)/emerald
-MODERN_OBJ_DIR_NAME := $(BUILD_DIR)/modern
 PORTABLE_EXECUTABLE_NAME := $(FILE_NAME)$(BIT_WIDTH)$(BUILD_FEXTENSION)
 PORTABLE_CACHE_VARIANT := $(TARGET_OS)/$(TILE_RENDERER)
 ifeq ($(DINFO),1)
@@ -259,13 +243,7 @@ ASSETS_DIR_NAME := $(BUILD_DIR)/assets
 PORTABLE_EXECUTABLE := $(PORTABLE_EXECUTABLE_NAME)
 
 # Pick the portable executable and object directory.
-ifeq ($(MODERN),0)
-  OBJ_DIR := $(OBJ_DIR_NAME)
-else ifeq ($(PORTABLE),1)
-  OBJ_DIR := $(PORTABLE_OBJ_DIR_NAME)
-else
-  OBJ_DIR := $(MODERN_OBJ_DIR_NAME)
-endif
+OBJ_DIR := $(PORTABLE_OBJ_DIR_NAME)
 
 # Commonly used directories
 C_SUBDIR = src
@@ -282,14 +260,10 @@ MID_BUILDDIR = $(OBJ_DIR)/$(MID_SUBDIR)
 SHELL := bash -o pipefail
 
 # Set flags for tools
-ifeq ($(PORTABLE),1)
-  ifeq ($(TARGET_OS),SWITCH)
-    ASFLAGS := --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
-  else
-    ASFLAGS := --$(BIT_WIDTH) $(ASFLAGS64) --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
-  endif
+ifeq ($(TARGET_OS),SWITCH)
+  ASFLAGS := --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
 else
-  ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN)
+  ASFLAGS := --$(BIT_WIDTH) $(ASFLAGS64) --defsym VER_64BIT=$(IS64BIT) --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
 endif
 
 INCLUDE_DIRS := include
@@ -298,36 +272,24 @@ INCLUDE_SCANINC_ARGS := $(INCLUDE_DIRS:%=-I %)
 
 O_LEVEL ?= 2
 CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN)
-ifeq ($(MODERN),0)
-  CPPFLAGS += -std=gnu99 -I tools/agbcc/include -I tools/agbcc -nostdinc -undef -std=gnu89
-  CC1 := tools/agbcc/bin/agbcc$(EXE)
-  override CFLAGS += -mthumb-interwork -Wimplicit -Wparentheses -Werror -O$(O_LEVEL) -fhex-asm -g
-else ifeq ($(PORTABLE),1)
-  CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(ASSETS_DIR_NAME)
-  ifeq ($(PERF_LOG),1)
-    CPPFLAGS += -DPERF_PROFILE_LOG
-  endif
-  ifneq ($(SDL_DIR),)
-    CPPFLAGS += -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
-  endif
-  MODERNCC := $(PREFIX)gcc
-  PATH_MODERNCC := PATH="$(PATH)" $(MODERNCC)
-  ifeq ($(TARGET_OS),SWITCH)
-    CPP := $(PREFIX)cpp
-    PORTABLE_ARCH_CFLAG := -fPIE -fsigned-char
-  else
-    CPP := $(PREFIX)cpp -m$(BIT_WIDTH)
-    PORTABLE_ARCH_CFLAG := -m$(BIT_WIDTH)
-  endif
-  CC1 	:= $(shell $(PREFIX)gcc --print-prog-name=cc1) -quiet
-  override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused $(PORTABLE_ARCH_CFLAG) -std=gnu99 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
-else
-  # Note: The makefile must be set up to not call these if modern == 0
-  MODERNCC := $(PREFIX)gcc
-  PATH_MODERNCC := PATH="$(PATH)" $(MODERNCC)
-  CC1 := $(shell $(PATH_MODERNCC) --print-prog-name=cc1) -quiet
-  override CFLAGS += -mthumb -mthumb-interwork -O$(O_LEVEL) -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t -fno-toplevel-reorder -Wno-pointer-to-int-cast
+CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D $(TILE_RENDERER) -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(ASSETS_DIR_NAME)
+ifeq ($(PERF_LOG),1)
+  CPPFLAGS += -DPERF_PROFILE_LOG
 endif
+ifneq ($(SDL_DIR),)
+  CPPFLAGS += -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
+endif
+MODERNCC := $(PREFIX)gcc
+PATH_MODERNCC := PATH="$(PATH)" $(MODERNCC)
+ifeq ($(TARGET_OS),SWITCH)
+  CPP := $(PREFIX)cpp
+  PORTABLE_ARCH_CFLAG := -fPIE -fsigned-char
+else
+  CPP := $(PREFIX)cpp -m$(BIT_WIDTH)
+  PORTABLE_ARCH_CFLAG := -m$(BIT_WIDTH)
+endif
+CC1 	:= $(shell $(PREFIX)gcc --print-prog-name=cc1) -quiet
+override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused $(PORTABLE_ARCH_CFLAG) -std=gnu99 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
 
 # Enable debug info if set
 ifeq ($(DINFO),1)
@@ -500,22 +462,6 @@ clean-generated:
 	@rm -f $(AUTO_GEN_TARGETS)
 	@echo "rm -f <AUTO_GEN_TARGETS>"
 
-ifeq ($(MODERN),0)
-$(C_BUILDDIR)/libc.o: CC1 := $(TOOLS_DIR)/agbcc/bin/old_agbcc$(EXE)
-$(C_BUILDDIR)/libc.o: CFLAGS := -O2
-$(C_BUILDDIR)/siirtc.o: CFLAGS := -mthumb-interwork
-$(C_BUILDDIR)/agb_flash.o: CFLAGS := -O -mthumb-interwork
-$(C_BUILDDIR)/agb_flash_1m.o: CFLAGS := -O -mthumb-interwork
-$(C_BUILDDIR)/agb_flash_mx.o: CFLAGS := -O -mthumb-interwork
-$(C_BUILDDIR)/m4a.o: CC1 := tools/agbcc/bin/old_agbcc$(EXE)
-$(C_BUILDDIR)/record_mixing.o: CFLAGS += -ffreestanding
-$(C_BUILDDIR)/librfu_intr.o: CC1 := $(TOOLS_DIR)/agbcc/bin/agbcc_arm$(EXE)
-$(C_BUILDDIR)/librfu_intr.o: CFLAGS := -O2 -mthumb-interwork -quiet
-else ifneq ($(PORTABLE),1)
-$(C_BUILDDIR)/librfu_intr.o: CFLAGS := -mthumb-interwork -O2 -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t -fno-toplevel-reorder -Wno-pointer-to-int-cast
-$(C_BUILDDIR)/berry_crush.o: override CFLAGS += -Wno-address-of-packed-member
-endif
-
 # Dependency rules (for the *.c & *.s sources to .o files)
 # Have to be explicit or else missing files won't be reported.
 
@@ -534,7 +480,7 @@ else
 endif
 
 $(C_BUILDDIR)/%.d: $(C_SUBDIR)/%.c
-	$(SCANINC) -M $@ -g $(ASSETS_DIR_NAME) $(INCLUDE_SCANINC_ARGS) -I tools/agbcc/include $<
+	$(SCANINC) -M $@ -g $(ASSETS_DIR_NAME) $(INCLUDE_SCANINC_ARGS) $<
 
 ifneq ($(NODEP),1)
 -include $(addprefix $(OBJ_DIR)/,$(C_SRCS:.c=.d))

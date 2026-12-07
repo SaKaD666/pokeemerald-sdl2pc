@@ -977,11 +977,7 @@ static void HideSaveInfoWindow(void)
 
 static void SaveStartTimer(void)
 {
-#ifdef PLATFORM_SDL2
     sSaveDialogTimer = 10;
-#else
-    sSaveDialogTimer = 60;
-#endif
 }
 
 static bool8 SaveSuccesTimer(void)
@@ -1125,12 +1121,8 @@ static u8 SaveOverwriteInputCallback(void)
 
 static u8 SaveSavingMessageCallback(void)
 {
-#ifdef PORTABLE
     sSavingComplete = TRUE;
     sSaveDialogCallback = SaveDoSaveCallback;
-#else
-    ShowSaveMessage(gText_SavingDontTurnOff, SaveDoSaveCallback);
-#endif
     return SAVE_IN_PROGRESS;
 }
 

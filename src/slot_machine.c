@@ -1144,9 +1144,7 @@ static void SlotMachineDummyTask(u8 taskId)
 
 static void SlotMachineSetup_InitBgsWindows(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
     CpuFill32(0, (void *)VRAM, VRAM_SIZE);
@@ -1754,12 +1752,8 @@ static bool8 SlotTask_FreeDataStructures(struct Task *task)
     {
         MainCallback exitCallback = sSlotMachine->prevMainCb;
 
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return FALSE;
-#else
-        IsDma3ManagerBusyWithBgCopy();
-#endif
         SetVBlankCallback(NULL);
         ClearScheduledBgCopiesToVram();
         FreeAllWindowBuffers();
@@ -1791,13 +1785,9 @@ static bool8 SlotTask_FreeDataStructures(struct Task *task)
         FREE_AND_SET_NULL(sReelBackgroundSpriteSheet);
         FREE_AND_SET_NULL(sSlotMachineSpritesheetsPtr);
         FREE_AND_SET_NULL(sSlotMachine);
-#ifdef PORTABLE
         ResetTasks();
         ResetSpriteData();
-#endif
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(exitCallback);
     }
     return FALSE;

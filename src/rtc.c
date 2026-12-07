@@ -289,16 +289,11 @@ void RtcCalcTimeDifference(struct SiiRtcInfo *rtc, struct Time *result, struct T
 
 void RtcCalcLocalTime(void)
 {
-#ifdef PORTABLE
     RtcGetRawInfo(&sRtc);
     gLocalTime.days = RtcGetDayCount(&sRtc);
     gLocalTime.hours = ConvertBcdToBinary(sRtc.hour);
     gLocalTime.minutes = ConvertBcdToBinary(sRtc.minute);
     gLocalTime.seconds = ConvertBcdToBinary(sRtc.second);
-#else
-    RtcGetInfo(&sRtc);
-    RtcCalcTimeDifference(&sRtc, &gLocalTime, &gSaveBlock2Ptr->localTimeOffset);
-#endif
 }
 
 void RtcInitLocalTimeOffset(s32 hour, s32 minute)

@@ -117,7 +117,6 @@ static void SpriteCB_Sparkle_Dummy(struct Sprite *sprite)
 
 #define EVO_MATRIX_FIRST 20
 
-#ifdef PLATFORM_SDL2
 static bool8 sEvolutionMatricesReserved;
 
 void ReleaseEvolutionMatrices(void)
@@ -128,14 +127,11 @@ void ReleaseEvolutionMatrices(void)
         sEvolutionMatricesReserved = FALSE;
     }
 }
-#endif
 
 static void SetEvolutionSparkleMatrix(struct Sprite *sprite, u8 matrix)
 {
-#ifdef PLATFORM_SDL2
     if (!sEvolutionMatricesReserved)
         return;
-#endif
     sprite->oam.affineMode = ST_OAM_AFFINE_NORMAL;
     SetSpriteMatrixHandle(sprite, matrix);
 }
@@ -143,10 +139,8 @@ static void SetEvolutionSparkleMatrix(struct Sprite *sprite, u8 matrix)
 static void SetEvoSparklesMatrices(void)
 {
     u16 i;
-#ifdef PLATFORM_SDL2
     if (!sEvolutionMatricesReserved)
         return;
-#endif
     for (i = 0; i < ARRAY_COUNT(sEvoSparkleMatrices); i++)
         SetOamMatrix(EVO_MATRIX_FIRST + i, sEvoSparkleMatrices[i], 0, 0, sEvoSparkleMatrices[i]);
 }
@@ -317,9 +311,7 @@ void LoadEvoSparkleSpriteAndPal(void)
 u8 EvolutionSparkles_SpiralUpward(u8 palNum)
 {
     u8 taskId = CreateTask(Task_Sparkles_SpiralUpward_Init, 0);
-#ifdef PLATFORM_SDL2
     sEvolutionMatricesReserved = ReserveOamMatrices(EVO_MATRIX_FIRST, ARRAY_COUNT(sEvoSparkleMatrices));
-#endif
     gTasks[taskId].tPalNum = palNum;
     return taskId;
 }
@@ -579,14 +571,12 @@ u8 CycleEvolutionMonSprite(u8 preEvoSpriteId, u8 postEvoSpriteId)
     gTasks[taskId].tPostEvoScale = MON_MIN_SCALE;
 
     gTasks[taskId].tEvoStopped = FALSE;
-#ifdef PLATFORM_SDL2
     if (!sEvolutionMatricesReserved)
     {
         gTasks[taskId].func = Task_CycleEvolutionMonSprite_TryEnd;
         gTasks[taskId].tScaleSpeed = 128;
         return taskId;
     }
-#endif
     toDiv = 65536;
     SetOamMatrix(MATRIX_PRE_EVO, MON_MAX_SCALE, 0, 0, MON_MAX_SCALE);
     SetOamMatrix(MATRIX_POST_EVO, toDiv / gTasks[taskId].tPostEvoScale, 0, 0, toDiv / gTasks[taskId].tPostEvoScale);

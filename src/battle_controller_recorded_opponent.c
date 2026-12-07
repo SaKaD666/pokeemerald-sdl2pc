@@ -1240,11 +1240,7 @@ static void RecordedOpponentHandleDrawTrainerPic(void)
     SetMultiuseSpriteTemplateToTrainerBack(trainerPicId, GetBattlerPosition(gActiveBattler));
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate,
                                                xPos + BATTLE_OPPONENT_TRAINER_X_SHIFT,
-#ifdef PLATFORM_SDL2
                                                (8 - gTrainerFrontPicCoords[trainerPicId].size) * 4 + 40 - BATTLE_TERRAIN_SCROLL_Y_OFFSET,
-#else
-                                               (8 - gTrainerFrontPicCoords[trainerPicId].size) * 4 + 40,
-#endif
                                                GetBattlerSpriteSubpriority(gActiveBattler));
 
     gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -DISPLAY_WIDTH;

@@ -1,4 +1,3 @@
-#ifdef PORTABLE
 #include "global.h"
 #include "gba/flash_internal.h"
 #include "platform/dma.h"
@@ -34,4 +33,3 @@ void AudioUpdate(void)
 	m4aSoundMain();
 	m4aSoundVSync();
 }
-#endif

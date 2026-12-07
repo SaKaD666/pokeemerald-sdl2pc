@@ -105,10 +105,8 @@ static void DrawMultichoiceMenu(u8 left, u8 top, u8 multichoiceId, bool8 ignoreB
     }
 
     newWidth = ConvertPixelWidthToTileWidth(width);
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi() && left >= 15)
         left += (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / TILE_WIDTH - 1;
-#endif
     left = ScriptMenu_AdjustLeftCoordFromWidth(left, newWidth);
     windowId = CreateWindowFromRect(left, top, newWidth, count * 2);
     SetStandardWindowBorderStyle(windowId, FALSE);
@@ -694,10 +692,8 @@ bool16 ScriptMenu_CreateStartMenuForPokenavTutorial(void)
 static void CreateStartMenuForPokenavTutorial(void)
 {
     u8 left = 21;
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         left = DISPLAY_WIDTH / TILE_WIDTH - 9;
-#endif
     u8 windowId = CreateWindowFromRect(left, 0, 7, 18);
     SetStandardWindowBorderStyle(windowId, FALSE);
     AddTextPrinterParameterized(windowId, FONT_NORMAL, gText_MenuOptionPokedex, 8, 9, TEXT_SKIP_DRAW, NULL);
@@ -761,10 +757,8 @@ int ScriptMenu_AdjustLeftCoordFromWidth(int left, int width)
 {
     int adjustedLeft = left;
     int right = MAX_MULTICHOICE_WIDTH;
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         right = DISPLAY_WIDTH / TILE_WIDTH - 2;
-#endif
 
     if (left + width > right)
     {

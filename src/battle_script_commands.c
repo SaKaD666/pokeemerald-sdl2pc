@@ -4002,11 +4002,7 @@ static void Cmd_endselectionscript(void)
     *(gBattlerAttacker + gBattleStruct->selectionScriptFinished) = TRUE;
 }
 
-#ifdef PORTABLE
 #define SAFE_BtlController_EmitBattleAnimation(bufferId, animationId) BtlController_EmitBattleAnimation(bufferId, animationId, argumentPtr != NULL ? *argumentPtr : 0)
-#else
-#define SAFE_BtlController_EmitBattleAnimation(bufferId, animationId) BtlController_EmitBattleAnimation(bufferId, animationId, *argumentPtr)
-#endif
 static void Cmd_playanimation(void)
 {
     const u16 *argumentPtr;
@@ -4057,16 +4053,10 @@ static void Cmd_playanimation_var(void)
     gActiveBattler = GetBattlerForBattleScript(gBattlescriptCurrInstr[DSIZE8BIT]);
     animationIdPtr = T2_READ_PTR(gBattlescriptCurrInstr + DSIZE8BIT + DSIZE8BIT);
     argumentPtr = T2_READ_PTR(gBattlescriptCurrInstr + DSIZE8BIT + DSIZE8BIT + DSIZEPTR);
-#ifdef PORTABLE
     if (animationIdPtr != NULL && (
        *animationIdPtr == B_ANIM_STATS_CHANGE
     || *animationIdPtr == B_ANIM_SNATCH_MOVE
     || *animationIdPtr == B_ANIM_SUBSTITUTE_FADE))
-#else
-    if (*animationIdPtr == B_ANIM_STATS_CHANGE
-     || *animationIdPtr == B_ANIM_SNATCH_MOVE
-     || *animationIdPtr == B_ANIM_SUBSTITUTE_FADE)
-#endif
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, *animationIdPtr);
         MarkBattlerForControllerExec(gActiveBattler);
@@ -4076,18 +4066,11 @@ static void Cmd_playanimation_var(void)
     {
         gBattlescriptCurrInstr += DSIZE8BIT + DSIZE8BIT + DSIZEPTR + DSIZEPTR;
     }
-#ifdef PORTABLE
     else if (animationIdPtr != NULL && (
              *animationIdPtr == B_ANIM_RAIN_CONTINUES
           || *animationIdPtr == B_ANIM_SUN_CONTINUES
           || *animationIdPtr == B_ANIM_SANDSTORM_CONTINUES
           || *animationIdPtr == B_ANIM_HAIL_CONTINUES))
-#else
-    else if (*animationIdPtr == B_ANIM_RAIN_CONTINUES
-          || *animationIdPtr == B_ANIM_SUN_CONTINUES
-          || *animationIdPtr == B_ANIM_SANDSTORM_CONTINUES
-          || *animationIdPtr == B_ANIM_HAIL_CONTINUES)
-#endif
     {
         SAFE_BtlController_EmitBattleAnimation(B_COMM_TO_CONTROLLER, *animationIdPtr);
         MarkBattlerForControllerExec(gActiveBattler);
@@ -5975,9 +5958,7 @@ static void Cmd_drawlvlupbox(void)
         gBattle_BG1_Y = 256;
         SetBgAttribute(0, BG_ATTR_PRIORITY, 1);
         SetBgAttribute(1, BG_ATTR_PRIORITY, 0);
-#ifdef PLATFORM_SDL2
         SetBgAttribute(1, BG_ATTR_SCREENSIZE, 1);
-#endif
         ShowBg(0);
         ShowBg(1);
         HandleBattleWindow(BATTLE_LEVEL_UP_FRAME_LEFT, BATTLE_LEVEL_UP_FRAME_TOP,
@@ -6198,11 +6179,7 @@ static void PutMonIconOnLvlUpBanner(void)
     LoadSpriteSheet(&iconSheet);
     LoadSpritePalette(&iconPalSheet);
 
-#ifdef PLATFORM_SDL2
     spriteId = CreateSprite(&sSpriteTemplate_MonIconOnLvlUpBanner, DISPLAY_WIDTH + 16, 10, 0);
-#else
-    spriteId = CreateSprite(&sSpriteTemplate_MonIconOnLvlUpBanner, 256, 10, 0);
-#endif
     gSprites[spriteId].sDestroy = FALSE;
     gSprites[spriteId].sXOffset = gBattle_BG2_X;
 }
@@ -10166,12 +10143,8 @@ static void Cmd_displaydexinfo(void)
     case 3:
         InitBattleBgsVideo();
         LoadBattleTextboxAndBackground();
-#ifdef PLATFORM_SDL2
         DrawCaughtMonBattleBackground();
         gBattle_BG3_X = 0;
-#else
-        gBattle_BG3_X = 256;
-#endif
         gBattleCommunication[0]++;
         break;
     case 4:

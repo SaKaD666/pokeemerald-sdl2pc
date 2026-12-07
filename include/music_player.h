@@ -1,4 +1,3 @@
-#ifdef PORTABLE
 #ifndef MUSIC_PLAYER_H
 #define MUSIC_PLAYER_H
 
@@ -114,9 +113,7 @@ struct MP2KPlayerState {
     vu32 lockStatus;
     void (*nextPlayerFunc)(void *);
     void *nextPlayer;
-#ifdef PORTABLE
     bool8 hasBeenRanOnce;
-#endif
 };
 
 struct MP2KPlayerCtor {
@@ -132,4 +129,3 @@ void MP2K_event_endtie(struct MP2KPlayerState *unused, struct MP2KTrack *track);
 void MP2K_event_lfos(struct MP2KPlayerState *unused, struct MP2KTrack *track);
 void MP2K_event_mod(struct MP2KPlayerState *unused, struct MP2KTrack *track);
 #endif
-#endif //PORTABLE

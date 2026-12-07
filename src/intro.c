@@ -666,9 +666,6 @@ static const union AnimCmd *const sAnims_PlayerBicycle[] =
 static const struct OamData sOamData_GameFreakLetter =
 {
     .y = GBA_DISPLAY_HEIGHT,
-#ifndef PLATFORM_SDL2
-    .affineMode = ST_OAM_AFFINE_DOUBLE,
-#endif
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
@@ -700,9 +697,6 @@ static const struct OamData sOamData_PresentsLetter =
 static const struct OamData sOamData_GameFreakLogo =
 {
     .y = GBA_DISPLAY_HEIGHT,
-#ifndef PLATFORM_SDL2
-    .affineMode = ST_OAM_AFFINE_DOUBLE,
-#endif
     .objMode = ST_OAM_OBJ_BLEND,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
@@ -1061,9 +1055,7 @@ static void MainCB2_EndIntro(void)
 {
     if (!UpdatePaletteFade())
     {
-#ifdef PLATFORM_SDL2
         SetFrameViewGbaZoom(FALSE);
-#endif
         ScanlineEffect_Stop();
         SetMainCallback2(CB2_InitTitleScreen);
     }
@@ -1086,22 +1078,15 @@ static u8 SetUpCopyrightScreen(void)
     switch (gMain.state)
     {
     case COPYRIGHT_INITIALIZE:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetVBlankCallback(NULL);
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 0);
         *(u16 *)PLTT = RGB_WHITE;
         SetGpuReg(REG_OFFSET_DISPCNT, 0);
-#ifdef PLATFORM_SDL2
         SetGpuReg(REG_OFFSET_BG0HOFS, 512 - GBA_VIEW_X);
         SetGpuReg(REG_OFFSET_BG0VOFS, 256 - GBA_VIEW_Y);
-#else
-        SetGpuReg(REG_OFFSET_BG0HOFS, 0);
-        SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-#endif
         CpuFill32(0, (void *)VRAM, VRAM_SIZE);
         CpuFill32(0, (void *)OAM, OAM_SIZE);
         CpuFill16(0, (void *)(PLTT + 2), PLTT_SIZE - 2);
@@ -1116,11 +1101,7 @@ static u8 SetUpCopyrightScreen(void)
                                    | BGCNT_CHARBASE(0)
                                    | BGCNT_SCREENBASE(7)
                                    | BGCNT_16COLOR
-#ifdef PLATFORM_SDL2
                                    | BGCNT_TXT512x256);
-#else
-                                   | BGCNT_TXT256x256);
-#endif
         EnableInterrupts(INTR_FLAG_VBLANK);
         SetVBlankCallback(VBlankCB_Intro);
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
@@ -1148,14 +1129,6 @@ static u8 SetUpCopyrightScreen(void)
         {
             if (gMultibootProgramStruct.gcmb_field_2 == 2)
             {
-#ifndef PORTABLE
-                // check the multiboot ROM header game code to see if we already did this
-                if (*(u32 *)(EWRAM_START + 0xAC) == COLOSSEUM_GAME_CODE)
-                {
-                    CpuCopy16(&gMultiBootProgram_PokemonColosseum_Start, (void *)EWRAM_START, sizeof(gMultiBootProgram_PokemonColosseum_Start));
-                    *(u32 *)(EWRAM_START + 0xAC) = COLOSSEUM_GAME_CODE;
-                }
-#endif
                 GameCubeMultiBoot_ExecuteProgram(&gMultibootProgramStruct);
             }
         }
@@ -1194,10 +1167,8 @@ void CB2_InitCopyrightScreenAfterTitleScreen(void)
 
 static void Task_Scene1_Load(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
     SetFrameViewGbaZoom(TRUE);
-#endif
     SetVBlankCallback(NULL);
     sIntroCharacterGender = MOD(Random(), GENDER_COUNT);
     IntroResetGpuRegs();
@@ -1386,9 +1357,7 @@ static void Task_Scene1_End(u8 taskId)
 
 static void Task_Scene2_Load(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     IntroResetGpuRegs();
     SetVBlankCallback(NULL);
     ResetSpriteData();
@@ -1530,11 +1499,7 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
         // fallthrough
     case VOLBEAT_ENTER:
         sprite->x -= 4;
-#ifdef PLATFORM_SDL2
         if (sprite->x == 60 + GBA_VIEW_X)
-#else
-        if (sprite->x == 60)
-#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 20;
@@ -1544,11 +1509,7 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
     case VOLBEAT_ZIP_BACKWARD:
         sprite->x += 8;
         sprite->y -= 2;
-#ifdef PLATFORM_SDL2
         if (sprite->x == 124 + GBA_VIEW_X)
-#else
-        if (sprite->x == 124)
-#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 20;
@@ -1567,11 +1528,7 @@ static void SpriteCB_Volbeat(struct Sprite *sprite)
     case VOLBEAT_ZIP_FORWARD:
         sprite->x -= 8;
         sprite->y -= 2;
-#ifdef PLATFORM_SDL2
         if (sprite->x == 60 + GBA_VIEW_X)
-#else
-        if (sprite->x == 60)
-#endif
         {
             sprite->sState = VOLBEAT_WAIT_STATE;
             sprite->sStateDelay = 10;
@@ -1765,9 +1722,7 @@ static void SpriteCB_Manectric(struct Sprite *sprite)
 
 static void Task_Scene3_Load(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     IntroResetGpuRegs();
     LZ77UnCompVram(sIntroPokeball_Gfx, (void *)VRAM);
     LZ77UnCompVram(sIntroPokeball_Tilemap, (void *)(BG_CHAR_ADDR(1)));
@@ -1842,14 +1797,10 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
 
 static void PanFadeAndZoomLegendaries(s16 screenX, s16 screenY, u16 zoom)
 {
-#ifdef PLATFORM_SDL2
     s16 wideX = DISPLAY_WIDTH / 2 + (((s32)screenX - GBA_DISPLAY_WIDTH / 2) * 4) / 3;
     s16 wideY = DISPLAY_HEIGHT / 2 + (((s32)screenY - GBA_DISPLAY_HEIGHT / 2) * 4) / 3;
     u16 wideZoom = ((u32)zoom * 3) / 4;
     PanFadeAndZoomScreen((u16)wideX, (u16)wideY, wideZoom, 0);
-#else
-    PanFadeAndZoomScreen((u16)screenX, (u16)screenY, zoom, 0);
-#endif
 }
 
 static void Task_Scene3_InitGroudonBg(u8 taskId)
@@ -2388,12 +2339,10 @@ static void SpriteCB_KyogreBubbles(struct Sprite *sprite)
 
 static void Task_Scene3_LoadClouds1(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
     SetFrameViewGbaZoom(TRUE);
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, GBA_DISPLAY_WIDTH);
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(NARROW_HEIGHT, GBA_DISPLAY_HEIGHT - NARROW_HEIGHT));
-#endif
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0
                                | BLDCNT_TGT1_BG1
                                | BLDCNT_TGT1_BG2
@@ -2417,11 +2366,6 @@ static void Task_Scene3_LoadClouds1(u8 taskId)
                                | BGCNT_TXT256x256);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
-#ifndef PLATFORM_SDL2
-                                | DISPCNT_BG0_ON
-                                | DISPCNT_BG1_ON
-                                | DISPCNT_BG2_ON
-#endif
                                 | DISPCNT_OBJ_ON
                                 | DISPCNT_WIN0_ON);
     SetGpuReg(REG_OFFSET_BG0HOFS, 80);
@@ -2440,7 +2384,6 @@ static void Task_Scene3_LoadClouds2(u8 taskId)
 {
     LZDecompressVram(gIntroCloudsLeft_Tilemap, (void *)(BG_CHAR_ADDR(3)));
     LZDecompressVram(gIntroCloudsRight_Tilemap, (void *)(BG_SCREEN_ADDR(26)));
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
                                 | DISPCNT_BG0_ON
@@ -2448,7 +2391,6 @@ static void Task_Scene3_LoadClouds2(u8 taskId)
                                 | DISPCNT_BG2_ON
                                 | DISPCNT_OBJ_ON
                                 | DISPCNT_WIN0_ON);
-#endif
     gTasks[taskId].func = Task_Scene3_InitClouds;
 }
 
@@ -2731,7 +2673,6 @@ static void Task_RayquazaAttack(u8 taskId)
             }
             if (data[1] == 6)
             {
-#ifdef PLATFORM_SDL2
                 spriteId = SPRITE_NONE;
                 if (ReserveOamMatrices(18, 1))
                 {
@@ -2739,9 +2680,6 @@ static void Task_RayquazaAttack(u8 taskId)
                     if (spriteId >= MAX_SPRITES)
                         ReleaseOamMatrices(18, 1);
                 }
-#else
-                spriteId = CreateSprite(&sSpriteTemplate_RayquazaOrb, 120, 88, 15);
-#endif
                 PlaySE(SE_INTRO_BLAST);
                 if (spriteId < MAX_SPRITES)
                 {
@@ -3115,10 +3053,8 @@ static u8 CreateWaterDrop(s16 x, s16 y, u16 c, u16 d, u16 e, u8 fallImmediately)
     u8 spriteId;
     u8 oldSpriteId;
 
-#ifdef PLATFORM_SDL2
     if (!ReserveOamMatrices(d, 3))
         return MAX_SPRITES;
-#endif
 
     // Create water drop reflection
     spriteId = CreateSprite(&sSpriteTemplate_WaterDrop, x, y, 1);
@@ -3186,11 +3122,7 @@ static void SpriteCB_PlayerOnBicycle(struct Sprite *sprite)
         break;
     case 2:
         // Move backwards
-#ifdef PLATFORM_SDL2
         if (sprite->x <= 120 + GBA_VIEW_X || gIntroFrameCounter & 7)
-#else
-        if (sprite->x <= 120 || gIntroFrameCounter & 7)
-#endif
             sprite->x++;
         break;
     case 3:
@@ -3247,11 +3179,7 @@ static void SpriteCB_Flygon(struct Sprite *sprite)
             sprite->sState = 2;
         break;
     case 2:
-#ifdef PLATFORM_SDL2
         if (sprite->x2 + sprite->x > 120 + GBA_VIEW_X)
-#else
-        if (sprite->x2 + sprite->x > 120)
-#endif
             sprite->x2 -= 1;
         else
             sprite->sState = 3;
@@ -3402,10 +3330,8 @@ static void SpriteCB_GameFreakLogo(struct Sprite *sprite)
 
 static void ConfigureGameFreakLogoMatrix(struct Sprite *sprite, u8 matrix)
 {
-#ifdef PLATFORM_SDL2
     sprite->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
     CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
-#endif
     SetSpriteMatrixHandle(sprite, matrix);
 }
 
@@ -3414,10 +3340,8 @@ static u8 CreateGameFreakLogoSprites(s16 x, s16 y, s16 unused)
     u16 i;
     u8 spriteId;
 
-#ifdef PLATFORM_SDL2
     if (!ReserveOamMatrices(12, NUM_GF_LETTERS + 1))
         return MAX_SPRITES;
-#endif
 
     // Create "Game Freak" letters
     for (i = 0; i < NUM_GF_LETTERS; i++)

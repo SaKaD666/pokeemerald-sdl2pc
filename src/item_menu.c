@@ -219,13 +219,8 @@ static const struct BgTemplate sBgTemplates_ItemMenu[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0,
@@ -233,13 +228,8 @@ static const struct BgTemplate sBgTemplates_ItemMenu[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
@@ -247,13 +237,8 @@ static const struct BgTemplate sBgTemplates_ItemMenu[] =
     {
         .bg = 2,
         .charBaseIndex = 3,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 29,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0,
@@ -409,7 +394,6 @@ static const u8 sFontColorTable[][3] = {
     [COLORID_TMHM_INFO]   = {TEXT_COLOR_TRANSPARENT, TEXT_DYNAMIC_COLOR_5,  TEXT_DYNAMIC_COLOR_1}
 };
 
-#ifdef PLATFORM_SDL2
 #define BAG_WIN_DESC_BASE      (0x27 + BAG_LIST_WIDTH * BAG_LIST_HEIGHT)
 #define BAG_WIN_TMHM_ICON_BASE (BAG_WIN_DESC_BASE + BAG_DESC_WIDTH * 6)
 #define BAG_WIN_TMHM_INFO_BASE (BAG_WIN_TMHM_ICON_BASE + 5 * 6)
@@ -418,16 +402,6 @@ static const u8 sFontColorTable[][3] = {
 #define BAG_WIN_CTX_BASE       (BAG_WIN_MSG_BASE + BAG_MSG_WIDTH * 4)
 #define BAG_WIN_MONEY_BASE     (BAG_WIN_CTX_BASE + 14 * 6)
 #define BAG_WIN_QTY_WIDE_BASE  (BAG_WIN_MONEY_BASE + 10 * 2)
-#else
-#define BAG_WIN_DESC_BASE      0x117
-#define BAG_WIN_TMHM_ICON_BASE 0x16B
-#define BAG_WIN_TMHM_INFO_BASE 0x189
-#define BAG_WIN_POCKET_BASE    0x1A1
-#define BAG_WIN_MSG_BASE       0x1B1
-#define BAG_WIN_CTX_BASE       0x21D
-#define BAG_WIN_MONEY_BASE     0x231
-#define BAG_WIN_QTY_WIDE_BASE  0x245
-#endif
 
 static const struct WindowTemplate sDefaultBagWindows[] =
 {
@@ -833,7 +807,6 @@ static void BagMenu_InitBGs(void)
     InitBagBgs(gBagMenu->tilemapBuffer);
 }
 
-#ifdef PLATFORM_SDL2
 #define BAG_TILE_OFFSET(x, y) ((((x) >> 5) << 10) | ((y) << 5) | ((x) & 31))
 
 static void FillBagTilemapRect(u16 *map, u8 left, u8 top, u8 width, u8 height, u16 tile)
@@ -917,7 +890,6 @@ void InitBagWideTilemap(void *tilemap, bool8 isPyramidBag)
     FillBagTilemapRect(map, BAG_LIST_LEFT, y, BAG_LIST_WIDTH, 1, 0x0804);
     map[BAG_TILE_OFFSET(rightX, y)] = 0x002A;
 }
-#endif
 
 void InitBagBgs(void *tilemap)
 {
@@ -948,9 +920,7 @@ static bool8 LoadBagMenu_Graphics(void)
         if (FreeTempTileDataBuffersIfPossible() != TRUE)
         {
             LZDecompressWram(gBagScreen_GfxTileMap, gBagMenu->tilemapBuffer);
-#ifdef PLATFORM_SDL2
             InitBagWideTilemap(gBagMenu->tilemapBuffer, FALSE);
-#endif
             gBagMenu->graphicsLoadState++;
         }
         break;

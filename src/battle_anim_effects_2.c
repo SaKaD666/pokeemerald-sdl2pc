@@ -3328,11 +3328,9 @@ void AnimTask_ScaryFace(u8 taskId)
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_ALL | BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND);
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
     SetAnimBgAttribute(1, BG_ANIM_PRIORITY, 1);
-#ifdef PLATFORM_SDL2
     if (!IsContest())
         SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
     else
-#endif
         SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 0);
     if (!IsContest())
         SetAnimBgAttribute(1, BG_ANIM_CHAR_BASE_BLOCK, 1);
@@ -3398,9 +3396,7 @@ static void AnimTask_ScaryFace_Step(u8 taskId)
         ClearBattleAnimBg(1);
         ClearBattleAnimBg(2);
         gTasks[taskId].data[12]++;
-#ifdef PLATFORM_SDL2
         break;
-#endif
         // fall through
     case 4:
         if (!IsContest())

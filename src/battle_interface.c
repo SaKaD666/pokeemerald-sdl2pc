@@ -1116,7 +1116,6 @@ void InitBattlerHealthboxCoords(u8 battler)
         }
     }
 
-#ifdef PLATFORM_SDL2
     // Keep the healthboxes on the side opposite their battler.
     if (!IsContest())
     {
@@ -1131,7 +1130,6 @@ void InitBattlerHealthboxCoords(u8 battler)
             y += BATTLE_OPPONENT_HEALTHBOX_Y_SHIFT;
         }
     }
-#endif
     UpdateSpritePos(gHealthboxSpriteIds[battler], x, y);
 }
 
@@ -1446,11 +1444,7 @@ u8 CreatePartyStatusSummarySprites(u8 battler, struct HpAndStatus *partyInfo, bo
         if (GetBattlerSide(battler) == B_SIDE_PLAYER)
         {
             isOpponent = FALSE;
-#ifdef PLATFORM_SDL2
             bar_X = 136 + (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH), bar_Y = 96 + BATTLE_PLAYER_MON_Y_SHIFT;
-#else
-            bar_X = 136, bar_Y = 96;
-#endif
             bar_pos2_X = 100;
             bar_data0 = -5;
         }

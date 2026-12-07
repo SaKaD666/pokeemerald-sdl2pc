@@ -1296,9 +1296,7 @@ void DoRayquazaScene(u8 animId, bool8 endEarly, MainCallback exitCallback)
 
 static void CB2_InitRayquazaScene(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     SetVBlankHBlankCallbacksToNull();
     ClearScheduledBgCopiesToVram();
     ScanlineEffect_Stop();
@@ -1336,12 +1334,8 @@ static void Task_EndAfterFadeScreen(u8 taskId)
         MainCallback exitCallback = sRayScene->exitCallback;
         u8 bg;
 
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
-#else
-        IsDma3ManagerBusyWithBgCopy();
-#endif
         SetVBlankHBlankCallbacksToNull();
         ScanlineEffect_Stop();
         ClearScheduledBgCopiesToVram();
@@ -1351,9 +1345,7 @@ static void Task_EndAfterFadeScreen(u8 taskId)
         FreeAllSpritePalettes();
         FREE_AND_SET_NULL(sRayScene);
         DestroyTask(taskId);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(exitCallback);
     }
 }
@@ -1645,16 +1637,11 @@ static void Task_FinishDuoFightSetup(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         gTasks[taskId].func = Task_FinishDuoFightSetup;
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LoadDuoFightSceneGfx();
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
@@ -2099,16 +2086,11 @@ static void Task_FinishRayTakesFlightSetup(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         gTasks[taskId].func = Task_FinishRayTakesFlightSetup;
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LoadTakesFlightSceneGfx();
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
@@ -2337,25 +2319,17 @@ static void HBlankCB_RayDescends(void)
 {
     u16 line = REG_VCOUNT;
 
-#ifdef PLATFORM_SDL2
     // HBlank runs after the current scanline. VBlank sets up line zero.
     if (++line < GBA_DISPLAY_HEIGHT)
         SetRayDescendsLightForLine(line);
-#else
-    SetRayDescendsLightForLine(line);
-    if (line == 0)
-        AdvanceRayDescendsLight();
-#endif
 }
 
-#ifdef PLATFORM_SDL2
 static void VBlankCB_RayDescends(void)
 {
     VBlankCB_RayquazaScene();
     AdvanceRayDescendsLight();
     SetRayDescendsLightForLine(0);
 }
-#endif
 
 #define tState data[0]
 #define tTimer data[1]
@@ -2373,16 +2347,11 @@ static void Task_FinishRayDescendsSetup(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         gTasks[taskId].func = Task_FinishRayDescendsSetup;
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LoadDescendsSceneGfx();
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
@@ -2428,9 +2397,7 @@ static void Task_HandleRayDescends(u8 taskId)
             {
                 tTimer = 0;
                 tState++;
-#ifdef PLATFORM_SDL2
                 SetVBlankCallback(VBlankCB_RayDescends);
-#endif
                 SetHBlankCallback(HBlankCB_RayDescends);
                 EnableInterrupts(INTR_FLAG_HBLANK | INTR_FLAG_VBLANK);
             }
@@ -2614,16 +2581,11 @@ static void Task_FinishRayChargesSetup(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         gTasks[taskId].func = Task_FinishRayChargesSetup;
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LoadChargesSceneGfx();
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
@@ -2828,16 +2790,11 @@ static void Task_FinishRayChasesAwaySetup(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         gTasks[taskId].func = Task_FinishRayChasesAwaySetup;
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LoadChasesAwaySceneGfx();
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);

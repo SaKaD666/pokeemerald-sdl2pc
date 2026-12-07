@@ -228,13 +228,8 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     ResetPaletteFade();
 
-#ifdef PLATFORM_SDL2
     gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
     gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
-#else
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = 0;
-#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -246,10 +241,8 @@ void EvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, bool8 canStopEvo, u
 
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
-#ifdef PLATFORM_SDL2
     DrawCaughtMonBattleBackground();
     gBattle_BG3_X = 0;
-#endif
     ResetSpriteData();
     ScanlineEffect_Stop();
     ResetTasks();
@@ -343,13 +336,8 @@ static void CB2_EvolutionSceneLoadGraphics(void)
 
     ResetPaletteFade();
 
-#ifdef PLATFORM_SDL2
     gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
     gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
-#else
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = 0;
-#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -361,10 +349,8 @@ static void CB2_EvolutionSceneLoadGraphics(void)
 
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
-#ifdef PLATFORM_SDL2
     DrawCaughtMonBattleBackground();
     gBattle_BG3_X = 0;
-#endif
     ResetSpriteData();
     FreeAllSpritePalettes();
     gReservedSpritePaletteCount = 4;
@@ -411,13 +397,8 @@ static void CB2_TradeEvolutionSceneLoadGraphics(void)
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 4;
-#ifdef PLATFORM_SDL2
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
         gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
-#else
-        gBattle_BG0_X = 0;
-        gBattle_BG0_Y = 0;
-#endif
         gBattle_BG1_X = 0;
         gBattle_BG1_Y = 0;
         gBattle_BG2_X = 0;
@@ -535,13 +516,8 @@ void TradeEvolutionScene(struct Pokemon *mon, u16 postEvoSpecies, u8 preEvoSprit
     gTasks[id].tEvoWasStopped = FALSE;
     gTasks[id].tPartyId = partyId;
 
-#ifdef PLATFORM_SDL2
     gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
     gBattle_BG0_Y = (0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF;
-#else
-    gBattle_BG0_X = 0;
-    gBattle_BG0_Y = 0;
-#endif
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
     gBattle_BG2_X = 0;
@@ -761,26 +737,17 @@ static void Task_EvolutionScene(u8 taskId)
     case EVOSTATE_EVO_SOUND:
         if (!gTasks[sEvoGraphicsTaskId].isActive)
         {
-#ifdef PLATFORM_SDL2
             ReleaseEvolutionMatrices();
-#endif
             PlaySE(SE_EXP);
             gTasks[taskId].tState++;
         }
         break;
     case EVOSTATE_RESTORE_SCREEN: // stop music, return screen to pre-fade state
-#ifndef PORTABLE
-        if (IsSEPlaying())
-        {
-#endif
             m4aMPlayAllStop();
             memcpy(&gPlttBufferUnfaded[BG_PLTT_ID(2)], sEvoStructPtr->savedPalette, sizeof(sEvoStructPtr->savedPalette));
             RestoreBgAfterAnim();
             BeginNormalPaletteFade(0x1C, 0, 0x10, 0, RGB_BLACK);
             gTasks[taskId].tState++;
-#ifndef PORTABLE
-        }
-#endif
         break;
     case EVOSTATE_EVO_MON_ANIM:
         if (!gPaletteFade.active)
@@ -790,10 +757,6 @@ static void Task_EvolutionScene(u8 taskId)
         }
         break;
     case EVOSTATE_SET_MON_EVOLVED:
-#ifndef PORTABLE
-        if (IsCryFinished())
-        {
-#endif
             StringExpandPlaceholders(gStringVar4, gText_CongratsPkmnEvolved);
             BattlePutTextOnWindow(gStringVar4, B_WIN_MSG);
             PlayBGM(MUS_EVOLVED);
@@ -804,9 +767,6 @@ static void Task_EvolutionScene(u8 taskId)
             GetSetPokedexFlag(SpeciesToNationalPokedexNum(gTasks[taskId].tPostEvoSpecies), FLAG_SET_SEEN);
             GetSetPokedexFlag(SpeciesToNationalPokedexNum(gTasks[taskId].tPostEvoSpecies), FLAG_SET_CAUGHT);
             IncrementGameStat(GAME_STAT_EVOLVED_POKEMON);
-#ifndef PORTABLE
-        }
-#endif
         break;
     case EVOSTATE_TRY_LEARN_MOVE:
         if (!IsTextPrinterActive(0))
@@ -862,9 +822,7 @@ static void Task_EvolutionScene(u8 taskId)
     case EVOSTATE_CANCEL:
         if (!gTasks[sEvoGraphicsTaskId].isActive)
         {
-#ifdef PLATFORM_SDL2
             ReleaseEvolutionMatrices();
-#endif
             m4aMPlayAllStop();
             BeginNormalPaletteFade(0x6001C, 0, 0x10, 0, RGB_WHITE);
             gTasks[taskId].tState++;
@@ -1201,9 +1159,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
     case T_EVOSTATE_EVO_SOUND:
         if (!gTasks[sEvoGraphicsTaskId].isActive)
         {
-#ifdef PLATFORM_SDL2
             ReleaseEvolutionMatrices();
-#endif
             PlaySE(SE_EXP);
             gTasks[taskId].tState++;
         }
@@ -1273,9 +1229,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
     case T_EVOSTATE_CANCEL:
         if (!gTasks[sEvoGraphicsTaskId].isActive)
         {
-#ifdef PLATFORM_SDL2
             ReleaseEvolutionMatrices();
-#endif
             m4aMPlayAllStop();
             BeginNormalPaletteFade(ObjPaletteMask(GetSpritePaletteHandle(&gSprites[sEvoStructPtr->preEvoSpriteId])) | (PaletteMask)0x4001C, 0, 0x10, 0, RGB_WHITE);
             gTasks[taskId].tState++;
@@ -1380,11 +1334,9 @@ static void Task_TradeEvolutionScene(u8 taskId)
                 const u8 backgrounds[] = {3, 1, 0};
                 u8 i;
 
-#ifdef PLATFORM_SDL2
                 if (IsDma3ManagerBusyWithBgCopy())
                     return;
                 ClearScheduledBgCopiesToVram();
-#endif
                 if (gWirelessCommType)
                     DestroyWirelessStatusIndicatorSprite();
 
@@ -1493,22 +1445,14 @@ static void EvoDummyFunc(void)
 
 static void VBlankCB_EvolutionScene(void)
 {
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X - BATTLE_TEXTBOX_X_OFFSET);
-#else
-    SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
-#endif
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BG1HOFS, gBattle_BG1_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
     SetGpuReg(REG_OFFSET_BG2HOFS, gBattle_BG2_X);
     SetGpuReg(REG_OFFSET_BG2VOFS, gBattle_BG2_Y);
     SetGpuReg(REG_OFFSET_BG3HOFS, gBattle_BG3_X);
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y + BATTLE_TERRAIN_SCROLL_Y_OFFSET);
-#else
-    SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y);
-#endif
 
     LoadOam();
     ProcessSpriteCopyRequests();
@@ -1518,22 +1462,14 @@ static void VBlankCB_EvolutionScene(void)
 
 static void VBlankCB_TradeEvolutionScene(void)
 {
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X - BATTLE_TEXTBOX_X_OFFSET);
-#else
-    SetGpuReg(REG_OFFSET_BG0HOFS, gBattle_BG0_X);
-#endif
     SetGpuReg(REG_OFFSET_BG0VOFS, gBattle_BG0_Y);
     SetGpuReg(REG_OFFSET_BG1HOFS, gBattle_BG1_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
     SetGpuReg(REG_OFFSET_BG2HOFS, gBattle_BG2_X);
     SetGpuReg(REG_OFFSET_BG2VOFS, gBattle_BG2_Y);
     SetGpuReg(REG_OFFSET_BG3HOFS, gBattle_BG3_X);
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y + BATTLE_TERRAIN_SCROLL_Y_OFFSET);
-#else
-    SetGpuReg(REG_OFFSET_BG3VOFS, gBattle_BG3_Y);
-#endif
 
     LoadOam();
     ProcessSpriteCopyRequests();
@@ -1635,19 +1571,11 @@ static void Task_AnimateBg(u8 taskId)
     gTasks[taskId].data[0] = (gTasks[taskId].data[0] + 5) & 0xFF;
     gTasks[taskId].data[1] = (gTasks[taskId].data[0] + 0x80) & 0xFF;
 
-#ifdef PLATFORM_SDL2
     *inner_X = (u16)(Cos(gTasks[taskId].data[0], 4) + 8 - GBA_VIEW_X);
     *inner_Y = Sin(gTasks[taskId].data[0], 4) + 16;
 
     *outer_X = (u16)(Cos(gTasks[taskId].data[1], 4) + 8 - GBA_VIEW_X);
     *outer_Y = Sin(gTasks[taskId].data[1], 4) + 16;
-#else
-    *inner_X = Cos(gTasks[taskId].data[0], 4) + 8;
-    *inner_Y = Sin(gTasks[taskId].data[0], 4) + 16;
-
-    *outer_X = Cos(gTasks[taskId].data[1], 4) + 8;
-    *outer_Y = Sin(gTasks[taskId].data[1], 4) + 16;
-#endif
 
     if (!FuncIsActiveTask(Task_UpdateBgPalette))
     {
@@ -1656,11 +1584,7 @@ static void Task_AnimateBg(u8 taskId)
         *inner_X = 0;
         *inner_Y = 0;
 
-#ifdef PLATFORM_SDL2
         *outer_X = gTasks[taskId].tIsLink ? 0 : 256;
-#else
-        *outer_X = 256;
-#endif
         *outer_Y = 0;
     }
 }
@@ -1697,7 +1621,6 @@ static void StartBgAnimation(bool8 isLink)
     DecompressAndLoadBgGfxUsingHeap(1, sBgAnim_Gfx, FALSE, 0, 0);
     CopyToBgTilemapBuffer(innerBgId, sBgAnim_Inner_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(outerBgId, sBgAnim_Outer_Tilemap, 0, 0);
-#ifdef PLATFORM_SDL2
     {
         u16 *innerBuf = GetBgTilemapBuffer(innerBgId);
         u16 *outerBuf = GetBgTilemapBuffer(outerBgId);
@@ -1713,7 +1636,6 @@ static void StartBgAnimation(bool8 isLink)
         else
             gBattle_BG3_X = (u16)(8 - GBA_VIEW_X);
     }
-#endif
     CopyBgTilemapBufferToVram(innerBgId);
     CopyBgTilemapBufferToVram(outerBgId);
 

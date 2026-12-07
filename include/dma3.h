@@ -52,7 +52,6 @@ s16 RequestDma3Copy(const void *src, void *dest, u16 size, u8 mode);
 s16 RequestDma3Fill(s32 value, void *dest, u16 size, u8 mode);
 s16 CheckForSpaceForDma3Request(s16 index);
 
-#ifdef PLATFORM_SDL2
 void BeginDma3Frame(void);
 bool8 ReserveDma3FrameBytes(u32 size);
 bool8 HasPendingDma3Write(const void *dest, u32 size);
@@ -82,6 +81,5 @@ bool8 RequestDma3TrackedCopyPair(const void *src, void *dest, u32 partSize, u8 m
 bool8 IsDma3RequestWriting(void);
 bool8 IsDma3TransferWriting(const struct Dma3Transfer *transfer);
 void CancelDma3TrackedCopy(struct Dma3Transfer *transfer);
-#endif
 
 #endif // GUARD_DMA3_H

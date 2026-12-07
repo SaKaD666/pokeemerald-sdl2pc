@@ -2,9 +2,7 @@
 #define GUARD_EVOLUTION_GRAPHICS_H
 
 void LoadEvoSparkleSpriteAndPal(void);
-#ifdef PLATFORM_SDL2
 void ReleaseEvolutionMatrices(void);
-#endif
 
 u8 EvolutionSparkles_SpiralUpward(u8 palNum);
 u8 EvolutionSparkles_ArcDown(void);

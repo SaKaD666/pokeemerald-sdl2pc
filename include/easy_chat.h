@@ -70,13 +70,8 @@ struct EasyChatScreenControl
     struct Sprite *scrollIndicatorDownSprite;
     struct Sprite *startButtonSprite;
     struct Sprite *selectButtonSprite;
-#ifdef PLATFORM_SDL2
     u16 bg1TilemapBuffer[BG_SCREEN_SIZE];
     u16 bg3TilemapBuffer[BG_SCREEN_SIZE];
-#else
-    u16 bg1TilemapBuffer[BG_SCREEN_SIZE / 2];
-    u16 bg3TilemapBuffer[BG_SCREEN_SIZE / 2];
-#endif
 };
 
 struct EasyChatPhraseFrameDimensions

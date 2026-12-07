@@ -130,12 +130,10 @@ static u16 GetMapGridSourceId(s32 x, s32 y)
     return ((u8)gSaveBlock1Ptr->location.mapGroup << 8) | (u8)gSaveBlock1Ptr->location.mapNum;
 }
 
-#ifdef PLATFORM_SDL2
 bool8 MapGridIsFromMap(s32 x, s32 y, u8 mapGroup, u8 mapNum)
 {
     return GetMapGridSourceId(x, y) == ((mapGroup << 8) | mapNum);
 }
-#endif
 
 void InitMap(void)
 {
@@ -385,7 +383,6 @@ static u16 GetLayoutMetatileAttributes(const struct MapLayout *layout, u16 metat
     return MB_INVALID;
 }
 
-#ifdef PLATFORM_SDL2
 void MapGridGetMetatileDrawInfoAt(s32 x, s32 y, const struct MapLayout **layout, s32 *metatileId, u8 *layerType)
 {
     const u16 *entry = GetMapGridEntry(x, y);
@@ -399,7 +396,6 @@ void MapGridGetMetatileDrawInfoAt(s32 x, s32 y, const struct MapLayout **layout,
     *metatileId = UNPACK_METATILE(block);
     *layerType = UNPACK_LAYER_TYPE(GetLayoutMetatileAttributes(*layout, *metatileId));
 }
-#endif
 
 s32 MapGridGetMetatileBehaviorAt(s32 x, s32 y)
 {
@@ -635,18 +631,12 @@ bool8 CameraMove(s32 x, s32 y)
         old_y = gSaveBlock1Ptr->pos.y;
         connection = GetIncomingConnection(direction, gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y);
         SetPositionFromConnection(connection, direction, x, y);
-#ifdef PLATFORM_SDL2
         // Destination scripts can move or create objects in the new coordinate system.
         gCamera.x = old_x - gSaveBlock1Ptr->pos.x;
         gCamera.y = old_y - gSaveBlock1Ptr->pos.y;
         ShiftObjectEventCoordsForCameraTransition(gCamera.x, gCamera.y);
-#endif
         LoadMapFromCameraTransition(connection->mapGroup, connection->mapNum);
         gCamera.active = TRUE;
-#ifndef PLATFORM_SDL2
-        gCamera.x = old_x - gSaveBlock1Ptr->pos.x;
-        gCamera.y = old_y - gSaveBlock1Ptr->pos.y;
-#endif
         gSaveBlock1Ptr->pos.x += x;
         gSaveBlock1Ptr->pos.y += y;
         MoveMapViewToBackup(x, y, sources);

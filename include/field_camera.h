@@ -16,9 +16,7 @@ extern u16 gTotalCameraPixelOffsetX;
 extern u16 gTotalCameraPixelOffsetY;
 
 void DrawWholeMapView(void);
-#ifdef PLATFORM_SDL2
 void FillFieldTilemapForBattleTransition(void);
-#endif
 void CurrentMapDrawMetatileAt(int x, int y);
 void GetCameraOffsetWithPan(s16 *x, s16 *y);
 void FieldCamera_GetOriginScreenPos(s16 *outX, s16 *outY);

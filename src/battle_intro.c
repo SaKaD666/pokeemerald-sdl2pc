@@ -129,7 +129,6 @@ void HandleIntroSlide(u8 environment)
         taskId = CreateTask(sBattleIntroSlideFuncs[environment], 0);
     }
 
-#ifdef PLATFORM_SDL2
     if (gTasks[taskId].func != BattleIntroSlideLink && gTasks[taskId].func != BattleIntroSlidePartner)
     {
         // The regular entry art is a 32x32 repeating overlay. Mirror it into the
@@ -137,7 +136,6 @@ void HandleIntroSlide(u8 environment)
         CpuCopy32((void *)BG_SCREEN_ADDR(28), (void *)BG_SCREEN_ADDR(29), BG_SCREEN_SIZE);
         SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
     }
-#endif
     gTasks[taskId].tState = 0;
     gTasks[taskId].tEnvironment = environment;
     gTasks[taskId].data[2] = 0;
@@ -169,10 +167,8 @@ static void BattleIntroSlide1(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         // Align bottom grass overlays flush with the lowered 320x180 battle textbox.
         gBattle_BG1_Y = (u16)(-20);
-#endif
         if (gBattleTypeFlags & BATTLE_TYPE_LINK)
         {
             gTasks[taskId].data[2] = 16;
@@ -210,20 +206,12 @@ static void BattleIntroSlide1(u8 taskId)
         {
             if (gTasks[taskId].tEnvironment == BATTLE_ENVIRONMENT_LONG_GRASS)
             {
-#ifdef PLATFORM_SDL2
                 if (gBattle_BG1_Y != (u16)(-100))
-#else
-                if (gBattle_BG1_Y != (u16)(-80))
-#endif
                     gBattle_BG1_Y -= 2;
             }
             else
             {
-#ifdef PLATFORM_SDL2
                 if (gBattle_BG1_Y != (u16)(-76))
-#else
-                if (gBattle_BG1_Y != (u16)(-56))
-#endif
                     gBattle_BG1_Y -= 1;
             }
         }
@@ -245,17 +233,10 @@ static void BattleIntroSlide1(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-#ifdef PLATFORM_SDL2
             CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
-#else
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
-            SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
-            SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
-            SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512);
-#endif
             SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
         }
         break;
@@ -295,10 +276,8 @@ static void BattleIntroSlide2(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         if (gTasks[taskId].tEnvironment == BATTLE_ENVIRONMENT_SAND)
             gBattle_BG1_Y = (u16)(-20);
-#endif
         gTasks[taskId].data[4] = 16;
         if (gBattleTypeFlags & BATTLE_TYPE_LINK)
         {
@@ -365,17 +344,10 @@ static void BattleIntroSlide2(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-#ifdef PLATFORM_SDL2
             CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
-#else
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
-            SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
-            SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
-            SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512);
-#endif
             SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
         }
         break;
@@ -460,17 +432,10 @@ static void BattleIntroSlide3(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-#ifdef PLATFORM_SDL2
             CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
-#else
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
-            SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
-            SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
-            SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512);
-#endif
             SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
         }
         break;
@@ -551,11 +516,7 @@ static void BattleIntroSlideLink(u8 taskId)
             gTasks[taskId].tState++;
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
-#ifdef PLATFORM_SDL2
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
-#else
-            SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512);
-#endif
             SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
         }
         break;
@@ -623,11 +584,7 @@ static void BattleIntroSlidePartner(u8 taskId)
             SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) & ~DISPCNT_WIN1_ON);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
-#ifdef PLATFORM_SDL2
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
-#else
-            SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512);
-#endif
             SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
@@ -653,9 +610,7 @@ void DrawBattlerOnBg(int bgId, u8 x, u8 y, u8 battlerPosition, u8 paletteId, u8 
             tilemap[i * 32 + j] = offset | (paletteId << 12);
             offset++;
         }
-#ifdef PLATFORM_SDL2
         InvalidateBgTilemapRamRange(&tilemap[i * 32 + x], 8 * sizeof(*tilemap));
-#endif
     }
     LoadBgTilemap(bgId, tilemap, BG_SCREEN_SIZE, 0);
 }

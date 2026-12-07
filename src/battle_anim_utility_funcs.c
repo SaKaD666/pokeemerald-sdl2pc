@@ -817,11 +817,7 @@ void StartMonScrollingBgMask(u8 taskId, int UNUSED unused, u16 scrollSpeed, u8 b
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
     bg1Cnt = GetGpuReg(REG_OFFSET_BG1CNT);
     ((vBgCnt *)&bg1Cnt)->priority = 0;
-#ifdef PLATFORM_SDL2
     ((vBgCnt *)&bg1Cnt)->screenSize = IsContest() ? 0 : 1;
-#else
-    ((vBgCnt *)&bg1Cnt)->screenSize = 0;
-#endif
     ((vBgCnt *)&bg1Cnt)->areaOverflowMode = 1;
     if (!IsContest())
     {
@@ -848,7 +844,6 @@ void StartMonScrollingBgMask(u8 taskId, int UNUSED unused, u16 scrollSpeed, u8 b
 
     GetBattleAnimBg1Data(&animBgData);
     AnimLoadCompressedBgTilemapHandleContest(&animBgData, tilemap, FALSE);
-#ifdef PLATFORM_SDL2
     if (!IsContest())
     {
         u16 *tilemapBuf = animBgData.bgTilemap;
@@ -857,7 +852,6 @@ void StartMonScrollingBgMask(u8 taskId, int UNUSED unused, u16 scrollSpeed, u8 b
             for (x = 0; x < 32; x++)
                 tilemapBuf[1024 + y * 32 + x] = tilemapBuf[y * 32 + (31 - x)] ^ 0x400;
     }
-#endif
     AnimLoadCompressedBgGfx(animBgData.bgId, gfx, animBgData.tilesOffset);
     LoadCompressedPalette(palette, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
 
@@ -885,17 +879,11 @@ static void CleanupMonScrollingBgMask(u8 taskId)
     {
         u16 bg1Cnt = GetGpuReg(REG_OFFSET_BG1CNT);
         ((vBgCnt *)&bg1Cnt)->charBaseBlock = 0;
-#ifdef PLATFORM_SDL2
         ((vBgCnt *)&bg1Cnt)->areaOverflowMode = 0;
-#endif
         SetGpuReg(REG_OFFSET_BG1CNT, bg1Cnt);
     }
 
-#ifdef PLATFORM_SDL2
     ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_OBJWIN_ON);
-#else
-    SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) ^ DISPCNT_OBJWIN_ON);
-#endif
     SetGpuReg(REG_OFFSET_BLDCNT, 0);
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     DestroySprite(&gSprites[gTasks[taskId].data[0]]);
@@ -939,19 +927,13 @@ static void UpdateMonScrollingBgMask(u8 taskId)
             if (gTasks[taskId].data[12] == 0)
             {
                 ResetBattleAnimBg(FALSE);
-#ifdef PLATFORM_SDL2
                 gTasks[taskId].data[15]++;
-#else
-                CleanupMonScrollingBgMask(taskId);
-#endif
             }
         }
         break;
-#ifdef PLATFORM_SDL2
     case 3:
         CleanupMonScrollingBgMask(taskId);
         break;
-#endif
     }
 }
 

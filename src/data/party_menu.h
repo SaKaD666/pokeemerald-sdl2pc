@@ -3,13 +3,8 @@ static const struct BgTemplate sPartyMenuBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -17,13 +12,8 @@ static const struct BgTemplate sPartyMenuBgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -31,13 +21,8 @@ static const struct BgTemplate sPartyMenuBgTemplates[] =
     {
         .bg = 2,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 28,
-        .screenSize = 1,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -77,7 +62,6 @@ static const struct PartyMenuBoxInfoRects sPartyBoxInfoRects[] =
 };
 
 
-#ifdef PLATFORM_SDL2
 #define PARTY_LEFT_COL_LEFT        4
 #define PARTY_RIGHT_COL_LEFT       18
 #define PARTY_LEFT_SPRITE_X_OFF    24
@@ -112,42 +96,6 @@ static const struct PartyMenuBoxInfoRects sPartyBoxInfoRects[] =
 #define PARTY_SLIDE_CLIP_X         40
 #define PARTY_SHOWCASE_SLIDE_X     288
 #define PARTY_SHOWCASE_BG2_START_X ((512 - PARTY_SHOWCASE_SLIDE_X) << 8)
-#else
-#define PARTY_LEFT_COL_LEFT        1
-#define PARTY_RIGHT_COL_LEFT       12
-#define PARTY_LEFT_SPRITE_X_OFF    0
-#define PARTY_RIGHT_SPRITE_X_OFF   0
-#define PARTY_SINGLE_LEFT_TOP      3
-#define PARTY_SINGLE_LEFT_Y_OFF    0
-#define PARTY_BTN_LEFT             23
-#define PARTY_BTN_TEXT_LEFT        24
-#define PARTY_CANCEL_TOP           17
-#define PARTY_CONFIRM_TOP          16
-#define PARTY_MULTI_CANCEL_TOP     18
-#define PARTY_CANCEL_BALL_X        198
-#define PARTY_CANCEL_BALL_Y        148
-#define PARTY_HALF_BALL_X          0xBF
-#define PARTY_CONFIRM_BALL_Y       0x88
-#define PARTY_MULTI_CANCEL_BALL_Y  0x98
-#define PARTY_MSG_LEFT             1
-#define PARTY_MSG_TOP              15
-#define PARTY_MSG_WIDTH            28
-#define PARTY_PROMPT_TOP           17
-#define PARTY_PROMPT_WIDE_TOP      15
-#define PARTY_DEFAULT_PROMPT_W     21
-#define PARTY_MON_PROMPT_W         16
-#define PARTY_LONG_PROMPT_W        20
-#define PARTY_POPUP_RIGHT          29
-#define PARTY_ACTION_BOTTOM        19
-#define PARTY_WIN_MSG_BASE         0x1DF
-#define PARTY_WIN_DEFAULT_MSG_BASE 0x24F
-#define PARTY_WIN_MON_MSG_BASE     0x279
-#define PARTY_WIN_LONG_MSG_BASE    0x299
-#define PARTY_WIN_ACTION_BASE      0x2E9
-#define PARTY_SLIDE_CLIP_X         32
-#define PARTY_SHOWCASE_SLIDE_X     256
-#define PARTY_SHOWCASE_BG2_START_X 0x10000
-#endif
 
 // Each layout array has an array for each of the 6 party slots
 // The array for each slot has the sprite coords of its various sprites in the following order

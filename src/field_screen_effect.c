@@ -54,48 +54,28 @@ static void Task_EnableScriptAfterMusicFade(u8 taskId);
 static const u16 sFlashLevelToRadius[] = { 200, 72, 64, 56, 48, 40, 32, 24, 0 };
 const s32 gMaxFlashLevel = ARRAY_COUNT(sFlashLevelToRadius) - 1;
 
-#ifdef PLATFORM_SDL2
 typedef u32 FieldCircleScanlineValue;
 // Allow the last HBlank and the current extra portable DMA tick to read a defined value.
 static FieldCircleScanlineValue sFieldCircleScanlineBuffers[2][DISPLAY_HEIGHT + 2];
-#else
-typedef u16 FieldCircleScanlineValue;
-static const struct ScanlineEffectParams sFlashEffectParams =
-{
-    &REG_WIN0H,
-    SCANLINE_EFFECT_DMACNT_16BIT,
-    1,
-};
-#endif
 
 static FieldCircleScanlineValue *GetFieldCircleScanlineBuffer(u8 buffer)
 {
-#ifdef PLATFORM_SDL2
     return sFieldCircleScanlineBuffers[buffer];
-#else
-    return gScanlineEffectRegBuffers[buffer];
-#endif
 }
 
 void StartFieldCircleScanlineEffect(void)
 {
-#ifdef PLATFORM_SDL2
     ScanlineEffect_SetWindow0HorizontalBuffers(sFieldCircleScanlineBuffers[0], sFieldCircleScanlineBuffers[1]);
-#else
-    ScanlineEffect_SetParams(sFlashEffectParams);
-#endif
 }
 
 static void FinishFieldCircleScanlineEffect(void)
 {
-#ifdef PLATFORM_SDL2
     if (DISPLAY_WIDTH > 255)
     {
         // Keep the finished window open while the terrain still uses WIN0.
         SetGpuWindowHorizontalBounds(GPU_WINDOW_0, 0, DISPLAY_WIDTH);
         return;
     }
-#endif
     ScanlineEffect_Clear();
     SetGpuReg(REG_OFFSET_WIN0H, 255);
 }
@@ -813,21 +793,12 @@ void DoContestHallWarp(void)
 
 static void SetFieldCircleScanlineBoundary(FieldCircleScanlineValue *dest, u32 y, s32 left, s32 right, s32 maxX)
 {
-#ifdef PLATFORM_SDL2
     if (y < DISPLAY_HEIGHT)
     {
         left = min(max(left, 0), DISPLAY_WIDTH);
         right = min(max(right, 0), DISPLAY_WIDTH);
         dest[y] = GPU_WINDOW_H_RANGE(left, right);
     }
-#else
-    if (y <= DISPLAY_HEIGHT)
-    {
-        left = min(max(left, 0), maxX);
-        right = min(max(right, 0), maxX);
-        dest[y] = WIN_RANGE(left, right);
-    }
-#endif
 }
 
 static void WriteFieldCircleScanlineBuffer(u8 buffer, s32 centerX, s32 centerY, s32 radius, s32 maxX)
@@ -837,9 +808,7 @@ static void WriteFieldCircleScanlineBuffer(u8 buffer, s32 centerX, s32 centerY, 
     s32 error = radius;
     s32 y = 0;
 
-#ifdef PLATFORM_SDL2
     memset(dest, 0, sizeof(sFieldCircleScanlineBuffers[0]));
-#endif
     while (r >= y)
     {
         SetFieldCircleScanlineBoundary(dest, centerY - y, centerX - r, centerX + r, maxX);
@@ -857,11 +826,7 @@ static void WriteFieldCircleScanlineBuffer(u8 buffer, s32 centerX, s32 centerY, 
 
 static void CopyFieldCircleScanlineBuffer(void)
 {
-#ifdef PLATFORM_SDL2
     memcpy(sFieldCircleScanlineBuffers[1], sFieldCircleScanlineBuffers[0], sizeof(sFieldCircleScanlineBuffers[0]));
-#else
-    CpuFastSet(&gScanlineEffectRegBuffers[0], &gScanlineEffectRegBuffers[1], 480);
-#endif
 }
 
 #define tFlashCenterX        data[1]
@@ -1161,7 +1126,6 @@ static void Task_OrbEffect(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(12, 7));
         SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR);
         SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ);
-#ifdef PLATFORM_SDL2
         if (IsWideFieldUi())
         {
             u16 *tilemap = GetBgTilemapBuffer(0);
@@ -1178,7 +1142,6 @@ static void Task_OrbEffect(u8 taskId)
             }
         }
         else
-#endif
             SetBgTilemapPalette(0, 0, 0, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT, 0xF);
         ScheduleBgCopyTilemapToVram(0);
         WriteFieldCircleScanlineBuffer(0, tCenterX, tCenterY, 1, 240);
@@ -1237,11 +1200,7 @@ static void Task_OrbEffect(u8 taskId)
         }
         break;
     case 5:
-#ifdef PLATFORM_SDL2
         SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, DISPLAY_WIDTH);
-#else
-        SetGpuReg(REG_OFFSET_WIN0H, 255);
-#endif
         SetGpuReg(REG_OFFSET_DISPCNT, tDispCnt);
         SetGpuReg(REG_OFFSET_BLDCNT, tBldCnt);
         SetGpuReg(REG_OFFSET_BLDALPHA, tBldAlpha);

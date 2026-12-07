@@ -1,9 +1,7 @@
 #include "global.h"
 #include "sprite.h"
 #include "main.h"
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
-#endif
 #include "palette.h"
 
 #define MAX_SPRITE_COPY_REQUESTS MAX_SPRITES
@@ -52,9 +50,6 @@ struct OamDimensions
 static void UpdateOamCoords(void);
 static void BuildSpritePriorities(void);
 static void SortSprites(void);
-#ifndef PLATFORM_SDL2
-static void CopyMatricesToOamBuffer(void);
-#endif
 static void AddSpritesToOamBuffer(void);
 static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x, s16 y, u8 subpriority);
 static void ResetOamMatrices(void);
@@ -279,19 +274,12 @@ static struct AffineAnimState sAffineAnimStates[OAM_MATRIX_COUNT];
 static u16 sSpritePaletteTags[OBJ_PALETTE_COUNT];
 
 // iwram common
-#ifdef PLATFORM_SDL2
 typedef u64 OamMatrixBitmap;
-#else
-typedef u32 OamMatrixBitmap;
-#endif
 static OamMatrixBitmap sOamMatrixAllocBitmap;
-#ifdef PLATFORM_SDL2
 static OamMatrixBitmap sReservedOamMatrices;
-#endif
 COMMON_DATA u8 gReservedSpritePaletteCount = 0;
 
 EWRAM_DATA struct Sprite gSprites[MAX_SPRITES + 1] = {0};
-#ifdef PLATFORM_SDL2
 static const struct SpriteResourceHandles sInvalidSpriteResourceHandles =
 {
     .tile = SPRITE_TILE_NONE,
@@ -379,7 +367,6 @@ static void SkipReservedOamSlots(u8 *slot)
     while (*slot < gOamLimit && sReservedOamSlots[*slot])
         (*slot)++;
 }
-#endif
 EWRAM_DATA static u16 sSpritePriorities[MAX_SPRITES] = {0};
 EWRAM_DATA static u8 sSpriteOrder[MAX_SPRITES] = {0};
 EWRAM_DATA static bool8 sShouldProcessSpriteCopyRequests = 0;
@@ -393,7 +380,6 @@ EWRAM_DATA s16 gSpriteCoordOffsetY = 0;
 EWRAM_DATA struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT] = {0};
 EWRAM_DATA bool8 gAffineAnimsDisabled = FALSE;
 
-#ifdef PLATFORM_SDL2
 static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
 {
     uintptr_t start = OBJ_VRAM0 + firstTile * TILE_SIZE_4BPP;
@@ -417,13 +403,10 @@ static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
     sSpriteCopyRequestCount = write;
     CancelPendingDma3Writes((const void *)start, end - start);
 }
-#endif
 
 void ResetSpriteData(void)
 {
-#ifdef PLATFORM_SDL2
     memset(sReservedOamSlots, 0, sizeof(sReservedOamSlots));
-#endif
     ResetOamRange(0, OAM_ENTRY_COUNT);
     ResetAllSprites();
     ClearSpriteCopyRequests();
@@ -462,11 +445,7 @@ void BuildOamBuffer(void)
     temp = gMain.oamLoadDisabled;
     gMain.oamLoadDisabled = TRUE;
     AddSpritesToOamBuffer();
-#ifdef PLATFORM_SDL2
     memcpy(sOamBufferMatrices, gOamMatrices, sizeof(sOamBufferMatrices));
-#else
-    CopyMatricesToOamBuffer();
-#endif
     gMain.oamLoadDisabled = temp;
     sShouldProcessSpriteCopyRequests = TRUE;
 }
@@ -601,20 +580,6 @@ void SortSprites(void)
     }
 }
 
-#ifndef PLATFORM_SDL2
-void CopyMatricesToOamBuffer(void)
-{
-    u8 i;
-    for (i = 0; i < OAM_MATRIX_COUNT; i++)
-    {
-        u32 base = 4 * i;
-        gMain.oamBuffer[base + 0].affineParam = gOamMatrices[i].a;
-        gMain.oamBuffer[base + 1].affineParam = gOamMatrices[i].b;
-        gMain.oamBuffer[base + 2].affineParam = gOamMatrices[i].c;
-        gMain.oamBuffer[base + 3].affineParam = gOamMatrices[i].d;
-    }
-}
-#endif
 
 void AddSpritesToOamBuffer(void)
 {
@@ -626,37 +591,27 @@ void AddSpritesToOamBuffer(void)
         struct Sprite *sprite = &gSprites[sSpriteOrder[i]];
         if (sprite->inUse && !sprite->invisible && AddSpriteToOamBuffer(sprite, &oamIndex))
         {
-#ifdef PLATFORM_SDL2
             break;
-#else
-            return;
-#endif
         }
         i++;
     }
 
     while (oamIndex < gOamLimit)
     {
-#ifdef PLATFORM_SDL2
         SkipReservedOamSlots(&oamIndex);
         if (oamIndex >= gOamLimit)
             break;
-#endif
         gMain.oamBuffer[oamIndex] = gDummyOamData;
-#ifdef PLATFORM_SDL2
         sOamBufferResourceHandles[oamIndex] = (struct OamResourceHandles){0};
-#endif
         oamIndex++;
     }
 
-#ifdef PLATFORM_SDL2
     // Reserved producers can publish above the normal sprite limit.
     for (i = gOamLimit; i < OAM_ENTRY_COUNT; i++)
     {
         if (!sReservedOamSlots[i])
             ResetOamRange(i, i + 1);
     }
-#endif
 }
 
 u8 CreateSprite(const struct SpriteTemplate *template, s16 x, s16 y, u8 subpriority)
@@ -728,7 +683,6 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
         s16 tileNum;
         u16 tileCount;
         sprite->images = template->images;
-#ifdef PLATFORM_SDL2
         if (sprite->images == NULL || sprite->images->size < TILE_SIZE_4BPP)
         {
             ResetSprite(sprite);
@@ -736,10 +690,6 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
         }
         tileCount = (sprite->images->size + TILE_SIZE_4BPP - 1) / TILE_SIZE_4BPP;
         tileNum = AllocSpriteTiles(tileCount, TOTAL_OBJ_TILE_COUNT);
-#else
-        tileCount = sprite->images->size / TILE_SIZE_4BPP;
-        tileNum = AllocSpriteTiles((u8)tileCount, LEGACY_OBJ_TILE_COUNT);
-#endif
         if (tileNum == -1)
         {
             ResetSprite(sprite);
@@ -748,13 +698,11 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
         sprite->oam.tileNum = tileNum;
         sprite->usingSheet = FALSE;
         sprite->sheetTileStart = 0;
-#ifdef PLATFORM_SDL2
         sSpriteResourceHandles[index].tile = tileNum;
         sSpriteResourceHandles[index].tileBase = tileNum;
         sSpriteResourceHandles[index].tileBank = tileNum / LEGACY_OBJ_TILE_COUNT;
         sSpriteResourceHandles[index].dynamicTileCount = tileCount;
         sSpriteResourceHandles[index].ownsImageTiles = TRUE;
-#endif
     }
     else
     {
@@ -764,24 +712,18 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
 
     if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
     {
-#ifdef PLATFORM_SDL2
         if (!InitSpriteAffineAnim(sprite))
         {
             DestroySprite(sprite);
             return MAX_SPRITES;
         }
-#else
-        InitSpriteAffineAnim(sprite);
-#endif
     }
 
     if (template->paletteTag != TAG_NONE)
         SetSpritePaletteFromTag(sprite, template->paletteTag);
 
-#ifdef PLATFORM_SDL2
     else
         SetSpritePaletteHandle(sprite, template->oam->paletteNum);
-#endif
 
     return index;
 }
@@ -817,27 +759,16 @@ void DestroySprite(struct Sprite *sprite)
 {
     if (sprite->inUse)
     {
-#ifdef PLATFORM_SDL2
         const struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
         if (handles->ownsMatrix)
             FreeSpriteOamMatrix(sprite);
         if (!sprite->usingSheet && handles->ownsImageTiles)
-#else
-        if (!sprite->usingSheet)
-#endif
         {
-#ifdef PLATFORM_SDL2
             u16 tileStart = handles->tileBase;
             u16 tileEnd = tileStart + handles->dynamicTileCount;
-#else
-            u16 tileStart = sprite->oam.tileNum;
-            u16 tileEnd = tileStart + sprite->images->size / TILE_SIZE_4BPP;
-#endif
             u16 i;
 
-#ifdef PLATFORM_SDL2
             CancelObjCopiesToTileRange(tileStart, tileEnd);
-#endif
             for (i = tileStart; i < tileEnd; i++)
                 FREE_SPRITE_TILE(i);
         }
@@ -851,9 +782,7 @@ void ResetOamRange(u8 start, u8 end)
     for (i = start; i < end && i < OAM_ENTRY_COUNT; i++)
     {
         gMain.oamBuffer[i] = *(struct OamData *)&gDummyOamData;
-#ifdef PLATFORM_SDL2
         sOamBufferResourceHandles[i] = (struct OamResourceHandles){0};
-#endif
     }
 }
 
@@ -862,10 +791,8 @@ void LoadOam(void)
     if (!gMain.oamLoadDisabled)
     {
         CpuCopy32(gMain.oamBuffer, (void *)OAM, sizeof(gMain.oamBuffer));
-#ifdef PLATFORM_SDL2
         memcpy(gOamResourceHandles, sOamBufferResourceHandles, sizeof(gOamResourceHandles));
         memcpy(gPublishedOamMatrices, sOamBufferMatrices, sizeof(gPublishedOamMatrices));
-#endif
     }
 }
 
@@ -911,26 +838,20 @@ void SetOamMatrix(u8 matrixNum, u16 a, u16 b, u16 c, u16 d)
 void ResetSprite(struct Sprite *sprite)
 {
     *sprite = sDummySprite;
-#ifdef PLATFORM_SDL2
     sSpriteResourceHandles[sprite - gSprites] = sInvalidSpriteResourceHandles;
-#endif
 }
 
 void CopySpriteState(struct Sprite *dest, const struct Sprite *src)
 {
-#ifdef PLATFORM_SDL2
     if (dest == &gSprites[MAX_SPRITES] || src == &gSprites[MAX_SPRITES])
         return;
-#endif
     *dest = *src;
-#ifdef PLATFORM_SDL2
     if (dest != src)
     {
         sSpriteResourceHandles[dest - gSprites] = sSpriteResourceHandles[src - gSprites];
         sSpriteResourceHandles[dest - gSprites].ownsImageTiles = FALSE;
         sSpriteResourceHandles[dest - gSprites].ownsMatrix = FALSE;
     }
-#endif
 }
 
 void BorrowSpriteTiles(struct Sprite *dest, const struct Sprite *src)
@@ -938,7 +859,6 @@ void BorrowSpriteTiles(struct Sprite *dest, const struct Sprite *src)
     if (dest == src || dest == &gSprites[MAX_SPRITES] || src == &gSprites[MAX_SPRITES])
         return;
 
-#ifdef PLATFORM_SDL2
     struct SpriteResourceHandles *destHandles = &sSpriteResourceHandles[dest - gSprites];
     const struct SpriteResourceHandles *srcHandles = &sSpriteResourceHandles[src - gSprites];
 
@@ -947,7 +867,6 @@ void BorrowSpriteTiles(struct Sprite *dest, const struct Sprite *src)
     destHandles->tileBank = srcHandles->tileBank;
     destHandles->dynamicTileCount = srcHandles->dynamicTileCount;
     destHandles->ownsImageTiles = FALSE;
-#endif
     dest->oam.tileNum = src->oam.tileNum;
 }
 
@@ -974,9 +893,7 @@ s16 AllocSpriteTiles(u16 tileCount, u16 tileLimit)
     if (tileCount == 0)
     {
         // Free all unreserved tiles if the tile count is 0.
-#ifdef PLATFORM_SDL2
         CancelObjCopiesToTileRange(gReservedSpriteTileCount, tileLimit);
-#endif
         for (i = gReservedSpriteTileCount; i < tileLimit; i++)
             FREE_SPRITE_TILE(i);
 
@@ -985,10 +902,8 @@ s16 AllocSpriteTiles(u16 tileCount, u16 tileLimit)
 
     for (i = gReservedSpriteTileCount; i < tileLimit; i++)
     {
-#ifdef PLATFORM_SDL2
         if (i == LEGACY_OBJ_TILE_COUNT)
             numTilesFound = 0;
-#endif
         if (SPRITE_TILE_IS_ALLOCATED(i))
         {
             numTilesFound = 0;
@@ -1080,7 +995,6 @@ void RequestSpriteCopy(const u8 *src, u8 *dest, u16 size)
     }
 }
 
-#ifdef PLATFORM_SDL2
 void CopyFromSprites(struct SpritePoolSnapshot *dest)
 {
     memcpy(dest->sprites, gSprites, sizeof(dest->sprites));
@@ -1093,31 +1007,6 @@ void CopyToSprites(const struct SpritePoolSnapshot *src)
     memcpy(sSpriteResourceHandles, src->handles, sizeof(src->handles));
     ResetSprite(&gSprites[MAX_SPRITES]);
 }
-#else
-void CopyFromSprites(u8 *dest)
-{
-    u32 i;
-    u8 *src = (u8 *)gSprites;
-    for (i = 0; i < sizeof(struct Sprite) * MAX_SPRITES; i++)
-    {
-        *dest = *src;
-        dest++;
-        src++;
-    }
-}
-
-void CopyToSprites(u8 *src)
-{
-    u32 i;
-    u8 *dest = (u8 *)gSprites;
-    for (i = 0; i < sizeof(struct Sprite) * MAX_SPRITES; i++)
-    {
-        *dest = *src;
-        src++;
-        dest++;
-    }
-}
-#endif
 
 void ResetAllSprites(void)
 {
@@ -1157,7 +1046,6 @@ void FreeSpritePalette(struct Sprite *sprite)
 
 void FreeSpriteOamMatrix(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     struct SpriteResourceHandles *handles;
 
     if (sprite == &gSprites[MAX_SPRITES])
@@ -1174,13 +1062,6 @@ void FreeSpriteOamMatrix(struct Sprite *sprite)
         sprite->oam.matrixNum = 0;
         CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, ST_OAM_AFFINE_OFF);
     }
-#else
-    if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
-    {
-        FreeOamMatrix(GetSpriteMatrixHandle(sprite));
-        sprite->oam.affineMode = ST_OAM_AFFINE_OFF;
-    }
-#endif
 }
 
 void DestroySpriteAndFreeResources(struct Sprite *sprite)
@@ -1500,12 +1381,10 @@ u8 GetSpriteMatrixHandle(const struct Sprite *sprite)
     if (!(sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK))
         return 0;
 
-#ifdef PLATFORM_SDL2
     u8 matrix = sSpriteResourceHandles[sprite - gSprites].matrix;
 
     if (matrix < OAM_MATRIX_COUNT)
         return matrix;
-#endif
     return sprite->oam.matrixNum;
 }
 
@@ -1514,11 +1393,9 @@ void SetSpriteMatrixHandle(struct Sprite *sprite, u8 matrix)
     if (sprite == &gSprites[MAX_SPRITES] || matrix >= OAM_MATRIX_COUNT)
         return;
 
-#ifdef PLATFORM_SDL2
     sSpriteResourceHandles[sprite - gSprites].matrix = matrix;
     if (matrix >= LEGACY_OAM_MATRIX_COUNT)
         return;
-#endif
     sprite->oam.matrixNum = matrix;
 }
 
@@ -1528,9 +1405,7 @@ void AdoptSpriteMatrixHandle(struct Sprite *sprite, u8 matrix)
         return;
 
     SetSpriteMatrixHandle(sprite, matrix);
-#ifdef PLATFORM_SDL2
     sSpriteResourceHandles[sprite - gSprites].ownsMatrix = TRUE;
-#endif
 }
 
 // Used to shift a sprite's position as it scales.
@@ -1752,7 +1627,6 @@ void ChangeSpriteAffineAnimIfDifferent(struct Sprite *sprite, u8 animNum)
 
 void SetSpriteSheetTileOffset(struct Sprite *sprite, s16 tileOffset)
 {
-#ifdef PLATFORM_SDL2
     if (sprite == &gSprites[MAX_SPRITES])
         return;
 
@@ -1770,7 +1644,6 @@ void SetSpriteSheetTileOffset(struct Sprite *sprite, s16 tileOffset)
 
     handles->tile = handles->tileBase + tileOffset;
     handles->tileBank = handles->tileBase / LEGACY_OBJ_TILE_COUNT;
-#endif
     sprite->oam.tileNum = sprite->sheetTileStart + tileOffset;
 }
 
@@ -1779,7 +1652,6 @@ void OffsetSpriteTile(struct Sprite *sprite, s32 offset)
     if (sprite == &gSprites[MAX_SPRITES])
         return;
 
-#ifdef PLATFORM_SDL2
     struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
 
     if (handles->tile < TOTAL_OBJ_TILE_COUNT)
@@ -1791,7 +1663,6 @@ void OffsetSpriteTile(struct Sprite *sprite, s32 offset)
         sprite->oam.tileNum = localTile;
         return;
     }
-#endif
     sprite->oam.tileNum += offset;
 }
 
@@ -1801,7 +1672,6 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
 
     if (sprite == &gSprites[MAX_SPRITES] || !sprite->inUse)
         return NULL;
-#ifdef PLATFORM_SDL2
     const struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
     u32 bankStart = (u32)handles->tileBank * LEGACY_OBJ_TILE_COUNT;
     u32 bankEnd = bankStart + LEGACY_OBJ_TILE_COUNT;
@@ -1813,9 +1683,6 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
     if (handles->dynamicTileCount != 0
      && (tile < handles->tileBase || tile + count > (u32)handles->tileBase + handles->dynamicTileCount))
         return NULL;
-#else
-    tile = (u32)sprite->oam.tileNum + offset;
-#endif
     if (tile >= TOTAL_OBJ_TILE_COUNT || count > TOTAL_OBJ_TILE_COUNT - tile)
         return NULL;
     return (u8 *)OBJ_VRAM0 + tile * TILE_SIZE_4BPP;
@@ -1838,9 +1705,7 @@ void ResetAffineAnimData(void)
 
     gAffineAnimsDisabled = FALSE;
     sOamMatrixAllocBitmap = 0;
-#ifdef PLATFORM_SDL2
     sReservedOamMatrices = 0;
-#endif
 
     ResetOamMatrices();
 
@@ -1848,7 +1713,6 @@ void ResetAffineAnimData(void)
         AffineAnimStateReset(i);
 }
 
-#ifdef PLATFORM_SDL2
 static OamMatrixBitmap GetOamMatrixRangeMask(u8 first, u8 count)
 {
     OamMatrixBitmap mask = 0;
@@ -1875,15 +1739,12 @@ void ReleaseOamMatrices(u8 first, u8 count)
 {
     sReservedOamMatrices &= ~GetOamMatrixRangeMask(first, count);
 }
-#endif
 
 u8 AllocOamMatrix(void)
 {
     u8 i;
     OamMatrixBitmap occupied = sOamMatrixAllocBitmap;
-#ifdef PLATFORM_SDL2
     occupied |= sReservedOamMatrices;
-#endif
 
     for (i = 0; i < OAM_MATRIX_COUNT; i++)
     {
@@ -1907,10 +1768,8 @@ void FreeOamMatrix(u8 matrixNum)
         return;
 
     bit = (OamMatrixBitmap)1 << matrixNum;
-#ifdef PLATFORM_SDL2
     if (!(sOamMatrixAllocBitmap & bit) || (sReservedOamMatrices & bit))
         return;
-#endif
     sOamMatrixAllocBitmap &= ~bit;
     SetOamMatrix(matrixNum, 0x100, 0, 0, 0x100);
 }
@@ -1922,7 +1781,6 @@ bool8 InitSpriteAffineAnim(struct Sprite *sprite)
     if (sprite == &gSprites[MAX_SPRITES])
         return FALSE;
 
-#ifdef PLATFORM_SDL2
     const struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
     if (handles->ownsMatrix && handles->matrix < OAM_MATRIX_COUNT)
     {
@@ -1930,7 +1788,6 @@ bool8 InitSpriteAffineAnim(struct Sprite *sprite)
         SetOamMatrix(matrixNum, 0x100, 0, 0, 0x100);
     }
     else
-#endif
     {
         matrixNum = AllocOamMatrix();
     }
@@ -1993,9 +1850,7 @@ void FreeSpriteTilesByTag(u16 tag)
         start = sSpriteTileRanges[index][0];
         count = sSpriteTileRanges[index][1];
 
-#ifdef PLATFORM_SDL2
         CancelObjCopiesToTileRange(start, start + count);
-#endif
         for (i = start; i < start + count; i++)
             FREE_SPRITE_TILE(i);
 
@@ -2121,34 +1976,26 @@ u8 IndexOfSpritePaletteTag(u16 tag)
 
 u8 GetSpritePaletteHandle(const struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     if (sprite == &gSprites[MAX_SPRITES])
         return 0xFF;
     return sSpriteResourceHandles[sprite - gSprites].palette;
-#else
-    return sprite->oam.paletteNum;
-#endif
 }
 
 void SetSpritePaletteHandle(struct Sprite *sprite, u8 palette)
 {
-#ifdef PLATFORM_SDL2
     if (sprite == &gSprites[MAX_SPRITES] || palette >= OBJ_PALETTE_COUNT)
         return;
 
     sSpriteResourceHandles[sprite - gSprites].palette = palette;
     if (palette >= LEGACY_OBJ_PALETTE_COUNT)
         return;
-#endif
     sprite->oam.paletteNum = palette;
 }
 
 void SetSpritePaletteFromTag(struct Sprite *sprite, u16 tag)
 {
-#ifdef PLATFORM_SDL2
     if (tag == TAG_NONE)
         return;
-#endif
     SetSpritePaletteHandle(sprite, IndexOfSpritePaletteTag(tag));
 }
 
@@ -2156,10 +2003,8 @@ void SetOamPaletteFromTag(struct OamData *oam, u16 tag)
 {
     u8 palette = IndexOfSpritePaletteTag(tag);
 
-#ifdef PLATFORM_SDL2
     if (tag == TAG_NONE || palette >= LEGACY_OBJ_PALETTE_COUNT)
         return;
-#endif
     oam->paletteNum = palette;
 }
 
@@ -2184,7 +2029,6 @@ void SetSubspriteTables(struct Sprite *sprite, const struct SubspriteTable *subs
     sprite->subspriteMode = SUBSPRITES_ON;
 }
 
-#ifdef PLATFORM_SDL2
 static void SetOamBufferSpriteHandles(u8 slot, const struct Sprite *sprite, u16 tileOffset)
 {
     const struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
@@ -2204,22 +2048,17 @@ static void SetOamBufferSpriteHandles(u8 slot, const struct Sprite *sprite, u16 
         gMain.oamBuffer[slot].affineParam = OAM_AFFINE_HANDLE_TAG | matrix;
     }
 }
-#endif
 
 bool8 AddSpriteToOamBuffer(struct Sprite *sprite, u8 *oamIndex)
 {
-#ifdef PLATFORM_SDL2
     SkipReservedOamSlots(oamIndex);
-#endif
     if (*oamIndex >= gOamLimit)
         return TRUE;
 
     if (!sprite->subspriteTables || sprite->subspriteMode == SUBSPRITES_OFF)
     {
         gMain.oamBuffer[*oamIndex] = sprite->oam;
-#ifdef PLATFORM_SDL2
         SetOamBufferSpriteHandles(*oamIndex, sprite, 0);
-#endif
         (*oamIndex)++;
         return FALSE;
     }
@@ -2243,9 +2082,7 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
     if (!subspriteTable || !subspriteTable->subsprites)
     {
         *destOam = *oam;
-#ifdef PLATFORM_SDL2
         SetOamBufferSpriteHandles(*oamIndex, sprite, 0);
-#endif
         (*oamIndex)++;
         return FALSE;
     }
@@ -2263,14 +2100,12 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
         subspriteCount = subspriteTable->subspriteCount;
         hFlip = ((s32)oam->matrixNum >> 3) & 1;
         vFlip = ((s32)oam->matrixNum >> 4) & 1;
-#ifdef PLATFORM_SDL2
         // In affine mode these bits are part of the matrix selector.
         if (oam->affineMode & ST_OAM_AFFINE_ON_MASK)
         {
             hFlip = FALSE;
             vFlip = FALSE;
         }
-#endif
         baseX = oam->x - sprite->centerToCornerVecX;
         baseY = oam->y - sprite->centerToCornerVecY;
 
@@ -2280,16 +2115,10 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
             u16 y;
             struct OamData *entry;
 
-#ifdef PLATFORM_SDL2
             SkipReservedOamSlots(oamIndex);
-#endif
             if (*oamIndex >= gOamLimit)
                 return TRUE;
-#ifdef PLATFORM_SDL2
             entry = &gMain.oamBuffer[*oamIndex];
-#else
-            entry = &destOam[i];
-#endif
 
             x = subspriteTable->subsprites[i].x;
             y = subspriteTable->subsprites[i].y;
@@ -2318,9 +2147,7 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
             entry->x = (s16)baseX + (s16)x;
             entry->y = baseY + y;
             entry->tileNum = tileNum + subspriteTable->subsprites[i].tileOffset;
-#ifdef PLATFORM_SDL2
             SetOamBufferSpriteHandles(*oamIndex, sprite, subspriteTable->subsprites[i].tileOffset);
-#endif
 
             if (sprite->subspriteMode != SUBSPRITES_IGNORE_PRIORITY)
                 entry->priority = subspriteTable->subsprites[i].priority;

@@ -27,9 +27,7 @@
 #include "trig.h"
 #include "tv.h"
 #include "window.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 #include "constants/coins.h"
 #include "constants/rgb.h"
 #include "constants/roulette.h"
@@ -1044,10 +1042,8 @@ static const struct YesNoFuncTable sYesNoTable_KeepPlaying =
 static void CB2_Roulette(void)
 {
     RunTasks();
-#ifdef PORTABLE
     if (sRoulette == NULL)
         return;
-#endif
     AnimateSprites();
     BuildOamBuffer();
     if (sRoulette->flashUtil.enabled)
@@ -1184,9 +1180,7 @@ static void CB2_LoadRoulette(void)
         SetVBlankCallback(NULL);
         ScanlineEffect_Stop();
         SetVBlankHBlankCallbacksToNull();
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         ResetVramOamAndBgCntRegs();
         ResetAllBgsCoordinates();
         break;
@@ -1983,18 +1977,12 @@ static void ExitRoulette(u8 taskId)
 static void ReturnFromRoulette(void)
 {
     SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
     {
         SetMainCallback2(ReturnFromRoulette);
         return;
     }
-#else
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
     ResetVramOamAndBgCntRegs();
     ResetAllBgsCoordinates();
@@ -2005,9 +1993,7 @@ static void ReturnFromRoulette(void)
     ResetPaletteFade();
     ResetSpriteData();
     FreeRoulette();
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     gFieldCallback = FieldCB_ContinueScriptHandleMusic;
     SetMainCallback2(CB2_ReturnToField);
 }

@@ -27,9 +27,7 @@
 #include "trig.h"
 #include "pokemon.h"
 #include "pokemon_jump.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 #include "constants/rgb.h"
 #include "constants/songs.h"
 #include "constants/items.h"
@@ -562,25 +560,16 @@ static void CB2_ExitPokemonJump(void)
 {
     MainCallback exitCallback = sPokemonJump->exitCallback;
 
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
         return;
-#endif
     SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifndef PLATFORM_SDL2
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     FreeWindowsAndDigitObj();
     UnsetBgTilemapBuffer(BG_INTERFACE);
     ResetTasks();
     FREE_AND_SET_NULL(sPokemonJump);
     sPokemonJumpGfx = NULL;
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     SetMainCallback2(exitCallback);
 }
 
@@ -3197,9 +3186,7 @@ static void LoadPokeJumpGfx(void)
     switch (sPokemonJumpGfx->mainState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
         InitWindows(sWindowTemplates);

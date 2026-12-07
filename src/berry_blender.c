@@ -34,9 +34,7 @@
 #include "new_game.h"
 #include "save.h"
 #include "strings.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 #include "constants/game_stat.h"
 #include "constants/items.h"
 #include "constants/rgb.h"
@@ -948,9 +946,7 @@ static void UpdateHitPitch(void)
 static void VBlankCB_BerryBlender(void)
 {
     SetBgPos();
-#ifdef PORTABLE
     if (sBerryBlender != NULL)
-#endif
     SetBgAffine(2, sBerryBlender->bgAffineSrc.texX, sBerryBlender->bgAffineSrc.texY,
                 sBerryBlender->bgAffineSrc.scrX, sBerryBlender->bgAffineSrc.scrY,
                 sBerryBlender->bgAffineSrc.sx, sBerryBlender->bgAffineSrc.sy,
@@ -1050,23 +1046,14 @@ static void InitBerryBlenderWindows(void)
 
 static bool8 ReleaseBlenderDisplay(void)
 {
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
         return FALSE;
-#endif
     SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifndef PLATFORM_SDL2
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     FreeAllWindowBuffers();
     UnsetBgTilemapBuffer(2);
     UnsetBgTilemapBuffer(1);
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     return TRUE;
 }
 
@@ -1097,9 +1084,7 @@ static void CB2_LoadBerryBlender(void)
         ResetSpriteData();
         FreeAllSpritePalettes();
         SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(1, sBgTemplates, ARRAY_COUNT(sBgTemplates));
         SetBgTilemapBuffer(1, sBerryBlender->tilemapBuffers[0]);
@@ -1526,9 +1511,7 @@ static void CB2_StartBlenderLink(void)
 
 static void InitBlenderBgs(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
 
     ResetSpriteData();
@@ -2966,9 +2949,6 @@ static void CB2_CheckPlayAgainLink(void)
     }
 
     ProcessLinkPlayerCmds();
-#ifndef PORTABLE
-    Blender_DummiedOutFunc(sBerryBlender->bg_X, sBerryBlender->bg_Y);
-#endif
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
@@ -3023,9 +3003,6 @@ static void CB2_CheckPlayAgainLocal(void)
     }
 
     ProcessLinkPlayerCmds();
-#ifndef PORTABLE
-    Blender_DummiedOutFunc(sBerryBlender->bg_X, sBerryBlender->bg_Y);
-#endif
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
@@ -3188,10 +3165,8 @@ static void UpdateBlenderCenter(void)
 
 static void SetBgPos(void)
 {
-#ifdef PORTABLE
     if (!sBerryBlender)
         return;
-#endif
     SetGpuReg(REG_OFFSET_BG1HOFS, sBerryBlender->bg_X);
     SetGpuReg(REG_OFFSET_BG1VOFS, sBerryBlender->bg_Y);
 
@@ -3385,10 +3360,8 @@ static void UpdateProgressBar(u16 value, u16 limit)
         vram[11 + i] = PROGRESS_BAR_EMPTY_TOP;
         vram[43 + i] = PROGRESS_BAR_EMPTY_BOTTOM;
     }
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange(vram + 11, i * sizeof(*vram));
     InvalidateBgTilemapVramRange(vram + 43, i * sizeof(*vram));
-#endif
 }
 
 static u32 ArrowSpeedToRPM(u16 speed)
@@ -3417,10 +3390,8 @@ static void UpdateRPM(u16 speed)
     *((u16 *)(BG_SCREEN_ADDR(12) + 0x45C)) = digits[2] + RPM_DIGIT;
     *((u16 *)(BG_SCREEN_ADDR(12) + 0x460)) = digits[1] + RPM_DIGIT;
     *((u16 *)(BG_SCREEN_ADDR(12) + 0x462)) = digits[0] + RPM_DIGIT;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange((void *)(BG_SCREEN_ADDR(12) + 0x458), 3 * sizeof(u16));
     InvalidateBgTilemapVramRange((void *)(BG_SCREEN_ADDR(12) + 0x460), 2 * sizeof(u16));
-#endif
 }
 
 // Passed a pointer to the bg x/y
@@ -3493,10 +3464,8 @@ static bool8 UpdateBlenderLandScreenShake(void)
 
 static void SpriteCB_PlayerArrow(struct Sprite *sprite)
 {
-#ifdef PORTABLE
     if (!sBerryBlender)
         return;
-#endif
     sprite->x2 = -(sBerryBlender->bg_X);
     sprite->y2 = -(sBerryBlender->bg_Y);
 }

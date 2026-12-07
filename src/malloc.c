@@ -4,9 +4,6 @@
 static void *sHeapStart;
 static u32 sHeapSize;
 
-#ifndef PORTABLE
-ALIGNED(4) EWRAM_DATA u8 gHeap[HEAP_SIZE] = {0};
-#endif
 
 #define MALLOC_SYSTEM_ID 0xA3A3
 
@@ -207,14 +204,12 @@ void Free(void *pointer)
     FreeInternal(sHeapStart, pointer);
 }
 
-#ifdef PLATFORM_SDL2
 u32 GetAllocatedBlockSize(const void *pointer)
 {
     const struct MemBlock *block = (const struct MemBlock *)((const u8 *)pointer - sizeof(*block));
 
     return block->size;
 }
-#endif
 
 bool32 CheckMemBlock(void *pointer)
 {

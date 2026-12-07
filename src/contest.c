@@ -1035,13 +1035,11 @@ void LoadContestBgAfterMoveAnim(void)
     LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
     CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
     CopyBgTilemapBufferToVram(3);
-#ifdef PLATFORM_SDL2
     // Move backgrounds can replace the audience graphics and BG3 configuration.
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0)
                                 | BGCNT_SCREENBASE(26) | BGCNT_TXT256x256 | BGCNT_WRAP);
     gBattle_BG3_X = 0;
     gBattle_BG3_Y = 0;
-#endif
     LoadCompressedPalette(gContestInterfaceAudiencePalette, BG_PLTT_OFFSET, BG_PLTT_SIZE);
     LoadContestPalettes();
     for (i = 0; i < CONTESTANT_COUNT; i++)
@@ -1179,9 +1177,7 @@ void CB2_StartContest(void)
     switch (gMain.state)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         sContestBgCopyFlags = 0;
         AllocContestResources();
         AllocateMonSpritesGfx();
@@ -2762,9 +2758,7 @@ static void Task_ContestReturnToField(u8 taskId)
         FreeAllWindowBuffers();
         FreeContestResources();
         FreeMonSpritesGfx();
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(CB2_ReturnToField);
     }
 }
@@ -4038,9 +4032,7 @@ static void Task_FlashJudgeAttentionEye(u8 taskId)
              || gTasks[taskId].data[offset + 0] == 0)
                 gTasks[taskId].data[offset + 1] ^= 1;
 
-#ifdef PORTABLE
             if (gContestResources != NULL)
-#endif
             BlendPalette(BG_PLTT_ID(5 + eContest.prevTurnOrder[i]) + 6, 2, gTasks[taskId].data[offset + 0], RGB(31, 31, 18));
         }
     }

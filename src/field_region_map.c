@@ -100,9 +100,7 @@ void FieldInitRegionMap(MainCallback callback)
     }
 
     SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     sFieldRegionMapHandler->state = 0;
     sFieldRegionMapHandler->callback = callback;
     SetMainCallback2(MCB2_InitRegionMapRegisters);
@@ -201,9 +199,7 @@ static void FieldUpdateRegionMap(void)
             if (!gPaletteFade.active)
             {
                 FreeRegionMapIconResources();
-#ifdef PLATFORM_SDL2
                 SetFrameViewToGbaSize(FALSE);
-#endif
                 SetMainCallback2(sFieldRegionMapHandler->callback);
                 TRY_FREE_AND_SET_NULL(sFieldRegionMapHandler);
                 FreeAllWindowBuffers();

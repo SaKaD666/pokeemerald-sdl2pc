@@ -807,11 +807,7 @@ void AnimTask_ThrowBall_StandingTrainer(u8 taskId)
 
     ballId = ItemIdToBallId(gLastUsedItem);
     subpriority = GetBattlerSpriteSubpriority(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)) + 1;
-#ifdef PLATFORM_SDL2
     spriteId = CreateSprite(&gBallSpriteTemplates[ballId], x + 32, (y | 80) + BATTLE_PLAYER_MON_Y_SHIFT, subpriority);
-#else
-    spriteId = CreateSprite(&gBallSpriteTemplates[ballId], x + 32, y | 80, subpriority);
-#endif
     gSprites[spriteId].sDuration = 34;
     gSprites[spriteId].sTargetX = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X);
     gSprites[spriteId].sTargetY = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y) - 16;
@@ -1578,11 +1574,7 @@ static void LoadBallParticleGfx(u8 ballId)
     }
 }
 
-#ifdef PLATFORM_SDL2
 u8 AnimateBallOpenParticles(u16 x, u8 y, u8 priority, u8 subpriority, u8 ballId)
-#else
-u8 AnimateBallOpenParticles(u8 x, u8 y, u8 priority, u8 subpriority, u8 ballId)
-#endif
 {
     u8 taskId;
 

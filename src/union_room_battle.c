@@ -32,12 +32,8 @@ static const struct BgTemplate sBgTemplates[] = {
     {
         .bg = 0,
         .charBaseIndex = 3,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1
-#else
-        .mapBaseIndex = 31
-#endif
     }
 };
 
@@ -45,13 +41,8 @@ static const struct WindowTemplate sWindowTemplates[] = {
     {
         .bg = 0,
         .tilemapLeft = 3,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 17,
         .width = 34,
-#else
-        .tilemapTop = 15,
-        .width = 24,
-#endif
         .height = 4,
         .paletteNum = 14,
         .baseBlock = 0x014
@@ -139,11 +130,7 @@ void CB2_UnionRoomBattle(void)
         ClearWindowTilemap(0);
         FillWindowPixelBuffer(0, PIXEL_FILL(0));
         FillWindowPixelBuffer(0, PIXEL_FILL(1));
-#ifdef PLATFORM_SDL2
         FillBgTilemapBufferRect(0, 0, 0, 0, 64, 32, 0xF);
-#else
-        FillBgTilemapBufferRect(0, 0, 0, 0, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT, 0xF);
-#endif
         LoadUserWindowBorderGfx(0, 1, BG_PLTT_ID(13));
         LoadUserWindowBorderGfx_(0, 1, BG_PLTT_ID(13));
         Menu_LoadStdPal();

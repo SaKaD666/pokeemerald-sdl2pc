@@ -38,12 +38,10 @@ struct BattleBackground
 // .rodata
 static const u16 sUnrefArray[] = {0x0300, 0x0000}; //OamData?
 
-#ifdef PLATFORM_SDL2
 static u16 sBattleActionMenuTopRows[3][40];
 static bool8 sBattleActionMenuTopRowHidden;
 static u16 sBattleMoveMenuTopRows[6][40];
 static bool8 sBattleMoveMenuTopRowHidden;
-#endif
 
 static const struct OamData sVsLetter_V_OamData =
 {
@@ -134,11 +132,7 @@ const struct BgTemplate gBattleBgTemplates[] =
         .bg = 0,
         .charBaseIndex = 0,
         .mapBaseIndex = 24,
-#ifdef PLATFORM_SDL2
         .screenSize = 3,
-#else
-        .screenSize = 2,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -147,12 +141,8 @@ const struct BgTemplate gBattleBgTemplates[] =
         .bg = 1,
         .charBaseIndex = 1,
         .mapBaseIndex = 28,
-#ifdef PLATFORM_SDL2
         // 64x32 is wide enough for SDL2 while keeping BG2's map at block 30 separate.
         .screenSize = 1,
-#else
-        .screenSize = 2,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -779,7 +769,6 @@ static void LoadBattleTerrainTilemap(const void *source)
     u16 *tilemap = (u16 *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE);
 
     LZDecompressVram(source, tilemap);
-#ifdef PLATFORM_SDL2
     // Block 27 contains the same neutral terrain without either platform.
     // Read each platform row before writing a destination that overlaps it.
     u16 playerPlatform[2][16];
@@ -814,10 +803,8 @@ static void LoadBattleTerrainTilemap(const void *source)
 
     CpuCopy16(playerPlatform[0], tilemap + (12 + playerPlatformTileRowShift) * 32 + BATTLE_PLAYER_PLATFORM_SHIFT / 8, sizeof(playerPlatform[0]));
     CpuCopy16(playerPlatform[1], tilemap + (13 + playerPlatformTileRowShift) * 32 + BATTLE_PLAYER_PLATFORM_SHIFT / 8, sizeof(playerPlatform[1]));
-#endif
 }
 
-#ifdef PLATFORM_SDL2
 void DrawCaughtMonBattleBackground(void)
 {
     u16 *tilemap = (u16 *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE);
@@ -832,7 +819,6 @@ void DrawCaughtMonBattleBackground(void)
         CpuFill16(neutral, tilemap + 1024 + y * 32, 32 * sizeof(*tilemap));
     }
 }
-#endif
 
 void DrawMainBattleBackground(void)
 {
@@ -937,7 +923,6 @@ void DrawMainBattleBackground(void)
 
 static void LoadBattleTextboxTilemap(void)
 {
-#ifdef PLATFORM_SDL2
     u16 *tilemap = GetBgTilemapBuffer(0);
 
     if (tilemap == NULL)
@@ -1044,13 +1029,9 @@ static void LoadBattleTextboxTilemap(void)
             rightBlockRow[x] = originalRow[17];
         rightBlockRow[7] = originalRow[29];
     }
-#else
-    CopyToBgTilemapBuffer(0, gBattleTextboxTilemap, 0, 0);
-#endif
     CopyBgTilemapBufferToVram(0);
 }
 
-#ifdef PLATFORM_SDL2
 static void RestoreBattleBg0Rows(u16 *tilemap, u16 startY, const u16 (*savedRows)[40], u16 rowCount)
 {
     u16 row;
@@ -1173,7 +1154,6 @@ void BattleMoveMenuPrepareViewport(void)
     CopyBgTilemapBufferToVram(0);
     ProcessDma3Requests();
 }
-#endif
 
 void LoadBattleTextboxAndBackground(void)
 {

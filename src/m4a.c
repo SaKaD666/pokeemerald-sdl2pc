@@ -1,7 +1,6 @@
 #include "global.h"
 #include "gba/m4a_internal.h"
 
-#ifdef PORTABLE
 #include "cgb_audio.h"
 void RunMixerFrame(void);
 
@@ -9,30 +8,10 @@ static inline void M4ATrackStop(struct MusicPlayerInfo *mplayInfo, struct MusicP
 {
     TrackStop((struct MP2KPlayerState *)mplayInfo, (struct MP2KTrack *)track);
 }
-#endif
 
 extern const u8 gCgb3Vol[];
 
-#ifndef PORTABLE
-#define BSS_CODE __attribute__((section(".bss.code")))
 
-BSS_CODE ALIGNED(4) char SoundMainRAM_Buffer[0x800] = {0};
-#endif
-
-#ifndef PORTABLE
-COMMON_DATA struct SoundInfo gSoundInfo = {0};
-COMMON_DATA struct PokemonCrySong gPokemonCrySongs[MAX_POKEMON_CRIES] = {0};
-COMMON_DATA struct MusicPlayerInfo gPokemonCryMusicPlayers[MAX_POKEMON_CRIES] = {0};
-COMMON_DATA struct MusicPlayerInfo gMPlayInfo_BGM = {0};
-COMMON_DATA MPlayFunc gMPlayJumpTable[36] = {0};
-COMMON_DATA struct CgbChannel gCgbChans[4] = {0};
-COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE1 = {0};
-COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE2 = {0};
-COMMON_DATA struct MusicPlayerTrack gPokemonCryTracks[MAX_POKEMON_CRIES * 2] = {0};
-COMMON_DATA struct PokemonCrySong gPokemonCrySong = {0};
-COMMON_DATA u8 gMPlayMemAccArea[0x10] = {0};
-COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE3 = {0};
-#else
 struct SoundInfo gSoundInfo;
 struct PokemonCrySong gPokemonCrySongs[MAX_POKEMON_CRIES];
 struct MusicPlayerInfo gPokemonCryMusicPlayers[MAX_POKEMON_CRIES];
@@ -50,13 +29,10 @@ struct MusicPlayerTrack gMPlayTrack_SE2[9];
 struct MusicPlayerTrack gMPlayTrack_SE3[1];
 u8 gMPlayMemAccArea[0x10];
 
-#ifdef PORTABLE
 bool8 gSoundInit = FALSE;
-#endif
 
 void MP2K_event_nxx();
 void MP2KPlayerMain();
-#endif
 
 u32 MidiKeyToFreq(struct WaveData *wav, u8 key, u8 fineAdjust)
 {
@@ -108,9 +84,6 @@ void MPlayFadeOut(struct MusicPlayerInfo *mplayInfo, u16 speed)
 void m4aSoundInit(void)
 {
     s32 i;
-#ifndef PORTABLE
-    CpuCopy32((void *)((s32)SoundMainRAM & ~1), SoundMainRAM_Buffer, sizeof(SoundMainRAM_Buffer));
-#endif
 
     SoundInit(&gSoundInfo);
     MPlayExtender(gCgbChans);
@@ -137,18 +110,12 @@ void m4aSoundInit(void)
         track->chan = 0;
     }
 
-#ifdef PORTABLE
     gSoundInit = TRUE;
-#endif
 }
 
 void m4aSoundMain(void)
 {
-#ifndef PORTABLE
-    SoundMain();
-#else
     RunMixerFrame();
-#endif
 }
 
 void m4aSongNumStart(u16 n)
@@ -321,12 +288,10 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     REG_NR30 = 0;
     REG_NR50 = 0x77;
 
-    #ifdef PORTABLE
     for(u8 i = 0; i < 4; i++){
         cgb_set_envelope(i, 8);
         cgb_trigger_note(i);
     }
-    #endif
     soundInfo = SOUND_INFO_PTR;
 
     ident = soundInfo->ident;
@@ -337,17 +302,6 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     soundInfo->ident++;
 
 #if __STDC_VERSION__ < 202311L
-    #ifndef PORTABLE
-        gMPlayJumpTable[8] = ply_memacc;
-        gMPlayJumpTable[17] = ply_lfos;
-        gMPlayJumpTable[19] = ply_mod;
-        gMPlayJumpTable[28] = ply_xcmd;
-        gMPlayJumpTable[29] = ply_endtie;
-        gMPlayJumpTable[30] = SampleFreqSet;
-        gMPlayJumpTable[31] = TrackStop;
-        gMPlayJumpTable[32] = FadeOutBody;
-        gMPlayJumpTable[33] = TrkVolPitSet;
-    #else
         gMPlayJumpTable[8] = ply_memacc;
         gMPlayJumpTable[17] = MP2K_event_lfos;
         gMPlayJumpTable[19] = MP2K_event_mod;
@@ -357,7 +311,6 @@ void MPlayExtender(struct CgbChannel *cgbChans)
         gMPlayJumpTable[31] = TrackStop;
         gMPlayJumpTable[32] = FadeOutBody;
         gMPlayJumpTable[33] = TrkVolPitSet;
-    #endif
 #else
     gMPlayJumpTable[8] = (void (*)(...))ply_memacc;
     gMPlayJumpTable[17] = (void (*)(...))ply_lfos;
@@ -390,12 +343,6 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     soundInfo->ident = ident;
 }
 
-#ifndef PORTABLE
-static void UNUSED MusicPlayerJumpTableCopy(void)
-{
-    asm("swi 0x2A");
-}
-#endif
 
 void ClearChain(void *x)
 {
@@ -439,23 +386,13 @@ void SoundInit(struct SoundInfo *soundInfo)
                    | SOUND_ALL_MIX_FULL;
     REG_SOUNDBIAS_H = (REG_SOUNDBIAS_H & 0x3F) | 0x40;
 
-    #ifndef PORTABLE
-    REG_DMA1SAD = (s32)soundInfo->pcmBuffer;
-    REG_DMA1DAD = (s32)&REG_FIFO_A;
-    REG_DMA2SAD = (s32)soundInfo->pcmBuffer + PCM_DMA_BUF_SIZE;
-    REG_DMA2DAD = (s32)&REG_FIFO_B;
-    #endif
 
     SOUND_INFO_PTR = soundInfo;
     CpuFill32(0, soundInfo, sizeof(struct SoundInfo));
 
     soundInfo->maxChans = 8;
     soundInfo->masterVolume = 15;
-#ifndef PORTABLE
-    soundInfo->plynote = ply_note;
-#else
     soundInfo->plynote = MP2K_event_nxx;
-#endif
     soundInfo->CgbSound = DummyFunc;
     soundInfo->CgbOscOff = (CgbOscOffFunc)DummyFunc;
     soundInfo->MidiKeyToCgbFreq = (MidiKeyToCgbFreqFunc)DummyFunc;
@@ -476,24 +413,12 @@ void SampleFreqSet(u32 freq)
 
     freq = (freq & 0xF0000) >> 16;
     soundInfo->freq = freq;
-#ifndef PORTABLE
-    soundInfo->pcmSamplesPerVBlank = gPcmSamplesPerVBlankTable[freq - 1];
-#else
     soundInfo->pcmSamplesPerVBlank = 800;
-#endif
     soundInfo->pcmDmaPeriod = PCM_DMA_BUF_SIZE / soundInfo->pcmSamplesPerVBlank;
 
-#ifndef PORTABLE
-    // LCD refresh rate 59.7275Hz
-    soundInfo->pcmFreq = (597275 * soundInfo->pcmSamplesPerVBlank + 5000) / 10000;
-
-    // CPU frequency 16.78Mhz
-    soundInfo->divFreq = (16777216 / soundInfo->pcmFreq + 1) >> 1;
-#else
     soundInfo->pcmFreq = 60.0f * soundInfo->pcmSamplesPerVBlank;
 
     soundInfo->divFreq = 1.0f / soundInfo->pcmFreq;
-#endif
 
     // Turn off timer 0.
     REG_TM0CNT_H = 0;
@@ -502,13 +427,6 @@ void SampleFreqSet(u32 freq)
     REG_TM0CNT_L = -(280896 / soundInfo->pcmSamplesPerVBlank);
 
     m4aSoundVSyncOn();
-#ifndef PORTABLE
-    while (*(vu8 *)REG_ADDR_VCOUNT == 159)
-        ;
-
-    while (*(vu8 *)REG_ADDR_VCOUNT != 159)
-        ;
-#endif
     REG_TM0CNT_H = TIMER_ENABLE | TIMER_1CLK;
 }
 
@@ -684,13 +602,8 @@ void MPlayOpen(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track
         // NULL assignment semantically useless, but required for match
         soundInfo->MPlayMainHead = NULL;
     }
-#ifndef PORTABLE
-    soundInfo->musicPlayerHead = mplayInfo;
-    soundInfo->MPlayMainHead = MPlayMain;
-#else
     soundInfo->musicPlayerHead = mplayInfo;
     soundInfo->MPlayMainHead = MP2KPlayerMain;
-#endif
     soundInfo->ident = ID_NUMBER;
     mplayInfo->ident = ID_NUMBER;
 }
@@ -749,9 +662,7 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
             m4aSoundMode(songHeader->reverb);
 
         mplayInfo->ident = ID_NUMBER;
-    #ifdef PORTABLE
         mplayInfo->hasBeenRanOnce = FALSE;
-    #endif
     }
 }
 
@@ -963,10 +874,8 @@ void CgbOscOff(u8 chanNum)
         REG_NR42 = 8;
         REG_NR44 = 0x80;
     }
-    #ifdef PORTABLE
         cgb_set_envelope(chanNum - 1, 8);
         cgb_trigger_note(chanNum - 1);
-    #endif
 }
 
 static inline int CgbPan(struct CgbChannel *chan)
@@ -1090,9 +999,7 @@ void CgbSound(void)
                 {
                 case 1:
                     *nrx0ptr = channels->sweep;
-                    #ifdef PORTABLE
                         cgb_set_sweep(channels->sweep);
-                    #endif
                     // fallthrough
                 case 2:
                     *nrx1ptr = ((uintptr_t)channels->wavePointer << 6) + channels->length;
@@ -1106,9 +1013,7 @@ void CgbSound(void)
                         REG_WAVE_RAM2 = channels->wavePointer[2];
                         REG_WAVE_RAM3 = channels->wavePointer[3];
                         channels->currentPointer = channels->wavePointer;
-                        #ifdef PORTABLE
                             cgb_set_wavram();
-                        #endif
                     }
                     *nrx0ptr = 0;
                     *nrx1ptr = channels->length;
@@ -1128,9 +1033,7 @@ void CgbSound(void)
                         channels->n4 = 0x00;
                     break;
                 }
-                #ifdef PORTABLE
                     cgb_set_length(ch - 1, channels->length);
-                #endif
                 channels->envelopeCounter = channels->attack;
                 if ((s8)(channels->attack & mask))
                 {
@@ -1327,11 +1230,9 @@ void CgbSound(void)
                 if (ch == 1 && !(*nrx0ptr & 0x08))
                     *nrx4ptr = channels->n4 | 0x80;
             }
-            #ifdef PORTABLE
                 cgb_set_envelope(ch - 1, *nrx2ptr);
                 cgb_toggle_length(ch - 1, (*nrx4ptr & 0x40));
                 cgb_trigger_note(ch - 1);
-            #endif
         }
 
     channel_complete:

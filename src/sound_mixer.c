@@ -1,12 +1,9 @@
-#ifdef PORTABLE
 #include "global.h"
 #include "music_player.h"
 #include "sound_mixer.h"
 #include "mp2k_common.h"
 
-#ifdef PORTABLE
     #include "cgb_audio.h"
-#endif
 
 static inline void GenerateAudio(struct SoundMixerState *mixer, struct MixerSource *chan, struct WaveData2 *wav, float *outBuffer, u16 samplesPerFrame, float sampleRateReciprocal);
 void SampleMixer(struct SoundMixerState *mixer, u32 scanlineLimit, u16 samplesPerFrame, float *outBuffer, u8 dmaCounter, u16 maxBufSize);
@@ -47,9 +44,7 @@ void RunMixerFrame(void) {
     
     //MixerRamFunc mixerRamFunc = ((MixerRamFunc)MixerCodeBuffer);
     SampleMixer(mixer, maxScanlines, samplesPerFrame, outBuffer, dmaCounter, MIXED_AUDIO_BUFFER_SIZE);
-    #ifdef PORTABLE
         cgb_audio_generate(samplesPerFrame, outBuffer);
-    #endif
 }
 
 
@@ -491,4 +486,3 @@ static s8 sub_82DF758(struct MixerSource *chan, u32 current) {
     }
     return gBDPCMBlockBuffer[current & 63]; // index same as current % 64
 }
-#endif //PORTABLE

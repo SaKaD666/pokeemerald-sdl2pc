@@ -506,9 +506,7 @@ static bool8 MailReadBuildGraphics(void)
     switch (gMain.state)
     {
         case 0:
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(TRUE);
-#endif
             SetVBlankCallback(NULL);
             ScanlineEffect_Stop();
             SetGpuReg(REG_OFFSET_DISPCNT, 0);
@@ -752,9 +750,7 @@ static void CB2_ExitMailReadFreeVars(void)
         ResetBgsAndClearDma3BusyFlags(0);
         FreeAllWindowBuffers();
         FREE_AND_SET_NULL(sMailRead);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(exitCallback);
     }
 }

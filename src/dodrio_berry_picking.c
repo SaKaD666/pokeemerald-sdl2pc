@@ -22,9 +22,7 @@
 #include "task.h"
 #include "text_window.h"
 #include "window.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 #include "constants/items.h"
 #include "constants/songs.h"
 
@@ -1315,17 +1313,10 @@ static void CB2_ExitDodrioGame(void)
 {
     MainCallback exitCallback = sGame->exitCallback;
 
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
         return;
-#endif
     SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifndef PLATFORM_SDL2
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     FreeAllWindowBuffers();
     UnsetBgTilemapBuffer(BG_SCENERY);
     UnsetBgTilemapBuffer(BG_TREE_LEFT);
@@ -1333,9 +1324,7 @@ static void CB2_ExitDodrioGame(void)
     DestroyTask(sGame->taskId);
     sGfx = NULL;
     FREE_AND_SET_NULL(sGame);
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     SetMainCallback2(exitCallback);
 }
 
@@ -5196,9 +5185,7 @@ static u8 GetPlayAgainState(void)
 
 static void InitBgs(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
     DmaClear32(3,(void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);

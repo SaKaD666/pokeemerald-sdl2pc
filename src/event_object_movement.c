@@ -1505,7 +1505,6 @@ static u8 TrySetupObjectEventSprite(const struct ObjectEventTemplate *objectEven
     return objectEventId;
 }
 
-#ifdef PLATFORM_SDL2
 static u8 ResolveConnectedObjectGraphicsId(u8 graphicsId, u8 mapNum, u8 mapGroup)
 {
     u8 gender = gSaveBlock2Ptr->playerGender;
@@ -1539,7 +1538,6 @@ static u8 ResolveConnectedObjectGraphicsId(u8 graphicsId, u8 mapNum, u8 mapGroup
     }
     return graphicsId;
 }
-#endif
 
 static u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEventTemplate, u8 mapNum, u8 mapGroup, s16 cameraX, s16 cameraY)
 {
@@ -1549,7 +1547,6 @@ static u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEv
     const struct ObjectEventGraphicsInfo *graphicsInfo;
     const struct SubspriteTable *subspriteTables = NULL;
 
-#ifdef PLATFORM_SDL2
     struct ObjectEventTemplate resolvedTemplate;
     u8 graphicsId = ResolveConnectedObjectGraphicsId(objectEventTemplate->graphicsId, mapNum, mapGroup);
 
@@ -1559,7 +1556,6 @@ static u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEv
         resolvedTemplate.graphicsId = graphicsId;
         objectEventTemplate = &resolvedTemplate;
     }
-#endif
 
     graphicsInfo = GetObjectEventGraphicsInfo(objectEventTemplate->graphicsId);
     MakeSpriteTemplateFromObjectEventTemplate(objectEventTemplate, &spriteTemplate, &subspriteTables);
@@ -1616,9 +1612,7 @@ u8 TrySpawnObjectEvent(u8 localId, u8 mapNum, u8 mapGroup)
         return OBJECT_EVENTS_COUNT;
 
     projectedTemplate = *objectEventTemplate;
-#ifdef PLATFORM_SDL2
     ApplyConnectedObjectTemplateChanges(mapGroup, mapNum, &projectedTemplate);
-#endif
     if (!ProjectMapCoordsToCurrentMap(mapGroup, mapNum, &projectedTemplate.x, &projectedTemplate.y))
         return OBJECT_EVENTS_COUNT;
 
@@ -1729,7 +1723,6 @@ u8 CreateVirtualObject(u8 graphicsId, u8 virtualObjId, s16 x, s16 y, u8 elevatio
     return spriteId;
 }
 
-#ifdef PLATFORM_SDL2
 enum
 {
     OBJECT_SPAWN_MARGIN = 1,
@@ -1807,14 +1800,12 @@ static void TrySpawnConnectedObjects(s16 cameraX, s16 cameraY)
         }
     }
 }
-#endif
 
 static void GetLocalObjectViewHorizontalBounds(s16 *left, s16 *right)
 {
     *left = gSaveBlock1Ptr->pos.x - 2;
     *right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2;
 
-#ifdef PLATFORM_SDL2
     if (IsOverworldTilemapWide())
     {
         s16 center = gSaveBlock1Ptr->pos.x + MAP_OFFSET;
@@ -1822,16 +1813,13 @@ static void GetLocalObjectViewHorizontalBounds(s16 *left, s16 *right)
         *left = center - 11;
         *right = center + 11;
     }
-#endif
 }
 
 void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 {
     u8 i;
     u8 objectCount;
-#ifdef PLATFORM_SDL2
     bool8 wideSpawn = IsWideObjectSpawnEnabled();
-#endif
 
     if (gMapHeader.events != NULL)
     {
@@ -1855,21 +1843,17 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
             s16 npcY = template->y + MAP_OFFSET;
             bool8 inView;
 
-#ifdef PLATFORM_SDL2
             if (wideSpawn)
                 inView = IsInWideObjectView(npcX, npcY, OBJECT_SPAWN_MARGIN, template->graphicsId);
             else
-#endif
                 inView = top <= npcY && bottom >= npcY && left <= npcX && right >= npcX;
             if (inView && !FlagGet(template->flagId))
                 TrySpawnObjectEventTemplate(template, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup, cameraX, cameraY);
         }
     }
 
-#ifdef PLATFORM_SDL2
     if (wideSpawn)
         TrySpawnConnectedObjects(cameraX, cameraY);
-#endif
 }
 
 void RemoveObjectEventsOutsideView(void)
@@ -1896,7 +1880,6 @@ void RemoveObjectEventsOutsideView(void)
 
 static void RemoveObjectEventIfOutsideView(struct ObjectEvent *objectEvent)
 {
-#ifdef PLATFORM_SDL2
     if (IsWideObjectSpawnEnabled())
     {
         if (!IsInWideObjectView(objectEvent->currentCoords.x, objectEvent->currentCoords.y, OBJECT_RETAIN_MARGIN, objectEvent->graphicsId)
@@ -1904,7 +1887,6 @@ static void RemoveObjectEventIfOutsideView(struct ObjectEvent *objectEvent)
             RemoveObjectEvent(objectEvent);
         return;
     }
-#endif
 
     s16 left, right;
     s16 top =    gSaveBlock1Ptr->pos.y;
@@ -2638,17 +2620,12 @@ static bool8 ObjectEventDoesElevationMatch(struct ObjectEvent *objectEvent, u8 e
 
 void UpdateObjectEventsForCameraUpdate(s16 x, s16 y)
 {
-#ifdef PLATFORM_SDL2
     if (IsWideObjectSpawnEnabled())
     {
         RemoveObjectEventsOutsideView();
         TrySpawnObjectEvents(x, y);
         return;
     }
-#else
-    if (gCamera.active)
-        ShiftObjectEventCoordsForCameraTransition(gCamera.x, gCamera.y);
-#endif
     TrySpawnObjectEvents(x, y);
     RemoveObjectEventsOutsideView();
 }
@@ -2953,7 +2930,6 @@ void TryOverrideObjectEventTemplateCoords(u8 localId, u8 mapNum, u8 mapGroup)
     if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapGroup, &objectEventId))
         return;
     objectEvent = &gObjectEvents[objectEventId];
-#ifdef PLATFORM_SDL2
     if (mapNum != gSaveBlock1Ptr->location.mapNum || mapGroup != gSaveBlock1Ptr->location.mapGroup)
     {
         s16 originX = 0, originY = 0;
@@ -2966,7 +2942,6 @@ void TryOverrideObjectEventTemplateCoords(u8 localId, u8 mapNum, u8 mapGroup)
         }
         return;
     }
-#endif
     OverrideTemplateCoordsForObjectEvent(objectEvent);
 }
 
@@ -9721,12 +9696,6 @@ static void ApplyLevitateMovement(u8 taskId)
 
 static void DestroyLevitateMovementTask(u8 taskId)
 {
-#ifndef PORTABLE
-    struct ObjectEvent *objectEvent;
-    struct Task *task = &gTasks[taskId];
-
-    objectEvent = (struct ObjectEvent*)task->ptr.genericPtr[0];
-#endif
     DestroyTask(taskId);
 }
 

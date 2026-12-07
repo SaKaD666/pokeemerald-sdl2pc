@@ -174,17 +174,10 @@ static const u8 sTextColors[][3] =
     [COLORID_WHITE_BG]   = {TEXT_COLOR_WHITE,       TEXT_COLOR_DARK_GRAY,  TEXT_COLOR_LIGHT_GRAY}, // Unused
 };
 
-#ifdef PLATFORM_SDL2
 #define PBAG_WIN_INFO_BASE    (30 + BAG_LIST_WIDTH * BAG_LIST_HEIGHT)
 #define PBAG_WIN_MSG_BASE     (PBAG_WIN_INFO_BASE + BAG_DESC_WIDTH * 6)
 #define PBAG_WIN_TOSS_BASE    (PBAG_WIN_MSG_BASE + BAG_MSG_WIDTH * 4)
 #define PBAG_WIN_ACTION_BASE  (PBAG_WIN_TOSS_BASE + 5 * 2)
-#else
-#define PBAG_WIN_INFO_BASE    270
-#define PBAG_WIN_MSG_BASE     354
-#define PBAG_WIN_TOSS_BASE    462
-#define PBAG_WIN_ACTION_BASE  472
-#endif
 
 static const struct WindowTemplate sWindowTemplates[] =
 {
@@ -548,9 +541,7 @@ static bool8 LoadPyramidBagGfx(void)
         if (FreeTempTileDataBuffersIfPossible() != TRUE)
         {
             LZDecompressWram(gBattlePyramidBagTilemap, gPyramidBagMenu->tilemapBuffer);
-#ifdef PLATFORM_SDL2
             InitBagWideTilemap(gPyramidBagMenu->tilemapBuffer, TRUE);
-#endif
             gPyramidBagMenu->state++;
         }
         break;

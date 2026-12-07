@@ -61,26 +61,14 @@
 #define DIR_ALL_IN  (DIR_0_IN | DIR_1_IN | DIR_2_IN)
 #define DIR_ALL_OUT (DIR_0_OUT | DIR_1_OUT | DIR_2_OUT)
 
-#ifdef PORTABLE
 u16 GPIO_PORT_DATA;
 u16 GPIO_PORT_DIRECTION;
 u16 GPIO_PORT_READ_ENABLE;
 
 bool32 alarmOn;
 
-#else
 
-#define GPIO_PORT_DATA        (*(vu16 *)0x80000C4)
-#define GPIO_PORT_DIRECTION   (*(vu16 *)0x80000C6)
-#define GPIO_PORT_READ_ENABLE (*(vu16 *)0x80000C8)
-
-#endif
-
-#ifdef PORTABLE
 vu16 GPIOPortDirection;
-#else
-extern vu16 GPIOPortDirection;
-#endif
 
 static u16 UNUSED sDummy;
 static bool8 sLocked;
@@ -96,17 +84,11 @@ static const char AgbLibRtcVersion[] = "SIIRTC_V001";
 
 void SiiRtcUnprotect(void)
 {
-#ifndef PORTABLE
-    EnableGpioPortRead();
-#endif
     sLocked = FALSE;
 }
 
 void SiiRtcProtect(void)
 {
-#ifndef PORTABLE
-    DisableGpioPortRead();
-#endif
     sLocked = TRUE;
 }
 
@@ -165,19 +147,7 @@ bool8 SiiRtcReset(void)
 
     sLocked = TRUE;
 
-#ifdef PORTABLE
     // TODO
-#else
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_RESET | WR);
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     rtc.status = SIIRTCINFO_24HOUR;
@@ -193,30 +163,7 @@ bool8 SiiRtcGetStatus(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_GetStatus(rtc);
-#else
-    u8 statusData;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_STATUS | RD);
-
-    GPIO_PORT_DIRECTION = DIR_0_OUT | DIR_1_IN | DIR_2_OUT;
-
-    statusData = ReadData();
-
-    rtc->status = (statusData & (STATUS_POWER | STATUS_24HOUR))
-                | ((statusData & STATUS_INTAE) >> 3)
-                | ((statusData & STATUS_INTME) >> 2)
-                | ((statusData & STATUS_INTFE) >> 1);
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -228,28 +175,7 @@ bool8 SiiRtcSetStatus(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_SetStatus(rtc);
-#else
-    u8 statusData;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    statusData = STATUS_24HOUR
-               | ((rtc->status & SIIRTCINFO_INTAE) << 3)
-               | ((rtc->status & SIIRTCINFO_INTME) << 2)
-               | ((rtc->status & SIIRTCINFO_INTFE) << 1);
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_STATUS | WR);
-
-    WriteData(statusData);
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -261,28 +187,7 @@ bool8 SiiRtcGetDateTime(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_GetDateTime(rtc);
-#else
-    u8 i;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_DATETIME | RD);
-
-    GPIO_PORT_DIRECTION = DIR_0_OUT | DIR_1_IN | DIR_2_OUT;
-
-    for (i = 0; i < DATETIME_BUF_LEN; i++)
-        DATETIME_BUF(rtc, i) = ReadData();
-
-    INFO_BUF(rtc, OFFSET_HOUR) &= 0x7F;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -294,24 +199,7 @@ bool8 SiiRtcSetDateTime(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_SetDateTime(rtc);
-#else
-    u8 i;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_DATETIME | WR);
-
-    for (i = 0; i < DATETIME_BUF_LEN; i++)
-        WriteData(DATETIME_BUF(rtc, i));
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -323,29 +211,8 @@ bool8 SiiRtcGetTime(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_GetTime(rtc);
     INFO_BUF(rtc, OFFSET_HOUR) &= 0x7F;
-#else
-    u8 i;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_TIME | RD);
-
-    GPIO_PORT_DIRECTION = DIR_0_OUT | DIR_1_IN | DIR_2_OUT;
-
-    for (i = 0; i < TIME_BUF_LEN; i++)
-        TIME_BUF(rtc, i) = ReadData();
-
-    INFO_BUF(rtc, OFFSET_HOUR) &= 0x7F;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -357,24 +224,7 @@ bool8 SiiRtcSetTime(struct SiiRtcInfo *rtc)
         return FALSE;
 
     sLocked = TRUE;
-#ifdef PORTABLE
     Platform_SetTime(rtc);
-#else
-    u8 i;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIO_PORT_DIRECTION = DIR_ALL_OUT;
-
-    WriteCommand(CMD_TIME | WR);
-
-    for (i = 0; i < TIME_BUF_LEN; i++)
-        WriteData(TIME_BUF(rtc, i));
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
@@ -400,105 +250,8 @@ static bool8 UNUSED SiiRtcSetAlarm(struct SiiRtcInfo *rtc)
         alarmData[0] = rtc->alarmHour | ALARM_PM;
 
     alarmData[1] = rtc->alarmMinute;
-#ifdef PORTABLE
     Platform_SetAlarm(alarmData);
-#else
-    u8 i;
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-    GPIOPortDirection = DIR_ALL_OUT; // Why is this the only instance that uses a symbol?
-
-    WriteCommand(CMD_ALARM | WR);
-
-    for (i = 0; i < 2; i++)
-        WriteData(alarmData[i]);
-
-    GPIO_PORT_DATA = SCK_HI;
-    GPIO_PORT_DATA = SCK_HI;
-#endif
     sLocked = FALSE;
 
     return TRUE;
 }
-
-#ifndef PORTABLE
-static int WriteCommand(u8 value)
-{
-    u8 i;
-    u8 temp;
-
-    for (i = 0; i < 8; i++)
-    {
-        temp = ((value >> (7 - i)) & 1);
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | SCK_HI | CS_HI;
-    }
-
-    // Nothing uses the returned value from this function,
-    // so the undefined behavior is harmless in the vanilla game.
-#ifdef UBFIX
-    return 0;
-#endif
-}
-
-static int WriteData(u8 value)
-{
-    u8 i;
-    u8 temp;
-
-    for (i = 0; i < 8; i++)
-    {
-        temp = ((value >> i) & 1);
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | CS_HI;
-        GPIO_PORT_DATA = (temp << 1) | SCK_HI | CS_HI;
-    }
-
-    // Nothing uses the returned value from this function,
-    // so the undefined behavior is harmless in the vanilla game.
-#ifdef UBFIX
-    return 0;
-#endif
-}
-
-static u8 ReadData()
-{
-    u8 i;
-    u8 temp;
-    u8 value;
-
-#ifdef UBFIX
-    value = 0;
-#endif
-
-    for (i = 0; i < 8; i++)
-    {
-        GPIO_PORT_DATA = CS_HI;
-        GPIO_PORT_DATA = CS_HI;
-        GPIO_PORT_DATA = CS_HI;
-        GPIO_PORT_DATA = CS_HI;
-        GPIO_PORT_DATA = CS_HI;
-        GPIO_PORT_DATA = SCK_HI | CS_HI;
-
-        temp = ((GPIO_PORT_DATA & SIO_HI) >> 1);
-        value = (value >> 1) | (temp << 7);
-    }
-
-    return value;
-}
-
-static void EnableGpioPortRead()
-{
-    GPIO_PORT_READ_ENABLE = TRUE;
-}
-
-static void DisableGpioPortRead()
-{
-    GPIO_PORT_READ_ENABLE = FALSE;
-}
-#endif

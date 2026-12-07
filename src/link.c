@@ -17,9 +17,7 @@
 #include "task.h"
 #include "scanline_effect.h"
 #include "menu.h"
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
-#endif
 #include "text.h"
 #include "strings.h"
 #include "constants/songs.h"
@@ -194,20 +192,14 @@ static const struct BgTemplate sLinkErrorBgTemplates[] = {
     {
         .bg = 0,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-#endif
         .priority = 0
     }, {
         .bg = 1,
         .charBaseIndex = 0,
         .mapBaseIndex = 8,
-#ifdef PLATFORM_SDL2
         .screenSize = 1,
-#endif
         .priority = 1
     }
 };
@@ -215,13 +207,8 @@ static const struct BgTemplate sLinkErrorBgTemplates[] = {
 static const struct WindowTemplate sLinkErrorWindowTemplates[] = {
     [WIN_LINK_ERROR_TOP] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 5,
         .tilemapTop = 1,
-#else
-        .tilemapLeft = 0,
-        .tilemapTop = 0,
-#endif
         .width = DISPLAY_TILE_WIDTH,
         .height = 5,
         .paletteNum = 15,
@@ -229,13 +216,8 @@ static const struct WindowTemplate sLinkErrorWindowTemplates[] = {
     },
     [WIN_LINK_ERROR_MID] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 5,
         .tilemapTop = 7,
-#else
-        .tilemapLeft = 0,
-        .tilemapTop = 6,
-#endif
         .width = DISPLAY_TILE_WIDTH,
         .height = 7,
         .paletteNum = 15,
@@ -243,13 +225,8 @@ static const struct WindowTemplate sLinkErrorWindowTemplates[] = {
     },
     [WIN_LINK_ERROR_BOTTOM] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 5,
         .tilemapTop = 14,
-#else
-        .tilemapLeft = 0,
-        .tilemapTop = 13,
-#endif
         .width = DISPLAY_TILE_WIDTH,
         .height = 7,
         .paletteNum = 15,
@@ -262,9 +239,7 @@ static const u8 sUnusedData[] = {0x00, 0xFF, 0xFE, 0xFF, 0x00};
 
 bool8 IsWirelessAdapterConnected(void)
 {
-#ifdef PORTABLE
     return FALSE;
-#endif
     SetWirelessCommType1();
     InitRFUAPI();
     if (rfu_LMAN_REQBN_softReset_and_checkID() == RFU_ID)
@@ -1162,9 +1137,7 @@ static void LinkTest_PrintNumChar(char val, u8 x, u8 y)
 
     vAddr = (u16 *)BG_SCREEN_ADDR(gLinkTestBGInfo.screenBaseBlock);
     vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + 1 + gLinkTestBGInfo.baseChar);
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange(&vAddr[y * 32 + x], sizeof(*vAddr));
-#endif
 }
 
 static void LinkTest_PrintChar(char val, u8 x, u8 y)
@@ -1173,9 +1146,7 @@ static void LinkTest_PrintChar(char val, u8 x, u8 y)
 
     vAddr = (u16 *)BG_SCREEN_ADDR(gLinkTestBGInfo.screenBaseBlock);
     vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + gLinkTestBGInfo.baseChar);
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange(&vAddr[y * 32 + x], sizeof(*vAddr));
-#endif
 }
 
 static void LinkTest_PrintHex(u32 num, u8 x, u8 y, u8 length)
@@ -1629,10 +1600,8 @@ void CB2_LinkError(void)
     m4aMPlayStop(&gMPlayInfo_SE1);
     m4aMPlayStop(&gMPlayInfo_SE2);
     m4aMPlayStop(&gMPlayInfo_SE3);
-#ifdef PLATFORM_SDL2
     SetVBlankCallback(NULL);
     ClearDma3Requests();
-#endif
     ResetTempTileDataBuffers();
     InitHeap(gHeap, HEAP_SIZE);
     ResetSpriteData();
@@ -1651,17 +1620,11 @@ void CB2_LinkError(void)
     SetVBlankCallback(VBlankCB_LinkError);
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sLinkErrorBgTemplates, ARRAY_COUNT(sLinkErrorBgTemplates));
-#ifdef PLATFORM_SDL2
     sLinkErrorBgTilemapBuffer = tilemapBuffer = Alloc(BG_SCREEN_SIZE * 2);
-#else
-    sLinkErrorBgTilemapBuffer = tilemapBuffer = Alloc(BG_SCREEN_SIZE);
-#endif
     SetBgTilemapBuffer(1, tilemapBuffer);
     if (InitWindows(sLinkErrorWindowTemplates))
     {
-#ifdef PLATFORM_SDL2
         FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 64, 32);
-#endif
         DeactivateAllTextPrinters();
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
@@ -1687,13 +1650,9 @@ static void ErrorMsg_MoveCloserToPartner(void)
 {
     LoadBgTiles(0, sCommErrorBg_Gfx, 0x20, 0);
     DecompressAndLoadBgGfxUsingHeap(1, sWirelessLinkDisplayGfx, FALSE, 0, 0);
-#ifdef PLATFORM_SDL2
     LZ77UnCompWram(sWirelessLinkDisplayTilemap, gDecompressionBuffer);
     FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 64, 32);
     CopyRectToBgTilemapBufferRect(1, gDecompressionBuffer, 0, 0, 32, 20, 5, 1, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT, 17, 0, 0);
-#else
-    CopyToBgTilemapBuffer(1, sWirelessLinkDisplayTilemap, 0, 0);
-#endif
     CopyBgTilemapBufferToVram(1);
     LoadPalette(sWirelessLinkDisplayPal, BG_PLTT_ID(0), sizeof(sWirelessLinkDisplayPal));
     FillWindowPixelBuffer(WIN_LINK_ERROR_TOP, PIXEL_FILL(0));
@@ -1833,34 +1792,6 @@ void LinkPlayerFromBlock(u32 who)
         SetMainCallback2(CB2_LinkError);
 }
 
-#ifndef PORTABLE
-// When this function returns TRUE the callbacks are skipped
-bool8 HandleLinkConnection(void)
-{
-    bool32 main1Failed, main2Failed;
-
-    if (gWirelessCommType == 0)
-    {
-        gLinkStatus = LinkMain1(&gShouldAdvanceLinkState, gSendCmd, gRecvCmds);
-        LinkMain2(&gMain.heldKeys);
-        if ((gLinkStatus & LINK_STAT_RECEIVED_NOTHING) && IsSendingKeysOverCable() == TRUE)
-            return TRUE;
-    }
-    else
-    {
-        main1Failed = RfuMain1(); // Always returns FALSE
-        main2Failed = RfuMain2();
-        if (IsSendingKeysOverCable() == TRUE)
-        {
-            // This will never be reached.
-            // IsSendingKeysOverCable is always FALSE for wireless communication
-            if (main1Failed == TRUE || IsRfuRecvQueueEmpty() || main2Failed)
-                return TRUE;
-        }
-    }
-    return FALSE;
-}
-#endif
 
 void SetWirelessCommType1(void)
 {

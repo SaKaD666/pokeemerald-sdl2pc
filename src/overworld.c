@@ -69,9 +69,7 @@
 #include "constants/songs.h"
 #include "constants/trainer_hill.h"
 #include "constants/weather.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 
 struct CableClubPlayer
 {
@@ -109,9 +107,6 @@ static void CB2_LoadMap2(void);
 static void VBlankCB_Field(void);
 static void SpriteCB_LinkPlayer(struct Sprite *);
 static void ChooseAmbientCrySpecies(void);
-#ifndef PLATFORM_SDL2
-static void DoMapLoadLoop(u8 *);
-#endif
 static bool32 LoadMapInStepsLocal(u8 *, bool32);
 static bool32 LoadMapInStepsLink(u8 *);
 static bool32 ReturnToFieldLocal(u8 *);
@@ -275,15 +270,9 @@ static const struct BgTemplate sOverworldBgTemplates[] =
 {
     {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .charBaseIndex = FIELD_UI_CHAR_BASE,
         .mapBaseIndex = FIELD_UI_MAP_BASE,
         .screenSize = FIELD_UI_SCREEN_SIZE,
-#else
-        .charBaseIndex = 2,
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -477,7 +466,6 @@ void ApplyNewEncryptionKeyToGameStats(u32 newKey)
         ApplyNewEncryptionKeyToWord(&gSaveBlock1Ptr->gameStats[i], newKey);
 }
 
-#ifdef PLATFORM_SDL2
 struct ConnectedObjectTemplateChange
 {
     struct ConnectedObjectTemplateChange *next;
@@ -588,13 +576,10 @@ void ClearConnectedObjectTemplateChanges(void)
 {
     DiscardConnectedObjectTemplateChanges(TRUE);
 }
-#endif
 
 void LoadObjEventTemplatesFromHeader(void)
 {
-#ifdef PLATFORM_SDL2
     u32 i;
-#endif
     // Clear map object templates
     CpuFill32(0, gSaveBlock1Ptr->objectEventTemplates, sizeof(gSaveBlock1Ptr->objectEventTemplates));
 
@@ -602,12 +587,10 @@ void LoadObjEventTemplatesFromHeader(void)
     CpuCopy32(gMapHeader.events->objectEvents,
               gSaveBlock1Ptr->objectEventTemplates,
               gMapHeader.events->objectEventCount * sizeof(struct ObjectEventTemplate));
-#ifdef PLATFORM_SDL2
     for (i = 0; i < gMapHeader.events->objectEventCount; i++)
         ApplyConnectedObjectTemplateChanges(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum,
                                             &gSaveBlock1Ptr->objectEventTemplates[i]);
     DiscardConnectedObjectTemplateChanges(FALSE);
-#endif
 }
 
 void LoadSaveblockObjEventScripts(void)
@@ -1361,12 +1344,10 @@ u8 GetMapMusicFadeoutSpeed(void)
     const struct MapHeader *mapHeader = GetDestinationWarpMapHeader();
     if (IsMapTypeIndoors(mapHeader->mapType) == TRUE)
         return 2;
-#ifdef PLATFORM_SDL2
     if ((gMapHeader.mapType == MAP_TYPE_ROUTE && mapHeader->mapType == MAP_TYPE_ROUTE)
      || gMapHeader.mapType == MAP_TYPE_UNDERGROUND
      || mapHeader->mapType == MAP_TYPE_UNDERGROUND)
         return 2;
-#endif
     return 4;
 }
 
@@ -1699,22 +1680,12 @@ void CB2_NewGame(void)
     UnlockPlayerFieldControls();
     gFieldCallback = ExecuteTruckSequence;
     gFieldCallback2 = NULL;
-#ifdef PLATFORM_SDL2
     SetMainCallback1(NULL);
     SetMainCallback2(CB2_LoadMap2);
-#else
-    DoMapLoadLoop(&gMain.state);
-    SetFieldVBlankCallback();
-    SetMainCallback1(CB1_Overworld);
-    SetMainCallback2(CB2_Overworld);
-#endif
 }
 
 void CB2_WhiteOut(void)
 {
-#ifndef PLATFORM_SDL2
-    u8 state;
-#endif
 
     if (++gMain.state >= 120)
     {
@@ -1726,16 +1697,8 @@ void CB2_WhiteOut(void)
         ScriptContext_Init();
         UnlockPlayerFieldControls();
         gFieldCallback = FieldCB_WarpExitFadeFromBlack;
-#ifdef PLATFORM_SDL2
         SetMainCallback1(NULL);
         SetMainCallback2(CB2_LoadMap2);
-#else
-        state = 0;
-        DoMapLoadLoop(&state);
-        SetFieldVBlankCallback();
-        SetMainCallback1(CB1_Overworld);
-        SetMainCallback2(CB2_Overworld);
-#endif
     }
 }
 
@@ -1751,7 +1714,6 @@ void CB2_LoadMap(void)
 
 static void CB2_LoadMap2(void)
 {
-#ifdef PLATFORM_SDL2
     u8 steps;
     bool32 done = FALSE;
 
@@ -1779,9 +1741,6 @@ static void CB2_LoadMap2(void)
 
     if (!done)
         return;
-#else
-    DoMapLoadLoop(&gMain.state);
-#endif
     SetFieldVBlankCallback();
     SetMainCallback1(CB1_Overworld);
     SetMainCallback2(CB2_Overworld);
@@ -2282,12 +2241,6 @@ static bool32 ReturnToFieldLink(u8 *state)
     return FALSE;
 }
 
-#ifndef PLATFORM_SDL2
-static void DoMapLoadLoop(u8 *state)
-{
-    while (!LoadMapInStepsLocal(state, FALSE));
-}
-#endif
 
 static void ResetMirageTowerAndSaveBlockPtrs(void)
 {
@@ -2301,11 +2254,7 @@ static void ResetScreenForMapLoad(void)
     ScanlineEffect_Stop();
 
     DmaClear16(3, PLTT + 2, PLTT_SIZE - 2);
-#ifdef PLATFORM_SDL2
     CpuFastFill16(0, (void *)VRAM, VRAM_SIZE);
-#else
-    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
-#endif
     ResetOamRange(0, OAM_ENTRY_COUNT);
     LoadOam();
 }
@@ -2320,9 +2269,7 @@ static void InitViewGraphics(void)
 
 static void InitOverworldGraphicsRegisters(void)
 {
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(FALSE);
-#endif
     ClearScheduledBgCopiesToVram();
     ResetTempTileDataBuffers();
     SetGpuReg(REG_OFFSET_MOSAIC, 0);
@@ -2360,9 +2307,7 @@ static void ResumeMap(bool32 a1)
 {
     ResetTasks();
     ResetSpriteData();
-#ifdef PLATFORM_SDL2
     gOamLimit = ARRAY_COUNT(gMain.oamBuffer);
-#endif
     ResetPaletteFade();
     ScanlineEffect_Clear();
     ResetAllPicSprites();

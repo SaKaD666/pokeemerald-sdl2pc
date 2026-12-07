@@ -38,34 +38,7 @@ do {                             \
 
 u16 ReadFlashId(void)
 {
-#ifdef PORTABLE
     return 0xCCCC;
-#else
-    u16 flashId;
-    u16 readFlash1Buffer[0x20];
-    u8 (*readFlash1)(u8 *);
-
-    SetReadFlash1(readFlash1Buffer);
-    readFlash1 = (u8 (*)(u8 *))((s32)readFlash1Buffer + 1);
-
-    // Enter ID mode.
-    FLASH_WRITE(0x5555, 0xAA);
-    FLASH_WRITE(0x2AAA, 0x55);
-    FLASH_WRITE(0x5555, 0x90);
-    DELAY();
-
-    flashId = readFlash1(FLASH_BASE + 1) << 8;
-    flashId |= readFlash1(FLASH_BASE);
-
-    // Leave ID mode.
-    FLASH_WRITE(0x5555, 0xAA);
-    FLASH_WRITE(0x2AAA, 0x55);
-    FLASH_WRITE(0x5555, 0xF0);
-    FLASH_WRITE(0x5555, 0xF0);
-    DELAY();
-
-    return flashId;
-#endif
 }
 
 void FlashTimerIntr(void)
@@ -116,23 +89,6 @@ u8 ReadFlash1(u8 *addr)
 
 void SetReadFlash1(u16 *dest)
 {
-    #ifndef PORTABLE
-    u16 *src;
-    u16 i;
-
-    PollFlashStatus = (u8 (*)(u8 *))((s32)dest + 1);
-
-    src = (u16 *)ReadFlash1;
-    src = (u16 *)((s32)src ^ 1);
-
-    i = ((s32)SetReadFlash1 - (s32)ReadFlash1) >> 1;
-
-    while (i != 0)
-    {
-        *dest++ = *src++;
-        i--;
-    }
-    #endif
 }
 
 // Using volatile here to make sure the flash memory will ONLY be read as bytes, to prevent any compiler optimizations.
@@ -146,141 +102,18 @@ void ReadFlash_Core(vu8 *src, u8 *dest, u32 size)
 
 void ReadFlash(u16 sectorNum, u32 offset, u8 *dest, u32 size)
 {
-#ifdef PORTABLE
     Platform_ReadFlash(sectorNum, offset, dest, size);
     return;
-#else
-    u8 *src;
-    u16 i;
-    vu16 readFlash_Core_Buffer[0x40];
-    vu16 *funcSrc;
-    vu16 *funcDest;
-    void (*readFlash_Core)(vu8 *, u8 *, u32);
-
-    REG_WAITCNT = (REG_WAITCNT & ~WAITCNT_SRAM_MASK) | WAITCNT_SRAM_8;
-
-    if (gFlash->romSize == FLASH_ROM_SIZE_1M)
-    {
-        SwitchFlashBank(sectorNum / SECTORS_PER_BANK);
-        sectorNum %= SECTORS_PER_BANK;
-    }
-
-    funcSrc = (vu16 *)ReadFlash_Core;
-    funcSrc = (vu16 *)((s32)funcSrc ^ 1);
-    funcDest = readFlash_Core_Buffer;
-
-    i = ((s32)ReadFlash - (s32)ReadFlash_Core) >> 1;
-
-    while (i != 0)
-    {
-        *funcDest++ = *funcSrc++;
-        i--;
-    }
-
-    readFlash_Core = (void (*)(vu8 *, u8 *, u32))((s32)readFlash_Core_Buffer + 1);
-
-    src = FLASH_BASE + (sectorNum << gFlash->sector.shift) + offset;
-
-    readFlash_Core(src, dest, size);
-#endif
 }
 
 u32 VerifyFlashSector_Core(u8 *src, u8 *tgt, u32 size)
 {
-#ifdef PORTABLE
     return 0;
-#else
-    while (size-- != 0)
-    {
-        if (*tgt++ != *src++)
-            return (u32)(tgt - 1);
-    }
-
-    return 0;
-#endif
 }
 
-#ifndef PORTABLE
-u32 VerifyFlashSector(u16 sectorNum, u8 *src)
-{
-    u16 i;
-    vu16 verifyFlashSector_Core_Buffer[0x80];
-    vu16 *funcSrc;
-    vu16 *funcDest;
-    u8 *tgt;
-    u16 size;
-    u32 (*verifyFlashSector_Core)(u8 *, u8 *, u32);
-
-    REG_WAITCNT = (REG_WAITCNT & ~WAITCNT_SRAM_MASK) | WAITCNT_SRAM_8;
-
-    if (gFlash->romSize == FLASH_ROM_SIZE_1M)
-    {
-        SwitchFlashBank(sectorNum / SECTORS_PER_BANK);
-        sectorNum %= SECTORS_PER_BANK;
-    }
-
-    funcSrc = (vu16 *)VerifyFlashSector_Core;
-    funcSrc = (vu16 *)((s32)funcSrc ^ 1);
-    funcDest = verifyFlashSector_Core_Buffer;
-
-    i = ((s32)VerifyFlashSector - (s32)VerifyFlashSector_Core) >> 1;
-
-    while (i != 0)
-    {
-        *funcDest++ = *funcSrc++;
-        i--;
-    }
-
-    verifyFlashSector_Core = (u32 (*)(u8 *, u8 *, u32))((s32)verifyFlashSector_Core_Buffer + 1);
-
-    tgt = FLASH_BASE + (sectorNum << gFlash->sector.shift);
-    size = gFlash->sector.size;
-
-    return verifyFlashSector_Core(src, tgt, size);
-}
-#else
 u32 VerifyFlashSector(u16 sectorNum, u8 *src);
-#endif
 
-#ifndef PORTABLE
-u32 VerifyFlashSectorNBytes(u16 sectorNum, u8 *src, u32 n)
-{
-    u16 i;
-    vu16 verifyFlashSector_Core_Buffer[0x80];
-    vu16 *funcSrc;
-    vu16 *funcDest;
-    u8 *tgt;
-    u32 (*verifyFlashSector_Core)(u8 *, u8 *, u32);
-
-    if (gFlash->romSize == FLASH_ROM_SIZE_1M)
-    {
-        SwitchFlashBank(sectorNum / SECTORS_PER_BANK);
-        sectorNum %= SECTORS_PER_BANK;
-    }
-
-    REG_WAITCNT = (REG_WAITCNT & ~WAITCNT_SRAM_MASK) | WAITCNT_SRAM_8;
-
-    funcSrc = (vu16 *)VerifyFlashSector_Core;
-    funcSrc = (vu16 *)((s32)funcSrc ^ 1);
-    funcDest = verifyFlashSector_Core_Buffer;
-
-    i = ((s32)VerifyFlashSector - (s32)VerifyFlashSector_Core) >> 1;
-
-    while (i != 0)
-    {
-        *funcDest++ = *funcSrc++;
-        i--;
-    }
-
-    verifyFlashSector_Core = (u32 (*)(u8 *, u8 *, u32))((s32)verifyFlashSector_Core_Buffer + 1);
-
-    tgt = FLASH_BASE + (sectorNum << gFlash->sector.shift);
-
-    return verifyFlashSector_Core(src, tgt, n);
-}
-#else
 u32 VerifyFlashSectorNBytes(u16 sectorNum, u8 *src, u32 n);
-#endif
 
 u32 ProgramFlashSectorAndVerify(u16 sectorNum, u8 *src)
 {

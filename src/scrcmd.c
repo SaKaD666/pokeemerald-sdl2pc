@@ -369,11 +369,7 @@ bool8 ScrCmd_setvar(struct ScriptContext *ctx)
 bool8 ScrCmd_copyvar(struct ScriptContext *ctx)
 {
     u16 *ptr = GetVarPointer(ScriptReadHalfword(ctx));
-#ifndef PORTABLE
-    *ptr = *GetVarPointer(ScriptReadHalfword(ctx));
-#else // GF incorrectly uses this in a few places, leading to dereferincing NULL pointers
     *ptr = VarGet(ScriptReadHalfword(ctx));
-#endif
     return FALSE;
 }
 
@@ -1118,10 +1114,8 @@ bool8 ScrCmd_setobjectxyperm(struct ScriptContext *ctx)
 
     if (MAP_NUM(map) == gSaveBlock1Ptr->location.mapNum && MAP_GROUP(map) == gSaveBlock1Ptr->location.mapGroup)
         SetObjEventTemplateCoords(localId, x, y);
-#ifdef PLATFORM_SDL2
     else
         SetConnectedObjectTemplateCoords(MAP_GROUP(map), MAP_NUM(map), localId, x, y);
-#endif
     return FALSE;
 }
 
@@ -1200,10 +1194,8 @@ bool8 ScrCmd_setobjectmovementtype(struct ScriptContext *ctx)
 
     if (MAP_NUM(map) == gSaveBlock1Ptr->location.mapNum && MAP_GROUP(map) == gSaveBlock1Ptr->location.mapGroup)
         SetObjEventTemplateMovementType(localId, movementType);
-#ifdef PLATFORM_SDL2
     else
         SetConnectedObjectTemplateMovement(MAP_GROUP(map), MAP_NUM(map), localId, movementType);
-#endif
     return FALSE;
 }
 

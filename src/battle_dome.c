@@ -3063,9 +3063,7 @@ static void Task_ShowTourneyInfoCard(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_VBLANK);
@@ -4166,9 +4164,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             {
                 SetHBlankCallback(NULL);
                 SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
                 SetFrameViewToGbaSize(FALSE);
-#endif
                 SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
             }
             else
@@ -5107,9 +5103,7 @@ static void Task_HandleTourneyTreeInput(u8 taskId)
             FREE_AND_SET_NULL(sTilemapBuffer);
             SetHBlankCallback(NULL);
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
             DestroyTask(gTasks[taskId].data[7]);
             DestroyTask(taskId);
@@ -5354,9 +5348,7 @@ static void Task_ShowTourneyTree(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(TRUE);
-#endif
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_HBLANK | INTR_FLAG_VBLANK);
@@ -5661,9 +5653,7 @@ static void Task_HandleStaticTourneyTreeInput(u8 taskId)
             FREE_AND_SET_NULL(sTilemapBuffer);
             SetHBlankCallback(NULL);
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
             DestroyTask(taskId);
         }
@@ -5705,10 +5695,8 @@ static void SetTourneyTreeWindowBounds(u16 rightBounds, u16 leftBounds)
 {
     REG_WIN0H = leftBounds;
     REG_WIN1H = rightBounds;
-#ifdef PLATFORM_SDL2
     ResetGpuWindowHorizontalBounds(GPU_WINDOW_0);
     ResetGpuWindowHorizontalBounds(GPU_WINDOW_1);
-#endif
 }
 
 static void ApplyTourneyTreeWindows(u16 vCount)
@@ -5785,11 +5773,9 @@ static void HblankCb_TourneyTree(void)
 {
     u16 line = REG_VCOUNT;
 
-#ifdef PLATFORM_SDL2
     // HBlank runs after the current line has been rendered.
     if (++line >= GBA_DISPLAY_HEIGHT)
         return;
-#endif
     ApplyTourneyTreeWindows(line);
 }
 
@@ -5805,9 +5791,7 @@ static void VblankCb_TourneyTree(void)
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
     ScanlineEffect_InitHBlankDmaTransfer();
-#ifdef PLATFORM_SDL2
     ApplyTourneyTreeWindows(0);
-#endif
 }
 
 static void SetFacilityTrainerAndMonPtrs(void)

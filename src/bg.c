@@ -1,20 +1,14 @@
 #include <limits.h>
-#ifdef PLATFORM_SDL2
 #include <stdlib.h>
-#endif
 #include "global.h"
 #include "bg.h"
 #include "dma3.h"
 #include "gpu_regs.h"
-#ifdef PLATFORM_SDL2
 #include "palette.h"
 #include "battle_bg.h"
 #include "main.h"
-#endif
-#ifdef PORTABLE
 #include "field_camera.h"
 #include "platform/system.h"
-#endif
 
 #define DISPCNT_ALL_BG_AND_MODE_BITS    (DISPCNT_BG_ALL_ON | 0x7)
 
@@ -60,7 +54,6 @@ static const struct BgConfig sZeroedBgControlStruct = { 0 };
 
 static u32 GetBgType(u8 bg);
 
-#ifdef PLATFORM_SDL2
 static struct Dma3Transfer sBgExtendedTilesTransfers[2];
 static bool8 sBgExtendedTilesInvalidated;
 static u64 sBgExtendedTilesGeneration;
@@ -676,7 +669,6 @@ u8 GetBgTilemapEntryBanks(u8 bg, u32 entry)
 
     return (sBgTilemapBanks[bg][entry / 4] >> ((entry % 4) * 2)) & 3;
 }
-#endif
 
 void ResetBgs(void)
 {
@@ -687,7 +679,6 @@ void ResetBgs(void)
 
 static void SetBgModeInternal(u8 bgMode)
 {
-#ifdef PLATFORM_SDL2
     if (GetBgMode() != bgMode)
     {
         u8 bg;
@@ -695,7 +686,6 @@ static void SetBgModeInternal(u8 bgMode)
         for (bg = 0; bg < NUM_BACKGROUNDS; bg++)
             ResetBgTilemapBanks(bg);
     }
-#endif
     sGpuBgConfigs.bgVisibilityAndMode &= ~0x7;
     sGpuBgConfigs.bgVisibilityAndMode |= bgMode;
 }
@@ -711,9 +701,7 @@ void ResetBgControlStructs(void)
 
     for (i = 0; i < NUM_BACKGROUNDS; i++)
     {
-#ifdef PLATFORM_SDL2
         ResetBgTilemapBanks(i);
-#endif
         sGpuBgConfigs.configs[i] = sZeroedBgControlStruct;
     }
 }
@@ -722,9 +710,7 @@ void Unused_ResetBgControlStruct(u8 bg)
 {
     if (!IsInvalidBg(bg))
     {
-#ifdef PLATFORM_SDL2
         ResetBgTilemapBanks(bg);
-#endif
         sGpuBgConfigs.configs[bg] = sZeroedBgControlStruct;
     }
 }
@@ -745,7 +731,6 @@ static void SetBgControlAttributes(u8 bg, u8 charBaseIndex, u8 mapBaseIndex, u8 
 {
     if (!IsInvalidBg(bg))
     {
-#ifdef PLATFORM_SDL2
         const struct BgConfig *config = &sGpuBgConfigs.configs[bg];
 
         if ((charBaseIndex != 0xFF && charBaseIndex != config->charBaseIndex)
@@ -753,7 +738,6 @@ static void SetBgControlAttributes(u8 bg, u8 charBaseIndex, u8 mapBaseIndex, u8 
          || (screenSize != 0xFF && screenSize != config->screenSize)
          || (paletteMode != 0xFF && paletteMode != config->paletteMode))
             ResetBgTilemapBanks(bg);
-#endif
         if (charBaseIndex != 0xFF)
         {
             sGpuBgConfigs.configs[bg].charBaseIndex = charBaseIndex;
@@ -824,7 +808,6 @@ static u16 GetBgControlAttribute(u8 bg, u8 attributeId)
     return 0xFF;
 }
 
-#ifdef PLATFORM_SDL2
 // Field BG0 tile IDs 512–1023 overlap map blocks in simulated GBA VRAM.
 u8 ALIGNED(4) gFieldUiUpperTiles[BG_CHAR_SIZE];
 
@@ -835,7 +818,6 @@ bool32 IsWideFieldUi(void)
         && GetBgAttribute(0, BG_ATTR_SCREENSIZE) == FIELD_UI_SCREEN_SIZE
         && GetBgAttribute(0, BG_ATTR_PALETTEMODE) == 0;
 }
-#endif
 
 u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
 {
@@ -848,7 +830,6 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
     switch (mode)
     {
     case 0x1:
-#ifdef PLATFORM_SDL2
         if (UsesBattleMessageTileBank(bg)
          && IsBattleMessageTileRange(BG_VRAM_EXT + destOffset, size))
         {
@@ -867,7 +848,6 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
                 return -1;
             return RequestDma3Copy(src, gFieldUiUpperTiles + destOffset - BG_CHAR_SIZE, size, 0);
         }
-#endif
         offset = sGpuBgConfigs.configs[bg].charBaseIndex * BG_CHAR_SIZE;
         offset = destOffset + offset;
         cursor = RequestDma3Copy(src, (void *)(offset + BG_VRAM), size, 0);
@@ -985,17 +965,8 @@ int BgTileAllocOp(int bg, int offset, int count, int mode)
 
 void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
 {
-#ifndef PLATFORM_SDL2
-    int i;
-#endif
     ResetBgs();
 
-#ifndef PLATFORM_SDL2
-    for (i = 0; i < NUM_BACKGROUNDS; i++)
-    {
-        sDmaBusyBitfield[i] = 0;
-    }
-#endif
 
     gWindowTileAutoAllocEnabled = leftoverFireRedLeafGreenVariable;
 }
@@ -1039,9 +1010,7 @@ void InitBgFromTemplate(const struct BgTemplate *template)
 
     if (bg < NUM_BACKGROUNDS)
     {
-#ifdef PLATFORM_SDL2
         ResetBgTilemapBanks(bg);
-#endif
         SetBgControlAttributes(bg,
                                template->charBaseIndex,
                                template->mapBaseIndex,
@@ -1136,12 +1105,7 @@ bool8 IsDma3ManagerBusyWithBgCopy(void)
     int i;
     bool8 busy = FALSE;
 
-#ifdef PORTABLE
     RunDMAsAndVBlank();
-#ifndef PLATFORM_SDL2
-    return FALSE;
-#endif
-#endif
     for (i = 0; i < 0x80; i++)
     {
         u8 div = i / 0x20;
@@ -1157,9 +1121,7 @@ bool8 IsDma3ManagerBusyWithBgCopy(void)
         }
     }
 
-#ifdef PLATFORM_SDL2
     busy |= sPendingBgTilemapPublicationCount != 0;
-#endif
     return busy;
 }
 
@@ -1551,11 +1513,9 @@ void SetBgTilemapBuffer(u8 bg, void *tilemap)
 {
     if (!IsInvalidBg32(bg) && GetBgControlAttribute(bg, BG_CTRL_ATTR_VISIBLE))
     {
-#ifdef PLATFORM_SDL2
         // The previous map remains visible until its VRAM entries are replaced.
         if (sGpuBgConfigs2[bg].tilemap != tilemap)
             ResetBgTilemapRamBanks(bg);
-#endif
         sGpuBgConfigs2[bg].tilemap = tilemap;
     }
 }
@@ -1604,11 +1564,8 @@ void CopyBgTilemapBufferToVram(u8 bg)
             sizeToLoad = 0;
             break;
         }
-#ifdef PORTABLE
         if (QueueFieldTilemapCopy(bg, sGpuBgConfigs2[bg].tilemap, sizeToLoad))
             return;
-#endif
-#ifdef PLATFORM_SDL2
         if (sBgTilemapBanks[bg] != NULL)
         {
             CancelPendingBgTilemapPublication(bg);
@@ -1617,9 +1574,6 @@ void CopyBgTilemapBufferToVram(u8 bg)
             return;
         }
         LoadBgTilemap(bg, sGpuBgConfigs2[bg].tilemap, sizeToLoad, 0);
-#else
-        LoadBgVram(bg, sGpuBgConfigs2[bg].tilemap, sizeToLoad, 0, 2);
-#endif
     }
 }
 
@@ -1638,9 +1592,7 @@ void CopyToBgTilemapBufferRect(u8 bg, const void *src, u8 destX, u8 destY, u8 wi
             const u16 *srcCopy = src;
             for (destY16 = destY; destY16 < (destY + height); destY16++)
             {
-#ifdef PLATFORM_SDL2
                 ClearBgTilemapEntryBanks(bg, destY16 * 0x20 + destX, width);
-#endif
                 for (destX16 = destX; destX16 < (destX + width); destX16++)
                 {
                     ((u16 *)sGpuBgConfigs2[bg].tilemap)[((destY16 * 0x20) + destX16)] = *srcCopy++;
@@ -1654,9 +1606,7 @@ void CopyToBgTilemapBufferRect(u8 bg, const void *src, u8 destX, u8 destY, u8 wi
             mode = GetBgMetricAffineMode(bg, 0x1);
             for (destY16 = destY; destY16 < (destY + height); destY16++)
             {
-#ifdef PLATFORM_SDL2
                 ClearBgTilemapEntryBanks(bg, destY16 * mode + destX, width);
-#endif
                 for (destX16 = destX; destX16 < (destX + width); destX16++)
                 {
                     ((u8 *)sGpuBgConfigs2[bg].tilemap)[((destY16 * mode) + destX16)] = *srcCopy++;
@@ -1695,9 +1645,7 @@ void CopyRectToBgTilemapBufferRect(u8 bg, const void *src, u8 srcX, u8 srcY, u8 
                 {
                     u16 index = GetTileMapIndexFromCoords(j, i, screenSize, screenWidth, screenHeight);
                     CopyTileMapEntry(srcPtr, sGpuBgConfigs2[bg].tilemap + (index * 2), palette1, tileOffset, palette2);
-#ifdef PLATFORM_SDL2
                     UpdateBgTilemapBanksAfterTextWrite(bg, index, palette1 == 16 && palette2 == 0);
-#endif
                     srcPtr += 2;
                 }
                 srcPtr += (srcWidth - rectWidth) * 2;
@@ -1708,9 +1656,7 @@ void CopyRectToBgTilemapBufferRect(u8 bg, const void *src, u8 srcX, u8 srcY, u8 
             var = GetBgMetricAffineMode(bg, 0x1);
             for (i = destY; i < (destY + rectHeight); i++)
             {
-#ifdef PLATFORM_SDL2
                 ClearBgTilemapEntryBanks(bg, i * var + destX, rectWidth);
-#endif
                 for (j = destX; j < (destX + rectWidth); j++)
                 {
                     *(u8 *)(sGpuBgConfigs2[bg].tilemap + ((var * i) + j)) = *(u8 *)(srcPtr) + tileOffset;
@@ -1735,7 +1681,6 @@ void FillBgTilemapBufferRect_Palette0(u8 bg, u16 tileNum, u8 x, u8 y, u8 width, 
         {
         case BG_TYPE_NORMAL:
         {
-#ifdef PLATFORM_SDL2
             u16 attribute = GetBgControlAttribute(bg, BG_CTRL_ATTR_SCREENSIZE);
             u16 modeWidth = GetBgMetricTextMode(bg, 0x1) * 0x20;
             u16 modeHeight = GetBgMetricTextMode(bg, 0x2) * 0x20;
@@ -1748,24 +1693,13 @@ void FillBgTilemapBufferRect_Palette0(u8 bg, u16 tileNum, u8 x, u8 y, u8 width, 
                     ((u16 *)sGpuBgConfigs2[bg].tilemap)[index] = tileNum;
                 }
             }
-#else
-            for (y16 = y; y16 < (y + height); y16++)
-            {
-                for (x16 = x; x16 < (x + width); x16++)
-                {
-                    ((u16 *)sGpuBgConfigs2[bg].tilemap)[((y16 * 0x20) + x16)] = tileNum;
-                }
-            }
-#endif
             break;
         }
         case BG_TYPE_AFFINE:
             mode = GetBgMetricAffineMode(bg, 0x1);
             for (y16 = y; y16 < (y + height); y16++)
             {
-#ifdef PLATFORM_SDL2
                 ClearBgTilemapEntryBanks(bg, y16 * mode + x, width);
-#endif
                 for (x16 = x; x16 < (x + width); x16++)
                 {
                     ((u8 *)sGpuBgConfigs2[bg].tilemap)[((y16 * mode) + x16)] = tileNum;
@@ -1804,7 +1738,6 @@ void WriteSequenceToBgTilemapBuffer(u8 bg, u16 firstTileNum, u8 x, u8 y, u8 widt
                     u16 index = GetTileMapIndexFromCoords(x16, y16, attribute, mode, mode2);
 
                     CopyTileMapEntry(&firstTileNum, &((u16 *)sGpuBgConfigs2[bg].tilemap)[index], paletteSlot, 0, 0);
-#ifdef PLATFORM_SDL2
                     UpdateBgTilemapBanksAfterTextWrite(bg, index, paletteSlot == 16);
                     if (UsesBattleMessageTileBank(bg)
                      && (firstTileNum & 0x3FF) >= BATTLE_MESSAGE_WINDOW_BASE_BLOCK
@@ -1812,7 +1745,6 @@ void WriteSequenceToBgTilemapBuffer(u8 bg, u16 firstTileNum, u8 x, u8 y, u8 widt
                     {
                         SetBgTilemapEntryBanks(bg, index, GetBgTilemapEntryBanks(bg, index) | BG_TILEMAP_TILE_BANK);
                     }
-#endif
                     firstTileNum = (firstTileNum & 0xFC00) + ((firstTileNum + tileNumDelta) & 0x3FF);
                 }
             }
@@ -1821,9 +1753,7 @@ void WriteSequenceToBgTilemapBuffer(u8 bg, u16 firstTileNum, u8 x, u8 y, u8 widt
             mode3 = GetBgMetricAffineMode(bg, 0x1);
             for (y16 = y; y16 < (y + height); y16++)
             {
-#ifdef PLATFORM_SDL2
                 ClearBgTilemapEntryBanks(bg, y16 * mode3 + x, width);
-#endif
                 for (x16 = x; x16 < (x + width); x16++)
                 {
                     ((u8 *)sGpuBgConfigs2[bg].tilemap)[(y16 * mode3) + x16] = firstTileNum;
@@ -2003,9 +1933,5 @@ bool32 IsInvalidBg32(u8 bg)
 
 bool32 IsTileMapOutsideWram(u8 bg)
 {
-#ifndef PORTABLE
-    if (sGpuBgConfigs2[bg].tilemap > (void *)IWRAM_END)
-        return TRUE;
-#endif
     return sGpuBgConfigs2[bg].tilemap == NULL;
 }

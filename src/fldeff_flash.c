@@ -1,7 +1,5 @@
 #include "global.h"
-#ifdef PLATFORM_SDL2
 #include "bg.h"
-#endif
 #include "braille_puzzles.h"
 #include "event_data.h"
 #include "event_scripts.h"
@@ -219,7 +217,6 @@ static void Task_ExitCaveTransition1(u8 taskId)
 static void LoadCaveTransitionBg(void)
 {
     LZ77UnCompVram(sCaveTransitionTiles, (void *)BG_CHAR_ADDR(3));
-#ifdef PLATFORM_SDL2
     u16 *tilemap = (u16 *)BG_SCREEN_ADDR(30);
     const u16 margin = GBA_VIEW_X / TILE_WIDTH;
     u16 y, x;
@@ -246,11 +243,6 @@ static void LoadCaveTransitionBg(void)
     SetGpuReg(REG_OFFSET_BG0VOFS, (GBA_DISPLAY_HEIGHT - DISPLAY_HEIGHT) / 2);
     SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3)
                                | BGCNT_SCREENBASE(30) | BGCNT_16COLOR | BGCNT_TXT512x256);
-#else
-    LZ77UnCompVram(sCaveTransitionTilemap, (void *)BG_SCREEN_ADDR(31));
-    SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3)
-                               | BGCNT_SCREENBASE(31) | BGCNT_16COLOR | BGCNT_TXT256x256);
-#endif
 }
 
 static void Task_ExitCaveTransition2(u8 taskId)

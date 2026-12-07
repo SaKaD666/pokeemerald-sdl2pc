@@ -880,11 +880,7 @@ void AnimTask_CreateSurfWave(u8 taskId)
     if (gTasks[taskId2].data[3] == 0)
     {
         gTasks[taskId2].data[4] = 48;
-#ifdef PLATFORM_SDL2
         gTasks[taskId2].data[5] = 132;
-#else
-        gTasks[taskId2].data[5] = 112;
-#endif
     }
     else
     {
@@ -998,11 +994,7 @@ static void AnimTask_SurfWaveScanlineEffect(u8 taskId)
                 task->data[0]++;
             }
         }
-#ifdef PLATFORM_SDL2
         else if (++task->data[5] > 131)
-#else
-        else if (++task->data[5] > 111)
-#endif
         {
             task->data[0]++;
         }
@@ -1236,11 +1228,7 @@ static void AnimSmallWaterOrb(struct Sprite *sprite)
         sprite->data[3] += sprite->data[5];
         sprite->x = sprite->data[2] >> 4;
         sprite->y = sprite->data[3] >> 4;
-#ifdef PLATFORM_SDL2
         if (sprite->x < -8 || sprite->x > DISPLAY_WIDTH + 8 || sprite->y < -8 || sprite->y > DISPLAY_HEIGHT - 40)
-#else
-        if (sprite->x < -8 || sprite->x > 248 || sprite->y < -8 || sprite->y > 120)
-#endif
         {
             gTasks[sprite->data[6]].data[sprite->data[7]]--;
             DestroySprite(sprite);
@@ -1258,25 +1246,21 @@ void AnimTask_WaterSpoutRain(u8 taskId)
     {
         task->data[4] = 136;
         task->data[6] = 40;
-#ifdef PLATFORM_SDL2
         if (!IsContest())
         {
             task->data[4] += BATTLE_OPPONENT_PLATFORM_SHIFT + BATTLE_OPPONENT_MON_X_FINE_SHIFT;
             task->data[6] += BATTLE_OPPONENT_MON_Y_FINE_SHIFT;
         }
-#endif
     }
     else
     {
         task->data[4] = 16;
         task->data[6] = 80;
-#ifdef PLATFORM_SDL2
         if (!IsContest())
         {
             task->data[4] += BATTLE_PLAYER_PLATFORM_SHIFT;
             task->data[6] += BATTLE_PLAYER_MON_Y_SHIFT;
         }
-#endif
     }
     task->data[5] = 98;
     task->data[7] = task->data[4] + 49;
@@ -1342,11 +1326,7 @@ static void CreateWaterSpoutRainDroplet(struct Task *task, u8 taskId)
     }
     task->data[11]++;
     task->data[8] = (task->data[8] + 39) & 0xFF;
-#ifdef PLATFORM_SDL2
     task->data[7] = ((u32)ISO_RANDOMIZE2(task->data[7]) % (u16)task->data[5]) + task->data[4];
-#else
-    task->data[7] = (ISO_RANDOMIZE2(task->data[7]) % task->data[5]) + task->data[4];
-#endif
 }
 
 static void AnimWaterSpoutRain(struct Sprite *sprite)

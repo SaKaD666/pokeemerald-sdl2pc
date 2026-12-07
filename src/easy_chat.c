@@ -392,11 +392,7 @@ enum {
 };
 
 // Values for text frame tilemap
-#ifdef PLATFORM_SDL2
 #define EC_BG1_BASE_TILE 0x100
-#else
-#define EC_BG1_BASE_TILE 0
-#endif
 #define FRAME_OFFSET_ORANGE (0x1000 + EC_BG1_BASE_TILE) // Orange frame, for phrase text
 #define FRAME_OFFSET_GREEN  (0x4000 + EC_BG1_BASE_TILE) // Green frame, for keyboard/word select
 
@@ -728,17 +724,10 @@ static const u32 sTextInputFrame_Gfx[] = INCGFX_U32("graphics/easy_chat/text_inp
 static const u16 sTitleText_Pal[] = INCGFX_U16("graphics/easy_chat/title_text.pal", ".gbapal");
 static const u16 sText_Pal[] = INCGFX_U16("graphics/easy_chat/text.pal", ".gbapal");
 
-#ifdef PLATFORM_SDL2
 #define EC_TILE_OFFSET_X 4
 #define EC_TILE_OFFSET_Y 1
 #define EC_PIXEL_OFFSET_X (EC_TILE_OFFSET_X * 8)
 #define EC_PIXEL_OFFSET_Y (EC_TILE_OFFSET_Y * 8)
-#else
-#define EC_TILE_OFFSET_X 0
-#define EC_TILE_OFFSET_Y 0
-#define EC_PIXEL_OFFSET_X 0
-#define EC_PIXEL_OFFSET_Y 0
-#endif
 
 static const struct EasyChatPhraseFrameDimensions sPhraseFrameDimensions[] = {
     [FRAMEID_GENERAL_2x2] = {
@@ -810,45 +799,26 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 24,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 28,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
     },
     {
         .bg = 1,
-#ifdef PLATFORM_SDL2
         .charBaseIndex = 2,
         .mapBaseIndex = 26,
         .screenSize = 1,
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0x100,
-#else
-        .charBaseIndex = 3,
-        .mapBaseIndex = 29,
-        .screenSize = 0,
-        .paletteMode = 0,
-        .priority = 1,
-        .baseTile = 0,
-#endif
     },
     {
         .bg = 2,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0x80,
@@ -856,13 +826,8 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
     {
         .bg = 3,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0,
@@ -872,13 +837,8 @@ static const struct BgTemplate sEasyChatBgTemplates[] = {
 static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     [WIN_TITLE] = {
         .bg = 1,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 10,
         .tilemapTop = 1,
-#else
-        .tilemapLeft = 6,
-        .tilemapTop = 0,
-#endif
         .width = 18,
         .height = 2,
         .paletteNum = 10,
@@ -886,13 +846,8 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     },
     [WIN_MSG] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 8,
         .tilemapTop = 16,
-#else
-        .tilemapLeft = 3,
-        .tilemapTop = 15,
-#endif
         .width = 24,
         .height = 4,
         .paletteNum = 15,
@@ -900,13 +855,8 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
     },
     [WIN_INPUT_SELECT] = {
         .bg = 2,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 5,
         .tilemapTop = 1,
-#else
-        .tilemapLeft = 1,
-        .tilemapTop = 0,
-#endif
         .width = 28,
         .height = 32,
         .paletteNum = 3,
@@ -917,13 +867,8 @@ static const struct WindowTemplate sEasyChatWindowTemplates[] = {
 
 static const struct WindowTemplate sEasyChatYesNoWindowTemplate = {
     .bg = 0,
-#ifdef PLATFORM_SDL2
     .tilemapLeft = 26,
     .tilemapTop = 10,
-#else
-    .tilemapLeft = 22,
-    .tilemapTop = 9,
-#endif
     .width = 5,
     .height = 4,
     .paletteNum = 15,
@@ -1391,20 +1336,8 @@ static void StartEasyChatScreen(u8 taskId, TaskFunc taskFunc)
 
 static void Task_InitEasyChatScreen(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     if (InitEasyChatScreen(taskId) == TRUE)
         return;
-#else
-    if (!IsOverworldLinkActive())
-    {
-        while (InitEasyChatScreen(taskId));
-    }
-    else
-    {
-        if (InitEasyChatScreen(taskId) == TRUE)
-            return;
-    }
-#endif
     if (gMain.callback2 == CB2_EasyChatScreen)
         StartEasyChatScreen(taskId, Task_EasyChatScreen);
 }
@@ -3124,7 +3057,6 @@ static bool8 LoadEasyChatScreen(void)
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, gEasyChatWindow_Gfx, 0, 0, 0);
-#ifdef PLATFORM_SDL2
         {
             u16 *decompressed = Alloc(BG_SCREEN_SIZE);
             if (decompressed != NULL)
@@ -3158,10 +3090,6 @@ static bool8 LoadEasyChatScreen(void)
                 Free(decompressed);
             }
         }
-#else
-        CopyToBgTilemapBuffer(3, gEasyChatWindow_Tilemap, 0, 0);
-        AdjustBgTilemapForFooter();
-#endif
         BufferFrameTilemap(sScreenControl->bg1TilemapBuffer);
         AddPhraseWindow();
         AddMainScreenButtonWindow();
@@ -4245,14 +4173,10 @@ static void PrintCurrentPhrase(void)
 
 static inline void EasyChatSetTilemapTile(u16 *tilemap, int x, int y, u16 tile)
 {
-#ifdef PLATFORM_SDL2
     if (x >= 32)
         tilemap[0x400 + y * 32 + (x - 32)] = tile;
     else
         tilemap[y * 32 + x] = tile;
-#else
-    tilemap[y * 32 + x] = tile;
-#endif
 }
 
 static void BufferFrameTilemap(u16 *tilemap)
@@ -4262,11 +4186,7 @@ static void BufferFrameTilemap(u16 *tilemap)
     int x, y;
 
     frameId = GetEasyChatScreenFrameId();
-#ifdef PLATFORM_SDL2
     CpuFastFill(0, tilemap, BG_SCREEN_SIZE * 2);
-#else
-    CpuFastFill(0, tilemap, BG_SCREEN_SIZE);
-#endif
     if (frameId == FRAMEID_MAIL || frameId == FRAMEID_QUIZ_SET_QUESTION)
     {
         // These frames fill the screen, no need to draw top/bottom edges
@@ -4350,11 +4270,7 @@ static void AdjustBgTilemapForFooter(void)
 static void DrawLowerWindow(void)
 {
     PutWindowTilemap(WIN_INPUT_SELECT);
-#ifdef PORTABLE
     CopyWindowToVram(WIN_INPUT_SELECT, COPYWIN_FULL);
-#else
-    CopyBgTilemapBufferToVram(WIN_INPUT_SELECT);
-#endif
 }
 
 static void InitLowerWindowText(u32 whichText)
@@ -4672,11 +4588,9 @@ static void BufferLowerWindowFrame(int left, int top, int width, int height)
     left += EC_TILE_OFFSET_X;
     top += EC_TILE_OFFSET_Y;
     tilemap = sScreenControl->bg1TilemapBuffer;
-#ifdef PLATFORM_SDL2
     for (y = 9; y < 23; y++)
         for (x = 0; x < 40; x++)
             EasyChatSetTilemapTile(tilemap, x, y, 0);
-#endif
     right = left + width - 1;
     bottom = top + height - 1;
     x = left;
@@ -5233,13 +5147,8 @@ static void AddMainScreenButtonWindow(void)
         return;
 
     template.bg = 3;
-#ifdef PLATFORM_SDL2
     template.tilemapLeft = 5;
     template.tilemapTop = 12;
-#else
-    template.tilemapLeft = 1;
-    template.tilemapTop = 11;
-#endif
     template.width = 28;
     template.height = 2;
     template.paletteNum = 11;

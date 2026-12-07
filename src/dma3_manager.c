@@ -1,12 +1,8 @@
-#ifdef PLATFORM_SDL2
 #include <stdlib.h>
-#endif
 #include "global.h"
 #include "dma3.h"
-#ifdef PLATFORM_SDL2
 #include "bg.h"
 #include "field_camera.h"
-#endif
 
 #define MAX_DMA_REQUESTS 128
 #define DMA3_VBLANK_BUDGET (40u * 1024)
@@ -24,10 +20,8 @@ struct Dma3Request
     u16 size;
     u16 mode;
     u32 value;
-#ifdef PLATFORM_SDL2
     struct Dma3Transfer *transfer;
     void *ownedSource;
-#endif
 };
 
 static struct Dma3Request sDma3Requests[MAX_DMA_REQUESTS];
@@ -35,7 +29,6 @@ static struct Dma3Request sDma3Requests[MAX_DMA_REQUESTS];
 static vbool8 sDma3ManagerLocked;
 static u8 sDma3RequestCursor;
 
-#ifdef PLATFORM_SDL2
 static u32 sDma3BytesTransferred;
 static const struct Dma3Request *sWritingDma3Request;
 
@@ -157,7 +150,6 @@ void PreserveDma3CopySources(const void *buffer, u32 size)
             CancelDma3Request(request);
     }
 }
-#endif
 
 void ClearDma3Requests(void)
 {
@@ -165,14 +157,11 @@ void ClearDma3Requests(void)
 
     sDma3ManagerLocked = TRUE;
     sDma3RequestCursor = 0;
-#ifdef PLATFORM_SDL2
     ClearPendingBgTilemapPublications();
     CancelPendingFieldTilemapCopy();
-#endif
 
     for (i = 0; i < MAX_DMA_REQUESTS; i++)
     {
-#ifdef PLATFORM_SDL2
         free(sDma3Requests[i].ownedSource);
         sDma3Requests[i].ownedSource = NULL;
         if (sDma3Requests[i].transfer != NULL)
@@ -180,7 +169,6 @@ void ClearDma3Requests(void)
             sDma3Requests[i].transfer->state = DMA3_TRANSFER_CANCELLED;
             sDma3Requests[i].transfer = NULL;
         }
-#endif
         sDma3Requests[i].size = 0;
         sDma3Requests[i].src = NULL;
         sDma3Requests[i].dest = NULL;
@@ -191,11 +179,7 @@ void ClearDma3Requests(void)
 
 void ProcessDma3Requests(void)
 {
-#ifdef PLATFORM_SDL2
     u32 bytesTransferred = sDma3BytesTransferred;
-#else
-    u32 bytesTransferred = 0;
-#endif
 
     if (sDma3ManagerLocked)
         return;
@@ -213,9 +197,7 @@ void ProcessDma3Requests(void)
         if (*(u8 *)REG_ADDR_VCOUNT > 224)
             return; // we're about to leave vblank, stop
 
-#ifdef PLATFORM_SDL2
         sWritingDma3Request = &sDma3Requests[sDma3RequestCursor];
-#endif
         switch (sDma3Requests[sDma3RequestCursor].mode)
         {
         case DMA_REQUEST_COPY32: // regular 32-bit copy
@@ -241,7 +223,6 @@ void ProcessDma3Requests(void)
         }
 
         bytesTransferred += size;
-#ifdef PLATFORM_SDL2
         sWritingDma3Request = NULL;
         sDma3BytesTransferred = bytesTransferred;
         free(sDma3Requests[sDma3RequestCursor].ownedSource);
@@ -251,7 +232,6 @@ void ProcessDma3Requests(void)
             sDma3Requests[sDma3RequestCursor].transfer->state = DMA3_TRANSFER_COMPLETED;
             sDma3Requests[sDma3RequestCursor].transfer = NULL;
         }
-#endif
         // Free the request
         sDma3Requests[sDma3RequestCursor].src = NULL;
         sDma3Requests[sDma3RequestCursor].dest = NULL;
@@ -266,18 +246,14 @@ void ProcessDma3Requests(void)
 }
 
 static s16 QueueDma3Copy(const void *src, void *dest, u16 size, u8 mode
-#ifdef PLATFORM_SDL2
                        , struct Dma3Transfer *transfer
-#endif
                        )
 {
     int cursor;
     int i = 0;
 
-#ifdef PLATFORM_SDL2
     if (src == NULL || dest == NULL || size == 0 || size > DMA3_VBLANK_BUDGET)
         return -1;
-#endif
     sDma3ManagerLocked = TRUE;
     cursor = sDma3RequestCursor;
 
@@ -294,12 +270,10 @@ static s16 QueueDma3Copy(const void *src, void *dest, u16 size, u8 mode
             else
                 sDma3Requests[cursor].mode = DMA_REQUEST_COPY16;
 
-#ifdef PLATFORM_SDL2
             sDma3Requests[cursor].transfer = transfer;
             if (transfer != NULL)
                 transfer->state = DMA3_TRANSFER_PENDING;
             NotifyBgDma3WriteQueued(dest, size & (mode == 1 ? ~3u : ~1u), transfer);
-#endif
             sDma3ManagerLocked = FALSE;
             return cursor;
         }
@@ -313,14 +287,9 @@ static s16 QueueDma3Copy(const void *src, void *dest, u16 size, u8 mode
 
 s16 RequestDma3Copy(const void *src, void *dest, u16 size, u8 mode)
 {
-#ifdef PLATFORM_SDL2
     return QueueDma3Copy(src, dest, size, mode, NULL);
-#else
-    return QueueDma3Copy(src, dest, size, mode);
-#endif
 }
 
-#ifdef PLATFORM_SDL2
 static bool8 IsValidTrackedDma3Copy(const void *src, const void *dest, u32 size, u8 mode)
 {
     u32 alignment = mode == 1 ? 4 : 2;
@@ -377,17 +346,14 @@ bool8 RequestDma3TrackedCopyPair(const void *src, void *dest, u32 partSize, u8 m
     transfers[1].state = DMA3_TRANSFER_REJECTED;
     return FALSE;
 }
-#endif
 
 s16 RequestDma3Fill(s32 value, void *dest, u16 size, u8 mode)
 {
     int cursor;
     int i = 0;
 
-#ifdef PLATFORM_SDL2
     if (dest == NULL || size == 0 || size > DMA3_VBLANK_BUDGET)
         return -1;
-#endif
     sDma3ManagerLocked = TRUE;
     cursor = sDma3RequestCursor;
 
@@ -405,9 +371,7 @@ s16 RequestDma3Fill(s32 value, void *dest, u16 size, u8 mode)
             else
                 sDma3Requests[cursor].mode = DMA_REQUEST_FILL16;
 
-#ifdef PLATFORM_SDL2
             NotifyBgDma3WriteQueued(dest, size & (mode == 1 ? ~3u : ~1u), NULL);
-#endif
             sDma3ManagerLocked = FALSE;
             return cursor;
         }

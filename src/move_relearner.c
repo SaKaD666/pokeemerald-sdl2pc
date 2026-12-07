@@ -329,13 +329,8 @@ static const struct BgTemplate sMoveRelearnerMenuBackgroundTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
@@ -343,13 +338,8 @@ static const struct BgTemplate sMoveRelearnerMenuBackgroundTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0,

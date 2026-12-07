@@ -2,17 +2,9 @@
 #define GUARD_SPRITE_H
 
 #define LEGACY_OAM_MATRIX_COUNT 32
-#ifdef PLATFORM_SDL2
 #define OAM_MATRIX_COUNT 64
-#else
-#define OAM_MATRIX_COUNT LEGACY_OAM_MATRIX_COUNT
-#endif
 #define SPRITE_NONE 0xFF
-#ifdef PLATFORM_SDL2
 #define MAX_SPRITES SPRITE_NONE
-#else
-#define MAX_SPRITES 64
-#endif
 #define TAG_NONE 0xFFFF
 #define SPRITE_TILE_NONE 0xFFFF
 
@@ -315,10 +307,8 @@ void SetSpriteMatrixHandle(struct Sprite *sprite, u8 matrix);
 void AdoptSpriteMatrixHandle(struct Sprite *sprite, u8 matrix);
 u8 AllocOamMatrix(void);
 void FreeOamMatrix(u8 matrixNum);
-#ifdef PLATFORM_SDL2
 bool8 ReserveOamMatrices(u8 first, u8 count);
 void ReleaseOamMatrices(u8 first, u8 count);
-#endif
 bool8 InitSpriteAffineAnim(struct Sprite *sprite);
 void SetOamMatrixRotationScaling(u8 matrixNum, s16 xScale, s16 yScale, u16 rotation);
 u16 LoadSpriteSheet(const struct SpriteSheet *sheet);
@@ -343,7 +333,6 @@ bool8 AddSpriteToOamBuffer(struct Sprite *sprite, u8 *oamIndex);
 bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u8 *oamIndex);
 void CopySpriteState(struct Sprite *dest, const struct Sprite *src);
 void BorrowSpriteTiles(struct Sprite *dest, const struct Sprite *src);
-#ifdef PLATFORM_SDL2
 #define OAM_AFFINE_HANDLE_TAG 0xA500
 #define OAM_AFFINE_HANDLE_MASK 0x00FF
 
@@ -385,10 +374,6 @@ struct SpritePoolSnapshot
 
 void CopyToSprites(const struct SpritePoolSnapshot *src);
 void CopyFromSprites(struct SpritePoolSnapshot *dest);
-#else
-void CopyToSprites(u8 *src);
-void CopyFromSprites(u8 *dest);
-#endif
 u8 SpriteTileAllocBitmapOp(u16 bit, u8 op);
 void ClearSpriteCopyRequests(void);
 void ResetAffineAnimData(void);

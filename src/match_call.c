@@ -1232,13 +1232,8 @@ static void ExecuteMatchCall(u8 taskId)
 static const struct WindowTemplate sMatchCallTextWindow =
 {
     .bg = 0,
-#ifdef PLATFORM_SDL2
     .tilemapLeft = (DISPLAY_WIDTH / TILE_WIDTH - 28) / 2,
     .tilemapTop = DISPLAY_HEIGHT / TILE_HEIGHT - 5,
-#else
-    .tilemapLeft = 1,
-    .tilemapTop = 15,
-#endif
     .width = 28,
     .height = 4,
     .paletteNum = 15,

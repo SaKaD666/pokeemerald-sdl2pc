@@ -12,7 +12,6 @@
 #include "platform/framedraw.h"
 #include "platform/debug_tools.h"
 #include "platform/gpu_renderer.h"
-#ifdef PLATFORM_SDL2
 #include "sprite.h"
 #ifdef PERF_PROFILE_LOG
 extern uint64_t SDL_GetPerformanceCounter(void);
@@ -21,7 +20,6 @@ struct PerfDrawStats {
     uint32_t weatherIdFrames;
 };
 struct PerfDrawStats gPerfDrawStats;
-#endif
 #endif
 
 #define mosaicBGEffectX (REG_MOSAIC & 0xF)
@@ -350,7 +348,6 @@ static inline void GetSpriteRowSpan(uint16_t vcount, unsigned int prio, uint16_t
 //checks if window horizontal is in bounds and takes account WIN wraparound
 
 // Parts of this code heavily borrowed from NanoboyAdvance.
-#ifdef PLATFORM_SDL2
 static bool8 sGbaSizedFrameView;
 static bool8 sGbaZoomedFrameView;
 
@@ -370,7 +367,6 @@ bool8 IsFrameViewGbaSize(void)
 {
     return sGbaSizedFrameView;
 }
-#endif
 
 #define OAM_FLAG_AFFINE      (1u << 0)
 #define OAM_FLAG_DOUBLE_SIZE (1u << 1)
@@ -423,7 +419,6 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
         unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
         unsigned int block_x = src_tex_x >> 3;
         unsigned int pixelTile = tileNum + rowBlockOffset + block_x;
-#ifdef PLATFORM_SDL2
         if (!hasHandles)
             pixelTile %= LEGACY_OBJ_TILE_COUNT;
         if (pixelTile >= tileLimit)
@@ -431,7 +426,6 @@ static inline void Draw4bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
             local_x += (int)span;
             continue;
         }
-#endif
         const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
         uint32_t packed;
         memcpy(&packed, rowData, sizeof(packed));
@@ -583,7 +577,6 @@ static inline void Draw8bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
         unsigned int src_tex_x = flipX ? (width - 1 - tex_x) : tex_x;
         unsigned int block_x = src_tex_x >> 3;
         unsigned int pixelTile = tileNum + (rowBlockOffset + block_x) * 2;
-#ifdef PLATFORM_SDL2
         if (!hasHandles)
             pixelTile %= LEGACY_OBJ_TILE_COUNT;
         if (pixelTile + 1 >= tileLimit)
@@ -591,7 +584,6 @@ static inline void Draw8bppDirectSpriteRow(uint16_t *pixels, const uint8_t *tile
             local_x += (int)span;
             continue;
         }
-#endif
         const uint8_t *rowData = rowOffsetData + pixelTile * TILE_SIZE_4BPP;
         uint64_t packed;
         memcpy(&packed, rowData, sizeof(packed));
@@ -738,27 +730,17 @@ static void InitFrameRenderState(struct FrameRenderState *state, struct scanline
 
     if (state->win0On)
     {
-#ifdef PLATFORM_SDL2
         u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
         state->win0Left = horizontalBounds >> 16;
         state->win0Right = horizontalBounds & 0xFFFF;
-#else
-        state->win0Left = REG_WIN0H >> 8;
-        state->win0Right = REG_WIN0H & 0xFF;
-#endif
         state->win0Bottom = REG_WIN0V & 0xFF;
         state->win0Top = (REG_WIN0V & 0xFF00) >> 8;
     }
     if (state->win1On)
     {
-#ifdef PLATFORM_SDL2
         u32 horizontalBounds = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
         state->win1Left = horizontalBounds >> 16;
         state->win1Right = horizontalBounds & 0xFFFF;
-#else
-        state->win1Left = REG_WIN1H >> 8;
-        state->win1Right = REG_WIN1H & 0xFF;
-#endif
         state->win1Bottom = REG_WIN1V & 0xFF;
         state->win1Top = (REG_WIN1V & 0xFF00) >> 8;
     }
@@ -864,7 +846,6 @@ void FillGpuOamHandles(uint32_t *dst)
     for (int i = 0; i < OAM_ENTRY_COUNT; i++)
     {
         uint32_t flags = 0;
-#ifdef PLATFORM_SDL2
         const struct OamResourceHandles *h = &gOamResourceHandles[i];
         if (h->hasHandles)
         {
@@ -874,9 +855,6 @@ void FillGpuOamHandles(uint32_t *dst)
             flags |= ((uint32_t)(h->palette & 0x1Fu) << 2);
             flags |= ((uint32_t)h->tile << 16);
         }
-#else
-        flags |= ((uint32_t)1024u << 16);
-#endif
         dst[i] = flags;
     }
 }
@@ -925,13 +903,8 @@ static void CaptureGpuScanlineState(uint16_t vcount, struct GpuScanlineState *ou
                    | (IsWideFieldUi() ? GPU_VIEW_FLAG_WIDE_FIELD_UI : 0u)
                    | (sFrameWeatherIdentity ? GPU_VIEW_FLAG_WEATHER_IDENTITY : 0u);
     out->glowEnabled = gbaView ? 0u : 1u;
-#ifdef PLATFORM_SDL2
     out->pad[0] = GetGpuWindowHorizontalBounds(GPU_WINDOW_0);
     out->pad[1] = GetGpuWindowHorizontalBounds(GPU_WINDOW_1);
-#else
-    out->pad[0] = ((uint32_t)(REG_WIN0H >> 8) << 16) | (REG_WIN0H & 0xFFu);
-    out->pad[1] = ((uint32_t)(REG_WIN1H >> 8) << 16) | (REG_WIN1H & 0xFFu);
-#endif
     (void)vcount;
 }
 
@@ -946,13 +919,11 @@ void DrawFrame(uint16_t *pixels)
     if (sFrameWeatherIdentity)
         gPerfDrawStats.weatherIdFrames++;
 #endif
-#ifdef PLATFORM_SDL2
     const bool8 gbaView = sGbaSizedFrameView;
     const bool8 gbaZoom = gbaView && sGbaZoomedFrameView;
 
     if (gbaView)
         scanlineCount = GBA_DISPLAY_HEIGHT;
-#endif
 
     bool midFrameIntr = HasMidFrameGraphicsIntr();
     struct FrameRenderState frameState;
@@ -974,11 +945,7 @@ void DrawFrame(uint16_t *pixels)
 
         uint16_t backdropColor = midFrameIntr ? ComputeBackdropColor() : frameState.backdropColor;
 
-#ifdef PLATFORM_SDL2
         CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, gbaView, gbaZoom);
-#else
-        CaptureGpuScanlineState((uint16_t)i, &gGpuScanlineStates[i], backdropColor, false, false);
-#endif
 
         if (midFrameIntr || runHblankDma || (REG_DISPSTAT & DISPSTAT_HBLANK_INTR))
         {

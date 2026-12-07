@@ -69,7 +69,6 @@ static void VBlankCB(void);
 static void Task_ResetRtcScreen(u8 taskId);
 static void InitResetRtcScreenBgAndWindows(void);
 
-#ifdef PLATFORM_SDL2
 #define RTC_INPUT_X_OFFSET 40
 #define RTC_INPUT_Y_OFFSET 8
 #define RTC_INPUT_LEFT     (4 + RTC_INPUT_X_OFFSET / 8)
@@ -78,29 +77,14 @@ static void InitResetRtcScreenBgAndWindows(void);
 #define RTC_MSG_TOP        17
 #define RTC_MSG_WIDTH      36
 #define RTC_WIN_TIME_BASE  0x220
-#else
-#define RTC_INPUT_X_OFFSET 0
-#define RTC_INPUT_Y_OFFSET 0
-#define RTC_INPUT_LEFT     4
-#define RTC_INPUT_TOP      9
-#define RTC_MSG_LEFT       2
-#define RTC_MSG_TOP        15
-#define RTC_MSG_WIDTH      27
-#define RTC_WIN_TIME_BASE  0x155
-#endif
 
 static const struct BgTemplate sBgTemplates[] =
 {
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0

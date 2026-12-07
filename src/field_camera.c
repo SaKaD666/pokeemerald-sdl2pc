@@ -26,10 +26,8 @@ struct FieldCameraOffset
     u8 xTileOffset;
     u8 yTileOffset;
     bool8 copyBGToVRAM;
-#ifdef PLATFORM_SDL2
     s16 viewPanX;
     s16 viewPanY;
-#endif
 };
 
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *, s32, s32);
@@ -54,10 +52,8 @@ static void ResetCameraOffset(struct FieldCameraOffset *cameraOffset)
     cameraOffset->xPixelOffset = 0;
     cameraOffset->yPixelOffset = 0;
     cameraOffset->copyBGToVRAM = TRUE;
-#ifdef PLATFORM_SDL2
     cameraOffset->viewPanX = 0;
     cameraOffset->viewPanY = 0;
-#endif
 }
 
 static u16 GetFieldTilemapWidth(void)
@@ -91,9 +87,7 @@ struct FieldTileSourceCacheEntry
 static struct FieldTileSourceCacheEntry *sFieldTileSourceCache;
 static const struct FieldTileSourceCacheEntry *sPendingActiveFieldTileset;
 static bool8 sFieldTilemapCopyPending;
-#ifdef PLATFORM_SDL2
 static u64 sFieldTilemapTilesGeneration;
-#endif
 
 enum
 {
@@ -274,9 +268,7 @@ bool32 QueueFieldTilemapCopy(u8 bg, const void *buffer, u16 size)
         return FALSE;
 
     sFieldTilemapCopyPending = TRUE;
-#ifdef PLATFORM_SDL2
     sFieldTilemapTilesGeneration = GetBgExtendedTilesGeneration();
-#endif
     return TRUE;
 }
 
@@ -304,7 +296,6 @@ void TransferFieldTilemaps(void)
     }
 
     // Publish the wide field as a unit before SDL2 renders the next frame.
-#ifdef PLATFORM_SDL2
     enum Dma3TransferState state;
 
     if (sPendingActiveFieldTileset != NULL && HasPendingDma3Write(secondaryTiles, SECONDARY_TILESET_BYTES))
@@ -318,26 +309,14 @@ void TransferFieldTilemaps(void)
         CancelPendingFieldTilemapCopy();
         return;
     }
-#endif
     if (sPendingActiveFieldTileset != NULL)
     {
         memcpy(secondaryTiles, sPendingActiveFieldTileset->tiles, SECONDARY_TILESET_BYTES);
-#ifdef PLATFORM_SDL2
         InvalidateBgTilemapVramRange(secondaryTiles, SECONDARY_TILESET_BYTES);
-#endif
         SetSecondaryTilesetAnimation(&sPendingActiveFieldTileset->animation);
         sPendingActiveFieldTileset = NULL;
     }
 
-#ifndef PLATFORM_SDL2
-    for (bg = 1; bg <= 3; bg++)
-    {
-        u16 base = GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX);
-        void *map = (void *)BG_SCREEN_ADDR(base);
-
-        memcpy(map, GetBgTilemapBuffer(bg), WIDE_FIELD_TILEMAP_SIZE);
-    }
-#endif
 
     memcpy(sDisplayedFieldSources, sPendingFieldSources, sizeof(sDisplayedFieldSources));
     sFieldTilemapCopyPending = FALSE;
@@ -457,10 +436,8 @@ static void GetWideMapViewOrigin(const struct FieldCameraOffset *cameraOffset, s
     // Recover the nearby signed displacement after the ring wraps.
     *left = MAP_OFFSET - MAP_VIEW_LEFT_MARGIN + ((deltaX + 16) & 31) - 16;
     *top = MAP_OFFSET - MAP_VIEW_TOP_MARGIN + ((deltaY + 8) & 15) - 8;
-#ifdef PLATFORM_SDL2
     *left += cameraOffset->viewPanX;
     *top += cameraOffset->viewPanY;
-#endif
 }
 
 void DrawWholeMapView(void)
@@ -501,7 +478,6 @@ static s32 GetMetatileScrollDelta(u16 previousPixel, s32 movement)
     return position < 0 ? (position - 15) / 16 : position / 16;
 }
 
-#ifdef PLATFORM_SDL2
 static void UpdateWideMapViewPan(void)
 {
     // Keep the residual pan in [-8, 7] pixels, within the loaded guard tiles.
@@ -532,7 +508,6 @@ void FillFieldTilemapForBattleTransition(void)
                     top - (height - MAP_VIEW_HEIGHT) / 2, width, height);
     QueueFieldTilemapCopy(1, GetBgTilemapBuffer(1), WIDE_FIELD_TILEMAP_SIZE);
 }
-#endif
 
 static void RedrawWideMapSlices(struct FieldCameraOffset *cameraOffset, s32 deltaX, s32 deltaY)
 {
@@ -590,21 +565,13 @@ static void DrawMetatileAt(u16 offset, int x, int y)
     u16 rawMetatileId;
     u8 palBanks = 0;
 
-#ifdef PLATFORM_SDL2
     MapGridGetMetatileDrawInfoAt(x, y, &mapLayout, &metatileId, &metatileLayerType);
-#else
-    mapLayout = MapGridGetSourceLayoutAt(x, y);
-    metatileId = MapGridGetMetatileIdAt(x, y);
-    metatileLayerType = MapGridGetMetatileLayerTypeAt(x, y);
-#endif
 
     if (metatileId > NUM_METATILES_TOTAL)
         metatileId = 0;
     rawMetatileId = (u16)metatileId;
-#ifdef PLATFORM_SDL2
     if (DayNight_IsWindowMetatile(mapLayout, rawMetatileId))
         palBanks = BG_TILEMAP_PALETTE_BANK;
-#endif
     if (metatileId < NUM_METATILES_IN_PRIMARY)
     {
         metatiles = mapLayout->primaryTileset->metatiles;
@@ -618,7 +585,6 @@ static void DrawMetatileAt(u16 offset, int x, int y)
         sPendingFieldSources[GetFieldTileSourceIndex(offset)] = GetFieldTileSource(mapLayout);
 
     DrawMetatile(metatileLayerType, metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
-#ifdef PLATFORM_SDL2
     {
         bool8 topOnly = (palBanks != 0 && DayNight_IsTopLayerOnlyWindowMetatile(mapLayout, rawMetatileId));
         u8 topBg = (metatileLayerType == METATILE_LAYER_TYPE_COVERED) ? 2 : 1;
@@ -631,7 +597,6 @@ static void DrawMetatileAt(u16 offset, int x, int y)
             SetBgTilemapEntryBanks(bg, offset + 0x21, bank);
         }
     }
-#endif
 }
 
 static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
@@ -696,7 +661,6 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
         gOverworldTilemapBuffer_Bg1[offset + 0x21] = tiles[7];
         break;
     }
-#ifdef PLATFORM_SDL2
     if (metatileLayerType >= METATILE_LAYER_TYPE_NORMAL && metatileLayerType <= METATILE_LAYER_TYPE_SPLIT)
     {
         const u16 *const maps[] = {
@@ -712,7 +676,6 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
             InvalidateBgTilemapRamRange(maps[i] + offset + 0x20, 2 * sizeof(u16));
         }
     }
-#endif
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
     ScheduleBgCopyTilemapToVram(3);
@@ -898,9 +861,7 @@ void UpdateCameraPanning(void)
     gSpriteCoordOffsetY = gTotalCameraPixelOffsetY - sVerticalCameraPan - 8;
     if (GetFieldTilemapWidth() == WIDE_FIELD_TILEMAP_WIDTH)
     {
-#ifdef PLATFORM_SDL2
         UpdateWideMapViewPan();
-#endif
         gSpriteCoordOffsetX += FIELD_VIEW_CENTER_SHIFT_X;
         gSpriteCoordOffsetY += FIELD_VIEW_CENTER_SHIFT_Y;
     }

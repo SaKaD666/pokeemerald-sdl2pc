@@ -3,9 +3,7 @@
 #include "malloc.h"
 #include "bg.h"
 #include "blit.h"
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
-#endif
 
 // This global is set to 0 and never changed.
 COMMON_DATA u8 gTransparentTileNumber = 0;
@@ -28,10 +26,8 @@ static void DummyWindowBgTilemap(void)
 
 static void FreeWindowBuffer(void *buffer)
 {
-#ifdef PLATFORM_SDL2
     if (buffer != NULL)
         PreserveDma3CopySources(buffer, GetAllocatedBlockSize(buffer));
-#endif
     Free(buffer);
 }
 
@@ -39,10 +35,8 @@ static void FreeWindowBgTilemapBuffer(u8 bg)
 {
     void *tilemap = gWindowBgTilemapBuffers[bg];
 
-#ifdef PLATFORM_SDL2
     if (tilemap != NULL && GetBgTilemapBuffer(bg) == tilemap)
         UnsetBgTilemapBuffer(bg);
-#endif
     FreeWindowBuffer(tilemap);
     gWindowBgTilemapBuffers[bg] = NULL;
 }

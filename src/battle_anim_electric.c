@@ -953,11 +953,7 @@ static void AnimVoltTackleOrbSlide_Step(struct Sprite *sprite)
     case 1:
         sprite->x += sprite->data[7];
         gSprites[sprite->data[6]].x2 += sprite->data[7];
-#ifdef PLATFORM_SDL2
         if ((u16)(sprite->x + 80) > DISPLAY_WIDTH + 160)
-#else
-        if ((u16)(sprite->x + 80) > 400)
-#endif
             DestroySpriteAndMatrix(sprite);
     }
 }
@@ -1034,18 +1030,10 @@ void AnimTask_VoltTackleBolt(u8 taskId)
         case 0:
             task->data[3] = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_X_2);
             task->data[5] = GetBattlerSpriteCoord(gBattleAnimAttacker, BATTLER_COORD_Y_PIC_OFFSET);
-#ifdef PLATFORM_SDL2
             task->data[4] = (task->data[1] * (DISPLAY_WIDTH / 2 + 8)) + DISPLAY_WIDTH / 2;
-#else
-            task->data[4] = (task->data[1] * 128) + 120;
-#endif
             break;
         case 4:
-#ifdef PLATFORM_SDL2
             task->data[3] = DISPLAY_WIDTH / 2 - (task->data[1] * (DISPLAY_WIDTH / 2 + 8));
-#else
-            task->data[3] = 120 - (task->data[1] * 128);
-#endif
             task->data[5] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET);
             task->data[4] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) - (task->data[1] * 32);
             break;

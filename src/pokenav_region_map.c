@@ -22,15 +22,9 @@
 
 #define NUM_CITY_MAPS 22
 
-#ifdef PLATFORM_SDL2
 #define POKENAV_MAP_INFO_LEFT 27
 #define POKENAV_MAP_TILEMAP_SIZE (BG_SCREEN_SIZE * 2)
 #define POKENAV_MAP_BG1_ZOOMED_OUT_Y (-0x7000)
-#else
-#define POKENAV_MAP_INFO_LEFT 17
-#define POKENAV_MAP_TILEMAP_SIZE BG_SCREEN_SIZE
-#define POKENAV_MAP_BG1_ZOOMED_OUT_Y (-0x6000)
-#endif
 
 struct Pokenav_RegionMapMenu
 {
@@ -97,13 +91,8 @@ static const struct BgTemplate sRegionMapBgTemplates[3] =
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 0x1E,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 0x1F,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -494,12 +483,10 @@ static u32 LoopedTask_ExitRegionMap(s32 taskState)
         HideBg(2);
         HideBg(3);
         return LT_INC_AND_PAUSE;
-#ifdef PLATFORM_SDL2
     case 3:
         if (IsDma3ManagerBusyWithBgCopy())
             return LT_PAUSE;
         break;
-#endif
     }
 
     return LT_FINISH;
@@ -667,11 +654,7 @@ static void DrawCityMap(struct Pokenav_RegionMapGfx *state, mapsec_s32_t mapSecI
         return;
 
     FillBgTilemapBufferRect_Palette0(1, 0x1041, POKENAV_MAP_INFO_LEFT, 6, 12, 11);
-#ifdef PLATFORM_SDL2
     CopyToBgTilemapBufferRect_ChangePalette(1, state->cityZoomPics[i], POKENAV_MAP_INFO_LEFT + 1, 6, 10, 10, 17);
-#else
-    CopyToBgTilemapBufferRect(1, state->cityZoomPics[i], POKENAV_MAP_INFO_LEFT + 1, 6, 10, 10);
-#endif
 }
 
 static void PrintLandmarkNames(struct Pokenav_RegionMapGfx *state, mapsec_s32_t mapSecId, int pos)

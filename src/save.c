@@ -62,9 +62,7 @@ struct
     SAVEBLOCK_CHUNK(struct SaveBlock1, 1),
     SAVEBLOCK_CHUNK(struct SaveBlock1, 2),
     SAVEBLOCK_CHUNK(struct SaveBlock1, 3),
-#ifdef PORTABLE
     SAVEBLOCK_CHUNK(struct SaveBlock1, 4),
-#endif
 
     SAVEBLOCK_CHUNK(struct PokemonStorage, 0), // SECTOR_ID_PKMN_STORAGE_START
     SAVEBLOCK_CHUNK(struct PokemonStorage, 1),
@@ -86,9 +84,7 @@ STATIC_ASSERT(sizeof(struct PokemonStorage) <= SECTOR_DATA_SIZE * (SECTOR_ID_PKM
 COMMON_DATA u16 gLastWrittenSector = 0;
 COMMON_DATA u32 gLastSaveCounter = 0;
 COMMON_DATA u16 gLastKnownGoodSector = 0;
-#ifdef PORTABLE
 STATIC_ASSERT(sizeof(FLASH_BASE) == SECTORS_COUNT * SECTOR_SIZE, PortableFlashSize);
-#endif
 STATIC_ASSERT(SECTORS_COUNT <= sizeof(SaveSectorMask) * 8, SaveSectorMaskCapacity);
 
 COMMON_DATA SaveSectorMask gDamagedSaveSectors = 0;
@@ -736,9 +732,7 @@ u8 HandleSavingData(u8 saveType)
         break;
     }
 
-#ifdef PORTABLE
 	Platform_StoreSaveFile();
-#endif
 
     gTrainerHillVBlankCounter = backupVar;
     return 0;
@@ -755,9 +749,7 @@ u8 TrySavingData(u8 saveType)
     HandleSavingData(saveType);
     if (!gDamagedSaveSectors)
     {
-#ifdef PORTABLE
 		Platform_StoreSaveFile();
-#endif
         gSaveAttemptStatus = SAVE_STATUS_OK;
         return SAVE_STATUS_OK;
     }
@@ -869,9 +861,7 @@ u8 LoadGameSave(u8 saveType)
     case SAVE_NORMAL:
     default:
         status = TryLoadSaveSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
-#ifdef PLATFORM_SDL2
         ClearConnectedObjectTemplateChanges();
-#endif
         CopyPartyAndObjectsFromSave();
         gSaveFileStatus = status;
         gGameContinueCallback = NULL;

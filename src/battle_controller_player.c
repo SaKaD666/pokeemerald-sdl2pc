@@ -633,11 +633,7 @@ static u32 UNUSED HandleMoveInputUnused(void)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-#ifdef PLATFORM_SDL2
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-        gBattle_BG0_X = 0;
-#endif
         gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT * 2 - BATTLE_MOVE_MENU_Y_OFFSET;
         var = 0xFF;
     }
@@ -2382,19 +2378,15 @@ static void PlayerHandleDrawTrainerPic(void)
         {
             yPos = (8 - gTrainerBackPicCoords[trainerPicId].size) * 4 + 80;
         }
-#ifdef PLATFORM_SDL2
         xPos += BATTLE_PLAYER_PLATFORM_SHIFT;
         yPos += BATTLE_PLAYER_MON_Y_SHIFT;
-#endif
 
     }
     else
     {
         xPos = 80;
         yPos = (8 - gTrainerBackPicCoords[trainerPicId].size) * 4 + 80;
-#ifdef PLATFORM_SDL2
         yPos += BATTLE_PLAYER_MON_Y_SHIFT;
-#endif
     }
 
     // Use front pic table for any tag battles unless your partner is Steven.
@@ -2459,9 +2451,7 @@ static void PlayerHandleTrainerSlide(void)
     DecompressTrainerBackPic(trainerPicId, gActiveBattler);
     SetMultiuseSpriteTemplateToTrainerBack(trainerPicId, GetBattlerPosition(gActiveBattler));
     yPos = (8 - gTrainerBackPicCoords[trainerPicId].size) * 4 + 80;
-#ifdef PLATFORM_SDL2
     yPos += BATTLE_PLAYER_MON_Y_SHIFT;
-#endif
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate, 80, yPos, 30);
 
     SetSpritePaletteHandle(&gSprites[gBattlerSpriteIds[gActiveBattler]], gActiveBattler);
@@ -2650,12 +2640,8 @@ static void HandleChooseActionAfterDma3(void)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-#ifdef PLATFORM_SDL2
         BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-        gBattle_BG0_X = 0;
-#endif
         gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT - BATTLE_ACTION_MENU_Y_OFFSET;
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseAction;
     }
@@ -2675,9 +2661,7 @@ static void PlayerHandleChooseAction(void)
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
-#ifdef PLATFORM_SDL2
     BattleActionMenuDeferViewportRows();
-#endif
 }
 
 static void PlayerHandleYesNoBox(void)
@@ -2700,12 +2684,8 @@ static void HandleChooseMoveAfterDma3(void)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-#ifdef PLATFORM_SDL2
         BattleMoveMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-        gBattle_BG0_X = 0;
-#endif
         gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT * 2 - BATTLE_MOVE_MENU_Y_OFFSET;
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseMove;
     }

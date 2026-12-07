@@ -31,17 +31,10 @@
 
 #define NUM_OPTION_SUBSPRITES 4
 
-#ifdef PLATFORM_SDL2
 #define OPTION_DEFAULT_X   (140 + DISPLAY_WIDTH - GBA_DISPLAY_WIDTH)
 #define OPTION_SELECTED_X  (130 + DISPLAY_WIDTH - GBA_DISPLAY_WIDTH)
 #define OPTION_EXIT_X      (DISPLAY_WIDTH + 16)
 #define OPTION_DESC_WIDTH  34
-#else
-#define OPTION_DEFAULT_X   140
-#define OPTION_SELECTED_X  130
-#define OPTION_EXIT_X      (GBA_DISPLAY_WIDTH + 16)
-#define OPTION_DESC_WIDTH  24
-#endif
 
 struct Pokenav_MenuGfx
 {
@@ -55,11 +48,7 @@ struct Pokenav_MenuGfx
     bool32 iconVisible[MAX_POKENAV_MENUITEMS];
     struct Sprite *blueLightSprite;
     struct Sprite *iconSprites[MAX_POKENAV_MENUITEMS][NUM_OPTION_SUBSPRITES];
-#ifdef PLATFORM_SDL2
     u8 bg1TilemapBuffer[BG_SCREEN_SIZE * 2];
-#else
-    u8 bg1TilemapBuffer[BG_SCREEN_SIZE];
-#endif
 };
 
 static struct Pokenav_MenuGfx * OpenPokenavMenu(void);
@@ -124,39 +113,24 @@ static const struct BgTemplate sPokenavMainMenuBgTemplates[] = {
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 14,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 15,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0x000
     }, {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 22,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 23,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0x000
     }, {
         .bg = 3,
         .charBaseIndex = 3,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0x000
@@ -225,11 +199,7 @@ struct
 {
     [POKENAV_MENU_TYPE_DEFAULT] =
     {
-#ifdef PLATFORM_SDL2
         .yStart = 48,
-#else
-        .yStart = 42,
-#endif
         .deltaY = 20,
         .gfx = {
             sOptionsLabelGfx_RegionMap,
@@ -239,11 +209,7 @@ struct
     },
     [POKENAV_MENU_TYPE_UNLOCK_MC] =
     {
-#ifdef PLATFORM_SDL2
         .yStart = 48,
-#else
-        .yStart = 42,
-#endif
         .deltaY = 20,
         .gfx = {
             sOptionsLabelGfx_RegionMap,
@@ -254,11 +220,7 @@ struct
     },
     [POKENAV_MENU_TYPE_UNLOCK_MC_RIBBONS] =
     {
-#ifdef PLATFORM_SDL2
         .yStart = 48,
-#else
-        .yStart = 42,
-#endif
         .deltaY = 20,
         .gfx = {
             sOptionsLabelGfx_RegionMap,
@@ -270,11 +232,7 @@ struct
     },
     [POKENAV_MENU_TYPE_CONDITION] =
     {
-#ifdef PLATFORM_SDL2
         .yStart = 64,
-#else
-        .yStart = 56,
-#endif
         .deltaY = 20,
         .gfx = {
             sOptionsLabelGfx_Party,
@@ -284,11 +242,7 @@ struct
     },
     [POKENAV_MENU_TYPE_CONDITION_SEARCH] =
     {
-#ifdef PLATFORM_SDL2
         .yStart = 48,
-#else
-        .yStart = 40,
-#endif
         .deltaY = 16,
         .gfx = {
             sOptionsLabelGfx_Cool,
@@ -305,11 +259,7 @@ static const struct WindowTemplate sOptionDescWindowTemplate =
 {
     .bg = 1,
     .tilemapLeft = 3,
-#ifdef PLATFORM_SDL2
     .tilemapTop = 19,
-#else
-    .tilemapTop = 17,
-#endif
     .width = OPTION_DESC_WIDTH,
     .height = 2,
     .paletteNum = 1,
@@ -406,15 +356,6 @@ static const struct SpriteTemplate sMatchCallBlueLightSpriteTemplate =
     .callback = SpriteCallbackDummy,
 };
 
-#ifndef PLATFORM_SDL2
-static const struct ScanlineEffectParams sPokenavMainMenuScanlineEffectParams =
-{
-    &REG_WIN0H,
-    ((DMA_ENABLE | DMA_START_HBLANK | DMA_REPEAT | DMA_DEST_RELOAD) << 16) | 1,
-    1,
-    0
-};
-#endif
 
 static bool32 AreAnyTrainerRematchesNearby(void)
 {
@@ -498,7 +439,6 @@ static bool32 GetCurrentLoopedTaskActive(void)
     return IsLoopedTaskActive(gfx->loopedTaskId);
 }
 
-#ifdef PLATFORM_SDL2
 static void SetWideMenuTile(u16 *tilemap, u16 x, u16 y, u16 tile)
 {
     u16 blockOffset = (x >= 32) ? 1024 : 0;
@@ -530,7 +470,6 @@ static void ExpandPokenavMessageBoxTilemap(u16 *tilemap)
     SetWideMenuTile(tilemap, 3 + OPTION_DESC_WIDTH, 20, 0x1006);
     SetWideMenuTile(tilemap, 3 + OPTION_DESC_WIDTH, 21, 0x1802);
 }
-#endif
 
 static u32 LoopedTask_OpenMenu(s32 state)
 {
@@ -542,11 +481,7 @@ static u32 LoopedTask_OpenMenu(s32 state)
         InitBgTemplates(sPokenavMainMenuBgTemplates, ARRAY_COUNT(sPokenavMainMenuBgTemplates));
         DecompressAndCopyTileDataToVram(1, gPokenavMessageBox_Gfx, 0, 0, 0);
         SetBgTilemapBuffer(1, gfx->bg1TilemapBuffer);
-#ifdef PLATFORM_SDL2
         ExpandPokenavMessageBoxTilemap((u16 *)gfx->bg1TilemapBuffer);
-#else
-        CopyToBgTilemapBuffer(1, gPokenavMessageBox_Tilemap, 0, 0);
-#endif
         CopyBgTilemapBufferToVram(1);
         CopyPaletteIntoBufferUnfaded(gPokenavMessageBox_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         ChangeBgX(1, 0, BG_COORD_SET);
@@ -560,24 +495,16 @@ static u32 LoopedTask_OpenMenu(s32 state)
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         DecompressAndCopyTileDataToVram(2, sPokenavDeviceBgTiles, 0, 0, 0);
-#ifdef PLATFORM_SDL2
         LZDecompressWram(sPokenavDeviceBgTilemap, gDecompressionBuffer);
         CpuFill16(0x2000, ((u16 *)gDecompressionBuffer) + 20 * 32, (2048 - 20 * 32) * sizeof(u16));
         LoadBgVram(2, gDecompressionBuffer, BG_SCREEN_SIZE * 2, 0, 2);
-#else
-        DecompressAndCopyTileDataToVram(2, sPokenavDeviceBgTilemap, 0, 0, 1);
-#endif
         CopyPaletteIntoBufferUnfaded(sPokenavDeviceBgPal, BG_PLTT_ID(2), sizeof(sPokenavDeviceBgPal));
         return LT_INC_AND_PAUSE;
     case 2:
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         DecompressAndCopyTileDataToVram(3, sPokenavBgDotsTiles, 0, 0, 0);
-#ifdef PLATFORM_SDL2
         RequestDma3Fill(0x30013001, (void *)BG_SCREEN_ADDR(30), BG_SCREEN_SIZE * 2, 1);
-#else
-        DecompressAndCopyTileDataToVram(3, sPokenavBgDotsTilemap, 0, 0, 1);
-#endif
         CopyPaletteIntoBufferUnfaded(sPokenavBgDotsPal, BG_PLTT_ID(3), sizeof(sPokenavBgDotsPal));
         if (GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION || GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION_SEARCH)
             ChangeBgDotsColorToPurple();
@@ -1425,23 +1352,10 @@ static void SetupPokenavMenuScanlineEffects(void)
     SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
     SetGpuRegBits(REG_OFFSET_WININ, WININ_WIN0_ALL);
     SetGpuRegBits(REG_OFFSET_WINOUT, WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ);
-#ifdef PLATFORM_SDL2
     SetGpuReg(REG_OFFSET_WIN0V, DISPLAY_HEIGHT);
-#elif defined(BUGFIX)
-    // BUGFIX: Use full register write instead of |=.
-    // SetGpuRegBits left leftover window values from the Party screen,
-    // causing partial/missing glow highlights. SetGpuReg clears them fully.
-    SetGpuReg(REG_OFFSET_WIN0V, GBA_DISPLAY_HEIGHT);
-#else
-    SetGpuRegBits(REG_OFFSET_WIN0V, GBA_DISPLAY_HEIGHT);
-#endif
     ScanlineEffect_Stop();
     SetMenuOptionGlow();
-#ifdef PLATFORM_SDL2
     ScanlineEffect_SetWindow0HorizontalBuffers((u32 *)gScanlineEffectRegBuffers[0], (u32 *)gScanlineEffectRegBuffers[1]);
-#else
-    ScanlineEffect_SetParams(sPokenavMainMenuScanlineEffectParams);
-#endif
     SetVBlankCallback_(VBlankCB_PokenavMainMenu);
     CreateTask(Task_CurrentMenuOptionGlow, 3);
 }
@@ -1484,7 +1398,6 @@ static void SetMenuOptionGlow(void)
     int menuType = GetPokenavMenuType();
     int cursorPos = GetPokenavCursorPos();
     int r4 = sPokenavMenuOptionLabelGfx[menuType].deltaY * cursorPos + sPokenavMenuOptionLabelGfx[menuType].yStart - 8;
-#ifdef PLATFORM_SDL2
     u32 *buf0 = (u32 *)gScanlineEffectRegBuffers[0];
     u32 *buf1 = (u32 *)gScanlineEffectRegBuffers[1];
     int i;
@@ -1496,12 +1409,6 @@ static void SetMenuOptionGlow(void)
         buf0[r4 + i] = GPU_WINDOW_H_RANGE(OPTION_SELECTED_X - 16, DISPLAY_WIDTH);
         buf1[r4 + i] = GPU_WINDOW_H_RANGE(OPTION_SELECTED_X - 16, DISPLAY_WIDTH);
     }
-#else
-    CpuFill16(0, gScanlineEffectRegBuffers[0], (DISPLAY_HEIGHT + 2) * sizeof(u16));
-    CpuFill16(0, gScanlineEffectRegBuffers[1], (DISPLAY_HEIGHT + 2) * sizeof(u16));
-    CpuFill16(WIN_RANGE(114, GBA_DISPLAY_WIDTH), &gScanlineEffectRegBuffers[0][r4], 0x20);
-    CpuFill16(WIN_RANGE(114, GBA_DISPLAY_WIDTH), &gScanlineEffectRegBuffers[1][r4], 0x20);
-#endif
 }
 
 void ResetBldCnt_(void)

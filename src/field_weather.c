@@ -754,7 +754,6 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
             }
         }
 
-#ifdef PLATFORM_SDL2
         if (litWindowsActive && curPalIndex < 13)
         {
             u16 extOffset = BG_PLTT_ID(16 + curPalIndex);
@@ -775,7 +774,6 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
                 }
             }
         }
-#endif
     }
 }
 
@@ -819,7 +817,6 @@ static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMap
             gPlttBufferFaded[offset + i] = BlendRgbColor(color, blendCoeff, blendColor);
         }
 
-#ifdef PLATFORM_SDL2
         if (litWindowsActive && palette < 13)
         {
             u16 extOffset = BG_PLTT_ID(16 + palette);
@@ -840,7 +837,6 @@ static void ApplyColorMapWithBlend(u8 startPalIndex, u8 numPalettes, s8 colorMap
                 }
             }
         }
-#endif
     }
 }
 

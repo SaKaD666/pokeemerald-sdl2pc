@@ -1024,13 +1024,8 @@ static void UpdateSnowflakeSprite(struct Sprite *sprite)
     sprite->x2 = gSineTable[sprite->tWaveIndex] / 64;
 
     x = (sprite->x + sprite->centerToCornerVecX + gSpriteCoordOffsetX) & 0x1FF;
-#ifdef PLATFORM_SDL2
     if (x >= 512 - 64)
         x -= 512;
-#else
-    if (x & 0x100)
-        x |= -0x100;
-#endif
 
     if (x < -3)
         sprite->x = DISPLAY_WIDTH + 2 - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
@@ -1514,29 +1509,17 @@ bool8 FogHorizontal_Finish(void)
 
 #define tSpriteColumn data[0]
 
-#ifdef PLATFORM_SDL2
 static void PositionFieldWeatherOverlay(struct Sprite *sprite, u8 column, u8 row, s16 x, s16 y)
 {
     // Six columns and four rows cover the viewport at every 64px scroll phase.
     sprite->x = column * 64 + (x & 63) - 32;
     sprite->y = row * 64 + (y & 63) - 32;
 }
-#endif
 
 static void FogHorizontalSpriteCallback(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     PositionFieldWeatherOverlay(sprite, sprite->tSpriteColumn, sprite->data[1],
                                 gWeatherPtr->fogHScrollPosX, gSpriteCoordOffsetY);
-#else
-    sprite->y2 = (u8)gSpriteCoordOffsetY;
-    sprite->x = gWeatherPtr->fogHScrollPosX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
-    {
-        sprite->x = (DISPLAY_WIDTH * 2) + gWeatherPtr->fogHScrollPosX - (4 - sprite->tSpriteColumn) * 64;
-        sprite->x &= 0x1FF;
-    }
-#endif
 }
 
 static void CreateFogHorizontalSprites(void)
@@ -1799,18 +1782,8 @@ static void UpdateAshSprite(struct Sprite *sprite)
         sprite->tOffsetY++;
     }
 
-#ifdef PLATFORM_SDL2
     PositionFieldWeatherOverlay(sprite, sprite->tSpriteColumn, sprite->tSpriteRow,
                                 gWeatherPtr->ashBaseSpritesX, gSpriteCoordOffsetY + sprite->tOffsetY - sprite->tSpriteRow * 64 - 32);
-#else
-    sprite->y = gSpriteCoordOffsetY + sprite->tOffsetY;
-    sprite->x = gWeatherPtr->ashBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
-    {
-        sprite->x = gWeatherPtr->ashBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
-        sprite->x &= 0x1FF;
-    }
-#endif
 }
 
 #undef tOffsetY
@@ -2018,18 +1991,8 @@ static void DestroyFogDiagonalSprites(void)
 
 static void UpdateFogDiagonalSprite(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     PositionFieldWeatherOverlay(sprite, sprite->tSpriteColumn, sprite->tSpriteRow,
                                 gWeatherPtr->fogDBaseSpritesX, gWeatherPtr->fogDPosY - 32);
-#else
-    sprite->y2 = gWeatherPtr->fogDPosY;
-    sprite->x = gWeatherPtr->fogDBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
-    {
-        sprite->x = gWeatherPtr->fogDBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
-        sprite->x &= 0x1FF;
-    }
-#endif
 }
 
 #undef tSpriteColumn
@@ -2306,18 +2269,8 @@ static void CreateSwirlSandstormSprites(void)
 
 static void UpdateSandstormSprite(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     PositionFieldWeatherOverlay(sprite, sprite->tSpriteColumn, sprite->tSpriteRow,
                                 gWeatherPtr->sandstormBaseSpritesX, gWeatherPtr->sandstormPosY - 32);
-#else
-    sprite->y2 = gWeatherPtr->sandstormPosY;
-    sprite->x = gWeatherPtr->sandstormBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
-    if (sprite->x >= DISPLAY_WIDTH + 32)
-    {
-        sprite->x = gWeatherPtr->sandstormBaseSpritesX + (DISPLAY_WIDTH * 2) - (4 - sprite->tSpriteColumn) * 64;
-        sprite->x &= 0x1FF;
-    }
-#endif
 }
 
 static void WaitSandSwirlSpriteEntrance(struct Sprite *sprite)

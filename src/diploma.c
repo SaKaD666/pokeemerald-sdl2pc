@@ -15,9 +15,7 @@
 #include "menu.h"
 #include "pokedex.h"
 #include "constants/rgb.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 
 extern const u8 gText_DexNational[];
 extern const u8 gText_DexHoenn[];
@@ -55,9 +53,7 @@ static void CB2_FinishDiplomaSetup(void);
 void CB2_ShowDiploma(void)
 {
     SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
     SetFrameViewToGbaSize(TRUE);
-#endif
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0);
     SetGpuReg(REG_OFFSET_BG3CNT, 0);
     SetGpuReg(REG_OFFSET_BG2CNT, 0);
@@ -91,16 +87,11 @@ void CB2_ShowDiploma(void)
 
 static void CB2_FinishDiplomaSetup(void)
 {
-#ifdef PLATFORM_SDL2
     if (FreeTempTileDataBuffersIfPossible())
     {
         SetMainCallback2(CB2_FinishDiplomaSetup);
         return;
     }
-#else
-    while (FreeTempTileDataBuffersIfPossible())
-        ;
-#endif
     LZDecompressWram(sDiplomaTilemap, sDiplomaTilemapPtr);
     CopyBgTilemapBufferToVram(1);
     DisplayDiplomaText();
@@ -140,23 +131,15 @@ static void Task_DiplomaFadeOut(u8 taskId)
     if (!gPaletteFade.active)
     {
         SetVBlankCallback(NULL);
-#ifdef PORTABLE
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
-#else
-        IsDma3ManagerBusyWithBgCopy();
-#endif
         ClearScheduledBgCopiesToVram();
-#endif
         FreeAllWindowBuffers();
         UnsetBgTilemapBuffer(0);
         UnsetBgTilemapBuffer(1);
         FREE_AND_SET_NULL(sDiplomaTilemapPtr);
         DestroyTask(taskId);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(CB2_ReturnToFieldFadeFromBlack);
     }
 }

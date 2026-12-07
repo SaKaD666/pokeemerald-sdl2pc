@@ -3112,9 +3112,6 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
     u16 attack, defense;
     u16 spAttack, spDefense;
     u8 defenderHoldEffect;
-#ifndef PORTABLE
-    u8 defenderHoldEffectParam;
-#endif
     u8 attackerHoldEffect;
     u8 attackerHoldEffectParam;
 
@@ -3149,16 +3146,10 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
     if (defender->item == ITEM_ENIGMA_BERRY)
     {
         defenderHoldEffect = gEnigmaBerries[battlerIdDef].holdEffect;
-#ifndef PORTABLE
-        defenderHoldEffectParam = gEnigmaBerries[battlerIdDef].holdEffectParam;
-#endif
     }
     else
     {
         defenderHoldEffect = GetItemHoldEffect(defender->item);
-#ifndef PORTABLE
-        defenderHoldEffectParam = GetItemHoldEffectParam(defender->item);
-#endif
     }
 
     if (attacker->ability == ABILITY_HUGE_POWER || attacker->ability == ABILITY_PURE_POWER)

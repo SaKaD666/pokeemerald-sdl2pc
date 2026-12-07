@@ -313,11 +313,7 @@ static const struct BgTemplate sSelect_BgTemplates[] =
         .bg = 0,
         .charBaseIndex = 0,
         .mapBaseIndex = 24,
-#ifdef PLATFORM_SDL2
         .screenSize = 1,
-#else
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -325,13 +321,8 @@ static const struct BgTemplate sSelect_BgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 25,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -339,13 +330,8 @@ static const struct BgTemplate sSelect_BgTemplates[] =
     {
         .bg = 3,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 27,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -374,11 +360,7 @@ static const struct WindowTemplate sSelect_WindowTemplates[] =
     },
     [SELECT_WIN_SPECIES] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 29,
-#else
-        .tilemapLeft = 19,
-#endif
         .tilemapTop = 2,
         .width = 11,
         .height = 2,
@@ -396,11 +378,7 @@ static const struct WindowTemplate sSelect_WindowTemplates[] =
     },
     [SELECT_WIN_OPTIONS] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 14,
         .width = 8,
         .height = 6,
@@ -409,11 +387,7 @@ static const struct WindowTemplate sSelect_WindowTemplates[] =
     },
     [SELECT_WIN_YES_NO] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 14,
         .width = 8,
         .height = 4,
@@ -422,11 +396,7 @@ static const struct WindowTemplate sSelect_WindowTemplates[] =
     },
     [SELECT_WIN_MON_CATEGORY] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 25,
-#else
-        .tilemapLeft = 15,
-#endif
         .tilemapTop = 0,
         .width = 15,
         .height = 2,
@@ -930,11 +900,7 @@ static const struct BgTemplate sSwap_BgTemplates[4] =
         .bg = 0,
         .charBaseIndex = 0,
         .mapBaseIndex = 24,
-#ifdef PLATFORM_SDL2
         .screenSize = 1,
-#else
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -942,13 +908,8 @@ static const struct BgTemplate sSwap_BgTemplates[4] =
     {
         .bg = 1,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 25,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -956,13 +917,8 @@ static const struct BgTemplate sSwap_BgTemplates[4] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 26,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -970,13 +926,8 @@ static const struct BgTemplate sSwap_BgTemplates[4] =
     {
         .bg = 3,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 27,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -1008,11 +959,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_SPECIES] = {
         .bg = 2,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 29,
-#else
-        .tilemapLeft = 19,
-#endif
         .tilemapTop = 2,
         .width = 11,
         .height = 2,
@@ -1030,11 +977,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_OPTIONS] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 31,
-#else
-        .tilemapLeft = 21,
-#endif
         .tilemapTop = 14,
         .width = 9,
         .height = 6,
@@ -1043,11 +986,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_YES_NO] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 14,
         .width = 8,
         .height = 4,
@@ -1056,11 +995,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_ACTION_FADE] = {
         .bg = 2,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 31,
-#else
-        .tilemapLeft = 21,
-#endif
         .tilemapTop = 15,
         .width = 9,
         .height = 5,
@@ -1078,11 +1013,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_SPECIES_AT_FADE] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 29,
-#else
-        .tilemapLeft = 19,
-#endif
         .tilemapTop = 2,
         .width = 11,
         .height = 2,
@@ -1091,11 +1022,7 @@ static const struct WindowTemplate sSwap_WindowTemplates[] =
     },
     [SWAP_WIN_MON_CATEGORY] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 25,
-#else
-        .tilemapLeft = 15,
-#endif
         .tilemapTop = 0,
         .width = 15,
         .height = 2,
@@ -1232,13 +1159,8 @@ static void CB2_InitSelectScreen(void)
 #else
         sSelectMonPicBgTilesetBuffer = AllocZeroed(sizeof(gFrontierFactoryMenu_Gfx)); // Incorrect size
 #endif
-#ifdef PLATFORM_SDL2
         sSelectMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE * 2);
         sSelectMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE * 2);
-#else
-        sSelectMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE);
-        sSelectMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE);
-#endif
         ChangeBgX(0, 0, BG_COORD_SET);
         ChangeBgY(0, 0, BG_COORD_SET);
         ChangeBgX(1, 0, BG_COORD_SET);
@@ -1266,7 +1188,6 @@ static void CB2_InitSelectScreen(void)
         CpuCopy16(sMonPicBg_Gfx, sSelectMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx));
         LoadBgTiles(1, sSelectMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx), 0);
         LoadBgTiles(3, sSelectMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx), 0);
-#ifdef PLATFORM_SDL2
         {
             const u16 *src = (const u16 *)gFrontierFactoryMenu_Tilemap;
             u16 *dst = (u16 *)sSelectMenuTilemapBuffer;
@@ -1287,10 +1208,6 @@ static void CB2_InitSelectScreen(void)
             }
             LoadBgTilemap(1, sSelectMenuTilemapBuffer, BG_SCREEN_SIZE * 2, 0);
         }
-#else
-        CpuCopy16(gFrontierFactoryMenu_Tilemap, sSelectMenuTilemapBuffer, BG_SCREEN_SIZE);
-        LoadBgTilemap(1, sSelectMenuTilemapBuffer, BG_SCREEN_SIZE, 0);
-#endif
         LoadPalette(gFrontierFactoryMenu_Pal, 0, 2 * PLTT_SIZE_4BPP);
         LoadPalette(sSelectText_Pal, BG_PLTT_ID(PALNUM_TEXT), PLTT_SIZEOF(4));
         LoadPalette(sSelectText_Pal, BG_PLTT_ID(PALNUM_FADE_TEXT), PLTT_SIZEOF(5));
@@ -1305,15 +1222,7 @@ static void CB2_InitSelectScreen(void)
         break;
     case 3:
         SetBgTilemapBuffer(3, sSelectMonPicBgTilemapBuffer);
-#ifdef PLATFORM_SDL2
         CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 16, 4, 8, 8);
-#else
-#ifdef PLATFORM_SDL2
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 16, 4, 8, 8);
-#else
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 11, 4, 8, 8);
-#endif
-#endif
         CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap,  2, 4, 8, 8);
         CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 20, 4, 8, 8);
         CopyBgTilemapBufferToVram(3);
@@ -1334,11 +1243,7 @@ static void CB2_InitSelectScreen(void)
         if (sFactorySelectScreen->fromSummaryScreen == TRUE)
 #endif
         {
-#ifdef PLATFORM_SDL2
             Select_SetWinRegs(128, 192, 32, 96);
-#else
-            Select_SetWinRegs(88, 152, 32, 96);
-#endif
             ShowBg(3);
             SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG3 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_OBJ);
             SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(11, 4));
@@ -1429,24 +1334,15 @@ static void Select_InitAllSprites(void)
 
     for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
     {
-#ifdef PLATFORM_SDL2
         sFactorySelectScreen->mons[i].ballSpriteId = CreateSprite(&sSpriteTemplate_Select_Pokeball, (35 * i) + 72, 64, 1);
-#else
-        sFactorySelectScreen->mons[i].ballSpriteId = CreateSprite(&sSpriteTemplate_Select_Pokeball, (35 * i) + 32, 64, 1);
-#endif
         gSprites[sFactorySelectScreen->mons[i].ballSpriteId].data[0] = 0;
         Select_SetBallSpritePaletteNum(i);
     }
     cursorPos = sFactorySelectScreen->cursorPos;
     x = gSprites[sFactorySelectScreen->mons[cursorPos].ballSpriteId].x;
     sFactorySelectScreen->cursorSpriteId = CreateSprite(&sSpriteTemplate_Select_Arrow, x, 88, 0);
-#ifdef PLATFORM_SDL2
     sFactorySelectScreen->menuCursor1SpriteId = CreateSprite(&sSpriteTemplate_Select_MenuHighlightLeft, 256, 112, 0);
     sFactorySelectScreen->menuCursor2SpriteId = CreateSprite(&sSpriteTemplate_Select_MenuHighlightRight, 256, 144, 0);
-#else
-    sFactorySelectScreen->menuCursor1SpriteId = CreateSprite(&sSpriteTemplate_Select_MenuHighlightLeft, 176, 112, 0);
-    sFactorySelectScreen->menuCursor2SpriteId = CreateSprite(&sSpriteTemplate_Select_MenuHighlightRight, 176, 144, 0);
-#endif
 
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].invisible = TRUE;
     gSprites[sFactorySelectScreen->menuCursor2SpriteId].invisible = TRUE;
@@ -1612,9 +1508,7 @@ static void Select_Task_OpenSummaryScreen(u8 taskId)
         sFactorySelectMons = AllocZeroed(sizeof(struct Pokemon) * SELECTABLE_MONS_COUNT);
         for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
             sFactorySelectMons[i] = sFactorySelectScreen->mons[i].monData;
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, sFactorySelectMons, currMonId, SELECTABLE_MONS_COUNT - 1, CB2_InitSelectScreen);
         break;
     }
@@ -1643,9 +1537,7 @@ static void Select_Task_Exit(u8 taskId)
             FREE_AND_SET_NULL(sFactorySelectScreen);
             FreeAllWindowBuffers();
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
             DestroyTask(taskId);
         }
@@ -1966,17 +1858,9 @@ static void Select_ShowMenuOptions(void)
     if (!sFactorySelectScreen->fromSummaryScreen)
         sFactorySelectScreen->menuCursorPos = 0;
 
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].x = 256;
-#else
-    gSprites[sFactorySelectScreen->menuCursor1SpriteId].x = 176;
-#endif
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].y = (sFactorySelectScreen->menuCursorPos * 16) + 112;
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySelectScreen->menuCursor2SpriteId].x = 288;
-#else
-    gSprites[sFactorySelectScreen->menuCursor2SpriteId].x = 208;
-#endif
     gSprites[sFactorySelectScreen->menuCursor2SpriteId].y = (sFactorySelectScreen->menuCursorPos * 16) + 112;
 
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].invisible = FALSE;
@@ -1989,17 +1873,9 @@ static void Select_ShowYesNoOptions(void)
 {
     sFactorySelectScreen->yesNoCursorPos = 0;
 
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].x = 256;
-#else
-    gSprites[sFactorySelectScreen->menuCursor1SpriteId].x = 176;
-#endif
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].y = 112;
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySelectScreen->menuCursor2SpriteId].x = 288;
-#else
-    gSprites[sFactorySelectScreen->menuCursor2SpriteId].x = 208;
-#endif
     gSprites[sFactorySelectScreen->menuCursor2SpriteId].y = 112;
 
     gSprites[sFactorySelectScreen->menuCursor1SpriteId].invisible = FALSE;
@@ -2167,11 +2043,7 @@ static void Select_CreateMonSprite(void)
     u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
     u32 otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
 
-#ifdef PLATFORM_SDL2
     sFactorySelectScreen->monPics[1].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 128, 32, 15, TAG_NONE);
-#else
-    sFactorySelectScreen->monPics[1].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 88, 32, 15, TAG_NONE);
-#endif
     gSprites[sFactorySelectScreen->monPics[1].monSpriteId].centerToCornerVecX = 0;
     gSprites[sFactorySelectScreen->monPics[1].monSpriteId].centerToCornerVecY = 0;
 
@@ -2197,11 +2069,7 @@ static void Select_ReshowMonSprite(void)
     personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
     otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
 
-#ifdef PLATFORM_SDL2
     sFactorySelectScreen->monPics[1].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 128, 32, 15, TAG_NONE);
-#else
-    sFactorySelectScreen->monPics[1].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 88, 32, 15, TAG_NONE);
-#endif
     gSprites[sFactorySelectScreen->monPics[1].monSpriteId].centerToCornerVecX = 0;
     gSprites[sFactorySelectScreen->monPics[1].monSpriteId].centerToCornerVecY = 0;
 
@@ -2223,11 +2091,7 @@ static void Select_CreateChosenMonsSprites(void)
                 u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
                 u32 otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
 
-#ifdef PLATFORM_SDL2
                 sFactorySelectScreen->monPics[i].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, (i * 72) + 56, 32, i + 13, TAG_NONE);
-#else
-                sFactorySelectScreen->monPics[i].monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, (i * 72) + 16, 32, i + 13, TAG_NONE);
-#endif
                 gSprites[sFactorySelectScreen->monPics[i].monSpriteId].centerToCornerVecX = 0;
                 gSprites[sFactorySelectScreen->monPics[i].monSpriteId].centerToCornerVecY = 0;
                 break;
@@ -2294,13 +2158,8 @@ static void Select_Task_OpenChosenMonPics(u8 taskId)
     switch (task->tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         task->tWinLeft = 56;
         task->tWinRight = DISPLAY_WIDTH - 56;
-#else
-        task->tWinLeft = 16;
-        task->tWinRight = GBA_DISPLAY_WIDTH - 16;
-#endif
         task->tWinTop = 64;
         task->tWinBottom = 65;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -2341,13 +2200,8 @@ static void Select_Task_CloseChosenMonPics(u8 taskId)
     switch (task->tState)
     {
     case 0:
-#ifdef PLATFORM_SDL2
         task->tWinLeft = 56;
         task->tWinRight = DISPLAY_WIDTH - 56;
-#else
-        task->tWinLeft = 16;
-        task->tWinRight = GBA_DISPLAY_WIDTH - 16;
-#endif
         task->tWinTop = 32;
         task->tWinBottom = 96;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -2571,9 +2425,7 @@ static void Swap_Task_OpenSummaryScreen(u8 taskId)
         DestroyTask(taskId);
         sFactorySwapScreen->fromSummaryScreen = TRUE;
         sFactorySwapScreen->speciesNameColorBackup = gPlttBufferUnfaded[BG_PLTT_ID(PALNUM_TEXT) + 4];
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         ShowPokemonSummaryScreen(SUMMARY_MODE_NORMAL, gPlayerParty, sFactorySwapScreen->cursorPos, FRONTIER_PARTY_SIZE - 1, CB2_InitSwapScreen);
         break;
     }
@@ -2624,9 +2476,7 @@ static void Swap_Task_Exit(u8 taskId)
             FREE_AND_SET_NULL(sFactorySwapScreen);
             FreeAllWindowBuffers();
             SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             SetMainCallback2(CB2_ReturnToFieldContinueScript);
             DestroyTask(taskId);
         }
@@ -3070,11 +2920,7 @@ static void Swap_Task_SlideButtonOnOffScreen(u8 taskId)
         else
         {
             // Sliding "Pkmn for Swap" onscreen
-#ifdef PLATFORM_SDL2
             if (currPosX + deltaX > 240)
-#else
-            if (currPosX + deltaX > 160)
-#endif
             {
                 sliding = TRUE;
             }
@@ -3451,13 +3297,8 @@ static void CB2_InitSwapScreen(void)
 #else
         sSwapMonPicBgTilesetBuffer = AllocZeroed(sizeof(gFrontierFactoryMenu_Gfx)); // Incorrect size
 #endif
-#ifdef PLATFORM_SDL2
         sSwapMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE * 2);
         sSwapMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE * 2);
-#else
-        sSwapMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE);
-        sSwapMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE);
-#endif
         ChangeBgX(0, 0, BG_COORD_SET);
         ChangeBgY(0, 0, BG_COORD_SET);
         ChangeBgX(1, 0, BG_COORD_SET);
@@ -3486,7 +3327,6 @@ static void CB2_InitSwapScreen(void)
         CpuCopy16(sMonPicBg_Gfx, sSwapMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx));
         LoadBgTiles(1, sSwapMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx), 0);
         LoadBgTiles(3, sSwapMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx), 0);
-#ifdef PLATFORM_SDL2
         {
             const u16 *src = (const u16 *)gFrontierFactoryMenu_Tilemap;
             u16 *dst = (u16 *)sSwapMenuTilemapBuffer;
@@ -3507,10 +3347,6 @@ static void CB2_InitSwapScreen(void)
             }
             LoadBgTilemap(1, sSwapMenuTilemapBuffer, BG_SCREEN_SIZE * 2, 0);
         }
-#else
-        CpuCopy16(gFrontierFactoryMenu_Tilemap, sSwapMenuTilemapBuffer, BG_SCREEN_SIZE);
-        LoadBgTilemap(1, sSwapMenuTilemapBuffer, BG_SCREEN_SIZE, 0);
-#endif
         LoadPalette(gFrontierFactoryMenu_Pal, 0, 2 * PLTT_SIZE_4BPP);
         LoadPalette(sSwapText_Pal, BG_PLTT_ID(PALNUM_TEXT), sizeof(sSwapText_Pal));
         LoadPalette(sSwapText_Pal, BG_PLTT_ID(PALNUM_FADE_TEXT), sizeof(sSwapText_Pal));
@@ -3519,15 +3355,7 @@ static void CB2_InitSwapScreen(void)
         break;
     case 3:
         SetBgTilemapBuffer(3, sSwapMonPicBgTilemapBuffer);
-#ifdef PLATFORM_SDL2
         CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 16, 4, 8, 8);
-#else
-#ifdef PLATFORM_SDL2
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 16, 4, 8, 8);
-#else
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 11, 4, 8, 8);
-#endif
-#endif
         CopyBgTilemapBufferToVram(3);
         gMain.state++;
         break;
@@ -3639,11 +3467,7 @@ static void Swap_InitAllSprites(void)
 
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
-#ifdef PLATFORM_SDL2
         sFactorySwapScreen->ballSpriteIds[i] = CreateSprite(&spriteTemplate, (48 * i) + 112, 64, 1);
-#else
-        sFactorySwapScreen->ballSpriteIds[i] = CreateSprite(&spriteTemplate, (48 * i) + 72, 64, 1);
-#endif
         gSprites[sFactorySwapScreen->ballSpriteIds[i]].data[0] = 0;
     }
     sFactorySwapScreen->cursorSpriteId = CreateSprite(&sSpriteTemplate_Swap_Arrow, gSprites[sFactorySwapScreen->ballSpriteIds[sFactorySwapScreen->cursorPos]].x, 88, 0);
@@ -3906,17 +3730,9 @@ static void Swap_ShowMenuOptions(void)
     else
         sFactorySwapScreen->menuCursorPos = 0;
 
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].x = 256;
-#else
-    gSprites[sFactorySwapScreen->menuCursor1SpriteId].x = 176;
-#endif
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].y = (sFactorySwapScreen->menuCursorPos * 16) + 112;
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySwapScreen->menuCursor2SpriteId].x = 288;
-#else
-    gSprites[sFactorySwapScreen->menuCursor2SpriteId].x = 208;
-#endif
     gSprites[sFactorySwapScreen->menuCursor2SpriteId].y = (sFactorySwapScreen->menuCursorPos * 16) + 112;
 
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].invisible = FALSE;
@@ -3929,17 +3745,9 @@ static void Swap_ShowYesNoOptions(void)
 {
     sFactorySwapScreen->yesNoCursorPos = 0;
 
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].x = 256;
-#else
-    gSprites[sFactorySwapScreen->menuCursor1SpriteId].x = 176;
-#endif
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].y = 112;
-#ifdef PLATFORM_SDL2
     gSprites[sFactorySwapScreen->menuCursor2SpriteId].x = 288;
-#else
-    gSprites[sFactorySwapScreen->menuCursor2SpriteId].x = 208;
-#endif
     gSprites[sFactorySwapScreen->menuCursor2SpriteId].y = 112;
 
     gSprites[sFactorySwapScreen->menuCursor1SpriteId].invisible = FALSE;
@@ -4296,11 +4104,7 @@ static void Swap_ShowSummaryMonSprite(void)
     otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
 
 #ifdef BUGFIX
-#ifdef PLATFORM_SDL2
     sFactorySwapScreen->monPic.monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 128, 32, 15, TAG_NONE);
-#else
-    sFactorySwapScreen->monPic.monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 88, 32, 15, TAG_NONE);
-#endif
 #else
     sFactorySwapScreen->monPic.monSpriteId = CreateMonPicSprite_HandleDeoxys(species, personality, otId, TRUE, 88, 32, 15, TAG_NONE);
 #endif
@@ -4419,13 +4223,8 @@ static void Task_OpenMonPic(u8 taskId)
     {
     case 0:
         // Init
-#ifdef PLATFORM_SDL2
         task->tWinLeft = 128;
         task->tWinRight = DISPLAY_WIDTH - 128;
-#else
-        task->tWinLeft = 88;
-        task->tWinRight = GBA_DISPLAY_WIDTH - 88;
-#endif
         task->tWinTop = 64;
         task->tWinBottom = 65;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -4472,13 +4271,8 @@ static void Task_CloseMonPic(u8 taskId)
     {
     case 0:
         // Init
-#ifdef PLATFORM_SDL2
         task->tWinLeft = 128;
         task->tWinRight = DISPLAY_WIDTH - 128;
-#else
-        task->tWinLeft = 88;
-        task->tWinRight = GBA_DISPLAY_WIDTH - 88;
-#endif
         task->tWinTop = 32;
         task->tWinBottom = 96;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -4529,11 +4323,7 @@ static void Swap_CreateMonSprite(void)
     personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
     otId = GetMonData(mon, MON_DATA_OT_ID, NULL);
 
-#ifdef PLATFORM_SDL2
     sFactorySwapScreen->monPic.monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 128, 32, 15, TAG_NONE);
-#else
-    sFactorySwapScreen->monPic.monSpriteId = CreateMonPicSprite_HandleDeoxys(species, otId, personality, TRUE, 88, 32, 15, TAG_NONE);
-#endif
     gSprites[sFactorySwapScreen->monPic.monSpriteId].centerToCornerVecX = 0;
     gSprites[sFactorySwapScreen->monPic.monSpriteId].centerToCornerVecY = 0;
 

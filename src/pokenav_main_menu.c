@@ -24,11 +24,7 @@ struct Pokenav_MainMenu
     struct Sprite *spinningPokenav;
     struct Sprite *leftHeaderSprites[2];
     struct Sprite *submenuLeftHeaderSprites[2];
-#ifdef PLATFORM_SDL2
     u8 tilemapBuffer[BG_SCREEN_SIZE * 2];
-#else
-    u8 tilemapBuffer[BG_SCREEN_SIZE];
-#endif
 };
 
 // This struct uses a 32bit tag, and doesn't have a size field.
@@ -66,13 +62,8 @@ const struct BgTemplate gPokenavMainMenuBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 4,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 5,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
@@ -84,13 +75,8 @@ static const struct WindowTemplate sHelpBarWindowTemplate[] =
     {
         .bg = 0,
         .tilemapLeft = 1,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 24,
         .width = 25,
-#else
-        .tilemapTop = 22,
-        .width = 16,
-#endif
         .height = 2,
         .paletteNum = 0,
         .baseBlock = 0x36,
@@ -344,7 +330,6 @@ bool32 WaitForPokenavShutdownFade(void)
     return TRUE;
 }
 
-#ifdef PLATFORM_SDL2
 static void SetWideTile(u16 *tilemap, u16 x, u16 y, u16 tile)
 {
     u16 blockOffset = (x >= 32) ? 1024 : 0;
@@ -391,7 +376,6 @@ static void ExpandPokenavHeaderTilemap(u16 *tilemap)
         SetWideTile(tilemap, 27 + x, 25, rightBarRow23[x]);
     }
 }
-#endif
 
 static u32 LoopedTask_InitPokenavMenu(s32 state)
 {
@@ -411,12 +395,8 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
         DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
         SetBgTilemapBuffer(0, menu->tilemapBuffer);
-#ifdef PLATFORM_SDL2
         LZDecompressWram(gPokenavHeader_Tilemap, menu->tilemapBuffer);
         ExpandPokenavHeaderTilemap((u16 *)menu->tilemapBuffer);
-#else
-        CopyToBgTilemapBuffer(0, &gPokenavHeader_Tilemap, 0, 0);
-#endif
         CopyPaletteIntoBufferUnfaded(gPokenavHeader_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         CopyBgTilemapBufferToVram(0);
         return LT_INC_AND_PAUSE;
@@ -656,11 +636,7 @@ static void InitPokenavMainMenuResources(void)
 
     Pokenav_AllocAndLoadPalettes(sSpinningNavgearPalettes);
     menu->palettes = PALETTES_ALL_FULL & ~(ObjPaletteMask(IndexOfSpritePaletteTag(0)) | 1);
-#ifdef PLATFORM_SDL2
     spriteId = CreateSprite(&sSpinningPokenavSpriteTemplate, DISPLAY_WIDTH - 20, 12, 0);
-#else
-    spriteId = CreateSprite(&sSpinningPokenavSpriteTemplate, 220, 12, 0);
-#endif
     menu->spinningPokenav = &gSprites[spriteId];
 }
 
@@ -700,11 +676,7 @@ void HideSpinningPokenavSprite(void)
     struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
 
     // Move sprite so it's no longer visible
-#ifdef PLATFORM_SDL2
     menu->spinningPokenav->x = DISPLAY_WIDTH - 20;
-#else
-    menu->spinningPokenav->x = 220;
-#endif
     menu->spinningPokenav->y = 12;
     menu->spinningPokenav->callback = SpriteCB_SpinningPokenav;
     menu->spinningPokenav->invisible = FALSE;
@@ -844,11 +816,7 @@ static void ShowLeftHeaderSprites(u32 startY, bool32 isOnRightSide)
     if (!isOnRightSide)
         start = -96, end = 32;
     else
-#ifdef PLATFORM_SDL2
         start = DISPLAY_WIDTH + 16, end = DISPLAY_WIDTH - 80;
-#else
-        start = 256, end = 160;
-#endif
 
     for (i = 0; i < (s32)ARRAY_COUNT(menu->leftHeaderSprites); i++)
     {
@@ -865,11 +833,7 @@ static void ShowLeftHeaderSubmenuSprites(u32 startY, bool32 isOnRightSide)
     if (!isOnRightSide)
         start = -96, end = 16;
     else
-#ifdef PLATFORM_SDL2
         start = DISPLAY_WIDTH + 16, end = DISPLAY_WIDTH - 48;
-#else
-        start = 256, end = 192;
-#endif
 
     for (i = 0; i < (s32)ARRAY_COUNT(menu->submenuLeftHeaderSprites); i++)
     {
@@ -886,11 +850,7 @@ static void HideLeftHeaderSprites(bool32 isOnRightSide)
     if (!isOnRightSide)
         start = 32, end = -96;
     else
-#ifdef PLATFORM_SDL2
         start = DISPLAY_WIDTH - 48, end = DISPLAY_WIDTH + 16;
-#else
-        start = 192, end = 256;
-#endif
 
     for (i = 0; i < (s32)ARRAY_COUNT(menu->leftHeaderSprites); i++)
     {
@@ -906,11 +866,7 @@ static void HideLeftHeaderSubmenuSprites(bool32 isOnRightSide)
     if (!isOnRightSide)
         start = 16, end = -96;
     else
-#ifdef PLATFORM_SDL2
         start = DISPLAY_WIDTH - 48, end = DISPLAY_WIDTH + 16;
-#else
-        start = 192, end = 256;
-#endif
 
     for (i = 0; i < (s32)ARRAY_COUNT(menu->submenuLeftHeaderSprites); i++)
     {
@@ -935,11 +891,7 @@ static void SpriteCB_MoveLeftHeader(struct Sprite *sprite)
         sprite->data[2]--;
         sprite->data[0] += sprite->data[1];
         sprite->x = sprite->data[0] >> 4;
-#ifdef PLATFORM_SDL2
         if (sprite->x < -16 || sprite->x > DISPLAY_WIDTH + 16)
-#else
-        if (sprite->x < -16 || sprite->x > 256)
-#endif
             sprite->invisible = TRUE;
         else
             sprite->invisible = FALSE;

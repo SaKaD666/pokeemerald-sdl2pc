@@ -1039,12 +1039,8 @@ static void WallyHandleDrawTrainerPic(void)
     SetMultiuseSpriteTemplateToTrainerBack(TRAINER_BACK_PIC_WALLY, GetBattlerPosition(gActiveBattler));
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate,
                                                80,
-#ifdef PLATFORM_SDL2
                                                80 + 4 * (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size)
                                                  + (!IsDoubleBattle() ? BATTLE_PLAYER_MON_Y_SHIFT : 0),
-#else
-                                               80 + 4 * (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size),
-#endif
                                                30);
     SetSpritePaletteHandle(&gSprites[gBattlerSpriteIds[gActiveBattler]], gActiveBattler);
     gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = DISPLAY_WIDTH;
@@ -1059,12 +1055,8 @@ static void WallyHandleTrainerSlide(void)
     SetMultiuseSpriteTemplateToTrainerBack(TRAINER_BACK_PIC_WALLY, GetBattlerPosition(gActiveBattler));
     gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate,
                                                80,
-#ifdef PLATFORM_SDL2
                                                80 + 4 * (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size)
                                                  + (!IsDoubleBattle() ? BATTLE_PLAYER_MON_Y_SHIFT : 0),
-#else
-                                               80 + 4 * (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size),
-#endif
                                                30);
     SetSpritePaletteHandle(&gSprites[gBattlerSpriteIds[gActiveBattler]], gActiveBattler);
     gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -96;
@@ -1205,12 +1197,8 @@ static void HandleChooseActionAfterDma3(void)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
-#ifdef PLATFORM_SDL2
         BattleActionMenuPrepareViewport();
         gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-        gBattle_BG0_X = 0;
-#endif
         gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT - BATTLE_ACTION_MENU_Y_OFFSET;
         gBattlerControllerFuncs[gActiveBattler] = WallyHandleActions;
     }
@@ -1229,9 +1217,7 @@ static void WallyHandleChooseAction(void)
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
     BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillWallyDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
-#ifdef PLATFORM_SDL2
     BattleActionMenuDeferViewportRows();
-#endif
 }
 
 static void WallyHandleYesNoBox(void)
@@ -1251,12 +1237,8 @@ static void WallyHandleChooseMove(void)
     case 1:
         if (!IsDma3ManagerBusyWithBgCopy())
         {
-#ifdef PLATFORM_SDL2
             BattleMoveMenuPrepareViewport();
             gBattle_BG0_X = BATTLE_TEXTBOX_X_OFFSET;
-#else
-            gBattle_BG0_X = 0;
-#endif
             gBattle_BG0_Y = BATTLE_TEXTBOX_PAGE_HEIGHT * 2 - BATTLE_MOVE_MENU_Y_OFFSET;
             gBattleStruct->wallyMovesState++;
         }

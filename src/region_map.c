@@ -92,10 +92,8 @@ static void RegionMap_SetBG2XAndBG2Y(s16 x, s16 y);
 
 static s16 GetRegionMapPokenavXOffset(void)
 {
-#ifdef PLATFORM_SDL2
     if (sRegionMap->bgManaged || sFlyMap != NULL)
         return (DISPLAY_WIDTH - GBA_DISPLAY_WIDTH) / 2;
-#endif
     return 0;
 }
 static void InitMapBasedOnPlayerLocation(void);
@@ -370,27 +368,16 @@ static const struct BgTemplate sFlyMapBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 24,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0
     },
     {
         .bg = 1,
-#ifdef PLATFORM_SDL2
         .charBaseIndex = 1,
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .charBaseIndex = 3,
-        .mapBaseIndex = 30,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1
     },
@@ -408,11 +395,7 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
 {
     [WIN_MAPSEC_NAME] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 26,
-#else
-        .tilemapLeft = 17,
-#endif
         .tilemapTop = 17,
         .width = 12,
         .height = 2,
@@ -421,11 +404,7 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
     },
     [WIN_MAPSEC_NAME_TALL] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 26,
-#else
-        .tilemapLeft = 17,
-#endif
         .tilemapTop = 15,
         .width = 12,
         .height = 4,
@@ -435,11 +414,7 @@ static const struct WindowTemplate sFlyMapWindowTemplates[] =
     [WIN_FLY_TO_WHERE] = {
         .bg = 0,
         .tilemapLeft = 1,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 20,
-#else
-        .tilemapTop = 18,
-#endif
         .width = 14,
         .height = 2,
         .paletteNum = 15,
@@ -648,12 +623,10 @@ bool8 LoadRegionMapGfx(void)
             SetBgAttribute(sRegionMap->bgNum, BG_ATTR_WRAPAROUND, 1);
             SetBgAttribute(sRegionMap->bgNum, BG_ATTR_PALETTEMODE, 1);
         }
-#ifdef PLATFORM_SDL2
         else if (sFlyMap != NULL)
         {
             SetBgAttribute(sRegionMap->bgNum, BG_ATTR_WRAPAROUND, 1);
         }
-#endif
         sRegionMap->initStep++;
         return FALSE;
     default:
@@ -1571,13 +1544,11 @@ static void SpriteCB_PlayerIconMapZoomed(struct Sprite *sprite)
     int maxX = GBA_DISPLAY_WIDTH + 8;
     int maxY = GBA_DISPLAY_HEIGHT + 8;
 
-#ifdef PLATFORM_SDL2
     if (sRegionMap->bgManaged)
     {
         maxX = DISPLAY_WIDTH + 8;
         maxY = DISPLAY_HEIGHT + 8;
     }
-#endif
     sprite->x2 = -2 * sRegionMap->scrollX;
     sprite->y2 = -2 * sRegionMap->scrollY;
     sprite->sY = sprite->y + sprite->y2 + sprite->centerToCornerVecY;
@@ -1759,15 +1730,10 @@ void CB2_OpenFlyMap(void)
         gMain.state++;
         break;
     case 5:
-#ifdef PLATFORM_SDL2
         LZ77UnCompVram(sRegionMapFrameGfxLZ, (u16 *)BG_CHAR_ADDR(1));
-#else
-        LZ77UnCompVram(sRegionMapFrameGfxLZ, (u16 *)BG_CHAR_ADDR(3));
-#endif
         gMain.state++;
         break;
     case 6:
-#ifdef PLATFORM_SDL2
     {
         u16 *tilemap = (u16 *)BG_SCREEN_ADDR(26);
         u16 r, c;
@@ -1792,9 +1758,6 @@ void CB2_OpenFlyMap(void)
             }
         }
     }
-#else
-        LZ77UnCompVram(sRegionMapFrameTilemapLZ, (u16 *)BG_SCREEN_ADDR(30));
-#endif
         gMain.state++;
         break;
     case 7:

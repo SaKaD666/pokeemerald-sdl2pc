@@ -67,9 +67,6 @@ static EWRAM_DATA u16 sTileNum = 0;
 static EWRAM_DATA u8 sPaletteNum = 0;
 static EWRAM_DATA u8 sYesNoWindowId = 0;
 static EWRAM_DATA u8 sHofPCTopBarWindowId = 0;
-#ifndef PORTABLE
-static EWRAM_DATA u16 sFiller = 0;  // needed to align
-#endif
 static EWRAM_DATA bool8 sScheduledBgCopiesToVram[4] = {FALSE};
 static EWRAM_DATA u16 sTempTileDataBufferIdx = 0;
 static EWRAM_DATA void *sTempTileDataBuffer[0x20] = {NULL};
@@ -97,7 +94,6 @@ static const struct WindowTemplate sStandardTextBox_WindowTemplates[] =
     DUMMY_WIN_TEMPLATE
 };
 
-#ifdef PLATFORM_SDL2
 static const struct WindowTemplate sWideFieldTextBoxTemplates[] =
 {
     {
@@ -111,7 +107,6 @@ static const struct WindowTemplate sWideFieldTextBoxTemplates[] =
     },
     DUMMY_WIN_TEMPLATE
 };
-#endif
 
 static const struct WindowTemplate sYesNo_WindowTemplates =
 {
@@ -161,10 +156,8 @@ static const struct MenuInfoIcon sMenuInfoIcons[] =
 void InitStandardTextBoxWindows(void)
 {
     const struct WindowTemplate *templates = sStandardTextBox_WindowTemplates;
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         templates = sWideFieldTextBoxTemplates;
-#endif
     InitWindows(templates);
     sStartMenuWindowId = WINDOW_NONE;
     sMapNamePopupWindowId = WINDOW_NONE;
@@ -492,13 +485,11 @@ void DisplayYesNoMenuDefaultYes(void)
 void DisplayYesNoMenuWithDefault(u8 initialCursorPos)
 {
     struct WindowTemplate window = sYesNo_WindowTemplates;
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
     {
         window.tilemapLeft = DISPLAY_WIDTH / TILE_WIDTH - window.width - 2;
         window.tilemapTop += DISPLAY_HEIGHT / TILE_HEIGHT - DISPLAY_TILE_HEIGHT;
     }
-#endif
     CreateYesNoMenu(&window, STD_WINDOW_BASE_TILE_NUM, STD_WINDOW_PALETTE_NUM, initialCursorPos);
 }
 
@@ -526,7 +517,6 @@ u8 AddStartMenuWindow(u8 numActions)
         u8 top = 1;
         u8 height = (numActions * 2) + 2;
         u16 baseBlock = 0x139;
-#ifdef PLATFORM_SDL2
         if (IsWideFieldUi())
         {
             u8 totalRows = DISPLAY_HEIGHT / TILE_HEIGHT;
@@ -534,7 +524,6 @@ u8 AddStartMenuWindow(u8 numActions)
             top = (totalRows > height) ? (totalRows - height) / 2 : 1;
             baseBlock = 0x240;
         }
-#endif
         sStartMenuWindowId = AddWindowParameterized(0, left, top, 7, height, 15, baseBlock);
     }
     return sStartMenuWindowId;
@@ -939,9 +928,6 @@ void HofPCTopBar_RemoveWindow(void)
     {
         FillWindowPixelBuffer(sHofPCTopBarWindowId, PIXEL_FILL(0));
         ClearWindowTilemap(sHofPCTopBarWindowId);
-#ifndef PLATFORM_SDL2
-        CopyWindowToVram(sHofPCTopBarWindowId, COPYWIN_FULL);
-#endif
         RemoveWindow(sHofPCTopBarWindowId);
         sHofPCTopBarWindowId = WINDOW_NONE;
     }
@@ -1766,9 +1752,7 @@ u8 InitMenuActionGrid(u8 windowId, u8 optionWidth, u8 columns, u8 rows, u8 initi
 void ClearScheduledBgCopiesToVram(void)
 {
     memset(sScheduledBgCopiesToVram, 0, sizeof(sScheduledBgCopiesToVram));
-#ifdef PLATFORM_SDL2
     ClearPendingBgTilemapPublications();
-#endif
 }
 
 void ScheduleBgCopyTilemapToVram(u8 bgId)
@@ -1927,7 +1911,6 @@ void SetBgTilemapPalette(u8 bgId, u8 left, u8 top, u8 width, u8 height, u8 palet
     u8 i;
     u8 j;
     u16 *ptr = GetBgTilemapBuffer(bgId);
-#ifdef PLATFORM_SDL2
     u8 paletteBank = 0;
     u16 screenSize, screenWidth, screenHeight;
 
@@ -1947,21 +1930,16 @@ void SetBgTilemapPalette(u8 bgId, u8 left, u8 top, u8 width, u8 height, u8 palet
         paletteBank = BG_TILEMAP_PALETTE_BANK;
         palette -= BG_PLTT_SIZE / PLTT_SIZE_4BPP;
     }
-#endif
 
     for (i = top; i < top + height; i++)
     {
         for (j = left; j < left + width; j++)
         {
-#ifdef PLATFORM_SDL2
             u32 index = GetTileMapIndexFromCoords(j, i, screenSize, screenWidth, screenHeight);
             u8 banks = (GetBgTilemapEntryBanks(bgId, index) & BG_TILEMAP_TILE_BANK) | paletteBank;
 
             if (!SetBgTilemapEntryBanks(bgId, index, banks))
                 return;
-#else
-            u32 index = (i * 32) + j;
-#endif
             ptr[index] = (ptr[index] & 0xFFF) | (palette << 12);
         }
     }
@@ -1972,7 +1950,6 @@ void CopyToBufferFromBgTilemap(u8 bgId, u16 *dest, u8 left, u8 top, u8 width, u8
     u8 i;
     u8 j;
     const u16 *src = GetBgTilemapBuffer(bgId);
-#ifdef PLATFORM_SDL2
     u16 screenSize = GetBgAttribute(bgId, BG_ATTR_SCREENSIZE);
     u16 screenWidth = GetBgMetricTextMode(bgId, 1) * 32;
     u16 screenHeight = GetBgMetricTextMode(bgId, 2) * 32;
@@ -1985,13 +1962,6 @@ void CopyToBufferFromBgTilemap(u8 bgId, u16 *dest, u8 left, u8 top, u8 width, u8
         for (j = 0; j < width; j++)
             dest[(i * width) + j] = src[GetTileMapIndexFromCoords(left + j, top + i, screenSize, screenWidth, screenHeight)];
     }
-#else
-    for (i = 0; i < height; i++)
-    {
-        for (j = 0; j < width; j++)
-            dest[(i * width) + j] = src[(i + top) * 32 + j + left];
-    }
-#endif
 }
 
 void AddValToTilemapBuffer(void *ptr, int delta, int width, int height, bool32 isAffine)
@@ -2033,11 +2003,7 @@ void BgDmaFill(u32 bg, u8 value, int offset, int size)
     RequestDma3Fill(value << 24 | value << 16 | value << 8 | value, (void *)address, size * temp, 1);
 }
 
-#ifdef PLATFORM_SDL2
 void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u16 left, u8 top, const u8 *color, s8 speed, const u8 *str)
-#else
-void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const u8 *color, s8 speed, const u8 *str)
-#endif
 {
     struct TextPrinterTemplate printer;
 
@@ -2058,11 +2024,7 @@ void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const
     AddTextPrinter(&printer, speed, NULL);
 }
 
-#ifdef PLATFORM_SDL2
 void AddTextPrinterParameterized4(u8 windowId, u8 fontId, u16 left, u8 top, u8 letterSpacing, u8 lineSpacing, const u8 *color, s8 speed, const u8 *str)
-#else
-void AddTextPrinterParameterized4(u8 windowId, u8 fontId, u8 left, u8 top, u8 letterSpacing, u8 lineSpacing, const u8 *color, s8 speed, const u8 *str)
-#endif
 {
     struct TextPrinterTemplate printer;
 
@@ -2083,11 +2045,7 @@ void AddTextPrinterParameterized4(u8 windowId, u8 fontId, u8 left, u8 top, u8 le
     AddTextPrinter(&printer, speed, NULL);
 }
 
-#ifdef PLATFORM_SDL2
 void AddTextPrinterParameterized5(u8 windowId, u8 fontId, const u8 *str, u16 left, u8 top, u8 speed, TextPrinterCallback callback, u8 letterSpacing, u8 lineSpacing)
-#else
-void AddTextPrinterParameterized5(u8 windowId, u8 fontId, const u8 *str, u8 left, u8 top, u8 speed, TextPrinterCallback callback, u8 letterSpacing, u8 lineSpacing)
-#endif
 {
     struct TextPrinterTemplate printer;
 

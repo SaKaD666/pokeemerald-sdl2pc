@@ -1063,7 +1063,6 @@ bool8 FldEff_PokecenterHeal(void)
     task->tFirstBallY = 36;
     task->tMonitorX = 124;
     task->tMonitorY = 24;
-#ifdef PLATFORM_SDL2
     if (gSelectedObjectEvent < OBJECT_EVENTS_COUNT && gObjectEvents[gSelectedObjectEvent].active)
     {
         const struct ObjectEvent *nurse = &gObjectEvents[gSelectedObjectEvent];
@@ -1079,7 +1078,6 @@ bool8 FldEff_PokecenterHeal(void)
         task->tMonitorX = x + 4;
         task->tMonitorY = y - 24;
     }
-#endif
     return FALSE;
 }
 
@@ -2698,15 +2696,9 @@ static void TeleportWarpInFieldEffect_SpinGround(struct Task *task)
 
 static void SaveFieldMoveWindow(struct Task *task, bool8 useWin1)
 {
-#ifdef PLATFORM_SDL2
     u32 bounds = GetGpuWindowHorizontalBounds(useWin1 ? GPU_WINDOW_1 : GPU_WINDOW_0);
     task->tSavedWinLeft = bounds >> 16;
     task->tSavedWinRight = bounds & 0xFFFF;
-#else
-    u16 bounds = useWin1 ? REG_WIN1H : REG_WIN0H;
-    task->tSavedWinLeft = bounds >> 8;
-    task->tSavedWinRight = bounds & 0xFF;
-#endif
     task->tSavedWinVert = useWin1 ? REG_WIN1V : REG_WIN0V;
 }
 
@@ -2801,19 +2793,15 @@ static void FieldMoveShowMonOutdoorsEffect_Init(struct Task *task)
 static void ClearFieldMoveBg0Tilemap(u16 offset)
 {
     u16 size = BG_SCREEN_SIZE;
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         size *= 2;
-#endif
     CpuFill32(0, (void *)(VRAM + offset), size);
 }
 
 static void MirrorFieldMoveBg0Tilemap(u16 offset)
 {
-#ifdef PLATFORM_SDL2
     if (IsWideFieldUi())
         CpuCopy16((void *)(VRAM + offset), (void *)(VRAM + offset + BG_SCREEN_SIZE), BG_SCREEN_SIZE);
-#endif
 }
 
 static void FieldMoveShowMonOutdoorsEffect_LoadGfx(struct Task *task)
@@ -3297,7 +3285,6 @@ enum
     SPOTLIGHT_PALETTE = 12,
 };
 
-#ifdef PLATFORM_SDL2
 static struct
 {
     u16 map[SPOTLIGHT_HEIGHT][SPOTLIGHT_WIDTH];
@@ -3305,7 +3292,6 @@ static struct
     u16 palette[16];
     u16 hofs, vofs, blend, alpha, winIn;
 } sSpotlightBg0;
-#endif
 
 static u16 *GetSpotlightTilemap(void)
 {
@@ -3336,13 +3322,8 @@ void RestoreRayquazaSpotlight(void)
     for (row = 0; row < SPOTLIGHT_HEIGHT; row++)
     {
         u16 *dest = tilemap + row * 32 + SPOTLIGHT_COLUMN;
-#ifdef PLATFORM_SDL2
         memcpy(dest, sSpotlightBg0.map[row], sizeof(sSpotlightBg0.map[row]));
-#else
-        CpuFill16(0, dest, SPOTLIGHT_WIDTH * sizeof(*dest));
-#endif
     }
-#ifdef PLATFORM_SDL2
     memcpy(GetSpotlightTiles(), sSpotlightBg0.tiles, sizeof(sSpotlightBg0.tiles));
     LoadPalette(sSpotlightBg0.palette, BG_PLTT_ID(SPOTLIGHT_PALETTE), sizeof(sSpotlightBg0.palette));
     SetGpuReg(REG_OFFSET_BG0HOFS, sSpotlightBg0.hofs);
@@ -3350,9 +3331,6 @@ void RestoreRayquazaSpotlight(void)
     SetGpuReg(REG_OFFSET_BLDCNT, sSpotlightBg0.blend);
     SetGpuReg(REG_OFFSET_BLDALPHA, sSpotlightBg0.alpha);
     SetGpuReg(REG_OFFSET_WININ, sSpotlightBg0.winIn);
-#else
-    SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-#endif
 }
 
 u8 FldEff_RayquazaSpotlight(void)
@@ -3367,7 +3345,6 @@ u8 FldEff_RayquazaSpotlight(void)
     }
     sprite = &gSprites[spriteId];
 
-#ifdef PLATFORM_SDL2
     u16 *tilemap = GetSpotlightTilemap();
     u8 row;
 
@@ -3381,7 +3358,6 @@ u8 FldEff_RayquazaSpotlight(void)
     sSpotlightBg0.alpha = GetGpuReg(REG_OFFSET_BLDALPHA);
     sSpotlightBg0.winIn = GetGpuReg(REG_OFFSET_WININ);
     SetGpuReg(REG_OFFSET_BG0HOFS, 0);
-#endif
 
     sprite->oam.priority = 1;
     SetSpritePaletteHandle(sprite, 4);
@@ -3397,14 +3373,7 @@ u8 FldEff_RayquazaSpotlight(void)
     LoadPalette(sSpotlight_Pal, BG_PLTT_ID(SPOTLIGHT_PALETTE), sizeof(sSpotlight_Pal));
     SetGpuReg(REG_OFFSET_BG0VOFS, GBA_DISPLAY_WIDTH / 2);
     DrawRayquazaSpotlightRows(3, SPOTLIGHT_HEIGHT);
-#ifdef PLATFORM_SDL2
     memcpy(GetSpotlightTiles(), sSpotlight_Gfx, sizeof(sSpotlight_Gfx));
-#else
-    u16 *tiles = (u16 *)GetSpotlightTiles();
-    u16 i;
-    for (i = 0; i < sizeof(sSpotlight_Gfx) / 2; i++)
-        tiles[i] = sSpotlight_Gfx[2 * i] | (sSpotlight_Gfx[2 * i + 1] << 8);
-#endif
     return spriteId;
 }
 

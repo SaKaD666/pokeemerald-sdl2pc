@@ -117,9 +117,7 @@ void DigitObjUtil_Free(void)
 bool32 DigitObjUtil_CreatePrinter(u32 id, s32 num, const struct DigitObjUtilTemplate *template)
 {
     u32 i;
-#ifdef PLATFORM_SDL2
     bool8 loadedTiles = FALSE;
-#endif
 
     if (sOamWork == NULL || id >= sOamWork->count)
         return FALSE;
@@ -147,25 +145,19 @@ bool32 DigitObjUtil_CreatePrinter(u32 id, s32 num, const struct DigitObjUtilTemp
         }
 
         if (sOamWork->array[id].tileStart == SPRITE_TILE_NONE)
-#ifdef PLATFORM_SDL2
             goto releaseSlots;
         loadedTiles = TRUE;
-#else
-            return FALSE;
-#endif
     }
 
     sOamWork->array[id].palTagIndex = IndexOfSpritePaletteTag(template->spritePal->tag);
     if (sOamWork->array[id].palTagIndex == 0xFF)
         sOamWork->array[id].palTagIndex = LoadSpritePalette(template->spritePal);
-#ifdef PLATFORM_SDL2
     if (sOamWork->array[id].palTagIndex == 0xFF)
     {
         if (loadedTiles)
             FreeSpriteTilesByTag(template->spriteSheet->tag);
         goto releaseSlots;
     }
-#endif
 
     sOamWork->array[id].strConvMode = template->strConvMode;
     sOamWork->array[id].oamCount = template->oamCount;
@@ -190,12 +182,10 @@ bool32 DigitObjUtil_CreatePrinter(u32 id, s32 num, const struct DigitObjUtilTemp
 
     return TRUE;
 
-#ifdef PLATFORM_SDL2
 releaseSlots:
     ReleaseOamSlots(sOamWork->array[id].firstOamId, (u16)template->oamCount + 1);
     sOamWork->array[id].firstOamId = 0xFF;
     return FALSE;
-#endif
 }
 
 static void SetDigitOamTile(const struct DigitPrinter *objWork, u8 slot, u32 digit)
@@ -203,9 +193,7 @@ static void SetDigitOamTile(const struct DigitPrinter *objWork, u8 slot, u32 dig
     u16 tile = objWork->tileStart + digit * objWork->tilesPerImage;
 
     gMain.oamBuffer[slot].tileNum = tile;
-#ifdef PLATFORM_SDL2
     SetReservedOamSlotHandles(slot, tile, objWork->tileStart, objWork->palTagIndex);
-#endif
 }
 
 static void CopyWorkToOam(struct DigitPrinter *objWork)
@@ -385,12 +373,7 @@ void DigitObjUtil_DeletePrinter(u32 id)
     oamCount = sOamWork->array[id].oamCount + 1;
     oamId = sOamWork->array[id].firstOamId;
 
-#ifdef PLATFORM_SDL2
     ReleaseOamSlots(oamId, oamCount);
-#else
-    for (s32 i = 0; i < oamCount; i++, oamId++)
-        gMain.oamBuffer[oamId].affineMode = ST_OAM_AFFINE_ERASE;
-#endif
 
     if (!SharesTileWithAnyActive(id))
         FreeSpriteTilesByTag(sOamWork->array[id].tileTag);
@@ -427,7 +410,6 @@ void DigitObjUtil_HideOrShow(u32 id, bool32 hide)
 
 static u8 GetFirstOamId(u8 oamCount)
 {
-#ifdef PLATFORM_SDL2
     u16 count = (u16)oamCount + 1;
     u16 start;
 
@@ -435,28 +417,6 @@ static u8 GetFirstOamId(u8 oamCount)
         if (ReserveOamSlots(start, count))
             return start;
     return 0xFF;
-#else
-    u32 i;
-    u16 firstOamId = 64;
-
-    for (i = 0; i < sOamWork->count; i++)
-    {
-        if (!sOamWork->array[i].isActive)
-        {
-            if (sOamWork->array[i].firstOamId != 0xFF && sOamWork->array[i].oamCount <= oamCount)
-                return sOamWork->array[i].firstOamId;
-        }
-        else
-        {
-            firstOamId += 1 + sOamWork->array[i].oamCount;
-        }
-    }
-
-    if (firstOamId + oamCount + 1 > 128)
-        return 0xFF;
-    else
-        return firstOamId;
-#endif
 }
 
 static bool32 SharesTileWithAnyActive(u32 id)

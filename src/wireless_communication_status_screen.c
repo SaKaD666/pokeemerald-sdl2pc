@@ -1,7 +1,5 @@
 #include "global.h"
-#ifdef PLATFORM_SDL2
 #include "decompress.h"
-#endif
 #include "task.h"
 #include "bg.h"
 #include "palette.h"
@@ -61,11 +59,7 @@ static struct WirelessCommunicationStatusScreen *sStatusScreen;
 
 static void CB2_InitWirelessCommunicationScreen(void);
 static void Task_WirelessCommunicationScreen(u8);
-#ifdef PLATFORM_SDL2
 static void WCSS_AddTextPrinterParameterized(u8, u8, const u8 *, u16, u8, u8);
-#else
-static void WCSS_AddTextPrinterParameterized(u8, u8, const u8 *, u8, u8, u8);
-#endif
 static bool32 UpdateCommunicationCounts(u32 *, u32 *, u32 *, u8);
 
 static const u16 sPalettes[][16] = {
@@ -93,20 +87,14 @@ static const struct BgTemplate sBgTemplates[] = {
     {
         .bg = 0,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-#endif
         .priority = 0
     }, {
         .bg = 1,
         .charBaseIndex = 0,
         .mapBaseIndex = 8,
-#ifdef PLATFORM_SDL2
         .screenSize = 1,
-#endif
         .priority = 1
     }
 };
@@ -116,50 +104,28 @@ static const struct WindowTemplate sWindowTemplates[] = {
         .bg = 0,
         .tilemapLeft = 3,
         .tilemapTop = 0,
-#ifdef PLATFORM_SDL2
         .width = 34,
-#else
-        .width = 24,
-#endif
         .height = 3,
         .paletteNum = 15,
         .baseBlock = 0x0001
     },
     [WIN_GROUP_NAMES] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 4,
         .tilemapTop = 5,
         .width = 29,
         .height = 15,
         .paletteNum = 15,
         .baseBlock = 0x0067
-#else
-        .tilemapLeft = 3,
-        .tilemapTop = 4,
-        .width = 21,
-        .height = 15,
-        .paletteNum = 15,
-        .baseBlock = 0x0049
-#endif
     },
     [WIN_GROUP_COUNTS] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 33,
         .tilemapTop = 5,
         .width = 3,
         .height = 15,
         .paletteNum = 15,
         .baseBlock = 0x021A
-#else
-        .tilemapLeft = 24,
-        .tilemapTop = 4,
-        .width = 3,
-        .height = 15,
-        .paletteNum = 15,
-        .baseBlock = 0x0184
-#endif
     }, DUMMY_WIN_TEMPLATE
 };
 
@@ -239,7 +205,6 @@ static void CB2_InitWirelessCommunicationScreen(void)
     SetVBlankCallback(NULL);
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
-#ifdef PLATFORM_SDL2
     {
         u16 *dst = AllocZeroed(BG_SCREEN_SIZE * 2);
         const u16 *src = (const u16 *)gDecompressionBuffer;
@@ -269,11 +234,6 @@ static void CB2_InitWirelessCommunicationScreen(void)
         SetBgTilemapBuffer(1, dst);
         SetBgTilemapBuffer(0, Alloc(BG_SCREEN_SIZE * 2));
     }
-#else
-    SetBgTilemapBuffer(1, Alloc(BG_SCREEN_SIZE));
-    SetBgTilemapBuffer(0, Alloc(BG_SCREEN_SIZE));
-    CopyToBgTilemapBuffer(1, sBgTiles_Tilemap, 0, 0);
-#endif
     InitWindows(sWindowTemplates);
     DeactivateAllTextPrinters();
     ResetPaletteFade();
@@ -293,11 +253,7 @@ static void CB2_InitWirelessCommunicationScreen(void)
     LoadPalette(sPalettes, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
     Menu_LoadStdPalAt(BG_PLTT_ID(15));
     DynamicPlaceholderTextUtil_Reset();
-#ifdef PLATFORM_SDL2
     FillBgTilemapBufferRect(0, 0, 0, 0, 64, 32, 15);
-#else
-    FillBgTilemapBufferRect(0, 0, 0, 0, 32, 32, 15);
-#endif
     CopyBgTilemapBufferToVram(1);
     SetMainCallback2(CB2_RunWirelessCommunicationScreen);
     RunTasks();
@@ -312,11 +268,9 @@ static void CB2_ExitWirelessCommunicationStatusScreen(void)
     s32 i;
 
     SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
     if (IsDma3ManagerBusyWithBgCopy())
         return;
     ClearScheduledBgCopiesToVram();
-#endif
     FreeAllWindowBuffers();
     for (i = 0; i < (int)ARRAY_COUNT(sBgTemplates); i++)
     {
@@ -352,11 +306,7 @@ static void PrintHeaderTexts(void)
     FillWindowPixelBuffer(WIN_GROUP_COUNTS, PIXEL_FILL(0));
 
     // Print title
-#ifdef PLATFORM_SDL2
     WCSS_AddTextPrinterParameterized(WIN_TITLE, FONT_NORMAL, sHeaderTexts[0], GetStringCenterAlignXOffset(FONT_NORMAL, sHeaderTexts[0], 34 * TILE_WIDTH), 6, COLORMODE_GREEN);
-#else
-    WCSS_AddTextPrinterParameterized(WIN_TITLE, FONT_NORMAL, sHeaderTexts[0], GetStringCenterAlignXOffset(FONT_NORMAL, sHeaderTexts[0], 0xC0), 6, COLORMODE_GREEN);
-#endif
 
     // Print label for each group (excluding total)
     for (i = 0; i < NUM_GROUPTYPES - 1; i++)
@@ -432,11 +382,7 @@ static void Task_WirelessCommunicationScreen(u8 taskId)
 
 #undef tState
 
-#ifdef PLATFORM_SDL2
 static void WCSS_AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u16 x, u8 y, u8 mode)
-#else
-static void WCSS_AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u8 x, u8 y, u8 mode)
-#endif
 {
     u8 color[3];
 

@@ -1,8 +1,6 @@
 #include "global.h"
-#ifdef PORTABLE
 #include "field_camera.h"
 #include "platform/system.h"
-#endif
 #include "crt0.h"
 #include "malloc.h"
 #include "link.h"
@@ -64,19 +62,15 @@ const IntrFunc gIntrTableTemplate[] =
 
 static u16 sUnusedVar; // Never read
 
-#ifdef PORTABLE
 ALIGNED(8) u8 gHeap[HEAP_SIZE];
-#endif
 u16 gKeyRepeatStartDelay;
 bool8 gLinkTransferringData;
 struct Main gMain;
 
-#ifdef PLATFORM_SDL2
 STATIC_ASSERT(sizeof(struct OamData) == 8, OamEntrySize)
 STATIC_ASSERT(sizeof(gMain.oamBuffer) == OAM_SIZE, OamBuffersMatch)
 STATIC_ASSERT(OAM_SIZE == 255 * sizeof(struct OamData), Sdl2OamCapacity)
 STATIC_ASSERT(offsetof(struct Main, state) == offsetof(struct Main, oamBuffer) + OAM_SIZE, MainStateFollowsOam)
-#endif
 u16 gKeyRepeatContinueDelay;
 bool8 gSoftResetDisabled;
 IntrFunc gIntrTable[INTR_COUNT];
@@ -109,10 +103,6 @@ void MainLoop()
      && JOY_HELD_RAW(A_BUTTON)
      && JOY_HELD_RAW(B_START_SELECT) == B_START_SELECT)
     {
-#ifndef PORTABLE
-        rfu_REQ_stopMode();
-        rfu_waitREQComplete();
-#endif
         DoSoftReset();
     }
 
@@ -149,9 +139,7 @@ void AgbMain(void)
 #if !MODERN
     RegisterRamReset(RESET_ALL);
 #endif //MODERN
-#ifdef PORTABLE
     ENTER_VBLANK();
-#endif
     *(vu16 *)BG_PLTT = RGB_WHITE; // Set the backdrop to white on startup
     InitGpuRegManager();
     REG_WAITCNT = WAITCNT_PREFETCH_ENABLE | WAITCNT_WS0_S_1 | WAITCNT_WS0_N_3;
@@ -159,9 +147,6 @@ void AgbMain(void)
     InitIntrHandlers();
     m4aSoundInit();
     EnableVCountIntrAtLine150();
-#ifndef PORTABLE
-    InitRFU();
-#endif
     RtcInit();
     CheckForFlashMemory();
     InitMainCallbacks();
@@ -176,11 +161,6 @@ void AgbMain(void)
 
     gSoftResetDisabled = FALSE;
 
-#ifndef PORTABLE
-    if (gFlashMemoryPresent != TRUE)
-        SetMainCallback2(NULL);
-#endif
-
     gLinkTransferringData = FALSE;
     sUnusedVar = 0xFC0;
 
@@ -190,12 +170,6 @@ void AgbMain(void)
 #elif (LOG_HANDLER == LOG_HANDLER_AGB_PRINT)
     AGBPrintInit();
 #endif
-#endif
-#ifndef PORTABLE
-    for (;;)
-    {
-        MainLoop();
-    }
 #endif
 }
 
@@ -280,11 +254,7 @@ void InitKeys(void)
 
 static void ReadKeys(void)
 {
-#ifndef PORTABLE
-    u16 keyInput = REG_KEYINPUT ^ KEYS_MASK;
-#else
     u16 keyInput = Platform_GetKeyInput();
-#endif
     gMain.newKeysRaw = keyInput & ~gMain.heldKeysRaw;
     gMain.newKeys = gMain.newKeysRaw;
     gMain.newAndRepeatedKeys = gMain.newKeysRaw;
@@ -391,18 +361,11 @@ static void VBlankIntr(void)
 
     CopyBufferedValuesToGpuRegs();
     ProcessDma3Requests();
-#ifdef PLATFORM_SDL2
     ProcessPendingBgTilemapPublications();
-#endif
-#ifdef PORTABLE
     TransferFieldTilemaps();
-#endif
 
     gPcmDmaCounter = gSoundInfo.pcmDmaCounter;
 
-#ifndef PORTABLE
-    m4aSoundMain();
-#endif
     TryReceiveLinkBattleData();
 
     if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
@@ -433,9 +396,6 @@ static void VCountIntr(void)
     if (gMain.vcountCallback)
         gMain.vcountCallback();
 
-#ifndef PORTABLE
-    m4aSoundVSync();
-#endif
     INTR_CHECK |= INTR_FLAG_VCOUNT;
     gMain.intrCheck |= INTR_FLAG_VCOUNT;
 }
@@ -454,14 +414,7 @@ static void IntrDummy(void)
 
 static void WaitForVBlank(void)
 {
-#ifdef PORTABLE
     VBlankIntrWait();
-#else
-    gMain.intrCheck &= ~INTR_FLAG_VBLANK;
-
-    while (!(gMain.intrCheck & INTR_FLAG_VBLANK))
-        ;
-#endif
 }
 
 void SetTrainerHillVBlankCounter(u32 *counter)
@@ -486,7 +439,6 @@ void DoSoftReset(void)
     SoftReset(RESET_ALL);
 }
 
-#ifdef PORTABLE
 void PortableSoftReset(void)
 {
     REG_IME = 1;
@@ -503,7 +455,6 @@ void PortableSoftReset(void)
     gMain.callback1 = NULL;
     SetMainCallback2(CB2_InitCopyrightScreenAfterBootup);
 }
-#endif
 
 void ClearPokemonCrySongs(void)
 {

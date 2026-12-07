@@ -383,11 +383,7 @@ static void Task_DoPokeballSendOutAnim(u8 taskId)
     case POKEBALL_PLAYER_SENDOUT:
         gBattlerTarget = battler;
         gSprites[ballSpriteId].x = 24;
-#ifdef PLATFORM_SDL2
         gSprites[ballSpriteId].y = 68 + BATTLE_PLAYER_MON_Y_SHIFT;
-#else
-        gSprites[ballSpriteId].y = 68;
-#endif
         gSprites[ballSpriteId].callback = SpriteCB_PlayerMonSendOut_1;
         break;
     case POKEBALL_OPPONENT_SENDOUT:

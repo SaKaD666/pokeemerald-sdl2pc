@@ -20,7 +20,6 @@ void DisableInterrupts(u16 mask);
 
 #define GPU_WINDOW_H_RANGE(left, right) (((u32)(u16)(left) << 16) | (u16)(right))
 
-#ifdef PLATFORM_SDL2
 enum
 {
     GPU_WINDOW_0,
@@ -35,6 +34,5 @@ u32 GetGpuWindowHorizontalBounds(u8 window);
 void SetGpuWindowHorizontalBounds(u8 window, u16 left, u16 right);
 void ResetGpuWindowHorizontalBounds(u8 window);
 void SetCenteredGbaWindow0(void);
-#endif
 
 #endif //GUARD_GPU_REGS_H

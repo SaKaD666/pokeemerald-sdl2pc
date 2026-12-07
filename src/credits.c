@@ -15,9 +15,7 @@
 #include "trainer_pokemon_sprites.h"
 #include "starter_choose.h"
 #include "decompress.h"
-#ifdef PLATFORM_SDL2
 #include "dma3.h"
-#endif
 #include "intro_credits_graphics.h"
 #include "sound.h"
 #include "trig.h"
@@ -25,9 +23,7 @@
 #include "pokedex.h"
 #include "event_data.h"
 #include "random.h"
-#ifdef PLATFORM_SDL2
 #include "platform/framedraw.h"
-#endif
 
 #define COLOR_DARK_GREEN RGB(7, 11, 6)
 #define COLOR_LIGHT_GREEN RGB(13, 20, 12)
@@ -383,12 +379,7 @@ static void FreeCreditsBgsAndWindows(void)
 {
     void *tilemap = GetBgTilemapBuffer(0);
 
-#ifdef PORTABLE
-#ifndef PLATFORM_SDL2
-    IsDma3ManagerBusyWithBgCopy();
-#endif
     ClearScheduledBgCopiesToVram();
-#endif
     FreeAllWindowBuffers();
     UnsetBgTilemapBuffer(0);
     if (tilemap)
@@ -426,12 +417,10 @@ void CB2_StartCreditsSequence(void)
     u8 pageTaskId;
 
     SetVBlankCallback(NULL);
-#ifdef PLATFORM_SDL2
     ClearDma3Requests();
     ClearScheduledBgCopiesToVram();
     ResetTempTileDataBuffers();
     SetFrameViewToGbaSize(TRUE);
-#endif
     ResetGpuAndVram();
     InitHeap(gHeap, HEAP_SIZE);
     ResetPaletteFade();
@@ -835,10 +824,8 @@ static void Task_UpdatePage(u8 taskId)
         }
         return;
     case 10:
-#ifdef PLATFORM_SDL2
         if (IsDma3ManagerBusyWithBgCopy())
             return;
-#endif
         gTasks[gTasks[taskId].tMainTaskId].tEndCredits = TRUE;
         DestroyTask(taskId);
         FreeCreditsBgsAndWindows();
@@ -1320,9 +1307,7 @@ static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOff
 
     for (i = 0; i < 32 * 32; i++)
         ((u16 *) (VRAM + tileOffsetWrite))[i] = baseTile + 1;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange((void *)(VRAM + tileOffsetWrite), BG_SCREEN_SIZE);
-#endif
 }
 
 static u16 GetLetterMapTile(u8 baseTiles)
@@ -1351,9 +1336,7 @@ static void DrawLetterMapTiles(const u8 baseTiles[], u8 baseX, u8 baseY, u16 off
 
         for (x = 0; x < 3; x++)
             row[baseX + x] = tileOffset + GetLetterMapTile(baseTiles[y * 3 + x]);
-#ifdef PLATFORM_SDL2
         InvalidateBgTilemapVramRange(&row[baseX], 3 * sizeof(*row));
-#endif
     }
 }
 
@@ -1364,9 +1347,7 @@ static void DrawTheEnd(u16 offset, u16 palette)
 
     for (pos = 0; pos < 32 * 32; pos++)
         ((u16 *) (VRAM + offset))[pos] = baseTile + 1;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange((void *)(VRAM + offset), BG_SCREEN_SIZE);
-#endif
 
     DrawLetterMapTiles(sTheEnd_LetterMap_T, 3, 7, offset, palette);
     DrawLetterMapTiles(sTheEnd_LetterMap_H, 7, 7, offset, palette);
@@ -1459,17 +1440,13 @@ static void SpriteCB_Rival(struct Sprite *sprite)
 
 static void DestroyCreditsMonSprite(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     u16 matrix = sprite->sPosition;
-#endif
     struct Sprite *bg = &gSprites[sprite->sBgSpriteId];
 
     if (bg->inUse && bg->callback == SpriteCB_CreditsMonBg && bg->sMonSpriteId == sprite->sSpriteId)
         DestroySprite(bg);
     FreeAndDestroyMonPicSprite(sprite->sSpriteId);
-#ifdef PLATFORM_SDL2
     ReleaseOamMatrices(matrix, 1);
-#endif
 }
 
 static void SpriteCB_CreditsMon(struct Sprite *sprite)
@@ -1564,10 +1541,8 @@ static u8 CreateCreditsMonSprite(u16 nationalDexNum, s16 x, s16 y, u16 position)
     u8 monSpriteId;
     u8 bgSpriteId;
 
-#ifdef PLATFORM_SDL2
     if (!ReserveOamMatrices(position + 1, 1))
         return MAX_SPRITES;
-#endif
     monSpriteId = CreateMonSpriteFromNationalDexNumber(nationalDexNum, x, y, position);
     gSprites[monSpriteId].oam.priority = 1;
     gSprites[monSpriteId].sPosition = position + 1;

@@ -117,17 +117,11 @@ enum {
 #define MON_PAGE_X 48
 #define MON_PAGE_Y 56
 
-#ifdef PLATFORM_SDL2
 #define DEX_LIST_Y_OFFSET    8
 #define DEX_LIST_MON_WHEEL_Y 0x58
 #define DEX_LIST_ENTRY_X     19
 static EWRAM_DATA s16 sLastStartMenuY = -1;
 static EWRAM_DATA u16 sPokedexListEdgeBorderTile[16];
-#else
-#define DEX_LIST_Y_OFFSET    0
-#define DEX_LIST_MON_WHEEL_Y 0x50
-#define DEX_LIST_ENTRY_X     17
-#endif
 
 static EWRAM_DATA struct PokedexView *sPokedexView = NULL;
 static EWRAM_DATA u16 sLastSelectedPokemon = 0;
@@ -260,9 +254,7 @@ static void SpriteCB_RotatingPokeBall(struct Sprite *sprite);
 static void SpriteCB_SeenOwnInfo(struct Sprite *sprite);
 static void SpriteCB_DexListStartMenuCursor(struct Sprite *sprite);
 static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite);
-#ifdef PLATFORM_SDL2
 static void UpdatePokedexStartMenuTilemap_SDL2(u8 page, s16 menuY);
-#endif
 static u8 LoadInfoScreen(struct PokedexListItem *, u8 monSpriteId);
 static bool8 IsInfoScreenScrolling(u8);
 static u8 StartInfoScreenScroll(struct PokedexListItem *, u8);
@@ -812,13 +804,8 @@ static const struct BgTemplate sPokedex_BgTemplate[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 8,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 12,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -826,13 +813,8 @@ static const struct BgTemplate sPokedex_BgTemplate[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 10,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 13,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -840,13 +822,8 @@ static const struct BgTemplate sPokedex_BgTemplate[] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 12,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 14,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -854,13 +831,8 @@ static const struct BgTemplate sPokedex_BgTemplate[] =
     {
         .bg = 3,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 14,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 15,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -932,7 +904,6 @@ static const struct BgTemplate sInfoScreen_BgTemplate[] =
     }
 };
 
-#ifdef PLATFORM_SDL2
 static const struct BgTemplate sInfoScreen_BgTemplate_SDL2[] =
 {
     { .bg = 0, .charBaseIndex = 2, .mapBaseIndex = 8,  .screenSize = 1, .paletteMode = 0, .priority = 3, .baseTile = 0 },
@@ -1010,7 +981,6 @@ static const struct WindowTemplate sCryScreen_WindowTemplates_SDL2[] =
     },
     DUMMY_WIN_TEMPLATE
 };
-#endif
 
 static const struct WindowTemplate sInfoScreen_WindowTemplates[] =
 {
@@ -1062,13 +1032,8 @@ static const struct BgTemplate sNewEntryInfoScreen_BgTemplate[] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 12,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 14,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -1076,13 +1041,8 @@ static const struct BgTemplate sNewEntryInfoScreen_BgTemplate[] =
     {
         .bg = 3,
         .charBaseIndex = 1,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 14,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 15,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -1096,34 +1056,20 @@ static const struct WindowTemplate sNewEntryInfoScreen_WindowTemplates[] =
         .bg = 2,
         .tilemapLeft = 0,
         .tilemapTop = 0,
-#ifdef PLATFORM_SDL2
         .width = 40,
         .height = 21,
-#else
-        .width = 32,
-        .height = 20,
-#endif
         .paletteNum = 0,
         .baseBlock = 1,
     },
     [WIN_FOOTPRINT] =
     {
         .bg = 2,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 35,
         .tilemapTop = 8,
         .width = 2,
         .height = 3,
         .paletteNum = 15,
         .baseBlock = 841,
-#else
-        .tilemapLeft = 25,
-        .tilemapTop = 8,
-        .width = 2,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 641,
-#endif
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -1155,13 +1101,8 @@ static const u8 sLetterSearchRanges[][4] =
     ((letter) >= sLetterSearchRanges[range][2]                                  \
   && (letter) < sLetterSearchRanges[range][2] + sLetterSearchRanges[range][3])  \
 
-#ifdef PLATFORM_SDL2
 #define SEARCH_MENU_LEFT_OFFSET_TILES 2
 #define SEARCH_MENU_LEFT_OFFSET_PX    16
-#else
-#define SEARCH_MENU_LEFT_OFFSET_TILES 0
-#define SEARCH_MENU_LEFT_OFFSET_PX    0
-#endif
 
 static const struct SearchMenuTopBarItem sSearchMenuTopBarItems[SEARCH_TOPBAR_COUNT] =
 {
@@ -1598,13 +1539,8 @@ static const struct BgTemplate sSearchMenu_BgTemplate[] =
     {
         .bg = 0,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 8,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 12,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0
@@ -1612,13 +1548,8 @@ static const struct BgTemplate sSearchMenu_BgTemplate[] =
     {
         .bg = 1,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 10,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 13,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0
@@ -1626,13 +1557,8 @@ static const struct BgTemplate sSearchMenu_BgTemplate[] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 12,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 14,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0
@@ -1640,13 +1566,8 @@ static const struct BgTemplate sSearchMenu_BgTemplate[] =
     {
         .bg = 3,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 14,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 15,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
@@ -1659,13 +1580,8 @@ static const struct WindowTemplate sSearchMenu_WindowTemplate[] =
         .bg = 2,
         .tilemapLeft = 0,
         .tilemapTop = 0,
-#ifdef PLATFORM_SDL2
         .width = 40,
         .height = 22,
-#else
-        .width = 32,
-        .height = 20,
-#endif
         .paletteNum = 0,
         .baseBlock = 0x0001,
     },
@@ -1806,11 +1722,7 @@ void CB2_OpenPokedex(void)
             sPokedexView->seenCount = GetNationalPokedexCount(FLAG_GET_SEEN);
             sPokedexView->ownCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
         }
-#ifdef PLATFORM_SDL2
         sPokedexView->initialVOffset = 0;
-#else
-        sPokedexView->initialVOffset = 8;
-#endif
         gMain.state++;
         break;
     case 3:
@@ -1842,11 +1754,7 @@ void Task_OpenPokedexMainPage(u8 taskId)
 
 static void Task_HandlePokedexInput(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     UpdatePokedexStartMenuTilemap_SDL2(PAGE_MAIN, sPokedexView->menuY);
-#else
-    SetGpuReg(REG_OFFSET_BG0VOFS, sPokedexView->menuY);
-#endif
 
     if (sPokedexView->menuY)
     {
@@ -1909,11 +1817,7 @@ static void Task_WaitForScroll(u8 taskId)
 
 static void Task_HandlePokedexStartMenuInput(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     UpdatePokedexStartMenuTilemap_SDL2(PAGE_MAIN, sPokedexView->menuY);
-#else
-    SetGpuReg(REG_OFFSET_BG0VOFS, sPokedexView->menuY);
-#endif
 
     //If menu is not open, slide it up, on screen
     if (sPokedexView->menuY != 80)
@@ -2038,9 +1942,7 @@ static void Task_ClosePokedex(u8 taskId)
         ClearMonSprites();
         FreeWindowAndBgBuffers();
         DestroyTask(taskId);
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
-#endif
         SetMainCallback2(CB2_ReturnToFieldWithOpenMenu);
         m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 0x100);
         Free(sPokedexView);
@@ -2056,11 +1958,7 @@ static void Task_OpenSearchResults(u8 taskId)
 
 static void Task_HandleSearchResultsInput(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     UpdatePokedexStartMenuTilemap_SDL2(PAGE_SEARCH_RESULTS, sPokedexView->menuY);
-#else
-    SetGpuReg(REG_OFFSET_BG0VOFS, sPokedexView->menuY);
-#endif
 
     if (sPokedexView->menuY)
     {
@@ -2121,11 +2019,7 @@ static void Task_WaitForSearchResultsScroll(u8 taskId)
 
 static void Task_HandleSearchResultsStartMenuInput(u8 taskId)
 {
-#ifdef PLATFORM_SDL2
     UpdatePokedexStartMenuTilemap_SDL2(PAGE_SEARCH_RESULTS, sPokedexView->menuY);
-#else
-    SetGpuReg(REG_OFFSET_BG0VOFS, sPokedexView->menuY);
-#endif
 
     if (sPokedexView->menuY != 96)
     {
@@ -2246,7 +2140,6 @@ static void Task_ClosePokedexFromSearchResultsStartMenu(u8 taskId)
 
 #undef tLoadScreenTaskId
 
-#ifdef PLATFORM_SDL2
 static void WritePokedexListTilemapEntry(u16 *buf, u16 x, u16 y, u16 entry)
 {
     u16 idx = (x < 32) ? (y * 32 + x) : (1024 + y * 32 + (x - 32));
@@ -2381,7 +2274,6 @@ static void UpdatePokedexStartMenuTilemap_SDL2(u8 page, s16 menuY)
     ShowBg(0);
     CopyBgTilemapBufferToVram(0);
 }
-#endif
 
 // For loading main pokedex page or Pokédex search results
 static bool8 LoadPokedexListPage(u8 page)
@@ -2392,36 +2284,20 @@ static bool8 LoadPokedexListPage(u8 page)
     default:
         if (gPaletteFade.active)
             return 0;
-#ifdef PLATFORM_SDL2
         SetFrameViewToGbaSize(FALSE);
         sLastStartMenuY = -1;
-#endif
         SetVBlankCallback(NULL);
         sPokedexView->currentPage = page;
         ResetOtherVideoRegisters(0);
         SetGpuReg(REG_OFFSET_BG2VOFS, sPokedexView->initialVOffset);
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sPokedex_BgTemplate, ARRAY_COUNT(sPokedex_BgTemplate));
-#ifdef PLATFORM_SDL2
         SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE * 2));
         SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE * 2));
         SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE * 2));
         SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE * 2));
         DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
         LoadPokedexListBgTilemaps_SDL2();
-#else
-        SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE));
-        SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE));
-        SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE));
-        SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE));
-        DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
-        CopyToBgTilemapBuffer(1, gPokedexList_Tilemap, 0, 0);
-        CopyToBgTilemapBuffer(3, gPokedexListUnderlay_Tilemap, 0, 0);
-        if (page == PAGE_MAIN)
-            CopyToBgTilemapBuffer(0, gPokedexStartMenuMain_Tilemap, 0, 0x280);
-        else
-            CopyToBgTilemapBuffer(0, gPokedexStartMenuSearchResults_Tilemap, 0, 0x280);
-#endif
         ResetPaletteFade();
         if (page == PAGE_MAIN)
             sPokedexView->isSearchResults = FALSE;
@@ -2474,12 +2350,8 @@ static bool8 LoadPokedexListPage(u8 page)
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 0);
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_OBJWIN_ON);
-#ifdef PLATFORM_SDL2
         HideBg(0);
         sLastStartMenuY = 0;
-#else
-        ShowBg(0);
-#endif
         ShowBg(1);
         ShowBg(2);
         ShowBg(3);
@@ -3014,11 +2886,7 @@ static void UpdateSelectedMonSpriteId(void)
     {
         u16 spriteId = sPokedexView->monSpriteIds[i];
 
-#ifndef PORTABLE
-        if (gSprites[spriteId].x2 == 0 && gSprites[spriteId].y2 == 0 && spriteId != 0xFFFF)
-#else
         if (spriteId != 0xFFFF && gSprites[spriteId].x2 == 0 && gSprites[spriteId].y2 == 0)
-#endif
             sPokedexView->selectedMonSpriteId = spriteId;
     }
 }
@@ -3091,9 +2959,7 @@ static u8 ClearMonSprites(void)
         {
             FreeAndDestroyMonPicSprite(sPokedexView->monSpriteIds[i]);
             sPokedexView->monSpriteIds[i] = 0xFFFF;
-#ifdef PLATFORM_SDL2
             ReleaseOamMatrices(i + 1, 1);
-#endif
         }
     }
     return FALSE;
@@ -3119,10 +2985,8 @@ static u32 CreatePokedexMonSprite(u16 num, s16 x, s16 y)
         {
             u8 spriteId;
 
-#ifdef PLATFORM_SDL2
             if (!ReserveOamMatrices(i + 1, 1))
                 continue;
-#endif
             spriteId = CreateMonSpriteFromNationalDexNumber(num, x, y, i);
             gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
             SetSpriteMatrixHandle(&gSprites[spriteId], i + 1);
@@ -3145,7 +3009,6 @@ static void CreateInterfaceSprites(u8 page)
     u16 digitNum;
 
     // Scroll arrows
-#ifdef PLATFORM_SDL2
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 220, 4, 0);
     gSprites[spriteId].sIsDownArrow = FALSE;
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 220, 172, 0);
@@ -3153,15 +3016,6 @@ static void CreateInterfaceSprites(u8 page)
     gSprites[spriteId].vFlip = TRUE;
 
     CreateSprite(&sScrollBarSpriteTemplate, 310, 28, 0);
-#else
-    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 4, 0);
-    gSprites[spriteId].sIsDownArrow = FALSE;
-    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, GBA_DISPLAY_HEIGHT - 4, 0);
-    gSprites[spriteId].sIsDownArrow = TRUE;
-    gSprites[spriteId].vFlip = TRUE;
-
-    CreateSprite(&sScrollBarSpriteTemplate, 230, 20, 0);
-#endif
     // Start button
     CreateSprite(&sInterfaceTextSpriteTemplate, 16, 120 + DEX_LIST_Y_OFFSET, 0);
     // Menu text
@@ -3175,9 +3029,7 @@ static void CreateInterfaceSprites(u8 page)
     spriteId = CreateSprite(&sInterfaceTextSpriteTemplate, 48, GBA_DISPLAY_HEIGHT - 16 + DEX_LIST_Y_OFFSET, 0);
     StartSpriteAnim(&gSprites[spriteId], 1);
 
-#ifdef PLATFORM_SDL2
     if (ReserveOamMatrices(30, 1))
-#endif
     {
         spriteId = CreateSprite(&sRotatingPokeBallSpriteTemplate, 0, GBA_DISPLAY_HEIGHT / 2 + DEX_LIST_Y_OFFSET, 2);
         gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
@@ -3186,9 +3038,7 @@ static void CreateInterfaceSprites(u8 page)
         gSprites[spriteId].data[1] = 0;
     }
 
-#ifdef PLATFORM_SDL2
     if (ReserveOamMatrices(31, 1))
-#endif
     {
         spriteId = CreateSprite(&sRotatingPokeBallSpriteTemplate, 0, GBA_DISPLAY_HEIGHT / 2 + DEX_LIST_Y_OFFSET, 2);
         gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
@@ -3374,20 +3224,12 @@ static void CreateInterfaceSprites(u8 page)
             digitNum = (sPokedexView->ownCount % 100) % 10;
             StartSpriteAnim(&gSprites[spriteId], digitNum);
         }
-#ifdef PLATFORM_SDL2
         spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 216, 116, 1);
-#else
-        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 136, 96, 1);
-#endif
         gSprites[spriteId].invisible = TRUE;
     }
     else // PAGE_SEARCH_RESULTS
     {
-#ifdef PLATFORM_SDL2
         spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 216, 100, 1);
-#else
-        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 136, 80, 1);
-#endif
         gSprites[spriteId].invisible = TRUE;
     }
 }
@@ -3401,10 +3243,8 @@ static void SpriteCB_SeenOwnInfo(struct Sprite *sprite)
 {
     if (sPokedexView->currentPage != PAGE_MAIN)
     {
-#ifdef PLATFORM_SDL2
         if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
             ReleaseOamMatrices(GetSpriteMatrixHandle(sprite), 1);
-#endif
         DestroySprite(sprite);
     }
 }
@@ -3441,9 +3281,7 @@ static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite)
     {
         FreeAndDestroyMonPicSprite(sPokedexView->monSpriteIds[monId]);
         sPokedexView->monSpriteIds[monId] = 0xFFFF;
-#ifdef PLATFORM_SDL2
         ReleaseOamMatrices(monId + 1, 1);
-#endif
     }
     else
     {
@@ -3468,9 +3306,7 @@ static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite)
         {
             FreeAndDestroyMonPicSprite(sPokedexView->monSpriteIds[monId]);
             sPokedexView->monSpriteIds[monId] = 0xFFFF;
-#ifdef PLATFORM_SDL2
             ReleaseOamMatrices(monId + 1, 1);
-#endif
         }
     }
 }
@@ -3528,13 +3364,9 @@ static void SpriteCB_RotatingPokeBall(struct Sprite *sprite)
 {
     if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
     {
-#ifdef PLATFORM_SDL2
         u8 matrix = GetSpriteMatrixHandle(sprite);
-#endif
         DestroySprite(sprite);
-#ifdef PLATFORM_SDL2
         ReleaseOamMatrices(matrix, 1);
-#endif
     }
     else
     {
@@ -3595,11 +3427,8 @@ static void PrintInfoScreenText(const u8 *str, u8 left, u8 top)
 #define tSkipCry         data[3]
 #define tMonSpriteId     data[4]
 #define tTrainerSpriteId data[5]
-#ifdef PLATFORM_SDL2
 #define tSizeMatricesReserved data[6]
-#endif
 
-#ifdef PLATFORM_SDL2
 static void ConfigureInfoScreenBgs_SDL2(bool8 wide, const struct WindowTemplate *winTemplates)
 {
     const struct BgTemplate *tpls = wide ? sInfoScreen_BgTemplate_SDL2 : sInfoScreen_BgTemplate;
@@ -3823,7 +3652,6 @@ static void LoadPokedexSizeScreenBgTilemap_SDL2(void)
     }
     Free(src);
 }
-#endif
 
 static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
 {
@@ -3838,21 +3666,12 @@ static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
     gTasks[taskId].tMonSpriteId = monSpriteId;
     gTasks[taskId].tTrainerSpriteId = SPRITE_NONE;
     ResetBgsAndClearDma3BusyFlags(0);
-#ifdef PLATFORM_SDL2
     InitBgsFromTemplates(0, sInfoScreen_BgTemplate_SDL2, ARRAY_COUNT(sInfoScreen_BgTemplate_SDL2));
     SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE * 2));
     SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE * 2));
     SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE * 2));
     SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE * 2));
     InitWindows(sInfoScreenPage_WindowTemplates_SDL2);
-#else
-    InitBgsFromTemplates(0, sInfoScreen_BgTemplate, ARRAY_COUNT(sInfoScreen_BgTemplate));
-    SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE));
-    SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE));
-    SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE));
-    SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE));
-    InitWindows(sInfoScreen_WindowTemplates);
-#endif
     DeactivateAllTextPrinters();
 
     return taskId;
@@ -3895,19 +3714,13 @@ static void Task_LoadInfoScreen(u8 taskId)
             if (gTasks[taskId].tBgLoaded)
                 r2 |= DISPCNT_BG1_ON;
             ResetOtherVideoRegisters(r2);
-#ifdef PLATFORM_SDL2
             ConfigureInfoScreenBgs_SDL2(TRUE, sInfoScreenPage_WindowTemplates_SDL2);
-#endif
             gMain.state = 1;
         }
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
-#ifdef PLATFORM_SDL2
         LoadPokedexInfoScreenBgTilemap_SDL2();
-#else
-        CopyToBgTilemapBuffer(3, gPokedexInfoScreen_Tilemap, 0, 0);
-#endif
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
         PutWindowTilemap(WIN_INFO);
         PutWindowTilemap(WIN_FOOTPRINT);
@@ -4141,9 +3954,7 @@ static void Task_LoadAreaScreen(u8 taskId)
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
             ResetOtherVideoRegisters(DISPCNT_BG1_ON);
-#ifdef PLATFORM_SDL2
             ConfigureInfoScreenBgs_SDL2(TRUE, sInfoScreenPage_WindowTemplates_SDL2);
-#endif
             sPokedexView->selectedScreen = AREA_SCREEN;
             gMain.state = 1;
         }
@@ -4152,11 +3963,7 @@ static void Task_LoadAreaScreen(u8 taskId)
         LoadScreenSelectBarSubmenu(0xD);
         HighlightSubmenuScreenSelectBarItem(0, 0xD);
         LoadPokedexBgPalette(sPokedexView->isSearchResults);
-#ifdef PLATFORM_SDL2
         ShowBg(1);
-#else
-        SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(13) | BGCNT_16COLOR | BGCNT_TXT256x256);
-#endif
         gMain.state++;
         break;
     case 2:
@@ -4206,20 +4013,14 @@ static void Task_LoadCryScreen(u8 taskId)
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
             ResetOtherVideoRegisters(DISPCNT_BG1_ON);
-#ifdef PLATFORM_SDL2
             ConfigureInfoScreenBgs_SDL2(TRUE, sCryScreen_WindowTemplates_SDL2);
-#endif
             sPokedexView->selectedScreen = CRY_SCREEN;
             gMain.state = 1;
         }
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, &gPokedexMenu_Gfx, 0x2000, 0, 0);
-#ifdef PLATFORM_SDL2
         LoadPokedexCryScreenBgTilemap_SDL2();
-#else
-        CopyToBgTilemapBuffer(3, &gPokedexCryScreen_Tilemap, 0, 0);
-#endif
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
         PutWindowTilemap(WIN_INFO);
         PutWindowTilemap(WIN_VU_METER);
@@ -4237,13 +4038,8 @@ static void Task_LoadCryScreen(u8 taskId)
         gMain.state++;
         break;
     case 4:
-#ifdef PLATFORM_SDL2
         PrintInfoScreenText(gText_CryOf, 90, 33);
         PrintCryScreenSpeciesName(0, sPokedexListItem->dexNum, 90, 49);
-#else
-        PrintInfoScreenText(gText_CryOf, 82, 33);
-        PrintCryScreenSpeciesName(0, sPokedexListItem->dexNum, 82, 49);
-#endif
         gMain.state++;
         break;
     case 5:
@@ -4259,11 +4055,7 @@ static void Task_LoadCryScreen(u8 taskId)
             waveformWindow.unk0 = 0x4020;
             waveformWindow.unk2 = 31;
             waveformWindow.paletteNo = 8;
-#ifdef PLATFORM_SDL2
             waveformWindow.yPos = 40;
-#else
-            waveformWindow.yPos = 30;
-#endif
             waveformWindow.xPos = 12;
             if (LoadCryWaveformWindow(&waveformWindow, 2))
             {
@@ -4277,11 +4069,7 @@ static void Task_LoadCryScreen(u8 taskId)
             struct CryScreenWindow cryMeter;
 
             cryMeter.paletteNo = 9;
-#ifdef PLATFORM_SDL2
             cryMeter.xPos = 28;
-#else
-            cryMeter.xPos = 18;
-#endif
             cryMeter.yPos = 3;
             if (LoadCryMeter(&cryMeter, 3))
                 gMain.state++;
@@ -4420,20 +4208,14 @@ static void Task_LoadSizeScreen(u8 taskId)
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
             ResetOtherVideoRegisters(DISPCNT_BG1_ON);
-#ifdef PLATFORM_SDL2
             ConfigureInfoScreenBgs_SDL2(TRUE, sInfoScreenPage_WindowTemplates_SDL2);
-#endif
             sPokedexView->selectedScreen = SIZE_SCREEN;
             gMain.state = 1;
         }
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
-#ifdef PLATFORM_SDL2
         LoadPokedexSizeScreenBgTilemap_SDL2();
-#else
-        CopyToBgTilemapBuffer(3, gPokedexSizeScreen_Tilemap, 0, 0);
-#endif
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
         PutWindowTilemap(WIN_INFO);
         gMain.state++;
@@ -4450,29 +4232,19 @@ static void Task_LoadSizeScreen(u8 taskId)
 
             StringCopy(string, gText_SizeComparedTo);
             StringAppend(string, gSaveBlock2Ptr->playerName);
-#ifdef PLATFORM_SDL2
             PrintInfoScreenText(string, GetStringCenterAlignXOffset(FONT_NORMAL, string, DISPLAY_WIDTH), 129);
-#else
-            PrintInfoScreenText(string, GetStringCenterAlignXOffset(FONT_NORMAL, string, GBA_DISPLAY_WIDTH), 121);
-#endif
             gMain.state++;
         }
         break;
     case 4:
         ResetPaletteFade();
-#ifdef PLATFORM_SDL2
         gTasks[taskId].tSizeMatricesReserved = ReserveOamMatrices(1, 2);
-#endif
         gMain.state++;
         break;
     case 5:
         spriteId = SPRITE_NONE;
-#ifdef PLATFORM_SDL2
         if (gTasks[taskId].tSizeMatricesReserved)
             spriteId = CreateSizeScreenTrainerPic(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), 192, 56, 0);
-#else
-            spriteId = CreateSizeScreenTrainerPic(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), 152, 56, 0);
-#endif
         if (spriteId < MAX_SPRITES)
         {
             u8 palette = GetSpritePaletteHandle(&gSprites[spriteId]);
@@ -4490,12 +4262,8 @@ static void Task_LoadSizeScreen(u8 taskId)
         break;
     case 6:
         spriteId = SPRITE_NONE;
-#ifdef PLATFORM_SDL2
         if (gTasks[taskId].tSizeMatricesReserved)
             spriteId = CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, 128, 56, 1);
-#else
-            spriteId = CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, 88, 56, 1);
-#endif
         if (spriteId < MAX_SPRITES)
         {
             u8 palette = GetSpritePaletteHandle(&gSprites[spriteId]);
@@ -4567,13 +4335,11 @@ static void Task_SwitchScreensFromSizeScreen(u8 taskId)
     {
         FreeAndDestroyMonPicSprite(gTasks[taskId].tMonSpriteId);
         FreeAndDestroyTrainerPicSprite(gTasks[taskId].tTrainerSpriteId);
-#ifdef PLATFORM_SDL2
         if (gTasks[taskId].tSizeMatricesReserved)
         {
             ReleaseOamMatrices(1, 2);
             gTasks[taskId].tSizeMatricesReserved = FALSE;
         }
-#endif
         switch (sPokedexView->screenSwitchState)
         {
         default:
@@ -4593,42 +4359,26 @@ static void Task_SwitchScreensFromSizeScreen(u8 taskId)
 #undef tSkipCry
 #undef tMonSpriteId
 #undef tTrainerSpriteId
-#ifdef PLATFORM_SDL2
 #undef tSizeMatricesReserved
-#endif
 
 static void LoadScreenSelectBarMain(u16 unused)
 {
-#ifdef PLATFORM_SDL2
     LoadPokedexSelectBar_SDL2(gPokedexScreenSelectBarMain_Tilemap, 22);
-#else
-    CopyToBgTilemapBuffer(1, gPokedexScreenSelectBarMain_Tilemap, 0, 0);
-#endif
 }
 
 static void LoadScreenSelectBarSubmenu(u16 unused)
 {
-#ifdef PLATFORM_SDL2
     LoadPokedexSelectBar_SDL2(gPokedexScreenSelectBarSubmenu_Tilemap, 23);
-#else
-    CopyToBgTilemapBuffer(1, gPokedexScreenSelectBarSubmenu_Tilemap, 0, 0);
-#endif
 }
 
 static void HighlightScreenSelectBarItem(u8 selectedScreen, u16 unused)
 {
-#ifdef PLATFORM_SDL2
     static const u8 sDestCols[SCREEN_COUNT] = { 1, 10, 19, 32 };
-#endif
     u8 i;
 
     for (i = 0; i < SCREEN_COUNT; i++)
     {
-#ifdef PLATFORM_SDL2
         u8 row = sDestCols[i];
-#else
-        u8 row = (i * 7) + 1;
-#endif
         u8 palette = i == selectedScreen ? 2 : 4;
 
         SetBgTilemapPalette(1, row, 0, 7, 2, palette);
@@ -4638,18 +4388,12 @@ static void HighlightScreenSelectBarItem(u8 selectedScreen, u16 unused)
 
 static void HighlightSubmenuScreenSelectBarItem(u8 a, u16 b)
 {
-#ifdef PLATFORM_SDL2
     static const u8 sDestCols[4] = { 1, 10, 19, 32 };
-#endif
     u8 i;
 
     for (i = 0; i < 4; i++)
     {
-#ifdef PLATFORM_SDL2
         u8 row = sDestCols[i];
-#else
-        u8 row = i * 7 + 1;
-#endif
         u8 palette = (i == a || i == 3) ? 2 : 4;
 
         SetBgTilemapPalette(1, row, 0, 7, 2, palette);
@@ -4695,13 +4439,8 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
             ResetOtherVideoRegisters(DISPCNT_BG0_ON);
             ResetBgsAndClearDma3BusyFlags(0);
             InitBgsFromTemplates(0, sNewEntryInfoScreen_BgTemplate, ARRAY_COUNT(sNewEntryInfoScreen_BgTemplate));
-#ifdef PLATFORM_SDL2
             SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE * 2));
             SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE * 2));
-#else
-            SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE));
-            SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE));
-#endif
             InitWindows(sNewEntryInfoScreen_WindowTemplates);
             DeactivateAllTextPrinters();
             gTasks[taskId].tState = 1;
@@ -4709,11 +4448,7 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         break;
     case 1:
         DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
-#ifdef PLATFORM_SDL2
         LoadPokedexInfoScreenBgTilemap_SDL2();
-#else
-        CopyToBgTilemapBuffer(3, gPokedexInfoScreen_Tilemap, 0, 0);
-#endif
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
         PutWindowTilemap(WIN_INFO);
         PutWindowTilemap(WIN_FOOTPRINT);
@@ -4734,11 +4469,7 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 4:
-#ifdef PLATFORM_SDL2
         spriteId = CreateMonSpriteFromNationalDexNumber(dexNum, MON_PAGE_X, MON_PAGE_Y + 4, 0);
-#else
-        spriteId = CreateMonSpriteFromNationalDexNumber(dexNum, MON_PAGE_X, MON_PAGE_Y, 0);
-#endif
         gSprites[spriteId].oam.priority = 0;
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
         SetVBlankCallback(gPokedexVBlankCB);
@@ -4817,7 +4548,6 @@ static void Task_ExitCaughtMonPage(u8 taskId)
 
 static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite)
 {
-#ifdef PLATFORM_SDL2
     if (sprite->x < DISPLAY_WIDTH / 2)
         sprite->x += 2;
     if (sprite->x > DISPLAY_WIDTH / 2)
@@ -4827,17 +4557,6 @@ static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite)
         sprite->y += 1;
     if (sprite->y > DISPLAY_HEIGHT / 2)
         sprite->y -= 1;
-#else
-    if (sprite->x < GBA_DISPLAY_WIDTH / 2)
-        sprite->x += 2;
-    if (sprite->x > GBA_DISPLAY_WIDTH / 2)
-        sprite->x -= 2;
-
-    if (sprite->y < GBA_DISPLAY_HEIGHT / 2)
-        sprite->y += 1;
-    if (sprite->y > GBA_DISPLAY_HEIGHT / 2)
-        sprite->y -= 1;
-#endif
 }
 
 #undef tState
@@ -4859,7 +4578,6 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     const u8 *category;
     const u8 *description;
 
-#ifdef PLATFORM_SDL2
     if (newEntry)
         PrintInfoScreenText(gText_PokedexRegistration, GetStringCenterAlignXOffset(FONT_NORMAL, gText_PokedexRegistration, DISPLAY_WIDTH), 0);
     if (value == 0)
@@ -4901,49 +4619,6 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     else
         description = sExpandedPlaceholder_PokedexDescription;
     PrintInfoScreenText(description, GetStringCenterAlignXOffset(FONT_NORMAL, description, DISPLAY_WIDTH), 105);
-#else
-    if (newEntry)
-        PrintInfoScreenText(gText_PokedexRegistration, GetStringCenterAlignXOffset(FONT_NORMAL, gText_PokedexRegistration, GBA_DISPLAY_WIDTH), 0);
-    if (value == 0)
-        value = NationalToHoennOrder(num);
-    else
-        value = num;
-    ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, 3);
-    PrintInfoScreenText(str, 0x60, 0x19);
-    natNum = NationalPokedexNumToSpecies(num);
-    if (natNum)
-        name = gSpeciesNames[natNum];
-    else
-        name = sText_TenDashes2;
-    PrintInfoScreenText(name, 0x84, 0x19);
-    if (owned)
-    {
-        CopyMonCategoryText(num, str2);
-        category = str2;
-    }
-    else
-    {
-        category = gText_5MarksPokemon;
-    }
-    PrintInfoScreenText(category, 0x64, 0x29);
-    PrintInfoScreenText(gText_HTHeight, 0x60, 0x39);
-    PrintInfoScreenText(gText_WTWeight, 0x60, 0x49);
-    if (owned)
-    {
-        PrintMonHeight(gPokedexEntries[num].height, 0x81, 0x39);
-        PrintMonWeight(gPokedexEntries[num].weight, 0x81, 0x49);
-    }
-    else
-    {
-        PrintInfoScreenText(gText_UnkHeight, 0x81, 0x39);
-        PrintInfoScreenText(gText_UnkWeight, 0x81, 0x49);
-    }
-    if (owned)
-        description = gPokedexEntries[num].description;
-    else
-        description = sExpandedPlaceholder_PokedexDescription;
-    PrintInfoScreenText(description, GetStringCenterAlignXOffset(FONT_NORMAL, description, GBA_DISPLAY_WIDTH), 95);
-#endif
 }
 
 static void PrintMonHeight(u16 height, u8 left, u8 top)
@@ -5422,10 +5097,8 @@ static void UNUSED RS_DrawFootprint(u16 offset, u16 tileNum)
     *(u16 *)(VRAM + offset * 0x800 + 0x234) = 0xF000 + tileNum + 1;
     *(u16 *)(VRAM + offset * 0x800 + 0x272) = 0xF000 + tileNum + 2;
     *(u16 *)(VRAM + offset * 0x800 + 0x274) = 0xF000 + tileNum + 3;
-#ifdef PLATFORM_SDL2
     InvalidateBgTilemapVramRange((void *)(VRAM + offset * 0x800 + 0x232), 2 * sizeof(u16));
     InvalidateBgTilemapVramRange((void *)(VRAM + offset * 0x800 + 0x272), 2 * sizeof(u16));
-#endif
 }
 
 static u16 GetNextPosition(u8 direction, u16 position, u16 min, u16 max)
@@ -5636,7 +5309,6 @@ static void ClearSearchMenuRect(u32 x, u32 y, u32 width, u32 height)
 #define tCursorPos              data[14]
 #define tScrollOffset           data[15]
 
-#ifdef PLATFORM_SDL2
 static void LoadPokedexSearchMenuBgTilemap_SDL2(const u32 *tilemapSrc)
 {
     u16 *src = Alloc(20 * 32 * sizeof(u16));
@@ -5683,7 +5355,6 @@ static void LoadPokedexSearchMenuBgTilemap_SDL2(const u32 *tilemapSrc)
     }
     Free(src);
 }
-#endif
 
 static void Task_LoadSearchMenu(u8 taskId)
 {
@@ -5695,14 +5366,11 @@ static void Task_LoadSearchMenu(u8 taskId)
     case 0:
         if (!gPaletteFade.active)
         {
-#ifdef PLATFORM_SDL2
             SetFrameViewToGbaSize(FALSE);
-#endif
             sPokedexView->currentPage = PAGE_SEARCH;
             ResetOtherVideoRegisters(0);
             ResetBgsAndClearDma3BusyFlags(0);
             InitBgsFromTemplates(0, sSearchMenu_BgTemplate, ARRAY_COUNT(sSearchMenu_BgTemplate));
-#ifdef PLATFORM_SDL2
             SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE * 2));
             SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE * 2));
             SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE * 2));
@@ -5712,21 +5380,6 @@ static void Task_LoadSearchMenu(u8 taskId)
             PutWindowTilemap(0);
             DecompressAndLoadBgGfxUsingHeap(3, gPokedexSearchMenu_Gfx, 0, 0, 0);
             LoadPokedexSearchMenuBgTilemap_SDL2(!IsNationalPokedexEnabled() ? gPokedexSearchMenuHoenn_Tilemap : gPokedexSearchMenuNational_Tilemap);
-#else
-            SetBgTilemapBuffer(3, AllocZeroed(BG_SCREEN_SIZE));
-            SetBgTilemapBuffer(2, AllocZeroed(BG_SCREEN_SIZE));
-            SetBgTilemapBuffer(1, AllocZeroed(BG_SCREEN_SIZE));
-            SetBgTilemapBuffer(0, AllocZeroed(BG_SCREEN_SIZE));
-            InitWindows(sSearchMenu_WindowTemplate);
-            DeactivateAllTextPrinters();
-            PutWindowTilemap(0);
-            DecompressAndLoadBgGfxUsingHeap(3, gPokedexSearchMenu_Gfx, 0x2000, 0, 0);
-
-            if (!IsNationalPokedexEnabled())
-                CopyToBgTilemapBuffer(3, gPokedexSearchMenuHoenn_Tilemap, 0, 0);
-            else
-                CopyToBgTilemapBuffer(3, gPokedexSearchMenuNational_Tilemap, 0, 0);
-#endif
             LoadPalette(gPokedexSearchMenu_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
             gMain.state = 1;
         }
@@ -6299,7 +5952,6 @@ static void DrawOrEraseSearchParameterBox(bool8 erase)
     u16 j;
     u16 *ptr = GetBgTilemapBuffer(3);
 
-#ifdef PLATFORM_SDL2
     if (!erase)
     {
         WritePokedexListTilemapEntry(ptr, 20, 0, 0xC0B);
@@ -6328,33 +5980,6 @@ static void DrawOrEraseSearchParameterBox(bool8 erase)
         }
     }
     InvalidateBgTilemapRamRange(ptr, BG_SCREEN_SIZE * 2);
-#else
-    if (!erase)
-    {
-        *(ptr + 0x11) = 0xC0B;
-        for (i = 0x12; i < 0x1F; i++)
-            *(ptr + i) = 0x80D;
-        for (j = 1; j < 13; j++)
-        {
-            *(ptr + 0x11 + j * 32) = 0x40A;
-            for (i = 0x12; i < 0x1F; i++)
-                *(ptr + j * 32 + i) = 2;
-        }
-        *(ptr + 0x1B1) = 0x40B;
-        for (i = 0x12; i < 0x1F; i++)
-            *(ptr + 0x1A0 + i) = 0xD;
-    }
-    else
-    {
-        for (j = 0; j < 14; j++)
-        {
-            for (i = 0x11; i < 0x1E; i++)
-            {
-                *(ptr + j * 32 + i) = 0x4F;
-            }
-        }
-    }
-#endif
 }
 
 // Prints the currently viewable search parameter titles in the right-hand text box
@@ -6506,7 +6131,6 @@ static void CreateSearchParameterScrollArrows(u8 taskId)
 {
     u8 spriteId;
 
-#ifdef PLATFORM_SDL2
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 232, 4, 0);
     gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].sIsDownArrow = FALSE;
@@ -6517,18 +6141,6 @@ static void CreateSearchParameterScrollArrows(u8 taskId)
     gSprites[spriteId].sIsDownArrow = TRUE;
     gSprites[spriteId].vFlip = TRUE;
     gSprites[spriteId].callback = SpriteCB_SearchParameterScrollArrow;
-#else
-    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 4, 0);
-    gSprites[spriteId].sTaskId = taskId;
-    gSprites[spriteId].sIsDownArrow = FALSE;
-    gSprites[spriteId].callback = SpriteCB_SearchParameterScrollArrow;
-
-    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 108, 0);
-    gSprites[spriteId].sTaskId = taskId;
-    gSprites[spriteId].sIsDownArrow = TRUE;
-    gSprites[spriteId].vFlip = TRUE;
-    gSprites[spriteId].callback = SpriteCB_SearchParameterScrollArrow;
-#endif
 }
 
 #undef sTaskId
@@ -6536,47 +6148,26 @@ static void CreateSearchParameterScrollArrows(u8 taskId)
 
 static void EraseAndPrintSearchTextBox(const u8 *str)
 {
-#ifdef PLATFORM_SDL2
     ClearSearchMenuRect(8, 136, 304, 32);
     PrintSearchText(str, 8, 137);
-#else
-    ClearSearchMenuRect(8, 120, 224, 32);
-    PrintSearchText(str, 8, 121);
-#endif
 }
 
 static void EraseSelectorArrow(u32 y)
 {
-#ifdef PLATFORM_SDL2
     ClearSearchMenuRect(168, y * 16 + 8, 8, 16);
-#else
-    ClearSearchMenuRect(144, y * 16 + 8, 8, 16);
-#endif
 }
 
 static void PrintSelectorArrow(u32 y)
 {
-#ifdef PLATFORM_SDL2
     PrintSearchText(gText_SelectorArrow, 168, y * 16 + 9);
-#else
-    PrintSearchText(gText_SelectorArrow, 144, y * 16 + 9);
-#endif
 }
 
 static void PrintSearchParameterTitle(u32 y, const u8 *str)
 {
-#ifdef PLATFORM_SDL2
     PrintSearchText(str, 176, y * 16 + 9);
-#else
-    PrintSearchText(str, 152, y * 16 + 9);
-#endif
 }
 
 static void ClearSearchParameterBoxText(void)
 {
-#ifdef PLATFORM_SDL2
     ClearSearchMenuRect(168, 8, 128, 96);
-#else
-    ClearSearchMenuRect(144, 8, 96, 96);
-#endif
 }

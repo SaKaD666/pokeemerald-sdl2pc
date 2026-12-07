@@ -395,36 +395,18 @@ static void STWI_init_slave(void)
     REG_SIOCNT = SIO_INTR_ENABLE | SIO_32BIT_MODE | SIO_57600_BPS | SIO_ENABLE;
 }
 
-#ifndef PORTABLE
-NAKED
-#endif
 #if __STDC_VERSION__ < 202311L
 static void Callback_Dummy_M(int reqCommandId, int error, void (*callbackM)())
 #else
 static void Callback_Dummy_M(int reqCommandId, int error, void (*callbackM)(...))
 #endif
 {
-#ifndef PORTABLE
-    asm("bx r2");
-#endif
 }
 
-#ifndef PORTABLE
-NAKED
-#endif
 static void Callback_Dummy_S(u16 reqCommandId, void (*callbackS)(u16))
 {
-#ifndef PORTABLE
-    asm("bx r1");
-#endif
 }
 
-#ifndef PORTABLE
-NAKED
-#endif
 static void Callback_Dummy_ID(void (*callbackId)(void))
 {
-#ifndef PORTABLE
-    asm("bx r0");
-#endif
 }

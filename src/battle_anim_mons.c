@@ -110,15 +110,9 @@ static const struct SpriteSheet sSpriteSheets_MoveEffectMons[] =
     { gMiscBlank_Gfx, MON_PIC_SIZE, TAG_MOVE_EFFECT_MON_2, },
 };
 
-#ifdef PLATFORM_SDL2
 u16 GetBattlerSpriteCoord(u8 battler, u8 coordType)
 {
     u16 retVal;
-#else
-u8 GetBattlerSpriteCoord(u8 battler, u8 coordType)
-{
-    u8 retVal;
-#endif
     u16 species;
     struct BattleSpriteInfo *spriteInfo;
 
@@ -133,7 +127,6 @@ u8 GetBattlerSpriteCoord(u8 battler, u8 coordType)
     case BATTLER_COORD_X:
     case BATTLER_COORD_X_2:
         retVal = sBattlerCoords[IS_DOUBLE_BATTLE()][GetBattlerPosition(battler)].x;
-#ifdef PLATFORM_SDL2
         if (!IsContest())
         {
             if (GetBattlerSide(battler) == B_SIDE_PLAYER)
@@ -141,11 +134,9 @@ u8 GetBattlerSpriteCoord(u8 battler, u8 coordType)
             else
                 retVal += BATTLE_OPPONENT_PLATFORM_SHIFT + BATTLE_OPPONENT_MON_X_FINE_SHIFT;
         }
-#endif
         break;
     case BATTLER_COORD_Y:
         retVal = sBattlerCoords[IS_DOUBLE_BATTLE()][GetBattlerPosition(battler)].y;
-#ifdef PLATFORM_SDL2
         if (!IsContest())
         {
             if (GetBattlerSide(battler) == B_SIDE_PLAYER)
@@ -153,7 +144,6 @@ u8 GetBattlerSpriteCoord(u8 battler, u8 coordType)
             else
                 retVal += BATTLE_OPPONENT_MON_Y_FINE_SHIFT;
         }
-#endif
         break;
     case BATTLER_COORD_Y_PIC_OFFSET:
     case BATTLER_COORD_Y_PIC_OFFSET_DEFAULT:
@@ -306,12 +296,10 @@ u8 GetBattlerSpriteFinal_Y(u8 battler, u16 species, bool8 a3)
         offset -= GetBattlerElevation(battler, species);
     }
     y = offset + sBattlerCoords[IS_DOUBLE_BATTLE()][GetBattlerPosition(battler)].y;
-#ifdef PLATFORM_SDL2
     if (!IsContest() && GetBattlerSide(battler) == B_SIDE_PLAYER)
         y += BATTLE_PLAYER_MON_Y_SHIFT;
     else if (!IsContest() && GetBattlerSide(battler) != B_SIDE_PLAYER)
         y += BATTLE_OPPONENT_MON_Y_FINE_SHIFT;
-#endif
     if (a3)
     {
         if (GetBattlerSide(battler) == B_SIDE_PLAYER)
@@ -322,11 +310,7 @@ u8 GetBattlerSpriteFinal_Y(u8 battler, u16 species, bool8 a3)
     return y;
 }
 
-#ifdef PLATFORM_SDL2
 u16 GetBattlerSpriteCoord2(u8 battler, u8 coordType)
-#else
-u8 GetBattlerSpriteCoord2(u8 battler, u8 coordType)
-#endif
 {
     u16 species;
     struct BattleSpriteInfo *spriteInfo;
@@ -1023,11 +1007,9 @@ void ClearBattleAnimBg(u32 bgId)
     GetBattleAnimBgData(&bgAnimData, bgId);
     CpuFill32(0, bgAnimData.bgTiles, 0x2000);
     LoadBgTiles(bgAnimData.bgId, bgAnimData.bgTiles, 0x2000, bgAnimData.tilesOffset);
-#ifdef PLATFORM_SDL2
     if (GetBgAttribute(bgAnimData.bgId, BG_ATTR_SCREENSIZE) == 1)
         FillBgTilemapBufferRect(bgAnimData.bgId, 0, 0, 0, 64, 32, 17);
     else
-#endif
         FillBgTilemapBufferRect(bgAnimData.bgId, 0, 0, 0, 32, 64, 17);
     CopyBgTilemapBufferToVram(bgAnimData.bgId);
 }
@@ -1041,11 +1023,9 @@ void AnimLoadCompressedBgGfx(u32 bgId, const u32 *src, u32 tilesOffset)
 
 static void InitAnimBgTilemapBuffer(u32 bgId, const void *src)
 {
-#ifdef PLATFORM_SDL2
     if (GetBgAttribute(bgId, BG_ATTR_SCREENSIZE) == 1)
         FillBgTilemapBufferRect(bgId, 0, 0, 0, 64, 32, 17);
     else
-#endif
         FillBgTilemapBufferRect(bgId, 0, 0, 0, 32, 64, 17);
     CopyToBgTilemapBuffer(bgId, src, 0, 0);
 }
@@ -1493,7 +1473,6 @@ PaletteMask GetBattleMonSpritePalettesMask(u8 playerLeft, u8 playerRight, u8 opp
 
 u8 GetSpritePalIdxByBattler(u8 battler)
 {
-#ifdef PLATFORM_SDL2
     if (battler < MAX_BATTLERS_COUNT)
     {
         u8 spriteId = gBattlerSpriteIds[battler];
@@ -1503,9 +1482,6 @@ u8 GetSpritePalIdxByBattler(u8 battler)
         return battler;
     }
     return 0xFF;
-#else
-    return battler;
-#endif
 }
 
 static u8 UNUSED GetSpritePalIdxByPosition(u8 position)
@@ -2127,12 +2103,8 @@ u8 CreateAdditionalMonSpriteForMoveAnim(u16 species, bool8 isBackpic, u8 id, s16
                                  FALSE);
     }
 
-#ifdef PLATFORM_SDL2
     // The temporary decompression buffer is freed before the next VBlank.
     CpuCopy16(gMonSpritesGfxPtr->buffer, (void *)(OBJ_VRAM0 + sheet * TILE_SIZE_4BPP), MON_PIC_SIZE);
-#else
-    RequestDma3Copy(gMonSpritesGfxPtr->buffer, (void *)(OBJ_VRAM0 + sheet * TILE_SIZE_4BPP), MON_PIC_SIZE, 1);
-#endif
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->buffer);
 
     if (!isBackpic)

@@ -29,14 +29,12 @@ bool32 ConfettiUtil_Init(u8 count)
         return FALSE;
     }
 
-#ifdef PLATFORM_SDL2
     if (!ReserveOamSlots(64, count))
     {
         FREE_AND_SET_NULL(sWork->array);
         FREE_AND_SET_NULL(sWork);
         return FALSE;
     }
-#endif
     sWork->count = count;
     for (i = 0; i < count; i++)
     {
@@ -52,11 +50,7 @@ bool32 ConfettiUtil_Free(void)
     if (sWork == NULL)
         return FALSE;
 
-#ifdef PLATFORM_SDL2
     ReleaseOamSlots(64, sWork->count);
-#else
-    ResetOamRange(64, 64 + sWork->count);
-#endif
 
     memset(sWork->array, 0, sWork->count * sizeof(struct ConfettiUtil));
     FREE_AND_SET_NULL(sWork->array);
@@ -86,7 +80,6 @@ bool32 ConfettiUtil_Update(void)
             }
             else
             {
-#ifdef PLATFORM_SDL2
                 u16 tileBase = GetSpriteTileStartByTag(sWork->array[i].tileTag);
                 u8 palette = IndexOfSpritePaletteTag(sWork->array[i].palTag);
 
@@ -99,7 +92,6 @@ bool32 ConfettiUtil_Update(void)
                 sWork->array[i].tileNum = tileBase
                     + GetTilesPerImage(sWork->array[i].oam.shape, sWork->array[i].oam.size) * sWork->array[i].animNum;
                 SetReservedOamSlotHandles(i + 64, sWork->array[i].tileNum, tileBase, palette);
-#endif
                 sWork->array[i].oam.y = sWork->array[i].y + sWork->array[i].yDelta;
                 sWork->array[i].oam.x = sWork->array[i].x + sWork->array[i].xDelta;
                 sWork->array[i].oam.priority = sWork->array[i].priority;

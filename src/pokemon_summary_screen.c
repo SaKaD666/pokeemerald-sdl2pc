@@ -107,11 +107,7 @@ enum {
 #define PSS_DATA_WINDOW_MOVE_PP 1
 #define PSS_DATA_WINDOW_MOVE_DESCRIPTION 2
 
-#ifdef PLATFORM_SDL2
 #define MOVE_SELECTOR_SPRITES_COUNT 15
-#else
-#define MOVE_SELECTOR_SPRITES_COUNT 10
-#endif
 #define TYPE_ICON_SPRITE_COUNT (MAX_MON_MOVES + 1)
 // for the spriteIds field in PokemonSummaryScreenData
 enum
@@ -172,9 +168,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         u32 OTID; // 0x48
     } summary;
     u16 bgTilemapBuffers[PSS_PAGE_COUNT][2][0x400];
-#ifdef PLATFORM_SDL2
     u16 infoEggTilemapBuffer[2][0x400];
-#endif
     u8 mode;
     bool8 isBoxMon;
     u8 curMonIndex;
@@ -332,13 +326,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 0,
         .charBaseIndex = 0,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 30,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 31,
-        .screenSize = 0,
-#endif
         .paletteMode = 0,
         .priority = 0,
         .baseTile = 0,
@@ -346,13 +335,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 1,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 26,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 27,
-        .screenSize = 1,
-#endif
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0,
@@ -360,13 +344,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 2,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 24,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 25,
-        .screenSize = 1,
-#endif
         .paletteMode = 0,
         .priority = 2,
         .baseTile = 0,
@@ -374,13 +353,8 @@ static const struct BgTemplate sBgTemplates[] =
     {
         .bg = 3,
         .charBaseIndex = 2,
-#ifdef PLATFORM_SDL2
         .mapBaseIndex = 28,
         .screenSize = 1,
-#else
-        .mapBaseIndex = 29,
-        .screenSize = 1,
-#endif
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0,
@@ -405,11 +379,7 @@ static const struct SlidingWindow sStatusSlidingWindow1 =
     .width = 10,
     .height = 2,
     .left = 0,
-#ifdef PLATFORM_SDL2
     .top = 20
-#else
-    .top = 18
-#endif
 };
 static const struct SlidingWindow sStatusSlidingWindow2 =
 {
@@ -427,11 +397,7 @@ static const struct SlidingWindow sPowerAccSlidingWindow =
     .width = 10,
     .height = 7,
     .left = 0,
-#ifdef PLATFORM_SDL2
     .top = 16
-#else
-    .top = 45
-#endif
 };
 static const struct SlidingWindow sAppealJamSlidingWindow =
 {
@@ -440,11 +406,7 @@ static const struct SlidingWindow sAppealJamSlidingWindow =
     .width = 10,
     .height = 7,
     .left = 0,
-#ifdef PLATFORM_SDL2
     .top = 16
-#else
-    .top = 45
-#endif
 };
 static const s8 sMultiBattleOrder[] = {0, 2, 3, 1, 4, 5};
 static const struct WindowTemplate sSummaryTemplate[] =
@@ -487,11 +449,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
     },
     [PSS_LABEL_WINDOW_PROMPT_CANCEL] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 0,
         .width = 8,
         .height = 2,
@@ -500,11 +458,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
     },
     [PSS_LABEL_WINDOW_PROMPT_INFO] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 0,
         .width = 8,
         .height = 2,
@@ -513,11 +467,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
     },
     [PSS_LABEL_WINDOW_PROMPT_SWITCH] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
-#else
-        .tilemapLeft = 22,
-#endif
         .tilemapTop = 0,
         .width = 8,
         .height = 2,
@@ -555,103 +505,55 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .bg = 0,
         .tilemapLeft = 10,
         .tilemapTop = 7,
-#ifdef PLATFORM_SDL2
         .width = 7,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 209,
-#else
-        .width = 6,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 209,
-#endif
     },
     [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 25,
         .tilemapTop = 7,
         .width = 7,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 251,
-#else
-        .tilemapLeft = 22,
-        .tilemapTop = 7,
-        .width = 5,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 245,
-#endif
     },
     [PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP] = {
         .bg = 0,
         .tilemapLeft = 10,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 15,
         .width = 13,
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 293,
-#else
-        .tilemapTop = 14,
-        .width = 11,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 275,
-#endif
     },
     [PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS] = {
         .bg = 0,
         .tilemapLeft = 0,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 20,
         .width = 6,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 345,
-#else
-        .tilemapTop = 18,
-        .width = 6,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 319,
-#endif
     },
     [PSS_LABEL_WINDOW_MOVES_POWER_ACC] = {
         .bg = 0,
         .tilemapLeft = 1,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 18,
         .width = 9,
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 357,
-#else
-        .tilemapTop = 15,
-        .width = 9,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 331,
-#endif
     },
     [PSS_LABEL_WINDOW_MOVES_APPEAL_JAM] = {
         .bg = 0,
         .tilemapLeft = 1,
-#ifdef PLATFORM_SDL2
         .tilemapTop = 18,
         .width = 5,
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 393,
-#else
-        .tilemapTop = 15,
-        .width = 5,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 367,
-#endif
     },
     [PSS_LABEL_WINDOW_UNUSED2] = {
         .bg = 0,
@@ -660,11 +562,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .width = 0,
         .height = 2,
         .paletteNum = 6,
-#ifdef PLATFORM_SDL2
         .baseBlock = 413,
-#else
-        .baseBlock = 387,
-#endif
     },
     [PSS_LABEL_WINDOW_PORTRAIT_DEX_NUMBER] = {
         .bg = 0,
@@ -673,11 +571,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .width = 4,
         .height = 2,
         .paletteNum = 7,
-#ifdef PLATFORM_SDL2
         .baseBlock = 413,
-#else
-        .baseBlock = 387,
-#endif
     },
     [PSS_LABEL_WINDOW_PORTRAIT_NICKNAME] = {
         .bg = 0,
@@ -686,11 +580,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .width = 9,
         .height = 2,
         .paletteNum = 6,
-#ifdef PLATFORM_SDL2
         .baseBlock = 421,
-#else
-        .baseBlock = 395,
-#endif
     },
     [PSS_LABEL_WINDOW_PORTRAIT_SPECIES] = {
         .bg = 0,
@@ -699,11 +589,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
         .width = 9,
         .height = 4,
         .paletteNum = 6,
-#ifdef PLATFORM_SDL2
         .baseBlock = 439,
-#else
-        .baseBlock = 413,
-#endif
     },
     [PSS_LABEL_WINDOW_END] = DUMMY_WIN_TEMPLATE
 };
@@ -713,67 +599,37 @@ static const struct WindowTemplate sPageInfoTemplate[] =
         .bg = 0,
         .tilemapLeft = 11,
         .tilemapTop = 4,
-#ifdef PLATFORM_SDL2
         .width = 15,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 475,
-#else
-        .width = 11,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 449,
-#endif
     },
     [PSS_DATA_WINDOW_INFO_ID] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 32,
         .tilemapTop = 4,
         .width = 7,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 505,
-#else
-        .tilemapLeft = 22,
-        .tilemapTop = 4,
-        .width = 7,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 471,
-#endif
     },
     [PSS_DATA_WINDOW_INFO_ABILITY] = {
         .bg = 0,
         .tilemapLeft = 11,
         .tilemapTop = 9,
-#ifdef PLATFORM_SDL2
         .width = 28,
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 519,
-#else
-        .width = 18,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 485,
-#endif
     },
     [PSS_DATA_WINDOW_INFO_MEMO] = {
         .bg = 0,
         .tilemapLeft = 11,
         .tilemapTop = 14,
-#ifdef PLATFORM_SDL2
         .width = 28,
         .height = 7,
         .paletteNum = 6,
         .baseBlock = 631,
-#else
-        .width = 18,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 557,
-#endif
     },
 };
 static const struct WindowTemplate sPageSkillsTemplate[] =
@@ -782,89 +638,46 @@ static const struct WindowTemplate sPageSkillsTemplate[] =
         .bg = 0,
         .tilemapLeft = 10,
         .tilemapTop = 4,
-#ifdef PLATFORM_SDL2
         .width = 15,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 475,
-#else
-        .width = 10,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 449,
-#endif
     },
     [PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 25,
         .tilemapTop = 4,
         .width = 15,
         .height = 2,
         .paletteNum = 6,
         .baseBlock = 505,
-#else
-        .tilemapLeft = 20,
-        .tilemapTop = 4,
-        .width = 10,
-        .height = 2,
-        .paletteNum = 6,
-        .baseBlock = 469,
-#endif
     },
     [PSS_DATA_WINDOW_SKILLS_STATS_LEFT] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 18,
         .tilemapTop = 7,
         .width = 7,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 535,
-#else
-        .tilemapLeft = 16,
-        .tilemapTop = 7,
-        .width = 6,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 489,
-#endif
     },
     [PSS_DATA_WINDOW_SKILLS_STATS_RIGHT] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 33,
         .tilemapTop = 7,
         .width = 6,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 577,
-#else
-        .tilemapLeft = 27,
-        .tilemapTop = 7,
-        .width = 3,
-        .height = 6,
-        .paletteNum = 6,
-        .baseBlock = 525,
-#endif
     },
     [PSS_DATA_WINDOW_EXP] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 31,
         .tilemapTop = 15,
         .width = 8,
         .height = 4,
         .paletteNum = 6,
         .baseBlock = 613,
-#else
-        .tilemapLeft = 24,
-        .tilemapTop = 14,
-        .width = 6,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 543,
-#endif
     },
 };
 static const struct WindowTemplate sPageMovesTemplate[] = // This is used for both battle and contest moves
@@ -873,51 +686,28 @@ static const struct WindowTemplate sPageMovesTemplate[] = // This is used for bo
         .bg = 0,
         .tilemapLeft = 15,
         .tilemapTop = 4,
-#ifdef PLATFORM_SDL2
         .width = 17,
         .height = 10,
         .paletteNum = 6,
         .baseBlock = 475,
-#else
-        .width = 9,
-        .height = 10,
-        .paletteNum = 6,
-        .baseBlock = 449,
-#endif
     },
     [PSS_DATA_WINDOW_MOVE_PP] = {
         .bg = 0,
-#ifdef PLATFORM_SDL2
         .tilemapLeft = 33,
         .tilemapTop = 4,
         .width = 6,
         .height = 10,
         .paletteNum = 8,
         .baseBlock = 645,
-#else
-        .tilemapLeft = 24,
-        .tilemapTop = 4,
-        .width = 6,
-        .height = 10,
-        .paletteNum = 8,
-        .baseBlock = 539,
-#endif
     },
     [PSS_DATA_WINDOW_MOVE_DESCRIPTION] = {
         .bg = 0,
         .tilemapLeft = 10,
         .tilemapTop = 15,
-#ifdef PLATFORM_SDL2
         .width = 30,
         .height = 6,
         .paletteNum = 6,
         .baseBlock = 705,
-#else
-        .width = 20,
-        .height = 4,
-        .paletteNum = 6,
-        .baseBlock = 599,
-#endif
     },
 };
 static const u8 sTextColors[][3] =
@@ -1524,7 +1314,6 @@ static bool8 LoadGraphics(void)
     return FALSE;
 }
 
-#ifdef PLATFORM_SDL2
 #define SUMMARY_BG_OFFSCREEN_X 0x11000
 #define SUMMARY_BG_SCROLL_WRAP_X 0x20000
 #define SUMMARY_BG_SCROLL_STEP 0x1E00
@@ -1700,7 +1489,6 @@ static void ExpandSummaryMovesTilemap(u16 *dst, const u16 *src)
     dst[SummaryTileIndex(10, 22)] = src[19 * 32 + 10];
     FillSummaryTilemapSpan(dst, 22, 11, 40, src[19 * 32 + 11]);
 }
-#endif
 
 static void InitBGs(void)
 {
@@ -1713,7 +1501,6 @@ static void InitBGs(void)
     SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0]);
     SetBgTilemapBuffer(3, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
     ResetAllBgsCoordinates();
-#ifdef PLATFORM_SDL2
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 80, DISPLAY_WIDTH);
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN1H, 0, 80);
@@ -1728,15 +1515,6 @@ static void InitBGs(void)
     }
     gSpriteCoordOffsetX = 0;
     gSpriteCoordOffsetY = 0;
-#else
-    for (bg = 0; bg < NUM_BACKGROUNDS; bg++)
-    {
-        ChangeBgX(bg, GBA_VIEW_BG_X, BG_COORD_SET);
-        ChangeBgY(bg, GBA_VIEW_BG_Y, BG_COORD_SET);
-    }
-    gSpriteCoordOffsetX = GBA_VIEW_X;
-    gSpriteCoordOffsetY = GBA_VIEW_Y;
-#endif
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
     ScheduleBgCopyTilemapToVram(3);
@@ -1760,67 +1538,47 @@ static bool8 DecompressGraphics(void)
     case 1:
         if (FreeTempTileDataBuffersIfPossible() != 1)
         {
-#ifdef PLATFORM_SDL2
             u16 *tmp = Alloc(0x800);
             LZDecompressWram(gSummaryPage_Info_Tilemap, tmp);
             ExpandSummaryInfoTilemap(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], tmp, FALSE);
             Free(tmp);
-#else
-            LZDecompressWram(gSummaryPage_Info_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
-#endif
             sMonSummaryScreen->switchCounter++;
         }
         break;
     case 2:
-#ifdef PLATFORM_SDL2
         {
             u16 *tmp = Alloc(0x800);
             LZDecompressWram(gSummaryPage_InfoEgg_Tilemap, tmp);
             ExpandSummaryInfoTilemap(sMonSummaryScreen->infoEggTilemapBuffer[0], tmp, TRUE);
             Free(tmp);
         }
-#else
-        LZDecompressWram(gSummaryPage_InfoEgg_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1]);
-#endif
         sMonSummaryScreen->switchCounter++;
         break;
     case 3:
-#ifdef PLATFORM_SDL2
         {
             u16 *tmp = Alloc(0x800);
             LZDecompressWram(gSummaryPage_Skills_Tilemap, tmp);
             ExpandSummarySkillsTilemap(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0], tmp);
             Free(tmp);
         }
-#else
-        LZDecompressWram(gSummaryPage_Skills_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1]);
-#endif
         sMonSummaryScreen->switchCounter++;
         break;
     case 4:
-#ifdef PLATFORM_SDL2
         {
             u16 *tmp = Alloc(0x800);
             LZDecompressWram(gSummaryPage_BattleMoves_Tilemap, tmp);
             ExpandSummaryMovesTilemap(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], tmp);
             Free(tmp);
         }
-#else
-        LZDecompressWram(gSummaryPage_BattleMoves_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][1]);
-#endif
         sMonSummaryScreen->switchCounter++;
         break;
     case 5:
-#ifdef PLATFORM_SDL2
         {
             u16 *tmp = Alloc(0x800);
             LZDecompressWram(gSummaryPage_ContestMoves_Tilemap, tmp);
             ExpandSummaryMovesTilemap(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], tmp);
             Free(tmp);
         }
-#else
-        LZDecompressWram(gSummaryPage_ContestMoves_Tilemap, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][1]);
-#endif
         sMonSummaryScreen->switchCounter++;
         break;
     case 6:
@@ -1963,7 +1721,6 @@ static void SetDefaultTilemaps(void)
         TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, FALSE);
         SetBgTilemapBuffer(1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0]);
         SetBgTilemapBuffer(2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0]);
-#ifdef PLATFORM_SDL2
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
             PositionPowerAccSlidingWindow(0, 0);
@@ -1980,9 +1737,6 @@ static void SetDefaultTilemaps(void)
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
             HideBg(1);
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#else
-        ChangeBgX(2, 0x10000, BG_COORD_ADD);
-#endif
         ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
         ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
     }
@@ -2003,9 +1757,7 @@ static void FreeSummaryScreen(void)
     ClearScheduledBgCopiesToVram();
     ClearDma3Requests();
     ResetAllBgsCoordinates();
-#ifdef PLATFORM_SDL2
     ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
-#endif
     FreeAllWindowBuffers();
     for (bg = 0; bg < NUM_BACKGROUNDS; bg++)
         SetBgTilemapBuffer(bg, NULL);
@@ -2334,9 +2086,7 @@ static void PssScrollRight(u8 taskId) // Scroll right
     s16 *data = gTasks[taskId].data;
     if (data[0] == 0)
     {
-#ifdef PLATFORM_SDL2
         ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
         if (sMonSummaryScreen->bgDisplayOrder == 0)
         {
             data[1] = 1;
@@ -2351,16 +2101,11 @@ static void PssScrollRight(u8 taskId) // Scroll right
             SetBgAttribute(1, BG_ATTR_PRIORITY, 2);
             ScheduleBgCopyTilemapToVram(2);
         }
-#ifdef PLATFORM_SDL2
         ChangeBgX(data[1], SUMMARY_BG_OFFSCREEN_X, BG_COORD_SET);
-#else
-        ChangeBgX(data[1], GBA_VIEW_BG_X, BG_COORD_SET);
-#endif
         SetBgTilemapBuffer(data[1], sMonSummaryScreen->bgTilemapBuffers[sMonSummaryScreen->currPageIndex][0]);
         ShowBg(1);
         ShowBg(2);
     }
-#ifdef PLATFORM_SDL2
     ChangeBgX(data[1], SUMMARY_BG_SCROLL_STEP, BG_COORD_ADD);
     data[0] += 30;
     if (data[0] >= 240)
@@ -2368,12 +2113,6 @@ static void PssScrollRight(u8 taskId) // Scroll right
         ChangeBgX(data[1], 0, BG_COORD_SET);
         gTasks[taskId].func = PssScrollRightEnd;
     }
-#else
-    ChangeBgX(data[1], 0x2000, BG_COORD_ADD);
-    data[0] += 32;
-    if (data[0] > 0xFF)
-        gTasks[taskId].func = PssScrollRightEnd;
-#endif
 }
 
 static void PssScrollRightEnd(u8 taskId) // display right
@@ -2382,10 +2121,8 @@ static void PssScrollRightEnd(u8 taskId) // display right
     sMonSummaryScreen->bgDisplayOrder ^= 1;
     data[1] = 0;
     data[0] = 0;
-#ifdef PLATFORM_SDL2
     if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
     DrawPagination();
     PutPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
     SetTypeIcons();
@@ -2398,20 +2135,13 @@ static void PssScrollLeft(u8 taskId) // Scroll left
     s16 *data = gTasks[taskId].data;
     if (data[0] == 0)
     {
-#ifdef PLATFORM_SDL2
         ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
         if (sMonSummaryScreen->bgDisplayOrder == 0)
             data[1] = 2;
         else
             data[1] = 1;
-#ifdef PLATFORM_SDL2
         ChangeBgX(data[1], SUMMARY_BG_SCROLL_WRAP_X, BG_COORD_SET);
-#else
-        ChangeBgX(data[1], GBA_VIEW_BG_X + 0x10000, BG_COORD_SET);
-#endif
     }
-#ifdef PLATFORM_SDL2
     ChangeBgX(data[1], SUMMARY_BG_SCROLL_STEP, BG_COORD_SUB);
     data[0] += 30;
     if (data[0] >= 240)
@@ -2419,12 +2149,6 @@ static void PssScrollLeft(u8 taskId) // Scroll left
         ChangeBgX(data[1], SUMMARY_BG_OFFSCREEN_X, BG_COORD_SET);
         gTasks[taskId].func = PssScrollLeftEnd;
     }
-#else
-    ChangeBgX(data[1], 0x2000, BG_COORD_SUB);
-    data[0] += 32;
-    if (data[0] > 0xFF)
-        gTasks[taskId].func = PssScrollLeftEnd;
-#endif
 }
 
 static void PssScrollLeftEnd(u8 taskId) // display left
@@ -2445,21 +2169,15 @@ static void PssScrollLeftEnd(u8 taskId) // display left
     if (sMonSummaryScreen->currPageIndex > 1)
     {
         SetBgTilemapBuffer(data[1], sMonSummaryScreen->bgTilemapBuffers[sMonSummaryScreen->currPageIndex - 1][0]);
-#ifdef PLATFORM_SDL2
         ChangeBgX(data[1], 0, BG_COORD_SET);
-#else
-        ChangeBgX(data[1], GBA_VIEW_BG_X + 0x10000, BG_COORD_SET);
-#endif
     }
     ShowBg(1);
     ShowBg(2);
     sMonSummaryScreen->bgDisplayOrder ^= 1;
     data[1] = 0;
     data[0] = 0;
-#ifdef PLATFORM_SDL2
     if (sMonSummaryScreen->mode == SUMMARY_MODE_SELECT_MOVE)
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
     DrawPagination();
     PutPageWindowTilemaps(sMonSummaryScreen->currPageIndex);
     SetTypeIcons();
@@ -3037,10 +2755,8 @@ static void PositionPowerAccSlidingWindow(u16 visibleColumns, s16 speed)
         u8 taskId = FindTaskIdByFunc(Task_SlidePowerAccWindow);
         if (taskId == TASK_NONE)
             taskId = CreateTask(Task_SlidePowerAccWindow, 8);
-#ifdef PLATFORM_SDL2
         if (speed < 0)
             SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
         gTasks[taskId].tScrollingSpeed = speed;
         gTasks[taskId].tVisibleColumns = visibleColumns;
     }
@@ -3068,10 +2784,8 @@ static void Task_SlidePowerAccWindow(u8 taskId)
         }
         else
         {
-#ifdef PLATFORM_SDL2
             if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
                 ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
             if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
                 PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
             PutWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
@@ -3097,10 +2811,8 @@ static void PositionAppealJamSlidingWindow(u16 visibleColumns, s16 speed, u16 mo
         u8 taskId = FindTaskIdByFunc(Task_SlideAppealJamWindow);
         if (taskId == TASK_NONE)
             taskId = CreateTask(Task_SlideAppealJamWindow, 8);
-#ifdef PLATFORM_SDL2
         if (speed < 0)
             SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
         gTasks[taskId].tScrollingSpeed = speed;
         gTasks[taskId].tVisibleColumns = visibleColumns;
         gTasks[taskId].tMove = move;
@@ -3130,10 +2842,8 @@ static void Task_SlideAppealJamWindow(u8 taskId)
         }
         else
         {
-#ifdef PLATFORM_SDL2
             if (sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
                 ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN1_ON);
-#endif
             if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
             {
                 PutWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
@@ -3154,9 +2864,6 @@ static void PositionStatusSlidingWindow(u16 visibleColumns, s16 speed)
     if (speed == 0 || speed == sStatusSlidingWindow1.width)
     {
         CopyNColumnsToTilemap(&sStatusSlidingWindow1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], speed, FALSE);
-#ifndef PLATFORM_SDL2
-        CopyNColumnsToTilemap(&sStatusSlidingWindow2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], speed, FALSE);
-#endif
     }
     else
     {
@@ -3175,9 +2882,6 @@ static void Task_SlideStatusWindow(u8 taskId)
     else if (tVisibleColumns > sStatusSlidingWindow1.width)
         tVisibleColumns = sStatusSlidingWindow1.width;
     CopyNColumnsToTilemap(&sStatusSlidingWindow1, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], tVisibleColumns, FALSE);
-#ifndef PLATFORM_SDL2
-    CopyNColumnsToTilemap(&sStatusSlidingWindow2, sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0], tVisibleColumns, FALSE);
-#endif
     ScheduleBgCopyTilemapToVram(3);
     if (tVisibleColumns <= 0 || tVisibleColumns >= sStatusSlidingWindow1.width)
     {
@@ -3198,7 +2902,6 @@ static void Task_SlideStatusWindow(u8 taskId)
 // Toggles the "Cancel" window that appears when selecting a move
 static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
 {
-#ifdef PLATFORM_SDL2
     u16 rowOff, col;
 
     palette *= 0x1000;
@@ -3226,30 +2929,6 @@ static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
                 dst[SummaryTileIndex(10 + col, y)] = gSummaryScreen_MoveEffect_Cancel_Tilemap[41] + palette;
         }
     }
-#else
-    u16 i, id;
-
-    palette *= 0x1000;
-    id = 0x56A;
-    if (!remove)
-    {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-        }
-    }
-    else // Remove
-    {
-        for (i = 0; i < 20; i++)
-        {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-        }
-    }
-#endif
 }
 
 static void DrawPokerusCuredSymbol(struct Pokemon *mon) // This checks if the mon has been cured of pokerus
@@ -3257,20 +2936,12 @@ static void DrawPokerusCuredSymbol(struct Pokemon *mon) // This checks if the mo
     if (!CheckPartyPokerus(mon, 0) && CheckPartyHasHadPokerus(mon, 0)) // If yes it draws the cured symbol
     {
         sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0][0x223] = 0x2C;
-#ifdef PLATFORM_SDL2
         sMonSummaryScreen->infoEggTilemapBuffer[0][0x223] = 0x2C;
-#else
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1][0x223] = 0x2C;
-#endif
     }
     else
     {
         sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0][0x223] = 0x81A;
-#ifdef PLATFORM_SDL2
         sMonSummaryScreen->infoEggTilemapBuffer[0][0x223] = 0x81A;
-#else
-        sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][1][0x223] = 0x81A;
-#endif
     }
     ScheduleBgCopyTilemapToVram(3);
 }
@@ -3308,7 +2979,6 @@ static void DrawExperienceProgressBar(struct Pokemon *unused)
         numExpProgressBarTicks = 0;
     }
 
-#ifdef PLATFORM_SDL2
     dst = sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0];
     for (i = 0; i < 8; i++)
     {
@@ -3318,19 +2988,6 @@ static void DrawExperienceProgressBar(struct Pokemon *unused)
         if (numExpProgressBarTicks < 0)
             numExpProgressBarTicks = 0;
     }
-#else
-    dst = &sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][1][0x255];
-    for (i = 0; i < 8; i++)
-    {
-        if (numExpProgressBarTicks > 7)
-            dst[i] = 0x206A;
-        else
-            dst[i] = 0x2062 + (numExpProgressBarTicks % 8);
-        numExpProgressBarTicks -= 8;
-        if (numExpProgressBarTicks < 0)
-            numExpProgressBarTicks = 0;
-    }
-#endif
 
     if (GetBgTilemapBuffer(1) == sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_SKILLS][0])
         ScheduleBgCopyTilemapToVram(1);
@@ -3342,11 +2999,7 @@ static void DrawContestMoveHearts(u16 move)
 {
     if (sMonSummaryScreen->currPageIndex != PSS_PAGE_CONTEST_MOVES)
         return;
-#ifdef PLATFORM_SDL2
     u16 *tilemap = sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0];
-#else
-    u16 *tilemap = sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][1];
-#endif
     u8 i;
 
     if (move != MOVE_NONE)
@@ -3358,11 +3011,7 @@ static void DrawContestMoveHearts(u16 move)
 
         for (i = 0; i < MAX_CONTEST_MOVE_HEARTS; i++)
         {
-#ifdef PLATFORM_SDL2
             u16 idx = SummaryTileIndex(6 + (i & 3), 17 + (i / 4));
-#else
-            u16 idx = (i / 4 * 32) + (i & 3) + 0x1E6;
-#endif
             if (effectValue != 0xFF && i < effectValue)
                 tilemap[idx] = TILE_FILLED_APPEAL_HEART;
             else
@@ -3376,11 +3025,7 @@ static void DrawContestMoveHearts(u16 move)
 
         for (i = 0; i < MAX_CONTEST_MOVE_HEARTS; i++)
         {
-#ifdef PLATFORM_SDL2
             u16 idx = SummaryTileIndex(6 + (i & 3), 19 + (i / 4));
-#else
-            u16 idx = (i / 4 * 32) + (i & 3) + 0x226;
-#endif
             if (effectValue != 0xFF && i < effectValue)
                 tilemap[idx] = TILE_FILLED_JAM_HEART;
             else
@@ -3391,17 +3036,10 @@ static void DrawContestMoveHearts(u16 move)
 
 static void LimitEggSummaryPageDisplay(void) // If the Pokémon is an egg, limit the number of pages displayed to 1
 {
-#ifdef PLATFORM_SDL2
     SetBgTilemapBuffer(3, sMonSummaryScreen->summary.isEgg
         ? sMonSummaryScreen->infoEggTilemapBuffer[0]
         : sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_INFO][0]);
     ScheduleBgCopyTilemapToVram(3);
-#else
-    if (sMonSummaryScreen->summary.isEgg)
-        ChangeBgX(3, GBA_VIEW_BG_X + 0x10000, BG_COORD_SET);
-    else
-        ChangeBgX(3, GBA_VIEW_BG_X, BG_COORD_SET);
-#endif
 }
 
 static void ResetWindows(void)
@@ -3549,7 +3187,6 @@ static void PrintPageNamesAndStats(void)
 
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_RENTAL, gText_RentalPkmn, 0, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_INFO_TYPE, gText_TypeSlash, 0, 1, 0, 0);
-#ifdef PLATFORM_SDL2
     statsXPos = 4 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_HP4, 48);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_HP4, statsXPos, 1, 0, 1);
     statsXPos = 4 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Attack3, 48);
@@ -3562,20 +3199,6 @@ static void PrintPageNamesAndStats(void)
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpDef4, statsXPos, 17, 0, 1);
     statsXPos = 4 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Speed2, 48);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_Speed2, statsXPos, 33, 0, 1);
-#else
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_HP4, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_HP4, statsXPos, 1, 0, 1);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Attack3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Attack3, statsXPos, 17, 0, 1);
-    statsXPos = 6 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Defense3, 42);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_LEFT, gText_Defense3, statsXPos, 33, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpAtk4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpAtk4, statsXPos, 1, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_SpDef4, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_SpDef4, statsXPos, 17, 0, 1);
-    statsXPos = 2 + GetStringCenterAlignXOffset(FONT_NORMAL, gText_Speed2, 36);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATS_RIGHT, gText_Speed2, statsXPos, 33, 0, 1);
-#endif
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_ExpPoints, 6, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_EXP, gText_NextLv, 6, 17, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS, gText_Status, 2, 1, 0, 1);
@@ -4069,11 +3692,7 @@ static void PrintHeldItemName(void)
         text = gStringVar1;
     }
 
-#ifdef PLATFORM_SDL2
     x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 112) + 4;
-#else
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 72) + 6;
-#endif
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM), text, x, 1, 0, 0);
 }
 
@@ -4093,11 +3712,7 @@ static void PrintRibbonCount(void)
         text = gStringVar4;
     }
 
-#ifdef PLATFORM_SDL2
     x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 112) + 4;
-#else
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 70) + 6;
-#endif
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
 }
 
@@ -4220,11 +3835,7 @@ static void BufferLeftColumnStats(void)
 
 static void PrintLeftColumnStats(void)
 {
-#ifdef PLATFORM_SDL2
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), gStringVar4, 7, 1, 0, 0);
-#else
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), gStringVar4, 4, 1, 0, 0);
-#endif
 }
 
 static void BufferRightColumnStats(void)
@@ -4240,11 +3851,7 @@ static void BufferRightColumnStats(void)
 
 static void PrintRightColumnStats(void)
 {
-#ifdef PLATFORM_SDL2
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), gStringVar4, 15, 1, 0, 0);
-#else
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), gStringVar4, 2, 1, 0, 0);
-#endif
 }
 
 static void PrintExpPointsNextLevel(void)
@@ -4255,11 +3862,7 @@ static void PrintExpPointsNextLevel(void)
     u32 expToNextLevel;
 
     ConvertIntToDecimalStringN(gStringVar1, sum->exp, STR_CONV_MODE_RIGHT_ALIGN, 7);
-#ifdef PLATFORM_SDL2
     x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56) + 2;
-#else
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
-#endif
     PrintTextOnWindow(windowId, gStringVar1, x, 1, 0, 0);
 
     if (sum->level < MAX_LEVEL)
@@ -4268,11 +3871,7 @@ static void PrintExpPointsNextLevel(void)
         expToNextLevel = 0;
 
     ConvertIntToDecimalStringN(gStringVar1, expToNextLevel, STR_CONV_MODE_RIGHT_ALIGN, 6);
-#ifdef PLATFORM_SDL2
     x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 56) + 2;
-#else
-    x = GetStringRightAlignXOffset(FONT_NORMAL, gStringVar1, 42) + 2;
-#endif
     PrintTextOnWindow(windowId, gStringVar1, x, 17, 0, 0);
 }
 
@@ -4532,11 +4131,7 @@ static void PrintNewMoveDetailsOrCancelText(void)
 static void AddAndFillMoveNamesWindow(void)
 {
     u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
-#ifdef PLATFORM_SDL2
     FillWindowPixelRect(windowId, PIXEL_FILL(0), 0, 66, 136, 16);
-#else
-    FillWindowPixelRect(windowId, PIXEL_FILL(0), 0, 66, 72, 16);
-#endif
     CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
@@ -4545,13 +4140,8 @@ static void SwapMovesNamesPP(u8 moveIndex1, u8 moveIndex2)
     u8 windowId1 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
     u8 windowId2 = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
 
-#ifdef PLATFORM_SDL2
     FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex1 * 16, 136, 16);
     FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex2 * 16, 136, 16);
-#else
-    FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex1 * 16, 72, 16);
-    FillWindowPixelRect(windowId1, PIXEL_FILL(0), 0, moveIndex2 * 16, 72, 16);
-#endif
 
     FillWindowPixelRect(windowId2, PIXEL_FILL(0), 0, moveIndex1 * 16, 48, 16);
     FillWindowPixelRect(windowId2, PIXEL_FILL(0), 0, moveIndex2 * 16, 48, 16);
@@ -4918,11 +4508,7 @@ static void CreateSetStatusSprite(void)
     u8 statusAnim;
 
     if (*spriteId == SPRITE_NONE)
-#ifdef PLATFORM_SDL2
         *spriteId = UseSummarySpriteOffset(CreateSprite(&sSpriteTemplate_StatusCondition, 64, 168, 0));
-#else
-        *spriteId = UseSummarySpriteOffset(CreateSprite(&sSpriteTemplate_StatusCondition, 64, 152, 0));
-#endif
 
     statusAnim = GetMonAilment(&sMonSummaryScreen->currentMon);
     if (statusAnim != 0)
