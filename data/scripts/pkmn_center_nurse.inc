@@ -11,6 +11,8 @@ Common_EventScript_PkmnCenterNurse::
 
 EventScript_PkmnCenterNurse_Goodbye::
 	message gText_WeHopeToSeeYouAgain
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 /* VAR_0x8004 is 1 when player has Gold Card; jumps are identical*/
@@ -40,6 +42,8 @@ EventScript_PkmnCenterNurse_TakeAndHealPkmn::
 	applymovement VAR_0x800B, Common_Movement_WalkInPlaceFasterDown
 	waitmovement 0
 	special HealPlayerParty
+	special SaveGame
+	waitstate
 	return
 
 EventScript_PkmnCenterNurse_CheckTrainerHillAndUnionRoom::
@@ -59,6 +63,8 @@ EventScript_PkmnCenterNurse_ReturnPkmn::
 	applymovement VAR_0x800B, Movement_PkmnCenterNurse_Bow
 	waitmovement 0
 	message gText_WeHopeToSeeYouAgain
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 EventScript_PkmnCenterNurse_ReturnPkmn2::
@@ -67,6 +73,8 @@ EventScript_PkmnCenterNurse_ReturnPkmn2::
 	applymovement VAR_0x800B, Movement_PkmnCenterNurse_Bow
 	waitmovement 0
 	message gText_WeHopeToSeeYouAgain2
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 EventScript_PkmnCenterNurse_PlayerWaitingInUnionRoom::
@@ -78,6 +86,8 @@ EventScript_PkmnCenterNurse_PlayerWaitingInUnionRoom::
 	applymovement VAR_0x800B, Movement_PkmnCenterNurse_Bow
 	waitmovement 0
 	message gText_WeHopeToSeeYouAgain
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 EventScript_PkmnCenterNurse_CheckPokerus::
@@ -103,12 +113,16 @@ EventScript_PkmnCenterNurse_GoldCard::
 	msgbox gText_NoticesGoldCard, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, EventScript_PkmnCenterNurse_GoldCardHealPkmn
 	message gText_WeHopeToSeeYouAgain2
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 EventScript_PkmnCenterNurse_AskForUsual::
 	msgbox gText_YouWantTheUsual, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, EventScript_PkmnCenterNurse_GoldCardHealPkmn
 	message gText_WeHopeToSeeYouAgain2
+	applymovement LOCALID_PLAYER, Common_Movement_FaceDown
+	waitmovement 0
 	return
 
 EventScript_PkmnCenterNurse_GoldCardHealPkmn::
