@@ -235,7 +235,7 @@ int main(int argc, char **argv)
     freopen( "CON", "w", stdout ) ;
 #endif
 
-    ReadSaveFile("pokeemerald-v4.sav");
+    ReadSaveFile("botis.sav");
 
 #ifdef __SWITCH__
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) < 0)
