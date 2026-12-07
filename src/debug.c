@@ -51,9 +51,20 @@ enum
 enum
 {
     DEBUG_WARP_LITTLEROOT,
+    DEBUG_WARP_OLDALE,
+    DEBUG_WARP_PETALBURG,
+    DEBUG_WARP_RUSTBORO,
+    DEBUG_WARP_DEWFORD,
     DEBUG_WARP_SLATEPORT,
     DEBUG_WARP_MAUVILLE,
+    DEBUG_WARP_VERDANTURF,
+    DEBUG_WARP_FALLARBOR,
+    DEBUG_WARP_LAVARIDGE,
+    DEBUG_WARP_FORTREE,
     DEBUG_WARP_LILYCOVE,
+    DEBUG_WARP_MOSSDEEP,
+    DEBUG_WARP_SOOTOPOLIS,
+    DEBUG_WARP_PACIFIDLOG,
     DEBUG_WARP_EVER_GRANDE,
     DEBUG_WARP_BATTLE_FRONTIER,
     DEBUG_WARP_BACK,
@@ -67,9 +78,20 @@ static const u8 sDebugText_QuickWarp[] = _("Quick Warp");
 static const u8 sDebugText_Cancel[] = _("Cancel");
 
 static const u8 sDebugText_WarpLittleroot[] = _("Littleroot Town");
+static const u8 sDebugText_WarpOldale[] = _("Oldale Town");
+static const u8 sDebugText_WarpPetalburg[] = _("Petalburg City");
+static const u8 sDebugText_WarpRustboro[] = _("Rustboro City");
+static const u8 sDebugText_WarpDewford[] = _("Dewford Town");
 static const u8 sDebugText_WarpSlateport[] = _("Slateport City");
 static const u8 sDebugText_WarpMauville[] = _("Mauville City");
+static const u8 sDebugText_WarpVerdanturf[] = _("Verdanturf Town");
+static const u8 sDebugText_WarpFallarbor[] = _("Fallarbor Town");
+static const u8 sDebugText_WarpLavaridge[] = _("Lavaridge Town");
+static const u8 sDebugText_WarpFortree[] = _("Fortree City");
 static const u8 sDebugText_WarpLilycove[] = _("Lilycove City");
+static const u8 sDebugText_WarpMossdeep[] = _("Mossdeep City");
+static const u8 sDebugText_WarpSootopolis[] = _("Sootopolis City");
+static const u8 sDebugText_WarpPacifidlog[] = _("Pacifidlog Town");
 static const u8 sDebugText_WarpEverGrande[] = _("Ever Grande");
 static const u8 sDebugText_WarpBattleFrontier[] = _("Battle Frontier");
 static const u8 sDebugText_WarpBack[] = _("Back");
@@ -87,9 +109,20 @@ static const struct ListMenuItem sDebugMenuItems[] =
 static const struct ListMenuItem sDebugWarpItems[] =
 {
     [DEBUG_WARP_LITTLEROOT] = {sDebugText_WarpLittleroot, DEBUG_WARP_LITTLEROOT},
+    [DEBUG_WARP_OLDALE] = {sDebugText_WarpOldale, DEBUG_WARP_OLDALE},
+    [DEBUG_WARP_PETALBURG] = {sDebugText_WarpPetalburg, DEBUG_WARP_PETALBURG},
+    [DEBUG_WARP_RUSTBORO] = {sDebugText_WarpRustboro, DEBUG_WARP_RUSTBORO},
+    [DEBUG_WARP_DEWFORD] = {sDebugText_WarpDewford, DEBUG_WARP_DEWFORD},
     [DEBUG_WARP_SLATEPORT] = {sDebugText_WarpSlateport, DEBUG_WARP_SLATEPORT},
     [DEBUG_WARP_MAUVILLE] = {sDebugText_WarpMauville, DEBUG_WARP_MAUVILLE},
+    [DEBUG_WARP_VERDANTURF] = {sDebugText_WarpVerdanturf, DEBUG_WARP_VERDANTURF},
+    [DEBUG_WARP_FALLARBOR] = {sDebugText_WarpFallarbor, DEBUG_WARP_FALLARBOR},
+    [DEBUG_WARP_LAVARIDGE] = {sDebugText_WarpLavaridge, DEBUG_WARP_LAVARIDGE},
+    [DEBUG_WARP_FORTREE] = {sDebugText_WarpFortree, DEBUG_WARP_FORTREE},
     [DEBUG_WARP_LILYCOVE] = {sDebugText_WarpLilycove, DEBUG_WARP_LILYCOVE},
+    [DEBUG_WARP_MOSSDEEP] = {sDebugText_WarpMossdeep, DEBUG_WARP_MOSSDEEP},
+    [DEBUG_WARP_SOOTOPOLIS] = {sDebugText_WarpSootopolis, DEBUG_WARP_SOOTOPOLIS},
+    [DEBUG_WARP_PACIFIDLOG] = {sDebugText_WarpPacifidlog, DEBUG_WARP_PACIFIDLOG},
     [DEBUG_WARP_EVER_GRANDE] = {sDebugText_WarpEverGrande, DEBUG_WARP_EVER_GRANDE},
     [DEBUG_WARP_BATTLE_FRONTIER] = {sDebugText_WarpBattleFrontier, DEBUG_WARP_BATTLE_FRONTIER},
     [DEBUG_WARP_BACK] = {sDebugText_WarpBack, DEBUG_WARP_BACK},
@@ -116,9 +149,20 @@ struct DebugWarpTarget
 static const struct DebugWarpTarget sDebugWarpTargets[] =
 {
     [DEBUG_WARP_LITTLEROOT] = {MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), 10, 10},
+    [DEBUG_WARP_OLDALE] = {MAP_GROUP(MAP_OLDALE_TOWN), MAP_NUM(MAP_OLDALE_TOWN), 10, 10},
+    [DEBUG_WARP_PETALBURG] = {MAP_GROUP(MAP_PETALBURG_CITY), MAP_NUM(MAP_PETALBURG_CITY), 15, 17},
+    [DEBUG_WARP_RUSTBORO] = {MAP_GROUP(MAP_RUSTBORO_CITY), MAP_NUM(MAP_RUSTBORO_CITY), 16, 39},
+    [DEBUG_WARP_DEWFORD] = {MAP_GROUP(MAP_DEWFORD_TOWN), MAP_NUM(MAP_DEWFORD_TOWN), 2, 11},
     [DEBUG_WARP_SLATEPORT] = {MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), 19, 19},
     [DEBUG_WARP_MAUVILLE] = {MAP_GROUP(MAP_MAUVILLE_CITY), MAP_NUM(MAP_MAUVILLE_CITY), 22, 6},
+    [DEBUG_WARP_VERDANTURF] = {MAP_GROUP(MAP_VERDANTURF_TOWN), MAP_NUM(MAP_VERDANTURF_TOWN), 16, 4},
+    [DEBUG_WARP_FALLARBOR] = {MAP_GROUP(MAP_FALLARBOR_TOWN), MAP_NUM(MAP_FALLARBOR_TOWN), 14, 8},
+    [DEBUG_WARP_LAVARIDGE] = {MAP_GROUP(MAP_LAVARIDGE_TOWN), MAP_NUM(MAP_LAVARIDGE_TOWN), 9, 7},
+    [DEBUG_WARP_FORTREE] = {MAP_GROUP(MAP_FORTREE_CITY), MAP_NUM(MAP_FORTREE_CITY), 5, 7},
     [DEBUG_WARP_LILYCOVE] = {MAP_GROUP(MAP_LILYCOVE_CITY), MAP_NUM(MAP_LILYCOVE_CITY), 24, 15},
+    [DEBUG_WARP_MOSSDEEP] = {MAP_GROUP(MAP_MOSSDEEP_CITY), MAP_NUM(MAP_MOSSDEEP_CITY), 28, 17},
+    [DEBUG_WARP_SOOTOPOLIS] = {MAP_GROUP(MAP_SOOTOPOLIS_CITY), MAP_NUM(MAP_SOOTOPOLIS_CITY), 43, 32},
+    [DEBUG_WARP_PACIFIDLOG] = {MAP_GROUP(MAP_PACIFIDLOG_TOWN), MAP_NUM(MAP_PACIFIDLOG_TOWN), 8, 16},
     [DEBUG_WARP_EVER_GRANDE] = {MAP_GROUP(MAP_EVER_GRANDE_CITY), MAP_NUM(MAP_EVER_GRANDE_CITY), 27, 49},
     [DEBUG_WARP_BATTLE_FRONTIER] = {MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_WEST), MAP_NUM(MAP_BATTLE_FRONTIER_OUTSIDE_WEST), 19, 25},
 };
