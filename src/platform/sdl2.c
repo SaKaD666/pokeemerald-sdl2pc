@@ -644,6 +644,9 @@ static void StoreSaveFile(void)
 
 #ifdef _WIN32
     MoveFileExA(tmpPath, sSavePath, MOVEFILE_REPLACE_EXISTING);
+#elif defined(__SWITCH__)
+    remove(sSavePath);
+    rename(tmpPath, sSavePath);
 #else
     rename(tmpPath, sSavePath);
 #endif
