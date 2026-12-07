@@ -1,5 +1,8 @@
 #include "global.h"
 #include "sprite.h"
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_static.h"
+#endif
 #include "main.h"
 #include "dma3.h"
 #include "palette.h"
@@ -1829,6 +1832,9 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     sSpriteTileRangeTags[rangeIndex] = sheet->tag;
     SET_SPRITE_TILE_RANGE(rangeIndex, tileStart, tileCount);
     CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
+#ifdef PLATFORM_SDL2
+    PpuStatic_Register(sheet->data, sheet->size, PPU_ASSET_TILES_4BPP, sheet->tag, FALSE);
+#endif
     return tileStart;
 }
 
@@ -1842,6 +1848,9 @@ void LoadSpriteSheets(const struct SpriteSheet *sheets)
 void FreeSpriteTilesByTag(u16 tag)
 {
     u8 index = IndexOfSpriteTileTag(tag);
+#ifdef PLATFORM_SDL2
+    PpuStatic_FreeByTag(tag);
+#endif
     if (index != 0xFF)
     {
         u16 i;
@@ -1872,6 +1881,9 @@ void FreeSpriteTileRanges(void)
 u16 GetSpriteTileStartByTag(u16 tag)
 {
     u8 index = IndexOfSpriteTileTag(tag);
+#ifdef PLATFORM_SDL2
+    PpuStatic_FreeByTag(tag);
+#endif
     if (index == 0xFF)
         return SPRITE_TILE_NONE;
     return sSpriteTileRanges[index][0];

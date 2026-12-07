@@ -63,6 +63,9 @@ struct GlowEntry
     uint rgb;
 };
 
+layout(std430, binding = 11) readonly buffer PpuStaticBuffer { uint ppuStatic[]; };
+layout(std430, binding = 12) readonly buffer PpuPaletteBuffer { uint ppuPalettes[]; };
+
 layout(std430, binding = 10) readonly buffer GlowBuffer
 {
     uint glowCount;

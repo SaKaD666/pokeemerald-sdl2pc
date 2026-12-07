@@ -1,0 +1,85 @@
+#include "platform/ppu_oam.h"
+
+static struct PpuOamExtEntry sOamEntries[PPU_OAM_MAX_ENTRIES];
+static u32 sOamEntryCount = 0;
+static struct OamMatrix sOamMatrices[PPU_OAM_MAX_MATRICES];
+static u8 sObjDynTiles[PPU_OBJ_DYN_TILES_BYTES];
+static u32 sObjDynTilesUsed = 0;
+
+void PpuOam_Init(void)
+{
+    PpuOam_Clear();
+    memset(sObjDynTiles, 0, sizeof(sObjDynTiles));
+    sObjDynTilesUsed = 0;
+}
+
+void PpuOam_Clear(void)
+{
+    memset(sOamEntries, 0, sizeof(sOamEntries));
+    memset(sOamMatrices, 0, sizeof(sOamMatrices));
+    sOamEntryCount = 0;
+}
+
+void PpuOam_SetEntry(u32 index, const struct PpuOamExtEntry *entry)
+{
+    if (index >= PPU_OAM_MAX_ENTRIES || entry == NULL)
+        return;
+
+    sOamEntries[index] = *entry;
+    if (entry->active && index + 1u > sOamEntryCount)
+        sOamEntryCount = index + 1u;
+}
+
+const struct PpuOamExtEntry *PpuOam_GetEntry(u32 index)
+{
+    if (index >= PPU_OAM_MAX_ENTRIES || !sOamEntries[index].active)
+        return NULL;
+
+    return &sOamEntries[index];
+}
+
+u32 PpuOam_GetEntryCount(void)
+{
+    return sOamEntryCount;
+}
+
+void PpuOam_SetMatrix(u16 matrixId, const struct OamMatrix *matrix)
+{
+    if (matrixId >= PPU_OAM_MAX_MATRICES || matrix == NULL)
+        return;
+
+    sOamMatrices[matrixId] = *matrix;
+}
+
+const struct OamMatrix *PpuOam_GetMatrix(u16 matrixId)
+{
+    if (matrixId >= PPU_OAM_MAX_MATRICES)
+        return NULL;
+
+    return &sOamMatrices[matrixId];
+}
+
+void PpuOam_WriteDynTiles(u32 byteOffset, const void *src, u32 sizeBytes)
+{
+    u32 end;
+
+    if (src == NULL || sizeBytes == 0)
+        return;
+    if (byteOffset >= PPU_OBJ_DYN_TILES_BYTES)
+        return;
+    if (sizeBytes > PPU_OBJ_DYN_TILES_BYTES - byteOffset)
+        sizeBytes = PPU_OBJ_DYN_TILES_BYTES - byteOffset;
+
+    memcpy(&sObjDynTiles[byteOffset], src, sizeBytes);
+    end = byteOffset + sizeBytes;
+    if (end > sObjDynTilesUsed)
+        sObjDynTilesUsed = end;
+}
+
+const u8 *PpuOam_GetDynTiles(u32 *outUsedBytes)
+{
+    if (outUsedBytes != NULL)
+        *outUsedBytes = sObjDynTilesUsed;
+
+    return sObjDynTiles;
+}

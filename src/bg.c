@@ -3,6 +3,9 @@
 #include "global.h"
 #include "bg.h"
 #include "dma3.h"
+#ifdef PLATFORM_SDL2
+#include "platform/ppu_bg.h"
+#endif
 #include "gpu_regs.h"
 #include "palette.h"
 #include "battle_bg.h"
@@ -1050,6 +1053,10 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
     }
 
     cursor = LoadBgVram(bg, src, size, tileOffset, DISPCNT_MODE_1);
+#ifdef PLATFORM_SDL2
+    if (PpuBg_IsLayerActive(bg))
+        PpuBg_WriteDynTiles(bg, tileOffset, src, size);
+#endif
 
     if (cursor == 0xFF)
     {
@@ -1067,6 +1074,10 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 u16 LoadBgTilemap(u8 bg, const void *src, u16 size, u16 destOffset)
 {
     u8 cursor = LoadBgVram(bg, src, size, destOffset * 2, DISPCNT_MODE_2);
+#ifdef PLATFORM_SDL2
+    if (PpuBg_IsLayerActive(bg))
+        PpuBg_WriteTilemap(bg, destOffset, (const u16 *)src, size / sizeof(u16));
+#endif
 
     if (cursor == 0xFF)
     {

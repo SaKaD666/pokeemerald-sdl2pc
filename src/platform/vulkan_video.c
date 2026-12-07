@@ -8,6 +8,8 @@
 #include <SDL2/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
 #include "platform/vulkan_video.h"
+#include "platform/ppu_static.h"
+#include "platform/ppu_palette.h"
 #include "platform/gpu_renderer.h"
 #include "embedded_gba_compute.h"
 #include "embedded_lcd_perfect.h"
@@ -83,6 +85,12 @@ struct VulkanVideo
     VkBuffer gpuGlowBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkDeviceMemory gpuGlowMemory[VULKAN_FRAMES_IN_FLIGHT];
     void *gpuGlowMapping[VULKAN_FRAMES_IN_FLIGHT];
+    VkBuffer gpuPpuStaticBuffer[VULKAN_FRAMES_IN_FLIGHT];
+    VkDeviceMemory gpuPpuStaticMemory[VULKAN_FRAMES_IN_FLIGHT];
+    void *gpuPpuStaticMapping[VULKAN_FRAMES_IN_FLIGHT];
+    VkBuffer gpuPpuPaletteBuffer[VULKAN_FRAMES_IN_FLIGHT];
+    VkDeviceMemory gpuPpuPaletteMemory[VULKAN_FRAMES_IN_FLIGHT];
+    void *gpuPpuPaletteMapping[VULKAN_FRAMES_IN_FLIGHT];
     VkImageView frameStorageView;
     VkDescriptorSetLayout computeDescLayout;
     VkPipelineLayout computePipelineLayout;
@@ -387,7 +395,11 @@ static bool CreateFrameResources(void)
             || !CreateMappedBuffer(512, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuOamMatrixBuffer[i], &sVulkan.gpuOamMatrixMemory[i], &sVulkan.gpuOamMatrixMapping[i])
             || !CreateMappedBuffer(1040, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                   &sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i]))
+                                   &sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i])
+            || !CreateMappedBuffer(PPU_STATIC_POOL_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                                   &sVulkan.gpuPpuStaticBuffer[i], &sVulkan.gpuPpuStaticMemory[i], &sVulkan.gpuPpuStaticMapping[i])
+            || !CreateMappedBuffer(PPU_PALETTE_MAX_SLOTS * PPU_PALETTE_COLORS_PER_SLOT * sizeof(u16), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                                   &sVulkan.gpuPpuPaletteBuffer[i], &sVulkan.gpuPpuPaletteMemory[i], &sVulkan.gpuPpuPaletteMapping[i]))
             return false;
     }
 
@@ -413,7 +425,7 @@ static bool CreateComputePipeline(void)
                      "vkCreateImageView(storage)"))
         return false;
 
-    VkDescriptorSetLayoutBinding bindings[11] = {
+    VkDescriptorSetLayoutBinding bindings[13] = {
         { .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 2, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
@@ -425,10 +437,12 @@ static bool CreateComputePipeline(void)
         { .binding = 8, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 9, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 10, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
+        { .binding = 11, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
+        { .binding = 12, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
     };
     VkDescriptorSetLayoutCreateInfo layoutInfo = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 11,
+        .bindingCount = 13,
         .pBindings = bindings,
     };
     if (!VulkanCheck(vkCreateDescriptorSetLayout(sVulkan.device, &layoutInfo, NULL, &sVulkan.computeDescLayout),
@@ -478,7 +492,7 @@ static bool CreateComputePipeline(void)
         return false;
 
     VkDescriptorPoolSize poolSizes[2] = {
-        { .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 10 * VULKAN_FRAMES_IN_FLIGHT },
+        { .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 12 * VULKAN_FRAMES_IN_FLIGHT },
         { .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  .descriptorCount = VULKAN_FRAMES_IN_FLIGHT },
     };
     VkDescriptorPoolCreateInfo poolInfo = {
@@ -507,7 +521,7 @@ static bool CreateComputePipeline(void)
 
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {
-        VkDescriptorBufferInfo bufInfos[10] = {
+        VkDescriptorBufferInfo bufInfos[12] = {
             { .buffer = sVulkan.gpuVramBuffer[i],      .offset = 0, .range = VRAM_SIZE },
             { .buffer = sVulkan.gpuPlttBuffer[i],      .offset = 0, .range = PLTT_SIZE },
             { .buffer = sVulkan.gpuOamBuffer[i],       .offset = 0, .range = OAM_SIZE },
@@ -518,12 +532,14 @@ static bool CreateComputePipeline(void)
             { .buffer = sVulkan.gpuOamHandleBuffer[i], .offset = 0, .range = 1024 },
             { .buffer = sVulkan.gpuOamMatrixBuffer[i], .offset = 0, .range = 512 },
             { .buffer = sVulkan.gpuGlowBuffer[i],      .offset = 0, .range = 1040 },
+            { .buffer = sVulkan.gpuPpuStaticBuffer[i], .offset = 0, .range = PPU_STATIC_POOL_BYTES },
+            { .buffer = sVulkan.gpuPpuPaletteBuffer[i],.offset = 0, .range = PPU_PALETTE_MAX_SLOTS * PPU_PALETTE_COLORS_PER_SLOT * sizeof(u16) },
         };
         VkDescriptorImageInfo imgInfo = {
             .imageView = sVulkan.frameStorageView,
             .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
         };
-        VkWriteDescriptorSet writes[11] = {
+        VkWriteDescriptorSet writes[13] = {
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 0, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[0] },
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 1, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[1] },
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 2, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[2] },
@@ -535,8 +551,10 @@ static bool CreateComputePipeline(void)
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 8, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[7] },
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 9, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[8] },
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 10, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[9] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 11, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[10] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 12, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[11] },
         };
-        vkUpdateDescriptorSets(sVulkan.device, 11, writes, 0, NULL);
+        vkUpdateDescriptorSets(sVulkan.device, 13, writes, 0, NULL);
     }
 
     return true;
@@ -1763,6 +1781,13 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         if ((gGpuScanlineStates[0].viewFlags & GPU_VIEW_FLAG_WIDE_FIELD_UI) != 0u)
             memcpy(sVulkan.gpuFieldUiMapping[frameIdx], gFieldUiUpperTiles, sizeof(gFieldUiUpperTiles));
         FillGpuFieldSecBuffer(sVulkan.gpuFieldSecMapping[frameIdx], frameIdx);
+        {
+            u32 staticUsed = 0;
+            const u8 *staticPool = PpuStatic_GetPoolBuffer(&staticUsed);
+            if (staticUsed > 0 && staticPool != NULL)
+                memcpy(sVulkan.gpuPpuStaticMapping[frameIdx], staticPool, staticUsed);
+            PpuPalette_UploadFadedBuffer((u16 *)sVulkan.gpuPpuPaletteMapping[frameIdx]);
+        }
         if (gGpuSnapshotValid)
         {
             memcpy(sVulkan.gpuOamHandleMapping[frameIdx], gGpuSnapshotOamHandles, 255 * sizeof(uint32_t));
@@ -2033,6 +2058,8 @@ void PlatformVulkan_Shutdown(void)
         DestroyMappedBuffer(&sVulkan.gpuOamHandleBuffer[i], &sVulkan.gpuOamHandleMemory[i], &sVulkan.gpuOamHandleMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuOamMatrixBuffer[i], &sVulkan.gpuOamMatrixMemory[i], &sVulkan.gpuOamMatrixMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i]);
+        DestroyMappedBuffer(&sVulkan.gpuPpuStaticBuffer[i], &sVulkan.gpuPpuStaticMemory[i], &sVulkan.gpuPpuStaticMapping[i]);
+        DestroyMappedBuffer(&sVulkan.gpuPpuPaletteBuffer[i], &sVulkan.gpuPpuPaletteMemory[i], &sVulkan.gpuPpuPaletteMapping[i]);
     }
 #ifdef PERF_PROFILE_LOG
     if (sVulkan.device != VK_NULL_HANDLE && sVulkan.timestampPool != VK_NULL_HANDLE)
