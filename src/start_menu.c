@@ -977,7 +977,11 @@ static void HideSaveInfoWindow(void)
 
 static void SaveStartTimer(void)
 {
+#ifdef PLATFORM_SDL2
+    sSaveDialogTimer = 10;
+#else
     sSaveDialogTimer = 60;
+#endif
 }
 
 static bool8 SaveSuccesTimer(void)

@@ -72,7 +72,7 @@ double fixedTimestep = 1.0 / 60.0; // 16.666667ms
 double timeScale = 1.0;
 struct SiiRtcInfo internalClock;
 
-static FILE *sSaveFile = NULL;
+static const char *sSavePath = NULL;
 
 extern void AgbMain(void);
 extern void MainLoop(void);
@@ -86,9 +86,8 @@ int DoMain(void *param);
 void ProcessEvents(void);
 void VDraw(void);
 
-static void ReadSaveFile(char *path);
+static void ReadSaveFile(const char *path);
 static void StoreSaveFile(void);
-static void CloseSaveFile(void);
 
 static void UpdateInternalClock(void);
 
@@ -597,8 +596,6 @@ int main(int argc, char **argv)
         fclose(perfFile);
 #endif
 
-    CloseSaveFile();
-
 #ifdef PLATFORM_VULKAN
     PlatformVulkan_Shutdown();
 #endif
@@ -607,35 +604,50 @@ int main(int argc, char **argv)
     return 0;
 }
 
-static void ReadSaveFile(char *path)
+static void ReadSaveFile(const char *path)
 {
-    memset(FLASH_BASE, 0xFF, sizeof(FLASH_BASE));
-    sSaveFile = fopen(path, "r+b");
-    if (sSaveFile == NULL)
-    {
-        FILE *created = fopen(path, "ab");
-        if (created != NULL)
-        {
-            fclose(created);
-            sSaveFile = fopen(path, "r+b");
-        }
-    }
+    FILE *file;
 
-    if (sSaveFile != NULL)
+    sSavePath = path;
+    memset(FLASH_BASE, 0xFF, sizeof(FLASH_BASE));
+    file = fopen(path, "rb");
+    if (file != NULL)
     {
-        size_t bytesRead = fread(FLASH_BASE, 1, sizeof(FLASH_BASE), sSaveFile);
+        size_t bytesRead = fread(FLASH_BASE, 1, sizeof(FLASH_BASE), file);
         memset(FLASH_BASE + bytesRead, 0xFF, sizeof(FLASH_BASE) - bytesRead);
+        fclose(file);
     }
 }
 
-static void StoreSaveFile()
+static void StoreSaveFile(void)
 {
-    if (sSaveFile != NULL)
+    char tmpPath[512];
+    FILE *tmpFile;
+    size_t written;
+
+    if (sSavePath == NULL)
+        return;
+
+    snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", sSavePath);
+    tmpFile = fopen(tmpPath, "wb");
+    if (tmpFile == NULL)
+        return;
+
+    written = fwrite(FLASH_BASE, 1, sizeof(FLASH_BASE), tmpFile);
+    fflush(tmpFile);
+    fclose(tmpFile);
+
+    if (written != sizeof(FLASH_BASE))
     {
-        fseek(sSaveFile, 0, SEEK_SET);
-        fwrite(FLASH_BASE, 1, sizeof(FLASH_BASE), sSaveFile);
-        fflush(sSaveFile);
+        remove(tmpPath);
+        return;
     }
+
+#ifdef _WIN32
+    MoveFileExA(tmpPath, sSavePath, MOVEFILE_REPLACE_EXISTING);
+#else
+    rename(tmpPath, sSavePath);
+#endif
 }
 
 void Platform_StoreSaveFile(void)
@@ -669,14 +681,6 @@ void Platform_QueueAudio(float *audioBuffer, s32 samplesPerFrame)
 }
 
 
-static void CloseSaveFile()
-{
-    if (sSaveFile != NULL)
-    {
-        fclose(sSaveFile);
-        sSaveFile = NULL;
-    }
-}
 
 // Key mappings
 #define KEY_A_BUTTON      SDLK_z
