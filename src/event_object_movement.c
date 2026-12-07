@@ -4685,9 +4685,13 @@ static bool8 MovementType_FollowPlayer_Active(struct ObjectEvent *objectEvent, s
     dist = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
     moveType = PlayerGetCopyableMovement();
 
-    if (objectEvent->invisible && dist >= 1)
+    if (objectEvent->invisible)
     {
-        if (dist > 1 || dist == 0)
+        if (dist == 0)
+            return FALSE;
+        if (dist == 1 && MetatileBehavior_IsDoor(MapGridGetMetatileBehaviorAt(objectEvent->currentCoords.x, objectEvent->currentCoords.y)))
+            return FALSE;
+        if (dist > 1)
             MoveObjectEventToMapCoords(objectEvent, playerObj->previousCoords.x, playerObj->previousCoords.y);
         ClearObjectEventMovement(objectEvent, sprite);
         ObjectEventSetSingleMovement(objectEvent, sprite, MOVEMENT_ACTION_EXIT_POKEBALL);
