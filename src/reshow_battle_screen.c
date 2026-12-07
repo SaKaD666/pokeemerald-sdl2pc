@@ -246,7 +246,7 @@ static void CreateBattlerSprite(u8 battler)
         {
             SetMultiuseSpriteTemplateToTrainerBack(TRAINER_BACK_PIC_WALLY, GetBattlerPosition(0));
             gBattlerSpriteIds[battler] = CreateSprite(&gMultiuseSpriteTemplate, 0x50,
-                                                (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size) * 4 + 80,
+                                                (8 - gTrainerBackPicCoords[TRAINER_BACK_PIC_WALLY].size) * 4 + 80 + BATTLE_PLAYER_MON_Y_SHIFT,
                                                  GetBattlerSpriteSubpriority(0));
             SetSpritePaletteHandle(&gSprites[gBattlerSpriteIds[battler]], battler);
             gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
