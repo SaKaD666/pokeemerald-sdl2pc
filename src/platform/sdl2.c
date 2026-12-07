@@ -443,7 +443,7 @@ int main(int argc, char **argv)
                 uint64_t tVb1 = SDL_GetPerformanceCounter();
                 fVBlank += (double)(tVb1 - tVb0) * perfFreqInvMs;
 #endif
-                if (!isGameStepDrawn)
+                if (accumulator < fixedTimestep * 2.0)
                 {
                     VDraw();
 #ifdef PERF_PROFILE_LOG
