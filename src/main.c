@@ -442,6 +442,7 @@ void DoSoftReset(void)
 void PortableSoftReset(void)
 {
     REG_IME = 1;
+    SiiRtcUnprotect();
     m4aSoundVSyncOn();
     m4aSoundInit();
     InitMapMusic();
