@@ -47,13 +47,6 @@ case "$BITS" in
         ;;
 esac
 
-TILE_RENDERER="${TILE_RENDERER:-RENDERER_LARGE_DRAW}"
-if [[ "$TILE_RENDERER" != RENDERER_LARGE_DRAW ]]; then
-    printf 'Unsupported TILE_RENDERER: %s. Only RENDERER_LARGE_DRAW is supported.\n' \
-        "$TILE_RENDERER" >&2
-    exit 2
-fi
-
 JOBS="${JOBS:-}"
 if [[ -z "$JOBS" ]]; then
     if command -v nproc >/dev/null 2>&1; then
@@ -126,8 +119,8 @@ cache_fingerprint() {
     local target_os="$2"
     {
         printf 'target=linux\nwidth=%s\ntarget_os=%s\n' "$width" "$target_os"
-        printf 'renderer=%s\nDINFO=%s\nPERF_LOG=%s\nLTO=%s\nO_LEVEL=%s\n' \
-            "$TILE_RENDERER" "${DINFO:-0}" "${PERF_LOG:-0}" "${LTO:-0}" "${O_LEVEL:-2}"
+        printf 'renderer=vulkan\nDINFO=%s\nPERF_LOG=%s\nLTO=%s\nO_LEVEL=%s\n' \
+            "${DINFO:-0}" "${PERF_LOG:-0}" "${LTO:-0}" "${O_LEVEL:-2}"
         printf 'CFLAGS=%s\nCPPFLAGS=%s\nASFLAGS=%s\nLDFLAGS=%s\n' \
             "${CFLAGS:-}" "${CPPFLAGS:-}" "${ASFLAGS:-}" "${LDFLAGS:-}"
 
@@ -152,7 +145,7 @@ build_linux() {
     local is64bit="$1"
     local width="$2"
     local target_os=LINUX
-    local renderer="$TILE_RENDERER"
+    local renderer="vulkan"
     local dinfo="${DINFO:-0}"
     local perf_log="${PERF_LOG:-0}"
     local mode=release
@@ -185,7 +178,7 @@ build_linux() {
     mkdir -p "$object_dir"
     printf '%s\n' "$fingerprint" > "$config_stamp"
 
-    if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" \
+    if ! make -j"$JOBS" "IS64BIT=$is64bit" "DINFO=$dinfo" \
         "PERF_LOG=$perf_log" "LTO=${LTO:-0}" "FILE_NAME=$EXECUTABLE_NAME" "LIBRASHADER_DIR=$LIBRASHADER_DIR" linux; then
         rm -f -- "$executable"
         return 1

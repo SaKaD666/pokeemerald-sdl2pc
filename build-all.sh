@@ -41,13 +41,6 @@ if (($# > 1)); then
     exit 2
 fi
 
-TILE_RENDERER="${TILE_RENDERER:-RENDERER_LARGE_DRAW}"
-if [[ "$TILE_RENDERER" != RENDERER_LARGE_DRAW ]]; then
-    printf 'Unsupported TILE_RENDERER: %s. Only RENDERER_LARGE_DRAW is supported.\n' \
-        "$TILE_RENDERER" >&2
-    exit 2
-fi
-
 JOBS="${JOBS:-}"
 if [[ -z "$JOBS" ]]; then
     if command -v nproc >/dev/null 2>&1; then
@@ -290,8 +283,8 @@ cache_fingerprint() {
 
     {
         printf 'target=%s\nwidth=%s\ntarget_os=%s\n' "$target" "$width" "$target_os"
-        printf 'renderer=%s\nDINFO=%s\nLTO=%s\nO_LEVEL=%s\n' \
-            "$TILE_RENDERER" "${DINFO:-0}" "${LTO:-0}" "${O_LEVEL:-2}"
+        printf 'renderer=vulkan\nDINFO=%s\nLTO=%s\nO_LEVEL=%s\n' \
+            "${DINFO:-0}" "${LTO:-0}" "${O_LEVEL:-2}"
         printf 'CFLAGS=%s\nCPPFLAGS=%s\nASFLAGS=%s\nLDFLAGS=%s\n' \
             "${CFLAGS:-}" "${CPPFLAGS:-}" "${ASFLAGS:-}" "${LDFLAGS:-}"
 
@@ -325,7 +318,7 @@ build_one() {
     local is64bit="$2"
     local width="$3"
     local target_os=LINUX
-    local renderer="$TILE_RENDERER"
+    local renderer="vulkan"
     local dinfo="${DINFO:-0}"
     local mode=release
     local executable="$ROOT_DIR/${EXECUTABLE_NAME}$width"
@@ -356,7 +349,7 @@ build_one() {
     mkdir -p "$object_dir"
     printf '%s\n' "$fingerprint" > "$config_stamp"
 
-    if ! make -j"$JOBS" "IS64BIT=$is64bit" "TILE_RENDERER=$renderer" "DINFO=$dinfo" "LTO=${LTO:-0}" \
+    if ! make -j"$JOBS" "IS64BIT=$is64bit" "DINFO=$dinfo" "LTO=${LTO:-0}" \
         "SDL2_DIR=$SDL2_DIR" "VULKAN_DIR=$VULKAN_DIR" "LIBRASHADER_DIR=$LIBRASHADER_DIR" "$target"; then
         rm -f -- "$executable"
         return 1

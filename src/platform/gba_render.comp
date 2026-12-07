@@ -37,6 +37,13 @@ struct ScanlineState
     uint pad1;
 };
 
+layout(push_constant) uniform PpuOffsets {
+    uint charBaseStride;
+    uint screenBaseStride;
+    uint objVram0Base;
+    uint bgVramExtBase;
+} pc;
+
 layout(std430, binding = 0) readonly buffer VramBuffer { uint vram[]; };
 layout(std430, binding = 1) readonly buffer PlttBuffer { uint pltt[]; };
 layout(std430, binding = 2) readonly buffer OamBuffer { uint oam[]; };
@@ -127,6 +134,12 @@ uint ReadPlttU16(uint addr)
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
 }
 
+uint ReadBgMapU8(uint addr)   { return ReadVramU8(addr); }
+uint ReadBgMapU16(uint addr)  { return ReadVramU16(addr); }
+uint ReadBgTileU8(uint addr)  { return ReadVramU8(addr); }
+uint ReadObjTileU8(uint addr) { return ReadVramU8(addr); }
+uint ReadPaletteU16(uint addr) { return ReadPlttU16(addr); }
+
 vec4 UnpackRgb555(uint color)
 {
     const float inv31 = 1.0 / 31.0;
@@ -147,8 +160,8 @@ void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
 
 bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
 {
-    uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
-    uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
+    uint charBase = ((cnt >> 2) & 3u) * pc.charBaseStride;
+    uint screenBase = ((cnt >> 8) & 0x1Fu) * pc.screenBaseStride;
     bool is8bpp = ((cnt >> 7) & 1u) != 0u;
     uint sizeMode = (cnt >> 14) & 3u;
     uint mapW = (sizeMode == 1u || sizeMode == 3u) ? 64u : 32u;
@@ -168,7 +181,7 @@ bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
     bool vFlip = (entry & (1u << 11)) != 0u;
     uint palNum = (entry >> 12) & 0xFu;
     uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
-    uint tileBase = ((banks & 1u) != 0u) ? (0x20000u + charBase) : charBase;
+    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : charBase;
 
     uint tx = hFlip ? (7u - (xx & 7u)) : (xx & 7u);
     uint ty = vFlip ? (7u - (yy & 7u)) : (yy & 7u);
@@ -187,7 +200,7 @@ bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
                 byteVal = ReadFieldSecU8(4096u + (secSlot - 1u) * 16384u + (tileNum - 512u) * 32u + ty * 4u + (tx >> 1));
             else if (bg == 0 && ((cnt >> 8) & 0x1Fu) == 30u && ((cnt >> 2) & 3u) == 2u
                   && (scanlines[sy].viewFlags & 4u) != 0u)
-                byteVal = ReadFieldUiU8(tileLoc - 0x4000u + ty * 4u + (tx >> 1));
+                byteVal = ReadFieldUiU8(tileLoc - pc.charBaseStride + ty * 4u + (tx >> 1));
             else
                 byteVal = ReadVramU8(tileBase + tileLoc + ty * 4u + (tx >> 1));
         }
@@ -226,8 +239,8 @@ bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
 
 bool SampleBgAffine(int bg, int sy, int x, int y, uint cnt, out uint outColor)
 {
-    uint charBase = ((cnt >> 2) & 3u) * 0x4000u;
-    uint screenBase = ((cnt >> 8) & 0x1Fu) * 0x800u;
+    uint charBase = ((cnt >> 2) & 3u) * pc.charBaseStride;
+    uint screenBase = ((cnt >> 8) & 0x1Fu) * pc.screenBaseStride;
     uint sizeMode = (cnt >> 14) & 3u;
     int size = 128 << int(sizeMode);
     bool wrap = ((cnt >> 13) & 1u) != 0u;
@@ -255,7 +268,7 @@ bool SampleBgAffine(int bg, int sy, int x, int y, uint cnt, out uint outColor)
     uint entry = uint((px >> 3) + ((py >> 3) << yshift));
     uint tileNum = ReadVramU8(screenBase + entry);
     uint banks = (entry < 4096u) ? ReadPackedBank(bg, entry) : 0u;
-    uint tileBase = ((banks & 1u) != 0u) ? (0x20000u + charBase) : charBase;
+    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : charBase;
     uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
     uint addr = tileBase + tileNum * 64u + uint(py & 7) * 8u + uint(px & 7);
     uint pix = ReadVramU8(addr);
@@ -345,7 +358,7 @@ int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond, bool 
             uint c;
             if (!is8bpp)
             {
-                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint addr = pc.objVram0Base + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
                 uint b = ReadVramU8(addr);
                 uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
                 if (pix == 0u)
@@ -355,7 +368,7 @@ int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond, bool 
             }
             else
             {
-                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                uint addr = pc.objVram0Base + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
                 uint pix = ReadVramU8(addr);
                 if (pix == 0u)
                     continue;
@@ -485,7 +498,7 @@ bool SampleObjWinAt(int sy, int x, int y, uint dispcnt)
             uint curTile = tileNum + (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
             if (!is8bpp)
             {
-                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint addr = pc.objVram0Base + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
                 uint b = ReadVramU8(addr);
                 uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
                 if (pix != 0u)
@@ -493,7 +506,7 @@ bool SampleObjWinAt(int sy, int x, int y, uint dispcnt)
             }
             else
             {
-                uint addr = 0x10000u + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                uint addr = pc.objVram0Base + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
                 if (ReadVramU8(addr) != 0u)
                     return true;
             }
