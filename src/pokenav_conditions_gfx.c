@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "bg.h"
 #include "window.h"
 #include "pokenav.h"
@@ -209,7 +214,15 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG3);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(11, 4));
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 733));
+            if (asset != NULL)
+                LoadBgTiles(3, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 733)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(3, gPokenavCondition_Gfx, 0, 0, 0);
+#endif
         return LT_INC_AND_PAUSE;
     case 2:
         if (FreeTempTileDataBuffersIfPossible())
@@ -227,7 +240,15 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
             CopyToBgTilemapBufferRect(3, gPokenavOptions_Tilemap, 0, 5, 9, 4);
 
         CopyBgTilemapBufferToVram(3);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 734));
+            if (bpeePal != NULL)
+                CopyPaletteIntoBufferUnfaded(bpeePal->unfaded, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        }
+#else
         CopyPaletteIntoBufferUnfaded(gPokenavCondition_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         CopyPaletteIntoBufferUnfaded(gConditionText_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         menu->monTransitionX = -80;
         return LT_INC_AND_PAUSE;

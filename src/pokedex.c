@@ -3,6 +3,7 @@
 #include "battle.h"
 #include "battle_main.h"
 #ifdef PLATFORM_SDL2
+#include "platform/ppu_palette.h"
 #include "platform/rom_assets_bpee.h"
 #endif
 #include "bg.h"
@@ -800,13 +801,21 @@ static const struct SpriteTemplate sDexListStartMenuCursorSpriteTemplate =
 
 static const struct CompressedSpriteSheet sInterfaceSpriteSheet[] =
 {
+#ifdef REQUIRE_BPEE_ROM
+    {NULL, 0x2000, TAG_DEX_INTERFACE},
+#else
     {gPokedexInterface_Gfx, 0x2000, TAG_DEX_INTERFACE},
+#endif
     {0}
 };
 
 static const struct SpritePalette sInterfaceSpritePalette[] =
 {
+#ifdef REQUIRE_BPEE_ROM
+    {NULL, TAG_DEX_INTERFACE},
+#else
     {gPokedexBgHoenn_Pal, TAG_DEX_INTERFACE},
+#endif
     {0}
 };
 
@@ -2398,11 +2407,35 @@ static bool8 LoadPokedexListPage(u8 page)
 static void LoadPokedexBgPalette(bool8 isSearchResults)
 {
     if (isSearchResults == TRUE)
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 725));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+        }
+#else
         LoadPalette(gPokedexSearchResults_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+#endif
     else if (!IsNationalPokedexEnabled())
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 708));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+        }
+#else
         LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+#endif
     else
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 709));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+        }
+#else
         LoadPalette(gPokedexBgNational_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+#endif
     LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 }
 
@@ -4550,11 +4583,27 @@ static void Task_HandleCaughtMonPageInput(u8 taskId)
     // Flicker caught screen color
     else if (++gTasks[taskId].tPalTimer & 16)
     {
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 708));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded + 1, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+        }
+#else
         LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#endif
     }
     else
     {
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 708));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded + 49, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+        }
+#else
         LoadPalette(gPokedexBgHoenn_Pal + 49, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#endif
     }
 }
 
@@ -5421,9 +5470,25 @@ static void Task_LoadSearchMenu(u8 taskId)
             InitWindows(sSearchMenu_WindowTemplate);
             DeactivateAllTextPrinters();
             PutWindowTilemap(0);
+#ifdef REQUIRE_BPEE_ROM
+            {
+                const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 724));
+                if (asset != NULL)
+                    LoadBgTiles(3, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 724)), asset->sizeBytes, 0);
+            }
+#else
             DecompressAndLoadBgGfxUsingHeap(3, gPokedexSearchMenu_Gfx, 0, 0, 0);
+#endif
             LoadPokedexSearchMenuBgTilemap_SDL2(!IsNationalPokedexEnabled() ? gPokedexSearchMenuHoenn_Tilemap : gPokedexSearchMenuNational_Tilemap);
+#ifdef REQUIRE_BPEE_ROM
+            {
+                const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 723));
+                if (bpeePal != NULL)
+                    LoadPalette(bpeePal->unfaded + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
+            }
+#else
             LoadPalette(gPokedexSearchMenu_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
+#endif
             gMain.state = 1;
         }
         break;

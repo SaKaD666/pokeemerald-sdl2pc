@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "decompress.h"
 #include "dynamic_placeholder_text_util.h"
 #include "graphics.h"
@@ -570,11 +575,27 @@ static u32 LoopedTask_OpenRibbonsSummaryMenu(s32 state)
     {
     case 0:
         InitBgTemplates(sBgTemplates, ARRAY_COUNT(sBgTemplates));
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 811));
+            if (asset != NULL)
+                LoadBgTiles(2, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 811)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(2, gPokenavRibbonsSummaryBg_Gfx, 0, 0, 0);
+#endif
         SetBgTilemapBuffer(2, menu->tilemapBuffers[0]);
         CopyToBgTilemapBuffer(2, gPokenavRibbonsSummaryBg_Tilemap, 0, 0);
         FillBgTilemapBufferRect_Palette0(2, 0x1008, 32, 0, 8, 20);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 812));
+            if (bpeePal != NULL)
+                CopyPaletteIntoBufferUnfaded(bpeePal->unfaded, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        }
+#else
         CopyPaletteIntoBufferUnfaded(gPokenavRibbonsSummaryBg_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         CopyBgTilemapBufferToVram(2);
         return LT_INC_AND_PAUSE;
     case 1:

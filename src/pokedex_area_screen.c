@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "bg.h"
 #include "event_data.h"
 #include "gpu_regs.h"
@@ -181,7 +186,11 @@ static const u8 sAreaMarkerTiles[] = INCGFX_U8("graphics/pokedex/area_marker.png
 
 static const struct SpritePalette sAreaUnknownSpritePalette =
 {
+#ifdef REQUIRE_BPEE_ROM
+    .data = NULL, .tag = TAG_AREA_UNKNOWN
+#else
     .data = gPokedexAreaScreenAreaUnknown_Pal, .tag = TAG_AREA_UNKNOWN
+#endif
 };
 
 static const struct OamData sAreaUnknownOamData =
@@ -764,7 +773,21 @@ static void LoadAreaUnknownGraphics(void)
         .size = sizeof(sPokedexAreaScreen->areaUnknownGraphicsBuffer),
         .tag = TAG_AREA_UNKNOWN,
     };
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 706));
+        if (asset != NULL)
+            memcpy(sPokedexAreaScreen->areaUnknownGraphicsBuffer, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 706)), asset->sizeBytes);
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 707));
+        if (bpeePal != NULL)
+        {
+            struct SpritePalette pal = { bpeePal->unfaded, TAG_AREA_UNKNOWN };
+            LoadSpritePalette(&pal);
+        }
+    }
+#else
     LZ77UnCompWram(gPokedexAreaScreenAreaUnknown_Gfx, sPokedexAreaScreen->areaUnknownGraphicsBuffer);
+#endif
     LoadSpriteSheet(&spriteSheet);
     LoadSpritePalette(&sAreaUnknownSpritePalette);
 }

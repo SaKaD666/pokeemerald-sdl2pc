@@ -1,6 +1,7 @@
 #include "global.h"
 #include "pokenav.h"
 #ifdef PLATFORM_SDL2
+#include "platform/ppu_palette.h"
 #include "platform/rom_assets_bpee.h"
 #endif
 #include "constants/songs.h"
@@ -108,6 +109,12 @@ static const u8 sHelpBarTextColors[3] =
     TEXT_COLOR_RED, TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY
 };
 
+#ifdef REQUIRE_BPEE_ROM
+#define POKENAV_LH_DATA(sym) NULL
+#else
+#define POKENAV_LH_DATA(sym) (sym)
+#endif
+
 static const struct CompressedSpriteSheet sSpinningPokenavSpriteSheet[] =
 {
     {
@@ -128,7 +135,7 @@ static const struct SpritePalette sSpinningNavgearPalettes[] =
 
 static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
 {
-    .data = gPokenavLeftHeaderHoennMap_Gfx, // Hoenn map is the first of the headers listed
+    .data = POKENAV_LH_DATA(gPokenavLeftHeaderHoennMap_Gfx), // Hoenn map is the first of the headers listed
     .size = 0xC00,
     .tag = 2
 };
@@ -136,32 +143,32 @@ static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
 static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
 {
     [POKENAV_GFX_MAIN_MENU] = {
-        .data = gPokenavLeftHeaderMainMenu_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderMainMenu_Gfx),
         .size = 0x20,
         .tag = 3
     },
     [POKENAV_GFX_CONDITION_MENU] = {
-        .data = gPokenavLeftHeaderCondition_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderCondition_Gfx),
         .size = 0x20,
         .tag = 1
     },
     [POKENAV_GFX_RIBBONS_MENU] = {
-        .data = gPokenavLeftHeaderRibbons_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderRibbons_Gfx),
         .size = 0x20,
         .tag = 2
     },
     [POKENAV_GFX_MATCH_CALL_MENU] = {
-        .data = gPokenavLeftHeaderMatchCall_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderMatchCall_Gfx),
         .size = 0x20,
         .tag = 4
     },
     [POKENAV_GFX_MAP_MENU_ZOOMED_OUT] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderHoennMap_Gfx),
         .size = 0x20,
         .tag = 0
     },
     [POKENAV_GFX_MAP_MENU_ZOOMED_IN] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderHoennMap_Gfx),
         .size = 0x40,
         .tag = 0
     }
@@ -170,31 +177,31 @@ static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
 static const struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[] =
 {
     [POKENAV_GFX_PARTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderParty_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderParty_Gfx),
         .tag = 1
     },
     [POKENAV_GFX_SEARCH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSearch_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderSearch_Gfx),
         .tag = 1
     },
     [POKENAV_GFX_COOL_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCool_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderCool_Gfx),
         .tag = 4
     },
     [POKENAV_GFX_BEAUTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderBeauty_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderBeauty_Gfx),
         .tag = 1
     },
     [POKENAV_GFX_CUTE_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCute_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderCute_Gfx),
         .tag = 2
     },
     [POKENAV_GFX_SMART_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSmart_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderSmart_Gfx),
         .tag = 0
     },
     [POKENAV_GFX_TOUGH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderTough_Gfx,
+        .data = POKENAV_LH_DATA(gPokenavLeftHeaderTough_Gfx),
         .tag = 0
     }
 };
@@ -412,7 +419,15 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         SetBgTilemapBuffer(0, menu->tilemapBuffer);
         LZDecompressWram(gPokenavHeader_Tilemap, menu->tilemapBuffer);
         ExpandPokenavHeaderTilemap((u16 *)menu->tilemapBuffer);
+        #ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 748));
+            if (bpeePal != NULL)
+                CopyPaletteIntoBufferUnfaded(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        }
+#else
         CopyPaletteIntoBufferUnfaded(gPokenavHeader_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#endif
         CopyBgTilemapBufferToVram(0);
         return LT_INC_AND_PAUSE;
     case 2:
@@ -752,7 +767,15 @@ static void LoadLeftHeaderGfxForMenu(u32 menuGfxId)
     menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
     tag = sMenuLeftHeaderSpriteSheets[menuGfxId].tag;
     size = GetDecompressedDataSize(sMenuLeftHeaderSpriteSheets[menuGfxId].data);
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 757));
+        if (bpeePal != NULL)
+            LoadPalette(&bpeePal->unfaded[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
+    }
+#else
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
+#endif
     LZ77UnCompWram(sMenuLeftHeaderSpriteSheets[menuGfxId].data, gDecompressionBuffer);
     RequestDma3Copy(gDecompressionBuffer, (void *)OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP, size, 1);
     SetSpriteSheetTileOffset(menu->leftHeaderSprites[1], sMenuLeftHeaderSpriteSheets[menuGfxId].size);
@@ -773,7 +796,15 @@ static void LoadLeftHeaderGfxForSubMenu(u32 menuGfxId)
 
     tag = sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].tag;
     size = GetDecompressedDataSize(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data);
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 757));
+        if (bpeePal != NULL)
+            LoadPalette(&bpeePal->unfaded[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
+    }
+#else
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
+#endif
     LZ77UnCompWram(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data, &gDecompressionBuffer[0x1000]);
     RequestDma3Copy(&gDecompressionBuffer[0x1000], (void *)OBJ_VRAM0 + 0x800 + tileStart * TILE_SIZE_4BPP, size, 1);
 }

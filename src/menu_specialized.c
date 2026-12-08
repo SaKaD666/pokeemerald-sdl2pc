@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "malloc.h"
 #include "battle_main.h"
 #include "contest_effect.h"
@@ -1204,16 +1209,34 @@ void LoadConditionSelectionIcons(struct SpriteSheet *sheets, struct SpriteTempla
     {
         {sConditionPokeball_Gfx, 0x100, TAG_CONDITION_BALL},
         {sConditionPokeballPlaceholder_Gfx, 0x20, TAG_CONDITION_BALL_PLACEHOLDER},
+#ifdef REQUIRE_BPEE_ROM
+        {NULL, 0x100, TAG_CONDITION_CANCEL},
+#else
         {gPokenavConditionCancel_Gfx, 0x100, TAG_CONDITION_CANCEL},
+#endif
         {},
     };
 
     struct SpritePalette dataPals[] =
     {
+#ifdef REQUIRE_BPEE_ROM
+        {NULL, TAG_CONDITION_BALL},
+        {NULL, TAG_CONDITION_CANCEL},
+#else
         {gPokenavConditionCancel_Pal, TAG_CONDITION_BALL},
         {gPokenavConditionCancel_Pal + 16, TAG_CONDITION_CANCEL},
+#endif
         {},
     };
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 732));
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 731));
+        dataSheets[2].data = bpeeTiles;
+        dataPals[0].data = bpeePal ? bpeePal->unfaded : NULL;
+        dataPals[1].data = bpeePal ? bpeePal->unfaded + 16 : NULL;
+    }
+#endif
 
     // Tag is overwritten for the other selection icons
     struct SpriteTemplate dataTemplate =

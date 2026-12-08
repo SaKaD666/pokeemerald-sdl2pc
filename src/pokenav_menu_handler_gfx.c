@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "malloc.h"
 #include "decompress.h"
 #include "bg.h"
@@ -150,6 +155,7 @@ static const LoopedTask sMenuHandlerLoopTaskFuncs[] =
     [POKENAV_MENU_FUNC_OPEN_FEATURE]          = LoopedTask_OpenPokenavFeature
 };
 
+#ifndef REQUIRE_BPEE_ROM
 static const struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[] =
 {
     {
@@ -174,6 +180,7 @@ static const struct SpritePalette sPokenavOptionsSpritePalettes[] =
     {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
     {}
 };
+#endif
 
 // Tile number, palette tag offset
 static const u16 sOptionsLabelGfx_RegionMap[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
@@ -479,11 +486,27 @@ static u32 LoopedTask_OpenMenu(s32 state)
     {
     case 0:
         InitBgTemplates(sPokenavMainMenuBgTemplates, ARRAY_COUNT(sPokenavMainMenuBgTemplates));
+        #ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 777));
+            if (asset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 777)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(1, gPokenavMessageBox_Gfx, 0, 0, 0);
+#endif
         SetBgTilemapBuffer(1, gfx->bg1TilemapBuffer);
         ExpandPokenavMessageBoxTilemap((u16 *)gfx->bg1TilemapBuffer);
         CopyBgTilemapBufferToVram(1);
+        #ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 778));
+            if (bpeePal != NULL)
+                CopyPaletteIntoBufferUnfaded(bpeePal->unfaded, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        }
+#else
         CopyPaletteIntoBufferUnfaded(gPokenavMessageBox_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         ChangeBgX(1, 0, BG_COORD_SET);
         ChangeBgY(1, 0, BG_COORD_SET);
         ChangeBgX(2, 0, BG_COORD_SET);
@@ -827,9 +850,33 @@ static void LoadPokenavOptionPalettes(void)
         extern void PokenavMainMenu_EnsureSpinningIconTiles(void);
         PokenavMainMenu_EnsureSpinningIconTiles();
     }
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 781));
+        if (asset != NULL)
+        {
+            struct SpriteSheet s = { PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 781)), 0x1000, PALTAG_OPTIONS_DEFAULT };
+            LoadSpriteSheet(&s);
+        }
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 782));
+        if (bpeePal != NULL)
+        {
+            const struct SpritePalette pals[] = {
+                { &bpeePal->unfaded[0x00], PALTAG_OPTIONS_DEFAULT },
+                { &bpeePal->unfaded[0x10], PALTAG_OPTIONS_BLUE },
+                { &bpeePal->unfaded[0x20], PALTAG_OPTIONS_PINK },
+                { &bpeePal->unfaded[0x30], PALTAG_OPTIONS_BEIGE },
+                { &bpeePal->unfaded[0x40], PALTAG_OPTIONS_RED },
+                { NULL }
+            };
+            Pokenav_AllocAndLoadPalettes(pals);
+        }
+    }
+#else
     for (i = 0; i < ARRAY_COUNT(sPokenavOptionsSpriteSheets); i++)
         LoadCompressedSpriteSheet(&sPokenavOptionsSpriteSheets[i]);
     Pokenav_AllocAndLoadPalettes(sPokenavOptionsSpritePalettes);
+#endif
 }
 
 static void FreeAndDestroyMainMenuSprites(void)
