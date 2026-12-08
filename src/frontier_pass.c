@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "platform/framedraw.h"
 #include "gpu_regs.h"
 #include "main.h"
@@ -366,7 +371,11 @@ static const struct CompressedSpriteSheet sCursorSpriteSheets[] =
 {
     {sCursor_Gfx, 0x100, TAG_CURSOR},
     {sMapCursor_Gfx, 0x400, TAG_MAP_INDICATOR},
+#ifdef REQUIRE_BPEE_ROM
+    {NULL, 0x380, TAG_MEDAL_SILVER},
+#else
     {gFrontierPassMedals_Gfx, 0x380, TAG_MEDAL_SILVER},
+#endif
 };
 
 static const struct CompressedSpriteSheet sHeadsSpriteSheet[] =
@@ -377,10 +386,17 @@ static const struct CompressedSpriteSheet sHeadsSpriteSheet[] =
 
 static const struct SpritePalette sSpritePalettes[] =
 {
+#ifdef REQUIRE_BPEE_ROM
+    {NULL, TAG_CURSOR},
+    {NULL, TAG_MAP_INDICATOR},
+    {NULL, TAG_MEDAL_SILVER},
+    {NULL, TAG_MEDAL_GOLD},
+#else
     {gFrontierPassCursor_Pal,       TAG_CURSOR},
     {gFrontierPassMapCursor_Pal,    TAG_MAP_INDICATOR},
     {gFrontierPassMedalsSilver_Pal, TAG_MEDAL_SILVER},
     {gFrontierPassMedalsGold_Pal,   TAG_MEDAL_GOLD},
+#endif
     {sMaleHead_Pal,                 TAG_HEAD_MALE},
     {sFemaleHead_Pal,               TAG_HEAD_FEMALE},
     {}
@@ -777,8 +793,19 @@ static bool32 InitFrontierPass(void)
         sPassGfx->mapAndCardZoomTilemap = malloc_and_decompress(sMapAndCard_Zooming_Tilemap, &sizeOut);
         sPassGfx->mapAndCardTilemap = malloc_and_decompress(sMapAndCard_ZoomedOut_Tilemap, &sizeOut);
         sPassGfx->battleRecordTilemap = malloc_and_decompress(sBattleRecord_Tilemap, &sizeOut);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *bgAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1206));
+            const struct PpuStaticAsset *mapAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1211));
+            if (bgAsset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1206)), bgAsset->sizeBytes, 0);
+            if (mapAsset != NULL)
+                LoadBgTiles(2, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1211)), mapAsset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(1, gFrontierPassBg_Gfx, 0, 0, 0);
         DecompressAndCopyTileDataToVram(2, gFrontierPassMapAndCard_Gfx, 0, 0, 0);
+#endif
         break;
     case 7:
         if (FreeTempTileDataBuffersIfPossible())
@@ -791,8 +818,19 @@ static bool32 InitFrontierPass(void)
         CopyBgTilemapBufferToVram(2);
         break;
     case 8:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1207));
+            if (bpeePal != NULL)
+            {
+                LoadPalette(bpeePal->unfaded, 0, 8 * PLTT_SIZE_4BPP);
+                LoadPalette(&bpeePal->unfaded[(1 + sPassData->trainerStars) * 16], BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+            }
+        }
+#else
         LoadPalette(gFrontierPassBg_Pal, 0, NUM_BG_PAL_SLOTS * PLTT_SIZE_4BPP);
         LoadPalette(gFrontierPassBg_Pal[1 + sPassData->trainerStars], BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         LoadPalette(GetTextWindowPalette(0), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         DrawFrontierPassBg();
         UpdateAreaHighlight(sPassData->cursorArea, sPassData->previousCursorArea);
@@ -1441,7 +1479,15 @@ static bool32 InitFrontierMap(void)
     case 5:
         if (FreeTempTileDataBuffersIfPossible())
             return FALSE;
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1207));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
+        }
+#else
         LoadPalette(gFrontierPassBg_Pal, BG_PLTT_ID(0), NUM_BG_PAL_SLOTS * PLTT_SIZE_4BPP);
+#endif
         LoadPalette(GetTextWindowPalette(0), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         CopyToBgTilemapBuffer(2, sMapScreen_Tilemap, 0, 0);
         CopyBgTilemapBufferToVram(2);

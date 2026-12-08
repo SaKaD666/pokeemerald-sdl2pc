@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "platform/framedraw.h"
 #include "battle_dome.h"
 #include "battle.h"
@@ -907,14 +912,22 @@ static const struct ScanlineEffectParams sTourneyTreeScanlineEffectParams =
 
 static const struct CompressedSpriteSheet sTourneyTreeButtonsSpriteSheet[] =
 {
+#ifdef REQUIRE_BPEE_ROM
+    {.data = NULL, .size = 0x0600, .tag = TAG_BUTTONS},
+#else
     {.data = gDomeTourneyTreeButtons_Gfx, .size = 0x0600, .tag = TAG_BUTTONS},
+#endif
     {},
 };
 
 // Unused
 static const struct CompressedSpritePalette sTourneyTreeButtonsSpritePal[] =
 {
+#ifdef REQUIRE_BPEE_ROM
+    {.data = NULL, .tag = TAG_BUTTONS},
+#else
     {.data = gDomeTourneyTreeButtons_Pal, .tag = TAG_BUTTONS},
+#endif
     {},
 };
 
@@ -3103,15 +3116,42 @@ static void Task_ShowTourneyInfoCard(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 2:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1201));
+            if (asset != NULL)
+                LoadBgTiles(2, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1201)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndLoadBgGfxUsingHeap(2, gDomeTourneyInfoCard_Gfx, 0x2000, 0, 0);
+#endif
         DecompressAndLoadBgGfxUsingHeap(2, gDomeTourneyInfoCard_Tilemap, 0x2000, 0, 1);
         DecompressAndLoadBgGfxUsingHeap(3, gDomeTourneyInfoCardBg_Tilemap, 0x800, 0, 1);
         LoadCompressedSpriteSheet(sTourneyTreeButtonsSpriteSheet);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *treePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1205));
+            const struct PpuPaletteSlot *btnPal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1199));
+            if (treePal != NULL)
+                LoadPalette(treePal->unfaded, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+            if (btnPal != NULL)
+                LoadPalette(btnPal->unfaded, OBJ_PLTT_OFFSET, OBJ_PLTT_SIZE);
+        }
+#else
         LoadCompressedPalette(gDomeTourneyTree_Pal, BG_PLTT_OFFSET, BG_PLTT_SIZE);
         LoadCompressedPalette(gDomeTourneyTreeButtons_Pal, OBJ_PLTT_OFFSET, OBJ_PLTT_SIZE);
+#endif
         LoadCompressedPalette(gBattleWindowTextPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         if (mode == INFOCARD_MATCH)
+#ifdef REQUIRE_BPEE_ROM
+            {
+                const struct PpuPaletteSlot *mcPal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1203));
+                if (mcPal != NULL)
+                    LoadPalette(mcPal->unfaded, BG_PLTT_ID(5), PLTT_SIZE_4BPP);
+            }
+#else
             LoadCompressedPalette(gDomeTourneyMatchCardBg_Pal, BG_PLTT_ID(5), PLTT_SIZE_4BPP); // Changes the moving info card bg to orange when in match card mode
+#endif
         CpuFill32(0, gPlttBufferFaded, PLTT_SIZE);
         ShowBg(0);
         ShowBg(1);
@@ -5388,12 +5428,34 @@ static void Task_ShowTourneyTree(u8 taskId)
         LZDecompressWram(gDomeTourneyTree_Tilemap, sTilemapBuffer);
         SetBgTilemapBuffer(1, sTilemapBuffer);
         CopyBgTilemapBufferToVram(1);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *treeAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1204));
+            const struct PpuStaticAsset *lineAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1202));
+            if (treeAsset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1204)), treeAsset->sizeBytes, 0);
+            if (lineAsset != NULL)
+                LoadBgTiles(2, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1202)), lineAsset->sizeBytes, 0);
+        }
+#else
         DecompressAndLoadBgGfxUsingHeap(1, gDomeTourneyTree_Gfx, 0x2000, 0, 0);
         DecompressAndLoadBgGfxUsingHeap(2, gDomeTourneyLine_Gfx, 0x2000, 0, 0);
+#endif
         DecompressAndLoadBgGfxUsingHeap(2, gDomeTourneyLineDown_Tilemap, 0, 0, 1);
         DecompressAndLoadBgGfxUsingHeap(3, gDomeTourneyLineUp_Tilemap, 0, 0, 1);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *treePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1205));
+            const struct PpuPaletteSlot *btnPal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1199));
+            if (treePal != NULL)
+                LoadPalette(treePal->unfaded, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+            if (btnPal != NULL)
+                LoadPalette(btnPal->unfaded, OBJ_PLTT_OFFSET, OBJ_PLTT_SIZE);
+        }
+#else
         LoadCompressedPalette(gDomeTourneyTree_Pal, BG_PLTT_OFFSET, BG_PLTT_SIZE);
         LoadCompressedPalette(gDomeTourneyTreeButtons_Pal, OBJ_PLTT_OFFSET, OBJ_PLTT_SIZE);
+#endif
         LoadCompressedPalette(gBattleWindowTextPalette, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         CpuFill32(0, gPlttBufferFaded, PLTT_SIZE);
         ShowBg(0);
