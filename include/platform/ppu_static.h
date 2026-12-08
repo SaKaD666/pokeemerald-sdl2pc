@@ -7,7 +7,7 @@ typedef u32 PpuAssetHandle;
 
 #define PPU_ASSET_INVALID 0u
 #define PPU_STATIC_TAG_NONE 0xFFFFu
-#define PPU_STATIC_MAX_ASSETS 4096u
+#define PPU_STATIC_MAX_ASSETS 8192u
 #define PPU_STATIC_POOL_BYTES (16u * 1024u * 1024u)
 
 enum PpuAssetType

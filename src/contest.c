@@ -10,6 +10,21 @@
 #include "data.h"
 #include "decompress.h"
 #include "graphics.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+
+static void LoadContestInterfaceGfxOrFallback(void)
+{
+    PpuAssetHandle handle = RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1024);
+    const struct PpuStaticAsset *asset = PpuStatic_Get(handle);
+    const u8 *data = PpuStatic_GetData(handle);
+
+    if (asset != NULL && data != NULL)
+        CpuCopy16(data, (void *)VRAM, asset->sizeBytes);
+    else
+        LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
+}
+#endif
 #include "link.h"
 #include "m4a.h"
 #include "main.h"
@@ -1031,7 +1046,11 @@ void LoadContestBgAfterMoveAnim(void)
 {
     s32 i;
 
+#ifdef PLATFORM_SDL2
+    LoadContestInterfaceGfxOrFallback();
+#else
     LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
+#endif
     LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
     CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
     CopyBgTilemapBufferToVram(3);
@@ -1319,7 +1338,11 @@ static bool8 SetupContestGraphics(u8 *stateVar)
         RequestDma3Fill(0, (void *)VRAM + 0x10000, 0x8000, 1);
         break;
     case 1:
+#ifdef PLATFORM_SDL2
+        LoadContestInterfaceGfxOrFallback();
+#else
         LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
+#endif
         break;
     case 2:
         LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));

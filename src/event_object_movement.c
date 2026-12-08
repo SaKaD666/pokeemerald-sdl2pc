@@ -36,6 +36,10 @@
 #include "constants/map_types.h"
 #include "constants/mauville_old_man.h"
 #include "constants/trainer_types.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#endif
 #include "constants/union_room.h"
 
 #define SPECIAL_LOCALIDS_START (min(LOCALID_CAMERA, \
@@ -534,6 +538,68 @@ static const struct SpritePalette sObjectEventSpritePalettes[] = {
         // If it's looking for a tag that isn't in this table, the game locks in an infinite loop.
 #endif
 };
+
+#ifdef PLATFORM_SDL2
+#include "platform/rom_overworld_pal_map.inc"
+#include "platform/rom_overworld_gfx_map.inc"
+
+#define OVERWORLD_BPEE_MAX_FRAMES 32
+static struct SpriteFrameImage sOverworldBpeeImagesPool[NUM_OBJ_EVENT_GFX][OVERWORLD_BPEE_MAX_FRAMES];
+static bool8 sOverworldBpeeImagesCached[NUM_OBJ_EVENT_GFX];
+
+static const struct SpriteFrameImage *GetOverworldBpeeImages(u8 graphicsId, const struct ObjectEventGraphicsInfo *graphicsInfo)
+{
+    u16 bpeeIdx;
+    const struct PpuStaticAsset *asset;
+    const u8 *bpeeData;
+    u32 frameCount, f;
+
+    if (graphicsInfo == NULL || graphicsInfo->size == 0 || graphicsId >= NUM_OBJ_EVENT_GFX)
+        return graphicsInfo != NULL ? graphicsInfo->images : NULL;
+
+    if (sOverworldBpeeImagesCached[graphicsId])
+        return sOverworldBpeeImagesPool[graphicsId];
+
+    bpeeIdx = sOverworldGfxBpeeIdx[graphicsId];
+    if (bpeeIdx == 0)
+        return graphicsInfo->images;
+
+    asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_OVERWORLD, bpeeIdx));
+    bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_OVERWORLD, bpeeIdx));
+    if (asset == NULL || bpeeData == NULL || asset->sizeBytes < graphicsInfo->size)
+        return graphicsInfo->images;
+
+    frameCount = asset->sizeBytes / graphicsInfo->size;
+    if (frameCount == 0 || frameCount > OVERWORLD_BPEE_MAX_FRAMES)
+        return graphicsInfo->images;
+
+    for (f = 0; f < frameCount; f++)
+    {
+        sOverworldBpeeImagesPool[graphicsId][f].data = bpeeData + f * graphicsInfo->size;
+        sOverworldBpeeImagesPool[graphicsId][f].size = graphicsInfo->size;
+    }
+    sOverworldBpeeImagesCached[graphicsId] = TRUE;
+    return sOverworldBpeeImagesPool[graphicsId];
+}
+
+static const u16 *GetOverworldBpeePalData(u16 paletteTag)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sOverworldPalBpeeMap); i++)
+    {
+        if (sOverworldPalBpeeMap[i].tag == paletteTag)
+        {
+            const struct PpuPaletteSlot *slot = PpuPalette_GetSlot(
+                RomAssets_GetPaletteHandle(ROM_CAT_OVERWORLD, sOverworldPalBpeeMap[i].bpeeIdx));
+            if (slot != NULL)
+                return slot->unfaded;
+            break;
+        }
+    }
+    return NULL;
+}
+#endif
 
 static const u16 sReflectionPaletteTags_Brendan[] = {
     OBJ_EVENT_PAL_TAG_BRENDAN_REFLECTION,
@@ -1565,7 +1631,11 @@ static u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEv
     if (objectEventId == OBJECT_EVENTS_COUNT)
         return OBJECT_EVENTS_COUNT;
 
+#ifdef PLATFORM_SDL2
+    gSprites[gObjectEvents[objectEventId].spriteId].images = GetOverworldBpeeImages(gObjectEvents[objectEventId].graphicsId, graphicsInfo);
+#else
     gSprites[gObjectEvents[objectEventId].spriteId].images = graphicsInfo->images;
+#endif
     if (subspriteTables)
         SetSubspriteTables(&gSprites[gObjectEvents[objectEventId].spriteId], subspriteTables);
 
@@ -1628,7 +1698,11 @@ static void CopyObjectGraphicsInfoToSpriteTemplate(u16 graphicsId, void (*callba
     spriteTemplate->paletteTag = graphicsInfo->paletteTag;
     spriteTemplate->oam = graphicsInfo->oam;
     spriteTemplate->anims = graphicsInfo->anims;
+#ifdef PLATFORM_SDL2
+    spriteTemplate->images = GetOverworldBpeeImages(graphicsId, graphicsInfo);
+#else
     spriteTemplate->images = graphicsInfo->images;
+#endif
     spriteTemplate->affineAnims = graphicsInfo->affineAnims;
     spriteTemplate->callback = callback;
     *subspriteTables = graphicsInfo->subspriteTables;
@@ -1966,7 +2040,11 @@ static void SpawnObjectEventOnReturnToField(u8 objectEventId, s16 x, s16 y)
         sprite->centerToCornerVecY = -(graphicsInfo->height >> 1);
         sprite->x += 8;
         sprite->y += 16 + sprite->centerToCornerVecY;
+#ifdef PLATFORM_SDL2
+        sprite->images = GetOverworldBpeeImages(objectEvent->graphicsId, graphicsInfo);
+#else
         sprite->images = graphicsInfo->images;
+#endif
         if (objectEvent->movementType == MOVEMENT_TYPE_PLAYER)
         {
             SetPlayerAvatarObjectEventIdAndObjectId(objectEventId, i);
@@ -2213,6 +2291,17 @@ static void LoadObjectEventPalette(u16 paletteTag)
         return;
     }
 
+#ifdef PLATFORM_SDL2
+    {
+        const u16 *bpeePal = GetOverworldBpeePalData(paletteTag);
+        if (bpeePal != NULL)
+        {
+            struct SpritePalette pal = { bpeePal, paletteTag };
+            LoadSpritePaletteIfTagExists(&pal);
+            return;
+        }
+    }
+#endif
     i = FindObjectEventPaletteIndexByTag(paletteTag);
 
 // FindObjectEventPaletteIndexByTag returns 0xFF on failure, not OBJ_EVENT_PAL_TAG_NONE.
@@ -2451,6 +2540,16 @@ void PatchObjectPalette(u16 paletteTag, u8 paletteSlot)
     // paletteTag is assumed to exist in sObjectEventSpritePalettes
     u8 paletteIndex = FindObjectEventPaletteIndexByTag(paletteTag);
 
+#ifdef PLATFORM_SDL2
+    {
+        const u16 *bpeePal = GetOverworldBpeePalData(paletteTag);
+        if (bpeePal != NULL)
+        {
+            LoadPalette(bpeePal, OBJ_PLTT_ID(paletteSlot), PLTT_SIZE_4BPP);
+            return;
+        }
+    }
+#endif
     LoadPalette(sObjectEventSpritePalettes[paletteIndex].data, OBJ_PLTT_ID(paletteSlot), PLTT_SIZE_4BPP);
     if (IsDayNightActiveInOverworld())
         UpdateSpritePaletteWithWeather(paletteSlot);
@@ -9415,7 +9514,11 @@ void SetVirtualObjectGraphics(u8 virtualObjId, u8 graphicsId)
         sprite->oam = *graphicsInfo->oam;
         sprite->oam.tileNum = tileNum;
         SetSpritePaletteHandle(sprite, graphicsInfo->paletteSlot);
+#ifdef PLATFORM_SDL2
+        sprite->images = GetOverworldBpeeImages(graphicsId, graphicsInfo);
+#else
         sprite->images = graphicsInfo->images;
+#endif
 
         if (graphicsInfo->subspriteTables == NULL)
         {

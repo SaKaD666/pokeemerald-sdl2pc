@@ -356,11 +356,11 @@ static const u32 sRomDataOffsets[ROM_DATA_COUNT] =
     [ROM_DATA_MAP_GROUPS]         = 0,
     [ROM_DATA_EVENT_SCRIPTS]       = 0,
     [ROM_DATA_TEXT_TABLES]         = 0,
-    [ROM_DATA_SOUND_SONG_TABLE]    = 0,
+    [ROM_DATA_SOUND_SONG_TABLE]    = 0x6B49F0,
     [ROM_DATA_SOUND_VOICE_GROUPS]  = 0,
     [ROM_DATA_SOUND_DIRECT_SAMPLES]= 0,
     [ROM_DATA_SOUND_WAVE_SAMPLES]  = 0,
-    [ROM_DATA_SOUND_CRY_TABLES]    = 0,
+    [ROM_DATA_SOUND_CRY_TABLES]    = 0x69DCF4,
     [ROM_DATA_SOUND_MUSIC_PLAYERS] = 0,
 };
 
@@ -370,4 +370,12 @@ const void *RomData_GetPtr(enum RomDataTable table)
         return NULL;
 
     return RomAssets_GetPtr(sRomDataOffsets[table]);
+}
+
+const void *RomData_ResolvePtr(u32 gbaAddr)
+{
+    if (gbaAddr < 0x08000000u || gbaAddr >= 0x0A000000u)
+        return NULL;
+
+    return RomAssets_GetPtr(gbaAddr - 0x08000000u);
 }
