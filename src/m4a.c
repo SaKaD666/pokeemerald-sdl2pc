@@ -1,5 +1,8 @@
 #include "global.h"
 #include "gba/m4a_internal.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 
 #include "cgb_audio.h"
 void RunMixerFrame(void);
@@ -118,33 +121,66 @@ void m4aSoundMain(void)
     RunMixerFrame();
 }
 
+#ifdef PLATFORM_SDL2
+static void GetSongEntry(u16 n, struct SongHeader **outHeader, u16 *outMs)
+{
+    const u8 *romSongTable = (const u8 *)RomData_GetPtr(ROM_DATA_SOUND_SONG_TABLE);
+    if (romSongTable != NULL)
+    {
+        const u8 *entry = romSongTable + (u32)n * 8u;
+        u32 headerAddr = (u32)entry[0] | ((u32)entry[1] << 8) | ((u32)entry[2] << 16) | ((u32)entry[3] << 24);
+        *outHeader = (struct SongHeader *)RomData_ResolvePtr(headerAddr);
+        *outMs = (u16)(entry[4] | (entry[5] << 8));
+        return;
+    }
+
+    *outHeader = gSongTable[n].header;
+    *outMs = gSongTable[n].ms;
+}
+#endif
+
 void m4aSongNumStart(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
+#ifdef PLATFORM_SDL2
+    struct SongHeader *header;
+    u16 ms;
+    GetSongEntry(n, &header, &ms);
+    MPlayStart(mplayTable[ms].info, header);
+#else
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
     const struct MusicPlayer *mplay = &mplayTable[song->ms];
 
     MPlayStart(mplay->info, song->header);
+#endif
 }
 
 void m4aSongNumStartOrChange(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
+#ifdef PLATFORM_SDL2
+    struct SongHeader *header;
+    u16 ms;
+    GetSongEntry(n, &header, &ms);
+    const struct MusicPlayer *mplay = &mplayTable[ms];
+#else
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
     const struct MusicPlayer *mplay = &mplayTable[song->ms];
+    struct SongHeader *header = song->header;
+#endif
 
-    if (mplay->info->songHeader != song->header)
+    if (mplay->info->songHeader != header)
     {
-        MPlayStart(mplay->info, song->header);
+        MPlayStart(mplay->info, header);
     }
     else
     {
         if ((mplay->info->status & MUSICPLAYER_STATUS_TRACK) == 0
          || (mplay->info->status & MUSICPLAYER_STATUS_PAUSE))
         {
-            MPlayStart(mplay->info, song->header);
+            MPlayStart(mplay->info, header);
         }
     }
 }
@@ -152,14 +188,22 @@ void m4aSongNumStartOrChange(u16 n)
 static void UNUSED m4aSongNumStartOrContinue(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
+#ifdef PLATFORM_SDL2
+    struct SongHeader *header;
+    u16 ms;
+    GetSongEntry(n, &header, &ms);
+    const struct MusicPlayer *mplay = &mplayTable[ms];
+#else
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
     const struct MusicPlayer *mplay = &mplayTable[song->ms];
+    struct SongHeader *header = song->header;
+#endif
 
-    if (mplay->info->songHeader != song->header)
-        MPlayStart(mplay->info, song->header);
+    if (mplay->info->songHeader != header)
+        MPlayStart(mplay->info, header);
     else if ((mplay->info->status & MUSICPLAYER_STATUS_TRACK) == 0)
-        MPlayStart(mplay->info, song->header);
+        MPlayStart(mplay->info, header);
     else if (mplay->info->status & MUSICPLAYER_STATUS_PAUSE)
         MPlayContinue(mplay->info);
 }
@@ -167,22 +211,38 @@ static void UNUSED m4aSongNumStartOrContinue(u16 n)
 void m4aSongNumStop(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
+#ifdef PLATFORM_SDL2
+    struct SongHeader *header;
+    u16 ms;
+    GetSongEntry(n, &header, &ms);
+    const struct MusicPlayer *mplay = &mplayTable[ms];
+#else
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
     const struct MusicPlayer *mplay = &mplayTable[song->ms];
+    struct SongHeader *header = song->header;
+#endif
 
-    if (mplay->info->songHeader == song->header)
+    if (mplay->info->songHeader == header)
         m4aMPlayStop(mplay->info);
 }
 
 static void UNUSED m4aSongNumContinue(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
+#ifdef PLATFORM_SDL2
+    struct SongHeader *header;
+    u16 ms;
+    GetSongEntry(n, &header, &ms);
+    const struct MusicPlayer *mplay = &mplayTable[ms];
+#else
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
     const struct MusicPlayer *mplay = &mplayTable[song->ms];
+    struct SongHeader *header = song->header;
+#endif
 
-    if (mplay->info->songHeader == song->header)
+    if (mplay->info->songHeader == header)
         MPlayContinue(mplay->info);
 }
 
@@ -613,6 +673,28 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
     s32 i;
     u8 unk_B;
     struct MusicPlayerTrack *track;
+#ifdef PLATFORM_SDL2
+    bool8 isRom = RomData_IsRomPtr(songHeader);
+    const u8 *romHdr = (const u8 *)songHeader;
+    u8 trackCount = isRom ? romHdr[0] : songHeader->trackCount;
+    u8 priority = isRom ? romHdr[2] : songHeader->priority;
+    u8 reverb = isRom ? romHdr[3] : songHeader->reverb;
+    struct ToneData *tone;
+    if (isRom)
+    {
+        u32 toneAddr = (u32)romHdr[4] | ((u32)romHdr[5] << 8) | ((u32)romHdr[6] << 16) | ((u32)romHdr[7] << 24);
+        tone = (struct ToneData *)RomData_ResolvePtr(toneAddr);
+    }
+    else
+    {
+        tone = songHeader->tone;
+    }
+#else
+    u8 trackCount = songHeader->trackCount;
+    u8 priority = songHeader->priority;
+    u8 reverb = songHeader->reverb;
+    struct ToneData *tone = songHeader->tone;
+#endif
 
     if (mplayInfo->ident != ID_NUMBER)
         return;
@@ -623,13 +705,13 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
         || ((!mplayInfo->songHeader || !(mplayInfo->tracks[0].flags & MPT_FLG_START))
             && ((mplayInfo->status & MUSICPLAYER_STATUS_TRACK) == 0
                 || (mplayInfo->status & MUSICPLAYER_STATUS_PAUSE)))
-        || (mplayInfo->priority <= songHeader->priority))
+        || (mplayInfo->priority <= priority))
     {
         mplayInfo->ident++;
         mplayInfo->status = 0;
         mplayInfo->songHeader = songHeader;
-        mplayInfo->tone = songHeader->tone;
-        mplayInfo->priority = songHeader->priority;
+        mplayInfo->tone = tone;
+        mplayInfo->priority = priority;
         mplayInfo->clock = 0;
         mplayInfo->tempoD = 150;
         mplayInfo->tempoI = 150;
@@ -640,12 +722,25 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
         i = 0;
         track = mplayInfo->tracks;
 
-        while (i < songHeader->trackCount && i < mplayInfo->trackCount)
+        while (i < trackCount && i < mplayInfo->trackCount)
         {
             M4ATrackStop(mplayInfo, track);
             track->flags = MPT_FLG_EXIST | MPT_FLG_START;
             track->chan = 0;
+#ifdef PLATFORM_SDL2
+            if (isRom)
+            {
+                const u8 *p = romHdr + 8 + i * 4;
+                u32 partAddr = (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+                track->cmdPtr = (u8 *)RomData_ResolvePtr(partAddr);
+            }
+            else
+            {
+                track->cmdPtr = songHeader->part[i];
+            }
+#else
             track->cmdPtr = songHeader->part[i];
+#endif
             i++;
             track++;
         }
@@ -658,8 +753,8 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
             track++;
         }
 
-        if (songHeader->reverb & SOUND_MODE_REVERB_SET)
-            m4aSoundMode(songHeader->reverb);
+        if (reverb & SOUND_MODE_REVERB_SET)
+            m4aSoundMode(reverb);
 
         mplayInfo->ident = ID_NUMBER;
         mplayInfo->hasBeenRanOnce = FALSE;

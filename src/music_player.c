@@ -3,6 +3,9 @@
 #include "gba/types.h"
 #include "gba/m4a_internal.h"
 #include "platform.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 
 // Don't uncomment this. vvvvv
 // #define POKEMON_EXTENSIONS
@@ -222,6 +225,14 @@ void MP2K_event_fine(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
 
 // Sets the track's cmdPtr to the specified address.
 void MP2K_event_goto(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
+#ifdef PLATFORM_SDL2
+    if (RomData_IsRomPtr(track->cmdPtr)) {
+        const u8 *p = track->cmdPtr;
+        u32 gbaAddr = (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+        track->cmdPtr = (u8 *)RomData_ResolvePtr(gbaAddr);
+        return;
+    }
+#endif
 #ifdef NOT_GBA
     u8 *addr;
     memcpy(&addr, track->cmdPtr, sizeof(u8 *));
@@ -242,7 +253,11 @@ void MP2K_event_goto(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
 void MP2K_event_patt(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
     u8 level = track->patternLevel;
     if (level < 3) {
+#ifdef PLATFORM_SDL2
+        track->patternStack[level] = track->cmdPtr + (RomData_IsRomPtr(track->cmdPtr) ? 4 : sizeof(u8 *));
+#else
         track->patternStack[level] = track->cmdPtr + sizeof(u8 *);
+#endif
         track->patternLevel++;
         MP2K_event_goto(unused, track);
     } else {
@@ -297,8 +312,53 @@ void MP2K_event_keysh(struct MP2KPlayerState *unused, struct MP2KTrack *track) {
     track->status |= 0xC;
 }
 
+#ifdef PLATFORM_SDL2
+static struct MP2KInstrument ReadRomInstrument(const u8 *romTone) {
+    struct MP2KInstrument inst;
+    u32 word1 = (u32)romTone[4] | ((u32)romTone[5] << 8) | ((u32)romTone[6] << 16) | ((u32)romTone[7] << 24);
+
+    memset(&inst, 0, sizeof(inst));
+    inst.type = romTone[0];
+    inst.drumKey = romTone[1];
+    inst.cgbLength = romTone[2];
+    inst.panSweep = romTone[3];
+
+    if ((inst.type & 0xC0) == 0x40) {
+        u32 word2 = (u32)romTone[8] | ((u32)romTone[9] << 8) | ((u32)romTone[10] << 16) | ((u32)romTone[11] << 24);
+        inst.group = (struct MP2KInstrument *)RomData_ResolvePtr(word1);
+        inst.keySplitTable = (u8 *)RomData_ResolvePtr(word2);
+        return inst;
+    }
+    if ((inst.type & 0xC0) == 0x80) {
+        inst.group = (struct MP2KInstrument *)RomData_ResolvePtr(word1);
+        return inst;
+    }
+
+    if ((inst.type & 0x7) == 0) {
+        inst.wav = (struct WaveData *)RomData_ResolvePtr(word1);
+    } else if ((inst.type & 0x7) == 3) {
+        inst.cgb3Sample = (u32 *)RomData_ResolvePtr(word1);
+    } else {
+        inst.squareNoiseConfig = word1;
+    }
+
+    inst.attack = romTone[8];
+    inst.decay = romTone[9];
+    inst.sustain = romTone[10];
+    inst.release = romTone[11];
+    return inst;
+}
+#endif
+
 void MP2K_event_voice(struct MP2KPlayerState *player, struct MP2KTrack *track) {
     u8 voice = *(track->cmdPtr++);
+#ifdef PLATFORM_SDL2
+    if (RomData_IsRomPtr(player->voicegroup)) {
+        const u8 *romTone = (const u8 *)player->voicegroup + (u32)voice * 12u;
+        track->instrument = ReadRomInstrument(romTone);
+        return;
+    }
+#endif
     struct MP2KInstrument *instrument = &player->voicegroup[voice];
 #ifdef NOT_GBA
     track->instrument = *instrument;
@@ -587,7 +647,17 @@ void MP2K_event_nxx(u8 clock, struct MP2KPlayerState *player, struct MP2KTrack *
             instrumentIndex = track->key;
         }
         
+#ifdef PLATFORM_SDL2
+        struct MP2KInstrument romSubInst;
+        if (RomData_IsRomPtr(instrument->group)) {
+            romSubInst = ReadRomInstrument((const u8 *)instrument->group + (u32)instrumentIndex * 12u);
+            instrument = &romSubInst;
+        } else {
+            instrument = instrument->group + instrumentIndex;
+        }
+#else
         instrument = instrument->group + instrumentIndex;
+#endif
         if (instrument->type & (TONEDATA_TYPE_RHY | TONEDATA_TYPE_SPL)) {
             return;
         }

@@ -189,4 +189,9 @@ const void *RomData_GetPtr(enum RomDataTable table);
  */
 const void *RomData_ResolvePtr(u32 gbaAddr);
 
+/**
+ * Return TRUE if ptr points inside the in-RAM BPEE ROM buffer.
+ */
+bool8 RomData_IsRomPtr(const void *ptr);
+
 #endif // GUARD_PLATFORM_ROM_ASSETS_BPEE_H

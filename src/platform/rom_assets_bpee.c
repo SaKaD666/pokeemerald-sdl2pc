@@ -379,3 +379,16 @@ const void *RomData_ResolvePtr(u32 gbaAddr)
 
     return RomAssets_GetPtr(gbaAddr - 0x08000000u);
 }
+
+bool8 RomData_IsRomPtr(const void *ptr)
+{
+    u32 romSize = 0;
+    const u8 *rom = RomLoader_GetData(&romSize);
+    uintptr_t addr = (uintptr_t)ptr;
+    uintptr_t base = (uintptr_t)rom;
+
+    if (rom == NULL || ptr == NULL)
+        return FALSE;
+
+    return (addr >= base && addr < base + romSize) ? TRUE : FALSE;
+}
