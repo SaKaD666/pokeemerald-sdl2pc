@@ -1184,7 +1184,7 @@ const u8 *GetMonIconTiles(u16 species, bool32 handleDeoxys)
     const u8 *iconSprite = NULL;
 #ifdef PLATFORM_SDL2
     if (species < NUM_SPECIES && sPokemonBpeeMap[species].iconIdx != 0xFFFF)
-        iconSprite = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, sPokemonBpeeMap[species].iconIdx));
+        iconSprite = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, ROM_MON_COUNT + sPokemonBpeeMap[species].iconIdx));
     if (iconSprite == NULL)
 #endif
         iconSprite = gMonIconTable[species];

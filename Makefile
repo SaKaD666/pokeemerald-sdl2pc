@@ -290,6 +290,10 @@ ifeq ($(DINFO),1)
   CPPFLAGS += -DBOTIS_DEBUG_TOOLS=1
 endif
 
+ifeq ($(REQUIRE_BPEE_ROM),1)
+  CPPFLAGS += -DREQUIRE_BPEE_ROM=1
+endif
+
 ifeq ($(PORTABLE),1)
   ifeq ($(DINFO),1)
     override CFLAGS += -O0

@@ -225,6 +225,9 @@ static EWRAM_DATA struct PartyMenuInternal *sPartyMenuInternal = NULL;
 EWRAM_DATA struct PartyMenu gPartyMenu = {0};
 static EWRAM_DATA struct PartyMenuBox *sPartyMenuBoxes = NULL;
 static EWRAM_DATA u8 *sPartyBgGfxTilemap = NULL;
+#ifdef PLATFORM_SDL2
+static EWRAM_DATA bool8 sPartyBgGfxFromRom = FALSE;
+#endif
 static EWRAM_DATA u8 *sPartyBgTilemapBuffer = NULL;
 EWRAM_DATA bool8 gPartyMenuUseExitCallback = 0;
 EWRAM_DATA u8 gSelectedMonPartyId = 0;
@@ -763,7 +766,8 @@ static bool8 AllocPartyMenuBgGfx(void)
             if (bpeeTiles != NULL)
             {
                 LoadBgTiles(1, bpeeTiles, 62 * 32, 0);
-                sPartyBgGfxTilemap = NULL;
+                sPartyBgGfxTilemap = (u8 *)bpeeTiles;
+                sPartyBgGfxFromRom = TRUE;
             }
             else
             {
@@ -838,7 +842,19 @@ static void FreePartyPointers(void)
     gSpriteCoordOffsetX = 0;
     gSpriteCoordOffsetY = 0;
     TRY_FREE_AND_SET_NULL(sPartyMenuInternal);
+#ifdef PLATFORM_SDL2
+    if (!sPartyBgGfxFromRom)
+    {
+        TRY_FREE_AND_SET_NULL(sPartyBgGfxTilemap);
+    }
+    else
+    {
+        sPartyBgGfxTilemap = NULL;
+    }
+    sPartyBgGfxFromRom = FALSE;
+#else
     TRY_FREE_AND_SET_NULL(sPartyBgGfxTilemap);
+#endif
     TRY_FREE_AND_SET_NULL(sPartyMenuBoxes);
     FreeAllWindowBuffers();
 }

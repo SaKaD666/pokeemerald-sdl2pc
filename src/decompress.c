@@ -109,19 +109,21 @@ void LoadSpecialPokePic(const struct CompressedSpriteSheet *src, void *dest, s32
     }
     else
     {
-#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
+#ifdef PLATFORM_SDL2
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
-            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            u16 idx = ROM_MON_COUNT + (isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx);
             const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
             if (bpeeData != NULL)
-            {
                 memcpy(dest, bpeeData, src->size);
-                return;
-            }
+            else
+                LZ77UnCompWram(src->data, dest);
         }
+        else
 #endif
-        LZ77UnCompWram(src->data, dest);
+        {
+            LZ77UnCompWram(src->data, dest);
+        }
     }
 
     DuplicateDeoxysTiles(dest, species);
@@ -358,19 +360,21 @@ void LoadSpecialPokePic_2(const struct CompressedSpriteSheet *src, void *dest, s
     }
     else
     {
-#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
+#ifdef PLATFORM_SDL2
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
-            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            u16 idx = ROM_MON_COUNT + (isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx);
             const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
             if (bpeeData != NULL)
-            {
                 memcpy(dest, bpeeData, src->size);
-                return;
-            }
+            else
+                LZ77UnCompWram(src->data, dest);
         }
+        else
 #endif
-        LZ77UnCompWram(src->data, dest);
+        {
+            LZ77UnCompWram(src->data, dest);
+        }
     }
 
     DuplicateDeoxysTiles(dest, species);
@@ -432,19 +436,21 @@ void LoadSpecialPokePic_DontHandleDeoxys(const struct CompressedSpriteSheet *src
     }
     else
     {
-#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
+#ifdef PLATFORM_SDL2
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
-            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            u16 idx = ROM_MON_COUNT + (isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx);
             const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
             if (bpeeData != NULL)
-            {
                 memcpy(dest, bpeeData, src->size);
-                return;
-            }
+            else
+                LZ77UnCompWram(src->data, dest);
         }
+        else
 #endif
-        LZ77UnCompWram(src->data, dest);
+        {
+            LZ77UnCompWram(src->data, dest);
+        }
     }
 
     DrawSpindaSpots(species, personality, dest, isFrontPic);

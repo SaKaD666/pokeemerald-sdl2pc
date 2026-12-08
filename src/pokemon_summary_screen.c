@@ -4419,7 +4419,7 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
             if (summary->species2 > 0 && summary->species2 < NUM_SPECIES && sPokemonBpeeMap[summary->species2].normalPalIdx != 0xFFFF)
             {
                 bool8 isShiny = (GET_SHINY_VALUE(summary->OTID, summary->pid) < SHINY_ODDS);
-                u16 palIdx = isShiny ? sPokemonBpeeMap[summary->species2].shinyPalIdx : sPokemonBpeeMap[summary->species2].normalPalIdx;
+                u16 palIdx = ROM_MON_COUNT + (isShiny ? sPokemonBpeeMap[summary->species2].shinyPalIdx : sPokemonBpeeMap[summary->species2].normalPalIdx);
                 bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MON_SPRITES, palIdx));
             }
             if (bpeePal != NULL)

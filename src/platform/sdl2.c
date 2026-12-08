@@ -306,6 +306,9 @@ int main(int argc, char **argv)
 
     if (!RomLoader_Init(sdlWindow))
     {
+#ifdef REQUIRE_BPEE_ROM
+        DBGPRINTF("ERROR: BPEE ROM is required (REQUIRE_BPEE_ROM=1) but could not be loaded.\n");
+#endif
         SDL_DestroyWindow(sdlWindow);
         SDL_Quit();
         return 1;

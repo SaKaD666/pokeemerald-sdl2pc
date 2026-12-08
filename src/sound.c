@@ -31,10 +31,35 @@ COMMON_DATA bool8 gDisableMusic = 0;
 extern struct ToneData gCryTable[];
 extern struct ToneData gCryTable_Reverse[];
 
-static struct ToneData *GetCryTable(void)
+static struct ToneData *GetCryTone(u32 cryIndex, bool32 reversed)
 {
-    // BPEE ROM ToneData contains 32-bit GBA 0x08xxxxxx wav pointers, not host pointers.
-    return gCryTable;
+#ifdef PLATFORM_SDL2
+    if (!reversed)
+    {
+        const u8 *romCryTable = (const u8 *)RomData_GetPtr(ROM_DATA_SOUND_CRY_TABLES);
+        if (romCryTable != NULL)
+        {
+            static struct ToneData sResolvedCryTone;
+            const u8 *raw = romCryTable + (cryIndex * 12);
+            u32 wavAddr = (u32)raw[4] | ((u32)raw[5] << 8) | ((u32)raw[6] << 16) | ((u32)raw[7] << 24);
+            const void *wavPtr = RomData_ResolvePtr(wavAddr);
+            if (wavPtr != NULL)
+            {
+                sResolvedCryTone.type = raw[0];
+                sResolvedCryTone.key = raw[1];
+                sResolvedCryTone.length = raw[2];
+                sResolvedCryTone.pan_sweep = raw[3];
+                sResolvedCryTone.wav = (struct WaveData *)wavPtr;
+                sResolvedCryTone.attack = raw[8];
+                sResolvedCryTone.decay = raw[9];
+                sResolvedCryTone.sustain = raw[10];
+                sResolvedCryTone.release = raw[11];
+                return &sResolvedCryTone;
+            }
+        }
+    }
+#endif
+    return reversed ? &gCryTable_Reverse[cryIndex] : &gCryTable[cryIndex];
 }
 
 static void Task_Fanfare(u8 taskId);
@@ -482,7 +507,7 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     table = species / 128;
 
     #define GET_CRY(speciesIndex, tableId, reversed) \
-        ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &GetCryTable()[(128 * (tableId)) + (speciesIndex)])
+        GetCryTone((128 * (tableId)) + (speciesIndex), (reversed))
 
     switch (table)
     {

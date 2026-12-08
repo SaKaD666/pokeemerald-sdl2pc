@@ -610,6 +610,59 @@ const struct WindowTemplate *const gBattleWindowTemplates[] =
     [B_WIN_TYPE_ARENA]  = sBattleArenaWindowTemplates,
 };
 
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+
+struct BattleEnvBpeeEntry {
+    u16 tilesIdx;
+    u16 palIdx;
+};
+
+static const struct BattleEnvBpeeEntry sBattleEnvBpeeMap[10] =
+{
+    [BATTLE_ENVIRONMENT_GRASS]      = { 60, 59 },
+    [BATTLE_ENVIRONMENT_LONG_GRASS] = { 35, 34 },
+    [BATTLE_ENVIRONMENT_SAND]       = { 45, 44 },
+    [BATTLE_ENVIRONMENT_UNDERWATER] = { 63, 62 },
+    [BATTLE_ENVIRONMENT_WATER]      = { 67, 66 },
+    [BATTLE_ENVIRONMENT_POND]       = { 39, 38 },
+    [BATTLE_ENVIRONMENT_MOUNTAIN]   = { 42, 41 },
+    [BATTLE_ENVIRONMENT_CAVE]       = { 32, 31 },
+    [BATTLE_ENVIRONMENT_BUILDING]   = { 28, 27 },
+    [BATTLE_ENVIRONMENT_PLAIN]      = { 0xFFFF, 36 },
+};
+
+static void LoadBattleEnvTiles(u8 env, const u32 *fallbackSrc, void *dest)
+{
+    if (env < ARRAY_COUNT(sBattleEnvBpeeMap) && sBattleEnvBpeeMap[env].tilesIdx != 0xFFFF)
+    {
+        PpuAssetHandle handle = RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleEnvBpeeMap[env].tilesIdx);
+        const struct PpuStaticAsset *asset = PpuStatic_Get(handle);
+        const u8 *bpeeTiles = PpuStatic_GetData(handle);
+        if (asset != NULL && bpeeTiles != NULL)
+        {
+            CpuCopy16(bpeeTiles, dest, asset->sizeBytes);
+            return;
+        }
+    }
+    LZDecompressVram(fallbackSrc, dest);
+}
+
+static void LoadBattleEnvPalette(u8 env, const u32 *fallbackSrc, u16 offset, u16 size)
+{
+    if (env < ARRAY_COUNT(sBattleEnvBpeeMap) && sBattleEnvBpeeMap[env].palIdx != 0xFFFF)
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, sBattleEnvBpeeMap[env].palIdx));
+        if (bpeePal != NULL)
+        {
+            LoadPalette(bpeePal->unfaded, offset, size);
+            return;
+        }
+    }
+    LoadCompressedPalette(fallbackSrc, offset, size);
+}
+#endif
+
 static const struct BattleBackground sBattleEnvironmentTable[] =
 {
     [BATTLE_ENVIRONMENT_GRASS] =
@@ -875,9 +928,15 @@ void DrawMainBattleBackground(void)
         {
         default:
         case MAP_BATTLE_SCENE_NORMAL:
+#ifdef PLATFORM_SDL2
+            LoadBattleEnvTiles(gBattleEnvironment, sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
+            LoadBattleTerrainTilemap(sBattleEnvironmentTable[gBattleEnvironment].tilemap);
+            LoadBattleEnvPalette(gBattleEnvironment, sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+#else
             LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
             LoadBattleTerrainTilemap(sBattleEnvironmentTable[gBattleEnvironment].tilemap);
             LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+#endif
             DayNight_RefreshTime();
             DayNight_ApplyTintToPaletteRange(BG_PLTT_ID(2), 3 * 16, 0);
             break;
@@ -1570,7 +1629,11 @@ bool8 LoadChosenBattleElement(u8 caseId)
             {
             default:
             case MAP_BATTLE_SCENE_NORMAL:
+#ifdef PLATFORM_SDL2
+                LoadBattleEnvTiles(gBattleEnvironment, sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
+#else
                 LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
+#endif
                 break;
             case MAP_BATTLE_SCENE_GYM:
                 LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
@@ -1694,7 +1757,11 @@ bool8 LoadChosenBattleElement(u8 caseId)
             {
             default:
             case MAP_BATTLE_SCENE_NORMAL:
+#ifdef PLATFORM_SDL2
+                LoadBattleEnvPalette(gBattleEnvironment, sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+#else
                 LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+#endif
                 break;
             case MAP_BATTLE_SCENE_GYM:
                 LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
