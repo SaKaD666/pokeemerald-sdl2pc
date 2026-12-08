@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "platform/framedraw.h"
 #include "malloc.h"
 #include "battle.h"
@@ -452,12 +457,28 @@ static void LoadContestResultsBgGfx(void)
     s8 numStars, round2Points;
     u16 tile1, tile2;
 
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1041));
+        if (asset != NULL)
+            CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1041)), (void *)BG_CHAR_ADDR(0), asset->sizeBytes);
+    }
+#else
     LZDecompressVram(gContestResults_Gfx, (void *)BG_CHAR_ADDR(0));
+#endif
     CopyToBgTilemapBuffer(3, gContestResults_Bg_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(2, gContestResults_Interface_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(0, gContestResults_WinnerBanner_Tilemap, 0, 0);
     LoadContestResultsTitleBarTilemaps();
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1042));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+    }
+#else
     LoadCompressedPalette(gContestResults_Pal, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+#endif
     LoadPalette(sResultsTextWindow_Pal, BG_PLTT_ID(15), sizeof(sResultsTextWindow_Pal));
 
     for (i = 0; i < CONTESTANT_COUNT; i++)

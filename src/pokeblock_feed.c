@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "malloc.h"
 #include "battle.h"
 #include "bg.h"
@@ -761,7 +766,15 @@ static bool8 LoadMonAndSceneGfx(struct Pokemon *mon)
         break;
     case 6:
         ResetTempTileDataBuffers();
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 28));
+            if (asset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 28)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(1, gBattleEnvironmentTiles_Building, 0, 0, 0);
+#endif
         sPokeblockFeed->loadGfxState++;
         break;
     case 7:
@@ -772,7 +785,15 @@ static bool8 LoadMonAndSceneGfx(struct Pokemon *mon)
         }
         break;
     case 8:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 50));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+        }
+#else
         LoadCompressedPalette(gBattleEnvironmentPalette_Frontier, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
+#endif
         sPokeblockFeed->loadGfxState = 0;
         return TRUE;
     }

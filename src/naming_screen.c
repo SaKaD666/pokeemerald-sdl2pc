@@ -1,4 +1,8 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "dma3.h"
 #include "naming_screen.h"
 #include "malloc.h"
@@ -334,7 +338,9 @@ static const struct SpriteTemplate sSpriteTemplate_InputArrow;
 static const struct SpriteTemplate sSpriteTemplate_Underscore;
 static const struct SpriteTemplate sSpriteTemplate_PCIcon;
 static const u8 *const sNamingScreenKeyboardText[KBPAGE_COUNT][KBROW_COUNT];
+#ifndef REQUIRE_BPEE_ROM
 static const struct SpriteSheet sSpriteSheets[];
+#endif
 static const struct SpritePalette sSpritePalettes[];
 
 static void CB2_LoadNamingScreen(void);
@@ -1898,11 +1904,40 @@ static void SaveInputText(void)
 
 static void LoadGfx(void)
 {
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 100));
+        if (asset != NULL)
+            memcpy(sNamingScreen->tileBuffer, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 100)), asset->sizeBytes);
+    }
+#else
     LZ77UnCompWram(gNamingScreenMenu_Gfx, sNamingScreen->tileBuffer);
+#endif
     LoadBgTiles(1, sNamingScreen->tileBuffer, sizeof(sNamingScreen->tileBuffer), 0);
     LoadBgTiles(2, sNamingScreen->tileBuffer, sizeof(sNamingScreen->tileBuffer), 0);
     LoadBgTiles(3, sNamingScreen->tileBuffer, sizeof(sNamingScreen->tileBuffer), 0);
+#ifdef REQUIRE_BPEE_ROM
+    {
+        static const u16 sBpeeSheetIndices[] = { 91, 101, 103, 102, 109, 105, 107, 94, 96, 95, 97, 113 };
+        static const u16 sBpeeSheetSizes[]   = { 0x1E0, 0x1E0, 0x280, 0x100, 0x060, 0x060, 0x060, 0x080, 0x080, 0x080, 0x020, 0x020 };
+        static const u16 sBpeeSheetTags[]    = {
+            GFXTAG_BACK_BUTTON, GFXTAG_OK_BUTTON, GFXTAG_PAGE_SWAP_FRAME, GFXTAG_PAGE_SWAP_BUTTON,
+            GFXTAG_PAGE_SWAP_UPPER, GFXTAG_PAGE_SWAP_LOWER, GFXTAG_PAGE_SWAP_OTHERS, GFXTAG_CURSOR,
+            GFXTAG_CURSOR_SQUISHED, GFXTAG_CURSOR_FILLED, GFXTAG_INPUT_ARROW, GFXTAG_UNDERSCORE
+        };
+        for (u32 i = 0; i < ARRAY_COUNT(sBpeeSheetIndices); i++)
+        {
+            const u8 *data = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, sBpeeSheetIndices[i]));
+            if (data != NULL)
+            {
+                struct SpriteSheet s = { data, sBpeeSheetSizes[i], sBpeeSheetTags[i] };
+                LoadSpriteSheet(&s);
+            }
+        }
+    }
+#else
     LoadSpriteSheets(sSpriteSheets);
+#endif
     LoadSpritePalettes(sSpritePalettes);
 }
 
@@ -2658,6 +2693,7 @@ static const u8 *const sNamingScreenKeyboardText[KBPAGE_COUNT][KBROW_COUNT] =
     },
 };
 
+#ifndef REQUIRE_BPEE_ROM
 static const struct SpriteSheet sSpriteSheets[] =
 {
     {gNamingScreenBackButton_Gfx,     0x1E0,  GFXTAG_BACK_BUTTON},
@@ -2674,6 +2710,7 @@ static const struct SpriteSheet sSpriteSheets[] =
     {gNamingScreenUnderscore_Gfx,     0x020,  GFXTAG_UNDERSCORE},
     {}
 };
+#endif
 
 static const struct SpritePalette sSpritePalettes[] =
 {

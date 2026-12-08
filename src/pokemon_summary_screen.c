@@ -1567,7 +1567,15 @@ static bool8 DecompressGraphics(void)
     {
     case 0:
         ResetTempTileDataBuffers();
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 700));
+            if (asset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 700)), asset->sizeBytes, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(1, &gSummaryScreen_Gfx, 0, 0, 0);
+#endif
         sMonSummaryScreen->switchCounter++;
         break;
     case 1:
@@ -1618,7 +1626,15 @@ static bool8 DecompressGraphics(void)
         break;
     case 6:
         static const u16 sStatUpGreenColor = RGB(6, 22, 6);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 701));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
+        }
+#else
         LoadCompressedPalette(gSummaryScreen_Pal, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
+#endif
         LoadPalette(&sStatUpGreenColor, BG_PLTT_ID(6) + 15, sizeof(sStatUpGreenColor));
         LoadPalette(&gPPTextPalette, BG_PLTT_ID(8) + 1, PLTT_SIZEOF(16 - 1));
         sMonSummaryScreen->switchCounter++;

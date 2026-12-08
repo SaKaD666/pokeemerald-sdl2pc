@@ -11,6 +11,7 @@
 #include "decompress.h"
 #include "graphics.h"
 #ifdef PLATFORM_SDL2
+#include "platform/ppu_palette.h"
 #include "platform/rom_assets_bpee.h"
 
 static void LoadContestInterfaceGfxOrFallback(void)
@@ -1053,7 +1054,15 @@ void LoadContestBgAfterMoveAnim(void)
 #else
     LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
 #endif
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1022));
+        if (asset != NULL)
+            CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1022)), (void *)(BG_SCREEN_ADDR(4)), asset->sizeBytes);
+    }
+#else
     LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
+#endif
     CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
     CopyBgTilemapBufferToVram(3);
     // Move backgrounds can replace the audience graphics and BG3 configuration.
@@ -1061,7 +1070,15 @@ void LoadContestBgAfterMoveAnim(void)
                                 | BGCNT_SCREENBASE(26) | BGCNT_TXT256x256 | BGCNT_WRAP);
     gBattle_BG3_X = 0;
     gBattle_BG3_Y = 0;
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1025));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+    }
+#else
     LoadCompressedPalette(gContestInterfaceAudiencePalette, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+#endif
     LoadContestPalettes();
     for (i = 0; i < CONTESTANT_COUNT; i++)
     {
@@ -1347,7 +1364,15 @@ static bool8 SetupContestGraphics(u8 *stateVar)
 #endif
         break;
     case 2:
-        LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
+    #ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1022));
+        if (asset != NULL)
+            CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1022)), (void *)(BG_SCREEN_ADDR(4)), asset->sizeBytes);
+    }
+#else
+    LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
+#endif
         DmaCopyLarge32(3, (void *)(BG_SCREEN_ADDR(4)), eUnzippedContestAudience_Gfx, 0x2000, 0x1000);
         break;
     case 3:
@@ -1361,7 +1386,15 @@ static bool8 SetupContestGraphics(u8 *stateVar)
         DmaCopy32Defvars(3, gContestResources->contestBgTilemaps[2], eContestTempSave.savedJunk, sizeof(eContestTempSave.savedJunk));
         break;
     case 5:
-        LoadCompressedPalette(gContestInterfaceAudiencePalette, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+    #ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1025));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+    }
+#else
+    LoadCompressedPalette(gContestInterfaceAudiencePalette, BG_PLTT_OFFSET, BG_PLTT_SIZE);
+#endif
         CpuCopy32(&gPlttBufferUnfaded[BG_PLTT_ID(8)], tempPalette1, PLTT_SIZE_4BPP);
         CpuCopy32(&gPlttBufferUnfaded[BG_PLTT_ID(5 + gContestPlayerMonIndex)], tempPalette2, PLTT_SIZE_4BPP);
         CpuCopy32(tempPalette2, &gPlttBufferUnfaded[BG_PLTT_ID(8)], PLTT_SIZE_4BPP);
@@ -3132,7 +3165,15 @@ static u8 CreateJudgeSprite(void)
     u8 spriteId;
 
     LoadCompressedSpriteSheet(&sSpriteSheet_Judge);
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 1032));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);
+    }
+#else
     LoadCompressedPalette(gContest2Pal, OBJ_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
     spriteId = CreateSprite(&sSpriteTemplate_Judge, 112, 36, 30);
     SetSpritePaletteHandle(&gSprites[spriteId], 1);
     gSprites[spriteId].callback = SpriteCallbackDummy;
@@ -4769,10 +4810,20 @@ static void UpdateApplauseMeter(void)
     {
         const u8 *src;
 
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1021));
+            if (i < eContest.applauseLevel)
+                src = &bpeeTiles[64];
+            else
+                src = bpeeTiles;
+        }
+#else
         if (i < eContest.applauseLevel)
             src = &gContestApplauseMeterGfx[64];
         else
             src = gContestApplauseMeterGfx;
+#endif
         CpuCopy32(src, tiles + (17 + i) * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
         CpuCopy32(src + TILE_SIZE_4BPP, tiles + (25 + i) * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
 
@@ -5075,10 +5126,17 @@ static void ShowHideNextTurnGfx(bool8 show)
 
 static const u8 *GetTurnOrderNumberGfx(u8 contestant)
 {
+#ifdef REQUIRE_BPEE_ROM
+    if (eContestantStatus[contestant].turnOrderMod != 1)
+        return PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1038));
+    else
+        return PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1037)) + eContestantStatus[contestant].nextTurnOrder * 32;
+#else
     if (eContestantStatus[contestant].turnOrderMod != 1)
         return gContestNextTurnRandomGfx;
     else
         return gContestNextTurnNumbersGfx + eContestantStatus[contestant].nextTurnOrder * 32;
+#endif
 }
 
 static void DrawUnnervedSymbols(void)
