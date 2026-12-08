@@ -12,6 +12,17 @@
 #include "menu.h"
 #include "dynamic_placeholder_text_util.h"
 #include "fonts.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+
+static const u8 *GetFontAssetOrFallback(enum RomFontAsset fontAsset, const u8 *fallback)
+{
+    PpuAssetHandle handle = RomAssets_GetStaticHandle(ROM_CAT_FONTS, fontAsset);
+    const u8 *data = PpuStatic_GetData(handle);
+
+    return (data != NULL) ? data : fallback;
+}
+#endif
 
 static u16 RenderText(struct TextPrinter *);
 static u32 RenderFont(struct TextPrinter *);
@@ -809,10 +820,18 @@ void TextPrinterDrawDownArrow(struct TextPrinter *textPrinter)
             {
             case FALSE:
             default:
+#ifdef PLATFORM_SDL2
+                arrowTiles = GetFontAssetOrFallback(ROM_FONT_DOWN_ARROW, sDownArrowTiles);
+#else
                 arrowTiles = sDownArrowTiles;
+#endif
                 break;
             case TRUE:
+#ifdef PLATFORM_SDL2
+                arrowTiles = GetFontAssetOrFallback(ROM_FONT_DOWN_ARROW_ALT, sDarkDownArrowTiles);
+#else
                 arrowTiles = sDarkDownArrowTiles;
+#endif
                 break;
             }
 
@@ -916,10 +935,18 @@ void DrawDownArrow(u8 windowId, u16 x, u16 y, u8 bgColor, bool8 drawArrow, u8 *c
             {
             case FALSE:
             default:
+#ifdef PLATFORM_SDL2
+                arrowTiles = GetFontAssetOrFallback(ROM_FONT_DOWN_ARROW, sDownArrowTiles);
+#else
                 arrowTiles = sDownArrowTiles;
+#endif
                 break;
             case TRUE:
+#ifdef PLATFORM_SDL2
+                arrowTiles = GetFontAssetOrFallback(ROM_FONT_DOWN_ARROW_ALT, sDarkDownArrowTiles);
+#else
                 arrowTiles = sDarkDownArrowTiles;
+#endif
                 break;
             }
 
@@ -1610,7 +1637,11 @@ u8 DrawKeypadIcon(u8 windowId, u8 keypadIconId, u16 x, u16 y)
 {
     BlitBitmapRectToWindow(
         windowId,
+#ifdef PLATFORM_SDL2
+        GetFontAssetOrFallback(ROM_FONT_KEYPAD_ICONS, sKeypadIconTiles) + (sKeypadIcons[keypadIconId].tileOffset * 0x20),
+#else
         sKeypadIconTiles + (sKeypadIcons[keypadIconId].tileOffset * 0x20),
+#endif
         0,
         0,
         0x80,

@@ -26,6 +26,10 @@
 #endif
 
 #include <SDL2/SDL.h>
+#include "platform/ppu_static.h"
+#include "platform/ppu_palette.h"
+#include "platform/ppu_bg.h"
+#include "platform/ppu_oam.h"
 #ifdef PLATFORM_VULKAN
 #include "platform/vulkan_video.h"
 #endif
@@ -181,6 +185,42 @@ void DebugDumpSnapshot(void)
         fprintf(f, "WININ=0x%04X WINOUT=0x%04X\n",
                 GetGpuReg(REG_OFFSET_WININ),
                 GetGpuReg(REG_OFFSET_WINOUT));
+
+        {
+            u32 staticBytes = 0;
+            u32 palActive = 0;
+            u32 palPersistent = 0;
+            u16 palId;
+            u8 bg;
+            const struct PpuTilePool *objPool = PpuOam_GetTilePool();
+
+            PpuStatic_GetPoolBuffer(&staticBytes);
+            for (palId = 0; palId < PPU_PALETTE_MAX_SLOTS; palId++)
+            {
+                const struct PpuPaletteSlot *slot = PpuPalette_GetSlot(palId);
+                if (slot != NULL && slot->inUse)
+                {
+                    palActive++;
+                    if (slot->persistent)
+                        palPersistent++;
+                }
+            }
+
+            fprintf(f, "\n=== PPU Pools ===\n");
+            fprintf(f, "PpuStatic: usedBytes=%u\n", staticBytes);
+            fprintf(f, "PpuPalette: active=%u/%u persistent=%u\n",
+                    palActive, PPU_PALETTE_MAX_SLOTS, palPersistent);
+            for (bg = 0; bg < 4; bg++)
+            {
+                const struct PpuTilePool *bgPool = PpuBg_GetTilePool(bg);
+                if (bgPool != NULL)
+                    fprintf(f, "PpuBg[%u]: usedTiles=%u/%u\n", bg, bgPool->usedTiles, bgPool->totalTiles);
+            }
+            if (objPool != NULL)
+                fprintf(f, "PpuOam: usedTiles=%u/%u entries=%u\n",
+                        objPool->usedTiles, objPool->totalTiles, PpuOam_GetEntryCount());
+        }
+
         fclose(f);
     }
 

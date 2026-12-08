@@ -1,4 +1,5 @@
 #include "platform/ppu_static.h"
+#include "platform/debug_tools.h"
 #include "gba/syscall.h"
 
 static u8 sPool[PPU_STATIC_POOL_BYTES];
@@ -222,6 +223,18 @@ void PpuStatic_FreeByTag(u16 tag)
 
     if (freed)
         ReclaimPoolTail();
+
+#ifdef BOTIS_DEBUG_TOOLS
+    {
+        u32 activeAssets = 0;
+        for (i = 0; i < PPU_STATIC_MAX_ASSETS; i++)
+        {
+            if (sAssets[i].inUse)
+                activeAssets++;
+        }
+        DebugLog("PpuStatic_ResetScene: usedBytes=%u activeAssets=%u", sPoolUsed, activeAssets);
+    }
+#endif
 }
 
 void PpuStatic_ResetScene(void)
@@ -243,6 +256,18 @@ void PpuStatic_ResetScene(void)
 
     if (freed)
         ReclaimPoolTail();
+
+#ifdef BOTIS_DEBUG_TOOLS
+    {
+        u32 activeAssets = 0;
+        for (i = 0; i < PPU_STATIC_MAX_ASSETS; i++)
+        {
+            if (sAssets[i].inUse)
+                activeAssets++;
+        }
+        DebugLog("PpuStatic_ResetScene: usedBytes=%u activeAssets=%u", sPoolUsed, activeAssets);
+    }
+#endif
 }
 
 const u8 *PpuStatic_GetPoolBuffer(u32 *outUsedBytes)

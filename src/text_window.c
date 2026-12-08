@@ -5,6 +5,8 @@
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_bg.h"
 #include "platform/ppu_alloc.h"
+#include "platform/ppu_palette.h"
+#include "platform/rom_assets_bpee.h"
 #endif
 #include "palette.h"
 #include "bg.h"
@@ -109,14 +111,35 @@ void LoadUserWindowBorderGfx_(u8 windowId, u16 destOffset, u8 palOffset)
     LoadUserWindowBorderGfx(windowId, destOffset, palOffset);
 }
 
+#ifdef PLATFORM_SDL2
+static const void *GetWindowFrameTilesData(u8 frameId)
+{
+    PpuAssetHandle handle = RomAssets_GetStaticHandle(ROM_CAT_UI, ROM_UI_TEXT_WINDOW_GFX(frameId));
+    const u8 *data = PpuStatic_GetData(handle);
+
+    return (data != NULL) ? data : sWindowFrames[frameId].tiles;
+}
+
+static const u16 *GetWindowFramePalData(u8 frameId)
+{
+    u16 palSlot = RomAssets_GetPaletteHandle(ROM_CAT_UI, ROM_UI_TEXT_WINDOW_PAL(frameId));
+    const struct PpuPaletteSlot *slot = PpuPalette_GetSlot(palSlot);
+
+    return (slot != NULL) ? slot->unfaded : sWindowFrames[frameId].pal;
+}
+#endif
+
 void LoadWindowGfx(u8 windowId, u8 frameId, u16 destOffset, u8 palOffset)
 {
     u8 bg = GetWindowAttribute(windowId, WINDOW_BG);
 #ifdef PLATFORM_SDL2
     PpuAlloc_Reserve(PpuBg_GetTilePool(bg), destOffset, 9);
-#endif
+    LoadBgTiles(bg, GetWindowFrameTilesData(frameId), 0x120, destOffset);
+    LoadPalette(GetWindowFramePalData(frameId), palOffset, PLTT_SIZE_4BPP);
+#else
     LoadBgTiles(bg, sWindowFrames[frameId].tiles, 0x120, destOffset);
     LoadPalette(sWindowFrames[frameId].pal, palOffset, PLTT_SIZE_4BPP);
+#endif
 }
 
 void LoadUserWindowBorderGfx(u8 windowId, u16 destOffset, u8 palOffset)
@@ -204,6 +227,13 @@ const u16 *GetOverworldTextboxPalettePtr(void)
 // Effectively LoadUserWindowBorderGfx but specifying the bg directly instead of a window from that bg
 void LoadUserWindowBorderGfxOnBg(u8 bg, u16 destOffset, u8 palOffset)
 {
+#ifdef PLATFORM_SDL2
+    u8 frameId = gSaveBlock2Ptr->optionsWindowFrameType;
+    PpuAlloc_Reserve(PpuBg_GetTilePool(bg), destOffset, 9);
+    LoadBgTiles(bg, GetWindowFrameTilesData(frameId), 0x120, destOffset);
+    LoadPalette(GetWindowFramePalData(frameId), palOffset, PLTT_SIZE_4BPP);
+#else
     LoadBgTiles(bg, sWindowFrames[gSaveBlock2Ptr->optionsWindowFrameType].tiles, 0x120, destOffset);
     LoadPalette(GetWindowFrameTilesPal(gSaveBlock2Ptr->optionsWindowFrameType)->pal, palOffset, PLTT_SIZE_4BPP);
+#endif
 }
