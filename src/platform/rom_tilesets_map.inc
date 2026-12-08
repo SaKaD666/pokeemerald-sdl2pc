@@ -1,0 +1,142 @@
+// Auto-generated mapping from gTileset_* to ROM_CAT_TILESETS indices
+extern const struct Tileset gTileset_General;
+extern const struct Tileset gTileset_Petalburg;
+extern const struct Tileset gTileset_Rustboro;
+extern const struct Tileset gTileset_Dewford;
+extern const struct Tileset gTileset_Slateport;
+extern const struct Tileset gTileset_Mauville;
+extern const struct Tileset gTileset_Lavaridge;
+extern const struct Tileset gTileset_Fallarbor;
+extern const struct Tileset gTileset_Fortree;
+extern const struct Tileset gTileset_Lilycove;
+extern const struct Tileset gTileset_Mossdeep;
+extern const struct Tileset gTileset_EverGrande;
+extern const struct Tileset gTileset_Pacifidlog;
+extern const struct Tileset gTileset_Sootopolis;
+extern const struct Tileset gTileset_BattleFrontierOutsideWest;
+extern const struct Tileset gTileset_BattleFrontierOutsideEast;
+extern const struct Tileset gTileset_Building;
+extern const struct Tileset gTileset_Shop;
+extern const struct Tileset gTileset_PokemonCenter;
+extern const struct Tileset gTileset_Cave;
+extern const struct Tileset gTileset_PokemonSchool;
+extern const struct Tileset gTileset_PokemonFanClub;
+extern const struct Tileset gTileset_MeteorFalls;
+extern const struct Tileset gTileset_OceanicMuseum;
+extern const struct Tileset gTileset_CableClub;
+extern const struct Tileset gTileset_SeashoreHouse;
+extern const struct Tileset gTileset_PrettyPetalFlowerShop;
+extern const struct Tileset gTileset_PokemonDayCare;
+extern const struct Tileset gTileset_Facility;
+extern const struct Tileset gTileset_BikeShop;
+extern const struct Tileset gTileset_RusturfTunnel;
+extern const struct Tileset gTileset_InsideOfTruck;
+extern const struct Tileset gTileset_Contest;
+extern const struct Tileset gTileset_LilycoveMuseum;
+extern const struct Tileset gTileset_BrendansMaysHouse;
+extern const struct Tileset gTileset_Lab;
+extern const struct Tileset gTileset_Underwater;
+extern const struct Tileset gTileset_PetalburgGym;
+extern const struct Tileset gTileset_SootopolisGym;
+extern const struct Tileset gTileset_GenericBuilding;
+extern const struct Tileset gTileset_MauvilleGameCorner;
+extern const struct Tileset gTileset_RustboroGym;
+extern const struct Tileset gTileset_DewfordGym;
+extern const struct Tileset gTileset_MauvilleGym;
+extern const struct Tileset gTileset_LavaridgeGym;
+extern const struct Tileset gTileset_TrickHousePuzzle;
+extern const struct Tileset gTileset_FortreeGym;
+extern const struct Tileset gTileset_MossdeepGym;
+extern const struct Tileset gTileset_InsideShip;
+extern const struct Tileset gTileset_SecretBase;
+extern const struct Tileset gTileset_EliteFour;
+extern const struct Tileset gTileset_BattleFrontier;
+extern const struct Tileset gTileset_BattlePalace;
+extern const struct Tileset gTileset_BattleDome;
+extern const struct Tileset gTileset_BattleFactory;
+extern const struct Tileset gTileset_BattlePike;
+extern const struct Tileset gTileset_BattleArena;
+extern const struct Tileset gTileset_BattlePyramid;
+extern const struct Tileset gTileset_MirageTower;
+extern const struct Tileset gTileset_MossdeepGameCorner;
+extern const struct Tileset gTileset_IslandHarbor;
+extern const struct Tileset gTileset_TrainerHill;
+extern const struct Tileset gTileset_NavelRock;
+extern const struct Tileset gTileset_BattleFrontierRankingHall;
+extern const struct Tileset gTileset_BattleTent;
+extern const struct Tileset gTileset_MysteryEventsHouse;
+extern const struct Tileset gTileset_UnionRoom;
+
+static const struct {
+    const struct Tileset *tileset;
+    u16 tilesIdx;
+    u16 palBaseIdx;
+} sTilesetBpeeMap[] = {
+    { &gTileset_General, 61, 45 },
+    { &gTileset_Petalburg, 931, 915 },
+    { &gTileset_Rustboro, 1060, 1044 },
+    { &gTileset_Dewford, 397, 381 },
+    { &gTileset_Slateport, 1257, 1241 },
+    { &gTileset_Mauville, 714, 698 },
+    { &gTileset_Lavaridge, 636, 620 },
+    { &gTileset_Fallarbor, 496, 480 },
+    { &gTileset_Fortree, 513, 497 },
+    { &gTileset_Lilycove, 670, 654 },
+    { &gTileset_Mossdeep, 801, 785 },
+    { &gTileset_EverGrande, 462, 446 },
+    { &gTileset_Pacifidlog, 914, 898 },
+    { &gTileset_Sootopolis, 1274, 1258 },
+    { &gTileset_BattleFrontierOutsideWest, 189, 173 },
+    { &gTileset_BattleFrontierOutsideEast, 168, 152 },
+    { &gTileset_Building, 18, 2 },
+    { &gTileset_Shop, 1236, 1220 },
+    { &gTileset_PokemonCenter, 965, 949 },
+    { &gTileset_Cave, 359, 343 },
+    { &gTileset_PokemonSchool, 1016, 1000 },
+    { &gTileset_PokemonFanClub, 999, 983 },
+    { &gTileset_MeteorFalls, 767, 751 },
+    { &gTileset_OceanicMuseum, 886, 870 },
+    { &gTileset_CableClub, 333, 317 },
+    { &gTileset_SeashoreHouse, 1111, 1095 },
+    { &gTileset_PrettyPetalFlowerShop, 1033, 1017 },
+    { &gTileset_PokemonDayCare, 982, 966 },
+    { &gTileset_Facility, 479, 463 },
+    { &gTileset_BikeShop, 299, 283 },
+    { &gTileset_RusturfTunnel, 1094, 1078 },
+    { &gTileset_InsideOfTruck, 564, 548 },
+    { &gTileset_Contest, 376, 360 },
+    { &gTileset_LilycoveMuseum, 687, 671 },
+    { &gTileset_BrendansMaysHouse, 316, 300 },
+    { &gTileset_Lab, 615, 599 },
+    { &gTileset_Underwater, 1352, 1336 },
+    { &gTileset_PetalburgGym, 948, 932 },
+    { &gTileset_SootopolisGym, 1297, 1281 },
+    { &gTileset_GenericBuilding, 547, 531 },
+    { &gTileset_MauvilleGameCorner, 731, 715 },
+    { &gTileset_RustboroGym, 1077, 1061 },
+    { &gTileset_DewfordGym, 414, 398 },
+    { &gTileset_MauvilleGym, 750, 734 },
+    { &gTileset_LavaridgeGym, 653, 637 },
+    { &gTileset_TrickHousePuzzle, 1331, 1315 },
+    { &gTileset_FortreeGym, 530, 514 },
+    { &gTileset_MossdeepGym, 835, 819 },
+    { &gTileset_InsideShip, 581, 565 },
+    { &gTileset_SecretBase, 78, 62 },
+    { &gTileset_EliteFour, 437, 421 },
+    { &gTileset_BattleFrontier, 147, 131 },
+    { &gTileset_BattlePalace, 223, 207 },
+    { &gTileset_BattleDome, 113, 97 },
+    { &gTileset_BattleFactory, 130, 114 },
+    { &gTileset_BattlePike, 240, 224 },
+    { &gTileset_BattleArena, 96, 80 },
+    { &gTileset_BattlePyramid, 263, 247 },
+    { &gTileset_MirageTower, 784, 768 },
+    { &gTileset_MossdeepGameCorner, 818, 802 },
+    { &gTileset_IslandHarbor, 598, 582 },
+    { &gTileset_TrainerHill, 1314, 1298 },
+    { &gTileset_NavelRock, 869, 853 },
+    { &gTileset_BattleFrontierRankingHall, 206, 190 },
+    { &gTileset_BattleTent, 280, 264 },
+    { &gTileset_MysteryEventsHouse, 852, 836 },
+    { &gTileset_UnionRoom, 1369, 1353 },
+};

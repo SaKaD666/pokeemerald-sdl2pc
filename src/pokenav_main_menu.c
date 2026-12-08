@@ -1,5 +1,8 @@
 #include "global.h"
 #include "pokenav.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "constants/songs.h"
 #include "sound.h"
 #include "constants/rgb.h"
@@ -393,7 +396,17 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         return LT_INC_AND_CONTINUE;
     case 1:
         menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+#ifdef PLATFORM_SDL2
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 749));
+            if (asset != NULL)
+                LoadBgTiles(0, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 749)), asset->sizeBytes, 0);
+            else
+                DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
+#endif
         SetBgTilemapBuffer(0, menu->tilemapBuffer);
         LZDecompressWram(gPokenavHeader_Tilemap, menu->tilemapBuffer);
         ExpandPokenavHeaderTilemap((u16 *)menu->tilemapBuffer);

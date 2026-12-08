@@ -1,5 +1,11 @@
 #include "global.h"
 #include "battle.h"
+#ifdef PLATFORM_SDL2
+#include "constants/trainers.h"
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#include "platform/rom_trainers_map.inc"
+#endif
 #include "battle_controllers.h"
 #include "battle_ai_script_commands.h"
 #include "battle_anim.h"
@@ -68,6 +74,20 @@ static const struct CompressedSpriteSheet sSpriteSheet_SafariHealthbox =
 {
     gHealthboxSafariGfx, 0x1000, TAG_HEALTHBOX_SAFARI_TILE
 };
+
+static void LoadHealthboxSheetBpee(const struct CompressedSpriteSheet *sheet, u16 bpeeIdx)
+{
+#ifdef PLATFORM_SDL2
+    const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, bpeeIdx));
+    if (bpeeTiles != NULL)
+    {
+        struct SpriteSheet s = { bpeeTiles, sheet->size, sheet->tag };
+        LoadSpriteSheet(&s);
+        return;
+    }
+#endif
+    LoadCompressedSpriteSheet(sheet);
+}
 
 static const struct CompressedSpriteSheet sSpriteSheets_HealthBar[MAX_BATTLERS_COUNT] =
 {
@@ -701,6 +721,20 @@ void BattleGfxSfxDummy2(u16 species)
 void DecompressTrainerFrontPic(u16 frontPicId, u8 battler)
 {
     u8 position = GetBattlerPosition(battler);
+#ifdef PLATFORM_SDL2
+    if (frontPicId < ARRAY_COUNT(sTrainerFrontBpeeMap) && sTrainerFrontBpeeMap[frontPicId].picIdx != 0)
+    {
+        const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_OVERWORLD, sTrainerFrontBpeeMap[frontPicId].picIdx));
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_OVERWORLD, sTrainerFrontBpeeMap[frontPicId].palIdx));
+        if (bpeeTiles != NULL && bpeePal != NULL)
+        {
+            struct SpritePalette sp = { bpeePal->unfaded, gTrainerFrontPicPaletteTable[frontPicId].tag };
+            CpuCopy32(bpeeTiles, gMonSpritesGfxPtr->sprites.ptr[position], gTrainerFrontPicTable[frontPicId].size);
+            LoadSpritePalette(&sp);
+            return;
+        }
+    }
+#endif
     DecompressPicFromTable_2(&gTrainerFrontPicTable[frontPicId],
                              gMonSpritesGfxPtr->sprites.ptr[position],
                              SPECIES_NONE);
@@ -710,6 +744,24 @@ void DecompressTrainerFrontPic(u16 frontPicId, u8 battler)
 void DecompressTrainerBackPic(u16 backPicId, u8 battler)
 {
     u8 position = GetBattlerPosition(battler);
+#ifdef PLATFORM_SDL2
+    static const u16 sTrainerBackBpeeIdx[] = {
+        [TRAINER_BACK_PIC_BRENDAN] = 0,
+        [TRAINER_BACK_PIC_MAY] = 4,
+        [TRAINER_BACK_PIC_RED] = 6,
+        [TRAINER_BACK_PIC_LEAF] = 2,
+        [TRAINER_BACK_PIC_RUBY_SAPPHIRE_BRENDAN] = 1,
+        [TRAINER_BACK_PIC_RUBY_SAPPHIRE_MAY] = 5,
+        [TRAINER_BACK_PIC_WALLY] = 9,
+        [TRAINER_BACK_PIC_STEVEN] = 8,
+    };
+    const u8 *bpeeTiles = NULL;
+    if (backPicId < ARRAY_COUNT(sTrainerBackBpeeIdx))
+        bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_OVERWORLD, sTrainerBackBpeeIdx[backPicId]));
+    if (bpeeTiles != NULL)
+        CpuCopy32(bpeeTiles, gMonSpritesGfxPtr->sprites.ptr[position], gTrainerBackPicTable[backPicId].size);
+    else
+#endif
 #ifdef BUGFIX
     CpuCopy32(gTrainerBackPicTable[backPicId].data, gMonSpritesGfxPtr->sprites.ptr[position], gTrainerBackPicTable[backPicId].size);
 #else
@@ -744,16 +796,16 @@ void BattleLoadAllHealthBoxesGfxAtOnce(void)
     LoadSpritePalette(&sSpritePalettes_HealthBoxHealthBar[1]);
     if (!IsDoubleBattle())
     {
-        LoadCompressedSpriteSheet(&sSpriteSheet_SinglesPlayerHealthbox);
-        LoadCompressedSpriteSheet(&sSpriteSheet_SinglesOpponentHealthbox);
+        LoadHealthboxSheetBpee(&sSpriteSheet_SinglesPlayerHealthbox, 9);
+        LoadHealthboxSheetBpee(&sSpriteSheet_SinglesOpponentHealthbox, 8);
         numberOfBattlers = 2;
     }
     else
     {
-        LoadCompressedSpriteSheet(&sSpriteSheets_DoublesPlayerHealthbox[0]);
-        LoadCompressedSpriteSheet(&sSpriteSheets_DoublesPlayerHealthbox[1]);
-        LoadCompressedSpriteSheet(&sSpriteSheets_DoublesOpponentHealthbox[0]);
-        LoadCompressedSpriteSheet(&sSpriteSheets_DoublesOpponentHealthbox[1]);
+        LoadHealthboxSheetBpee(&sSpriteSheets_DoublesPlayerHealthbox[0], 6);
+        LoadHealthboxSheetBpee(&sSpriteSheets_DoublesPlayerHealthbox[1], 6);
+        LoadHealthboxSheetBpee(&sSpriteSheets_DoublesOpponentHealthbox[0], 5);
+        LoadHealthboxSheetBpee(&sSpriteSheets_DoublesOpponentHealthbox[1], 5);
         numberOfBattlers = MAX_BATTLERS_COUNT;
     }
     for (i = 0; i < numberOfBattlers; i++)
@@ -776,13 +828,13 @@ bool8 BattleLoadAllHealthBoxesGfx(u8 state)
             if (state == 2)
             {
                 if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
-                    LoadCompressedSpriteSheet(&sSpriteSheet_SafariHealthbox);
+                    LoadHealthboxSheetBpee(&sSpriteSheet_SafariHealthbox, 7);
                 else
-                    LoadCompressedSpriteSheet(&sSpriteSheet_SinglesPlayerHealthbox);
+                    LoadHealthboxSheetBpee(&sSpriteSheet_SinglesPlayerHealthbox, 9);
             }
             else if (state == 3)
             {
-                LoadCompressedSpriteSheet(&sSpriteSheet_SinglesOpponentHealthbox);
+                LoadHealthboxSheetBpee(&sSpriteSheet_SinglesOpponentHealthbox, 8);
             }
             else if (state == 4)
             {
@@ -800,13 +852,13 @@ bool8 BattleLoadAllHealthBoxesGfx(u8 state)
         else
         {
             if (state == 2)
-                LoadCompressedSpriteSheet(&sSpriteSheets_DoublesPlayerHealthbox[0]);
+                LoadHealthboxSheetBpee(&sSpriteSheets_DoublesPlayerHealthbox[0], 6);
             else if (state == 3)
-                LoadCompressedSpriteSheet(&sSpriteSheets_DoublesPlayerHealthbox[1]);
+                LoadHealthboxSheetBpee(&sSpriteSheets_DoublesPlayerHealthbox[1], 6);
             else if (state == 4)
-                LoadCompressedSpriteSheet(&sSpriteSheets_DoublesOpponentHealthbox[0]);
+                LoadHealthboxSheetBpee(&sSpriteSheets_DoublesOpponentHealthbox[0], 5);
             else if (state == 5)
-                LoadCompressedSpriteSheet(&sSpriteSheets_DoublesOpponentHealthbox[1]);
+                LoadHealthboxSheetBpee(&sSpriteSheets_DoublesOpponentHealthbox[1], 5);
             else if (state == 6)
                 LoadCompressedSpriteSheet(&sSpriteSheets_HealthBar[gBattlerPositions[B_BATTLER_0]]);
             else if (state == 7)

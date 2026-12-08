@@ -1,5 +1,8 @@
 #include "global.h"
 #include "platform/framedraw.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "battle.h"
 #include "title_screen.h"
 #include "sprite.h"
@@ -599,11 +602,31 @@ void CB2_InitTitleScreen(void)
         break;
     case 1:
         // bg2
+#ifdef PLATFORM_SDL2
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 4));
+            if (asset != NULL)
+                CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 4)), (void *)(BG_CHAR_ADDR(0)), asset->sizeBytes);
+            else
+                LZ77UnCompVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
+        }
+#else
         LZ77UnCompVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
+#endif
         LZ77UnCompVram(gTitleScreenPokemonLogoTilemap, (void *)(BG_SCREEN_ADDR(9)));
         LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
         // bg3
+#ifdef PLATFORM_SDL2
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 7));
+            if (asset != NULL)
+                CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 7)), (void *)(BG_CHAR_ADDR(2)), asset->sizeBytes);
+            else
+                LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
+        }
+#else
         LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
+#endif
         LZ77UnCompVram(sTitleScreenRayquazaTilemap, (void *)(BG_SCREEN_ADDR(28)));
         {
             u16 *leftMap = (u16 *)BG_SCREEN_ADDR(28);
@@ -627,7 +650,17 @@ void CB2_InitTitleScreen(void)
             }
         }
         // bg1
+#ifdef PLATFORM_SDL2
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 0));
+            if (asset != NULL)
+                CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 0)), (void *)(BG_CHAR_ADDR(3)), asset->sizeBytes);
+            else
+                LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
+        }
+#else
         LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
+#endif
         LZ77UnCompVram(gTitleScreenCloudsTilemap, (void *)(BG_SCREEN_ADDR(27)));
         ScanlineEffect_Stop();
         ResetTasks();

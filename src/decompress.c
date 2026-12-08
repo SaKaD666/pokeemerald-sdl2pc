@@ -4,6 +4,10 @@
 #include "decompress.h"
 #include "pokemon.h"
 #include "text.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/rom_pokemon_map.inc"
+#endif
 
 EWRAM_DATA ALIGNED(4) u8 gDecompressionBuffer[0x4000] = {0};
 
@@ -105,6 +109,18 @@ void LoadSpecialPokePic(const struct CompressedSpriteSheet *src, void *dest, s32
     }
     else
     {
+#ifdef PLATFORM_SDL2
+        if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
+        {
+            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
+            if (bpeeData != NULL)
+            {
+                memcpy(dest, bpeeData, src->size);
+                return;
+            }
+        }
+#endif
         LZ77UnCompWram(src->data, dest);
     }
 
@@ -342,6 +358,18 @@ void LoadSpecialPokePic_2(const struct CompressedSpriteSheet *src, void *dest, s
     }
     else
     {
+#ifdef PLATFORM_SDL2
+        if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
+        {
+            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
+            if (bpeeData != NULL)
+            {
+                memcpy(dest, bpeeData, src->size);
+                return;
+            }
+        }
+#endif
         LZ77UnCompWram(src->data, dest);
     }
 
@@ -404,6 +432,18 @@ void LoadSpecialPokePic_DontHandleDeoxys(const struct CompressedSpriteSheet *src
     }
     else
     {
+#ifdef PLATFORM_SDL2
+        if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
+        {
+            u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
+            const u8 *bpeeData = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, idx));
+            if (bpeeData != NULL)
+            {
+                memcpy(dest, bpeeData, src->size);
+                return;
+            }
+        }
+#endif
         LZ77UnCompWram(src->data, dest);
     }
 

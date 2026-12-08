@@ -1,5 +1,9 @@
 #include "global.h"
 #include "graphics.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/rom_pokemon_map.inc"
+#endif
 #include "mail.h"
 #include "palette.h"
 #include "pokemon_icon.h"
@@ -1177,7 +1181,13 @@ void SpriteCB_MonIcon(struct Sprite *sprite)
 
 const u8 *GetMonIconTiles(u16 species, bool32 handleDeoxys)
 {
-    const u8 *iconSprite = gMonIconTable[species];
+    const u8 *iconSprite = NULL;
+#ifdef PLATFORM_SDL2
+    if (species < NUM_SPECIES && sPokemonBpeeMap[species].iconIdx != 0xFFFF)
+        iconSprite = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MON_SPRITES, sPokemonBpeeMap[species].iconIdx));
+    if (iconSprite == NULL)
+#endif
+        iconSprite = gMonIconTable[species];
     if (species == SPECIES_DEOXYS && handleDeoxys == TRUE)
     {
         iconSprite = (const u8 *)(0x400 + iconSprite); // use the specific Deoxys form icon (Speed in this case)

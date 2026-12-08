@@ -183,4 +183,10 @@ enum RomDataTable
  */
 const void *RomData_GetPtr(enum RomDataTable table);
 
+/**
+ * Translate a GBA ROM address (0x08xxxxxx) to a pointer in the in-RAM BPEE
+ * ROM buffer, or NULL if out of range or ROM not loaded.
+ */
+const void *RomData_ResolvePtr(u32 gbaAddr);
+
 #endif // GUARD_PLATFORM_ROM_ASSETS_BPEE_H

@@ -19,6 +19,11 @@
 #include "tv.h"
 #include "constants/rgb.h"
 #include "constants/metatile_behaviors.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#include "platform/rom_tilesets_map.inc"
+#endif
 
 struct ConnectionFlags
 {
@@ -809,10 +814,47 @@ static bool8 SkipCopyingMetatileFromSavedMap(s32 x, s32 y, u8 yMode)
         && IsLargeBreakableDecoration(UNPACK_METATILE(*entry), yMode);
 }
 
+#ifdef PLATFORM_SDL2
+static bool8 GetTilesetBpeeIndices(struct Tileset const *tileset, u16 *outTilesIdx, u16 *outPalBaseIdx)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sTilesetBpeeMap); i++)
+    {
+        if (sTilesetBpeeMap[i].tileset == tileset)
+        {
+            if (outTilesIdx != NULL)
+                *outTilesIdx = sTilesetBpeeMap[i].tilesIdx;
+            if (outPalBaseIdx != NULL)
+                *outPalBaseIdx = sTilesetBpeeMap[i].palBaseIdx;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static const u8 *GetTilesetBpeeTiles(struct Tileset const *tileset)
+{
+    u16 tilesIdx;
+
+    if (!GetTilesetBpeeIndices(tileset, &tilesIdx, NULL))
+        return NULL;
+    return PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_TILESETS, tilesIdx));
+}
+#endif
+
 static void CopyTilesetToVram(struct Tileset const *tileset, u16 numTiles, u16 offset)
 {
     if (tileset)
     {
+#ifdef PLATFORM_SDL2
+        const u8 *bpeeTiles = GetTilesetBpeeTiles(tileset);
+        if (bpeeTiles != NULL)
+        {
+            LoadBgTiles(2, bpeeTiles, numTiles * 32, offset);
+            return;
+        }
+#endif
         if (!tileset->isCompressed)
             LoadBgTiles(2, tileset->tiles, numTiles * 32, offset);
         else
@@ -829,6 +871,14 @@ static void CopyTilesetToVramUsingHeap(struct Tileset const *tileset, u16 numTil
 {
     if (tileset)
     {
+#ifdef PLATFORM_SDL2
+        const u8 *bpeeTiles = GetTilesetBpeeTiles(tileset);
+        if (bpeeTiles != NULL)
+        {
+            LoadBgTiles(2, bpeeTiles, numTiles * 32, offset);
+            return;
+        }
+#endif
         if (!tileset->isCompressed)
             LoadBgTiles(2, tileset->tiles, numTiles * 32, offset);
         else
@@ -889,6 +939,55 @@ static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u1
     if (tileset)
     {
         const u16 (*palettes)[16] = GetTilesetPalettesForSeason(tileset);
+
+#ifdef PLATFORM_SDL2
+        if (palettes == tileset->palettes)
+        {
+            u16 palBaseIdx;
+            if (GetTilesetBpeeIndices(tileset, NULL, &palBaseIdx))
+            {
+                u32 startPal = (tileset->isSecondary == FALSE) ? 0 : NUM_PALS_IN_PRIMARY;
+                u32 palCount = size / PLTT_SIZE_4BPP;
+                bool8 allValid = TRUE;
+                u32 i;
+
+                for (i = 0; i < palCount; i++)
+                {
+                    if (PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_TILESETS, palBaseIdx + startPal + i)) == NULL)
+                    {
+                        allValid = FALSE;
+                        break;
+                    }
+                }
+                if (allValid)
+                {
+                    if (tileset->isSecondary == FALSE)
+                    {
+                        const struct PpuPaletteSlot *slot0 = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_TILESETS, palBaseIdx));
+                        LoadPalette(&black, destOffset, PLTT_SIZEOF(1));
+                        LoadPalette(slot0->unfaded + 1, destOffset + 1, PLTT_SIZE_4BPP - PLTT_SIZEOF(1));
+                        for (i = 1; i < palCount; i++)
+                        {
+                            const struct PpuPaletteSlot *slot = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_TILESETS, palBaseIdx + i));
+                            LoadPalette(slot->unfaded, destOffset + i * 16, PLTT_SIZE_4BPP);
+                        }
+                        ApplyGlobalTintToPaletteEntries(destOffset + 1, (size - PLTT_SIZEOF(1)) >> 1);
+                        return;
+                    }
+                    else if (tileset->isSecondary == TRUE)
+                    {
+                        for (i = 0; i < palCount; i++)
+                        {
+                            const struct PpuPaletteSlot *slot = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_TILESETS, palBaseIdx + NUM_PALS_IN_PRIMARY + i));
+                            LoadPalette(slot->unfaded, destOffset + i * 16, PLTT_SIZE_4BPP);
+                        }
+                        ApplyGlobalTintToPaletteEntries(destOffset, size >> 1);
+                        return;
+                    }
+                }
+            }
+        }
+#endif
 
         if (tileset->isSecondary == FALSE)
         {

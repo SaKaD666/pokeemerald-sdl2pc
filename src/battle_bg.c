@@ -1,5 +1,9 @@
 #include "global.h"
 #include "battle.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#endif
 #include "battle_bg.h"
 #include "battle_main.h"
 #include "battle_message.h"
@@ -1157,9 +1161,26 @@ void BattleMoveMenuPrepareViewport(void)
 
 void LoadBattleTextboxAndBackground(void)
 {
+#ifdef PLATFORM_SDL2
+    const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 16));
+    const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 15));
+
+    if (bpeeTiles != NULL)
+        CpuCopy16(bpeeTiles, (void *)(BG_CHAR_ADDR(0)), 0x1000);
+    else
+        LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
+
+    LoadBattleTextboxTilemap();
+
+    if (bpeePal != NULL)
+        LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    else
+        LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#else
     LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
     LoadBattleTextboxTilemap();
     LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#endif
     LoadBattleMenuWindowGfx();
     DrawMainBattleBackground();
 }

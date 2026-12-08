@@ -1,5 +1,8 @@
 #include "global.h"
 #include "gba/m4a_internal.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "sound.h"
 #include "battle.h"
 #include "m4a.h"
@@ -27,6 +30,16 @@ COMMON_DATA bool8 gDisableMusic = 0;
 
 extern struct ToneData gCryTable[];
 extern struct ToneData gCryTable_Reverse[];
+
+static struct ToneData *GetCryTable(void)
+{
+#ifdef PLATFORM_SDL2
+    struct ToneData *bpee = (struct ToneData *)RomData_GetPtr(ROM_DATA_SOUND_CRY_TABLES);
+    if (bpee != NULL)
+        return bpee;
+#endif
+    return gCryTable;
+}
 
 static void Task_Fanfare(u8 taskId);
 static void CreateFanfareTask(void);
@@ -473,7 +486,7 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     table = species / 128;
 
     #define GET_CRY(speciesIndex, tableId, reversed) \
-        ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &gCryTable[(128 * (tableId)) + (speciesIndex)])
+        ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &GetCryTable()[(128 * (tableId)) + (speciesIndex)])
 
     switch (table)
     {

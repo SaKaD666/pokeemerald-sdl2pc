@@ -1,5 +1,8 @@
 #include "global.h"
 #include "item_menu.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_pyramid.h"
@@ -913,7 +916,17 @@ static bool8 LoadBagMenu_Graphics(void)
     {
     case 0:
         ResetTempTileDataBuffers();
+#ifdef PLATFORM_SDL2
+        {
+            const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 124));
+            if (bpeeTiles != NULL)
+                LoadBgTiles(2, bpeeTiles, 53 * 32, 0);
+            else
+                DecompressAndCopyTileDataToVram(2, gBagScreen_Gfx, 0, 0, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(2, gBagScreen_Gfx, 0, 0, 0);
+#endif
         gBagMenu->graphicsLoadState++;
         break;
     case 1:

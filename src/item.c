@@ -14,6 +14,9 @@
 #include "battle_pyramid_bag.h"
 #include "constants/items.h"
 #include "constants/hold_effects.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 
 static bool8 CheckPyramidBagHasItem(u16 itemId, u16 count);
 static bool8 CheckPyramidBagHasSpace(u16 itemId, u16 count);
@@ -22,6 +25,16 @@ EWRAM_DATA struct BagPocket gBagPockets[POCKETS_COUNT] = {0};
 
 #include "data/text/item_descriptions.h"
 #include "data/items.h"
+
+static const struct Item *GetItemsTable(void)
+{
+#ifdef PLATFORM_SDL2
+    const struct Item *bpee = (const struct Item *)RomData_GetPtr(ROM_DATA_ITEMS);
+    if (bpee != NULL)
+        return bpee;
+#endif
+    return gItems;
+}
 
 static u16 GetBagItemQuantity(u16 *quantity)
 {
@@ -881,72 +894,72 @@ static u16 SanitizeItemId(u16 itemId)
 
 const u8 *GetItemName(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].name;
+    return GetItemsTable()[SanitizeItemId(itemId)].name;
 }
 
 // Unused
 u16 GetItemId(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].itemId;
+    return GetItemsTable()[SanitizeItemId(itemId)].itemId;
 }
 
 u16 GetItemPrice(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].price;
+    return GetItemsTable()[SanitizeItemId(itemId)].price;
 }
 
 u8 GetItemHoldEffect(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].holdEffect;
+    return GetItemsTable()[SanitizeItemId(itemId)].holdEffect;
 }
 
 u8 GetItemHoldEffectParam(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].holdEffectParam;
+    return GetItemsTable()[SanitizeItemId(itemId)].holdEffectParam;
 }
 
 const u8 *GetItemDescription(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].description;
+    return GetItemsTable()[SanitizeItemId(itemId)].description;
 }
 
 u8 GetItemImportance(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].importance;
+    return GetItemsTable()[SanitizeItemId(itemId)].importance;
 }
 
 // Unused
 u8 GetItemRegistrability(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].registrability;
+    return GetItemsTable()[SanitizeItemId(itemId)].registrability;
 }
 
 u8 GetItemPocket(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].pocket;
+    return GetItemsTable()[SanitizeItemId(itemId)].pocket;
 }
 
 u8 GetItemType(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].type;
+    return GetItemsTable()[SanitizeItemId(itemId)].type;
 }
 
 ItemUseFunc GetItemFieldFunc(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].fieldUseFunc;
+    return GetItemsTable()[SanitizeItemId(itemId)].fieldUseFunc;
 }
 
 u8 GetItemBattleUsage(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].battleUsage;
+    return GetItemsTable()[SanitizeItemId(itemId)].battleUsage;
 }
 
 ItemUseFunc GetItemBattleFunc(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].battleUseFunc;
+    return GetItemsTable()[SanitizeItemId(itemId)].battleUseFunc;
 }
 
 u8 GetItemSecondaryId(u16 itemId)
 {
-    return gItems[SanitizeItemId(itemId)].secondaryId;
+    return GetItemsTable()[SanitizeItemId(itemId)].secondaryId;
 }

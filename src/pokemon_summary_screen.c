@@ -1,5 +1,10 @@
 #include "global.h"
 #include "main.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#include "platform/rom_pokemon_map.inc"
+#endif
 #include "battle.h"
 #include "battle_anim.h"
 #include "frontier_util.h"
@@ -319,6 +324,36 @@ static void BufferStat(u8 *dst, s8 natureMod, u32 stat, u32 strId, u32 n);
 
 // const rom data
 #include "data/text/move_descriptions.h"
+
+static const struct SpeciesInfo *GetSpeciesInfoTable(void)
+{
+#ifdef PLATFORM_SDL2
+    const struct SpeciesInfo *bpee = (const struct SpeciesInfo *)RomData_GetPtr(ROM_DATA_SPECIES_INFO);
+    if (bpee != NULL)
+        return bpee;
+#endif
+    return gSpeciesInfo;
+}
+
+static const struct ContestMove *GetContestMovesTable(void)
+{
+#ifdef PLATFORM_SDL2
+    const struct ContestMove *bpee = (const struct ContestMove *)RomData_GetPtr(ROM_DATA_CONTEST_MOVES);
+    if (bpee != NULL)
+        return bpee;
+#endif
+    return gContestMoves;
+}
+
+static const struct BattleMove *GetBattleMovesTable(void)
+{
+#ifdef PLATFORM_SDL2
+    const struct BattleMove *bpee = (const struct BattleMove *)RomData_GetPtr(ROM_DATA_BATTLE_MOVES);
+    if (bpee != NULL)
+        return bpee;
+#endif
+    return gBattleMoves;
+}
 #include "data/text/nature_names.h"
 
 static const struct BgTemplate sBgTemplates[] =
@@ -2964,8 +2999,8 @@ static void DrawExperienceProgressBar(struct Pokemon *unused)
 
     if (summary->level < MAX_LEVEL)
     {
-        u32 expBetweenLevels = gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level + 1] - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
-        u32 expSinceLastLevel = summary->exp - gExperienceTables[gSpeciesInfo[summary->species].growthRate][summary->level];
+        u32 expBetweenLevels = gExperienceTables[GetSpeciesInfoTable()[summary->species].growthRate][summary->level + 1] - gExperienceTables[GetSpeciesInfoTable()[summary->species].growthRate][summary->level];
+        u32 expSinceLastLevel = summary->exp - gExperienceTables[GetSpeciesInfoTable()[summary->species].growthRate][summary->level];
 
         // Calculate the number of 1-pixel "ticks" to illuminate in the experience progress bar.
         // There are 8 tiles that make up the bar, and each tile has 8 "ticks". Hence, the numerator
@@ -3005,7 +3040,7 @@ static void DrawContestMoveHearts(u16 move)
     if (move != MOVE_NONE)
     {
         // Draw appeal hearts
-        u8 effectValue = gContestEffects[gContestMoves[move].effect].appeal;
+        u8 effectValue = gContestEffects[GetContestMovesTable()[move].effect].appeal;
         if (effectValue != 0xFF)
             effectValue /= 10;
 
@@ -3019,7 +3054,7 @@ static void DrawContestMoveHearts(u16 move)
         }
 
         // Draw jam hearts
-        effectValue = gContestEffects[gContestMoves[move].effect].jam;
+        effectValue = gContestEffects[GetContestMovesTable()[move].effect].jam;
         if (effectValue != 0xFF)
             effectValue /= 10;
 
@@ -3866,7 +3901,7 @@ static void PrintExpPointsNextLevel(void)
     PrintTextOnWindow(windowId, gStringVar1, x, 1, 0, 0);
 
     if (sum->level < MAX_LEVEL)
-        expToNextLevel = gExperienceTables[gSpeciesInfo[sum->species].growthRate][sum->level + 1] - sum->exp;
+        expToNextLevel = gExperienceTables[GetSpeciesInfoTable()[sum->species].growthRate][sum->level + 1] - sum->exp;
     else
         expToNextLevel = 0;
 
@@ -3984,25 +4019,25 @@ static void PrintMovePowerAndAccuracy(u16 moveIndex)
     {
         FillWindowPixelRect(PSS_LABEL_WINDOW_MOVES_POWER_ACC, PIXEL_FILL(0), 53, 0, 19, 32);
 
-        if (gBattleMoves[moveIndex].power < 2)
+        if (GetBattleMovesTable()[moveIndex].power < 2)
         {
             text = gText_ThreeDashes;
         }
         else
         {
-            ConvertIntToDecimalStringN(gStringVar1, gBattleMoves[moveIndex].power, STR_CONV_MODE_RIGHT_ALIGN, 3);
+            ConvertIntToDecimalStringN(gStringVar1, GetBattleMovesTable()[moveIndex].power, STR_CONV_MODE_RIGHT_ALIGN, 3);
             text = gStringVar1;
         }
 
         PrintTextOnWindow(PSS_LABEL_WINDOW_MOVES_POWER_ACC, text, 53, 1, 0, 0);
 
-        if (gBattleMoves[moveIndex].accuracy == 0)
+        if (GetBattleMovesTable()[moveIndex].accuracy == 0)
         {
             text = gText_ThreeDashes;
         }
         else
         {
-            ConvertIntToDecimalStringN(gStringVar1, gBattleMoves[moveIndex].accuracy, STR_CONV_MODE_RIGHT_ALIGN, 3);
+            ConvertIntToDecimalStringN(gStringVar1, GetBattleMovesTable()[moveIndex].accuracy, STR_CONV_MODE_RIGHT_ALIGN, 3);
             text = gStringVar1;
         }
 
@@ -4072,7 +4107,7 @@ static void PrintContestMoveDescription(u8 moveSlot)
     if (move != MOVE_NONE)
     {
         u8 windowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_DESCRIPTION);
-        PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
+        PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[GetContestMovesTable()[move].effect], 6, 1, 0, 0);
     }
 }
 
@@ -4089,7 +4124,7 @@ static void PrintMoveDetails(u16 move)
         }
         else
         {
-            PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
+            PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[GetContestMovesTable()[move].effect], 6, 1, 0, 0);
         }
         PutWindowTilemap(windowId);
     }
@@ -4119,7 +4154,7 @@ static void PrintNewMoveDetailsOrCancelText(void)
         else
             PrintTextOnWindow(windowId1, gMoveNames[move], 0, 64, 0, 5);
 
-        ConvertIntToDecimalStringN(gStringVar1, gBattleMoves[move].pp, STR_CONV_MODE_RIGHT_ALIGN, 2);
+        ConvertIntToDecimalStringN(gStringVar1, GetBattleMovesTable()[move].pp, STR_CONV_MODE_RIGHT_ALIGN, 2);
         DynamicPlaceholderTextUtil_Reset();
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
         DynamicPlaceholderTextUtil_SetPlaceholderPtr(1, gStringVar1);
@@ -4249,10 +4284,10 @@ static void SetMonTypeIcons(void)
     }
     else
     {
-        SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[0], 120, 48, SPRITE_ARR_ID_TYPE);
-        if (gSpeciesInfo[summary->species].types[0] != gSpeciesInfo[summary->species].types[1])
+        SetTypeSpritePosAndPal(GetSpeciesInfoTable()[summary->species].types[0], 120, 48, SPRITE_ARR_ID_TYPE);
+        if (GetSpeciesInfoTable()[summary->species].types[0] != GetSpeciesInfoTable()[summary->species].types[1])
         {
-            SetTypeSpritePosAndPal(gSpeciesInfo[summary->species].types[1], 160, 48, SPRITE_ARR_ID_TYPE + 1);
+            SetTypeSpritePosAndPal(GetSpeciesInfoTable()[summary->species].types[1], 160, 48, SPRITE_ARR_ID_TYPE + 1);
             SetSpriteInvisibility(SPRITE_ARR_ID_TYPE + 1, FALSE);
         }
         else
@@ -4269,7 +4304,7 @@ static void SetMoveTypeIcons(void)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (summary->moves[i] != MOVE_NONE)
-            SetTypeSpritePosAndPal(gBattleMoves[summary->moves[i]].type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            SetTypeSpritePosAndPal(GetBattleMovesTable()[summary->moves[i]].type, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
         else
             SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
     }
@@ -4282,7 +4317,7 @@ static void SetContestMoveTypeIcons(void)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         if (summary->moves[i] != MOVE_NONE)
-            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + gContestMoves[summary->moves[i]].contestCategory, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
+            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetContestMovesTable()[summary->moves[i]].contestCategory, 85, 32 + (i * 16), i + SPRITE_ARR_ID_TYPE);
         else
             SetSpriteInvisibility(i + SPRITE_ARR_ID_TYPE, TRUE);
     }
@@ -4297,9 +4332,9 @@ static void SetNewMoveTypeIcon(void)
     else
     {
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
-            SetTypeSpritePosAndPal(gBattleMoves[sMonSummaryScreen->newMove].type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
+            SetTypeSpritePosAndPal(GetBattleMovesTable()[sMonSummaryScreen->newMove].type, 85, 96, SPRITE_ARR_ID_TYPE + 4);
         else
-            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + gContestMoves[sMonSummaryScreen->newMove].contestCategory, 85, 96, SPRITE_ARR_ID_TYPE + 4);
+            SetTypeSpritePosAndPal(NUMBER_OF_MON_TYPES + GetContestMovesTable()[sMonSummaryScreen->newMove].contestCategory, 85, 96, SPRITE_ARR_ID_TYPE + 4);
     }
 }
 
@@ -4378,7 +4413,28 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
         return 0xFF;
     case 1:
         pal = GetMonSpritePalStructFromOtIdPersonality(summary->species2, summary->OTID, summary->pid);
+#ifdef PLATFORM_SDL2
+        {
+            const struct PpuPaletteSlot *bpeePal = NULL;
+            if (summary->species2 > 0 && summary->species2 < NUM_SPECIES && sPokemonBpeeMap[summary->species2].normalPalIdx != 0xFFFF)
+            {
+                bool8 isShiny = (GET_SHINY_VALUE(summary->OTID, summary->pid) < SHINY_ODDS);
+                u16 palIdx = isShiny ? sPokemonBpeeMap[summary->species2].shinyPalIdx : sPokemonBpeeMap[summary->species2].normalPalIdx;
+                bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MON_SPRITES, palIdx));
+            }
+            if (bpeePal != NULL)
+            {
+                struct SpritePalette sp = { bpeePal->unfaded, pal->tag };
+                LoadSpritePalette(&sp);
+            }
+            else
+            {
+                LoadCompressedSpritePalette(pal);
+            }
+        }
+#else
         LoadCompressedSpritePalette(pal);
+#endif
         SetMultiuseSpriteTemplateToPokemon(pal->tag, B_POSITION_OPPONENT_LEFT);
         (*state)++;
         return 0xFF;

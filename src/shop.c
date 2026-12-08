@@ -1,5 +1,9 @@
 #include "global.h"
 #include "bg.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#include "platform/ppu_palette.h"
+#endif
 #include "data.h"
 #include "decompress.h"
 #include "dma3.h"
@@ -830,9 +834,25 @@ static void BuyMenuInitBgs(void)
 
 static void BuyMenuDecompressBgGraphics(void)
 {
+#ifdef PLATFORM_SDL2
+    {
+        const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 945));
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 946));
+        if (bpeeTiles != NULL)
+            LoadBgTiles(1, bpeeTiles, 0x3A0, 0x3E3);
+        else
+            DecompressAndCopyTileDataToVram(1, gShopMenu_Gfx, 0x3A0, 0x3E3, 0);
+        BuyMenuBuildWidescreenTilemap(sShopData->tilemapBuffers[0]);
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_ID(SHOP_MENU_PALETTE_ID), PLTT_SIZE_4BPP);
+        else
+            LoadCompressedPalette(gShopMenu_Pal, BG_PLTT_ID(SHOP_MENU_PALETTE_ID), PLTT_SIZE_4BPP);
+    }
+#else
     DecompressAndCopyTileDataToVram(1, gShopMenu_Gfx, 0x3A0, 0x3E3, 0);
     BuyMenuBuildWidescreenTilemap(sShopData->tilemapBuffers[0]);
     LoadCompressedPalette(gShopMenu_Pal, BG_PLTT_ID(SHOP_MENU_PALETTE_ID), PLTT_SIZE_4BPP);
+#endif
 }
 
 static void BuyMenuInitWindows(void)

@@ -1,5 +1,8 @@
 #include "global.h"
 #include "event_object_movement.h"
+#ifdef PLATFORM_SDL2
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -754,8 +757,24 @@ static bool8 AllocPartyMenuBgGfx(void)
     switch (sPartyMenuInternal->data[0])
     {
     case 0:
+#ifdef PLATFORM_SDL2
+        {
+            const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 689));
+            if (bpeeTiles != NULL)
+            {
+                LoadBgTiles(1, bpeeTiles, 62 * 32, 0);
+                sPartyBgGfxTilemap = NULL;
+            }
+            else
+            {
+                sPartyBgGfxTilemap = malloc_and_decompress(gPartyMenuBg_Gfx, &sizeout);
+                LoadBgTiles(1, sPartyBgGfxTilemap, sizeout, 0);
+            }
+        }
+#else
         sPartyBgGfxTilemap = malloc_and_decompress(gPartyMenuBg_Gfx, &sizeout);
         LoadBgTiles(1, sPartyBgGfxTilemap, sizeout, 0);
+#endif
         sPartyMenuInternal->data[0]++;
         break;
     case 1:

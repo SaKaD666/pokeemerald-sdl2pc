@@ -71,6 +71,7 @@ layout(std430, binding = 14) readonly buffer PpuBgTilemapsBuffer { uint ppuBgTil
 layout(std430, binding = 15) readonly buffer PpuBgMetaBuffer { uvec4 ppuBgMeta[4]; };
 layout(std430, binding = 16) readonly buffer PpuOamDynTilesBuffer { uint ppuOamDynTiles[]; };
 layout(std430, binding = 17) readonly buffer PpuOamEntriesBuffer { uint ppuOamEntries[]; };
+layout(std430, binding = 18) readonly buffer PpuPaletteBlendBuffer { uint ppuPaletteBlend[]; };
 
 layout(std430, binding = 10) readonly buffer GlowBuffer
 {
@@ -179,7 +180,24 @@ uint ReadPpuPaletteU16(uint paletteId, uint colorIdx)
 {
     uint addr = (paletteId * 16u + colorIdx) * 2u;
     uint word = ppuPalettes[addr >> 2];
-    return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
+    uint c = (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
+    uint blend = ppuPaletteBlend[paletteId];
+    uint coeff = (blend >> 16) & 0xFFu;
+    if (coeff == 0u)
+        return c;
+
+    int r = int(c & 0x1Fu);
+    int g = int((c >> 5) & 0x1Fu);
+    int b = int((c >> 10) & 0x1Fu);
+    int r2 = int(blend & 0x1Fu);
+    int g2 = int((blend >> 5) & 0x1Fu);
+    int b2 = int((blend >> 10) & 0x1Fu);
+    int k = int(coeff);
+
+    r += ((r2 - r) * k) >> 4;
+    g += ((g2 - g) * k) >> 4;
+    b += ((b2 - b) * k) >> 4;
+    return uint(r | (g << 5) | (b << 10));
 }
 
 vec4 UnpackRgb555(uint color)
