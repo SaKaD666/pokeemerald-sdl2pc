@@ -337,6 +337,11 @@ void FreeAllWindowBuffers(void)
                 DebugLog("FreeAllWindowBuffers: BG%d resetting pool with %u usedTiles", i, pool->usedTiles);
 #endif
             PpuAlloc_Reset(pool);
+            if (i == 0 && IsWideFieldUi())
+            {
+                PpuAlloc_Reserve(pool, 0x010, 14);
+                PpuAlloc_Reserve(pool, 0x024, 9);
+            }
         }
 #endif
     }

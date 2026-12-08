@@ -109,7 +109,7 @@ void LoadSpecialPokePic(const struct CompressedSpriteSheet *src, void *dest, s32
     }
     else
     {
-#ifdef PLATFORM_SDL2
+#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
             u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
@@ -358,7 +358,7 @@ void LoadSpecialPokePic_2(const struct CompressedSpriteSheet *src, void *dest, s
     }
     else
     {
-#ifdef PLATFORM_SDL2
+#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
             u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;
@@ -432,7 +432,7 @@ void LoadSpecialPokePic_DontHandleDeoxys(const struct CompressedSpriteSheet *src
     }
     else
     {
-#ifdef PLATFORM_SDL2
+#if 0 // Disabled until rom_pokemon_map.inc indices match rom_assets_bpee_pokemon.inc
         if (species > 0 && species < NUM_SPECIES && sPokemonBpeeMap[species].frontIdx != 0xFFFF)
         {
             u16 idx = isFrontPic ? sPokemonBpeeMap[species].frontIdx : sPokemonBpeeMap[species].backIdx;

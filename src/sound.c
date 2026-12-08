@@ -33,11 +33,7 @@ extern struct ToneData gCryTable_Reverse[];
 
 static struct ToneData *GetCryTable(void)
 {
-#ifdef PLATFORM_SDL2
-    struct ToneData *bpee = (struct ToneData *)RomData_GetPtr(ROM_DATA_SOUND_CRY_TABLES);
-    if (bpee != NULL)
-        return bpee;
-#endif
+    // BPEE ROM ToneData contains 32-bit GBA 0x08xxxxxx wav pointers, not host pointers.
     return gCryTable;
 }
 

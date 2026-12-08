@@ -236,7 +236,11 @@ static const struct WindowTemplate sSaveInfoWindowTemplate = {
     .width = 14,
     .height = 10,
     .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+    .baseBlock = 0
+#else
     .baseBlock = 8
+#endif
 };
 
 // Local functions
