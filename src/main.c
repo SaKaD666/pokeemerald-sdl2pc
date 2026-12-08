@@ -19,6 +19,7 @@
 #include "gpu_regs.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
 #include "platform/ppu_palette.h"
 #include "platform/ppu_bg.h"
 #include "platform/ppu_oam.h"
@@ -151,6 +152,7 @@ void AgbMain(void)
 #ifdef PLATFORM_SDL2
     PpuStatic_Init();
     PpuPalette_Init();
+    RomAssets_Init();
     PpuBg_Init();
     PpuOam_Init();
 #endif

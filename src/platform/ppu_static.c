@@ -132,7 +132,7 @@ PpuAssetHandle PpuStatic_Register(const void *src, u32 sizeBytes, u8 type, u16 t
     return MakeHandle((u32)slot, asset->generation);
 }
 
-PpuAssetHandle PpuStatic_RegisterLZ77(const u32 *src, u8 type, u16 tag, bool8 persistent)
+static PpuAssetHandle RegisterCompressed(const u32 *src, u8 type, u16 tag, bool8 persistent, bool8 isRL)
 {
     u32 decompSize;
     u32 offset = 0;
@@ -150,7 +150,10 @@ PpuAssetHandle PpuStatic_RegisterLZ77(const u32 *src, u8 type, u16 tag, bool8 pe
     if (slot < 0)
         return PPU_ASSET_INVALID;
 
-    LZ77UnCompWram(src, &sPool[offset]);
+    if (isRL)
+        RLUnCompWram(src, &sPool[offset]);
+    else
+        LZ77UnCompWram(src, &sPool[offset]);
 
     asset = &sAssets[slot];
     asset->offset = offset;
@@ -163,6 +166,16 @@ PpuAssetHandle PpuStatic_RegisterLZ77(const u32 *src, u8 type, u16 tag, bool8 pe
         asset->generation = 1;
 
     return MakeHandle((u32)slot, asset->generation);
+}
+
+PpuAssetHandle PpuStatic_RegisterLZ77(const u32 *src, u8 type, u16 tag, bool8 persistent)
+{
+    return RegisterCompressed(src, type, tag, persistent, FALSE);
+}
+
+PpuAssetHandle PpuStatic_RegisterRL(const u32 *src, u8 type, u16 tag, bool8 persistent)
+{
+    return RegisterCompressed(src, type, tag, persistent, TRUE);
 }
 
 const struct PpuStaticAsset *PpuStatic_Get(PpuAssetHandle handle)

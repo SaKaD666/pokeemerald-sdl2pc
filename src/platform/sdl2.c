@@ -40,6 +40,7 @@
 #include "gba/flash_internal.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
+#include "platform/rom_loader.h"
 #include "platform/system.h"
 
 extern void (*const gIntrTable[])(void);
@@ -263,6 +264,13 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    if (!RomLoader_Init(sdlWindow))
+    {
+        SDL_DestroyWindow(sdlWindow);
+        SDL_Quit();
+        return 1;
+    }
+
 #ifndef __SWITCH__
     {
         SDL_RWops *iconRw = SDL_RWFromConstMem(icon_bmp, icon_bmp_len);
@@ -281,6 +289,7 @@ int main(int argc, char **argv)
 #ifdef PLATFORM_VULKAN
     if (!PlatformVulkan_Init(sdlWindow))
     {
+        RomLoader_Shutdown();
         SDL_DestroyWindow(sdlWindow);
         SDL_Quit();
         return 1;

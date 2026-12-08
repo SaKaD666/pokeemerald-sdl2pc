@@ -7,8 +7,8 @@ typedef u32 PpuAssetHandle;
 
 #define PPU_ASSET_INVALID 0u
 #define PPU_STATIC_TAG_NONE 0xFFFFu
-#define PPU_STATIC_MAX_ASSETS 1024u
-#define PPU_STATIC_POOL_BYTES (4u * 1024u * 1024u)
+#define PPU_STATIC_MAX_ASSETS 4096u
+#define PPU_STATIC_POOL_BYTES (16u * 1024u * 1024u)
 
 enum PpuAssetType
 {
@@ -32,6 +32,7 @@ struct PpuStaticAsset
 void PpuStatic_Init(void);
 PpuAssetHandle PpuStatic_Register(const void *src, u32 sizeBytes, u8 type, u16 tag, bool8 persistent);
 PpuAssetHandle PpuStatic_RegisterLZ77(const u32 *src, u8 type, u16 tag, bool8 persistent);
+PpuAssetHandle PpuStatic_RegisterRL(const u32 *src, u8 type, u16 tag, bool8 persistent);
 const struct PpuStaticAsset *PpuStatic_Get(PpuAssetHandle handle);
 const u8 *PpuStatic_GetData(PpuAssetHandle handle);
 void PpuStatic_FreeByTag(u16 tag);
