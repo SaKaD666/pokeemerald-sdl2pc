@@ -88,6 +88,39 @@ static void Task_PanFromInitialToTarget(u8 taskId);
 static void Task_LoopAndPlaySE(u8 taskId);
 static void Task_WaitAndPlaySE(u8 taskId);
 static void LoadDefaultBg(void);
+#ifdef REQUIRE_BPEE_ROM
+static const struct { u16 imgIdx; u16 palIdx; } sBattleAnimBgBpeeMap[] =
+{
+    [BG_NONE] = { 75, 76 },
+    [BG_DARK] = { 75, 76 },
+    [BG_GHOST] = { 81, 82 },
+    [BG_PSYCHIC] = { 93, 94 },
+    [BG_IMPACT_OPPONENT] = { 89, 90 },
+    [BG_IMPACT_PLAYER] = { 89, 90 },
+    [BG_IMPACT_CONTESTS] = { 89, 90 },
+    [BG_DRILL] = { 77, 78 },
+    [BG_DRILL_CONTESTS] = { 77, 78 },
+    [BG_HIGHSPEED_OPPONENT] = { 85, 86 },
+    [BG_HIGHSPEED_PLAYER] = { 85, 86 },
+    [BG_THUNDER] = { 100, 101 },
+    [BG_GUILLOTINE_OPPONENT] = { 83, 84 },
+    [BG_GUILLOTINE_PLAYER] = { 83, 84 },
+    [BG_GUILLOTINE_CONTESTS] = { 83, 84 },
+    [BG_ICE] = { 87, 88 },
+    [BG_COSMIC] = { 73, 74 },
+    [BG_IN_AIR] = { 91, 92 },
+    [BG_SKY] = { 77, 98 },
+    [BG_SKY_CONTESTS] = { 77, 98 },
+    [BG_AURORA] = { 70, 71 },
+    [BG_FISSURE] = { 79, 80 },
+    [BG_BUG_OPPONENT] = { 85, 72 },
+    [BG_BUG_PLAYER] = { 85, 72 },
+    [BG_SOLAR_BEAM_OPPONENT] = { 89, 99 },
+    [BG_SOLAR_BEAM_PLAYER] = { 89, 99 },
+    [BG_SOLAR_BEAM_CONTESTS] = { 89, 99 },
+};
+#endif
+
 static void LoadMoveBg(u16 bgId);
 
 EWRAM_DATA static const u8 *sBattleAnimScriptPtr = NULL;
@@ -1257,8 +1290,19 @@ static void LoadMoveBg(u16 bgId)
         dmaSrc = gDecompressionBuffer;
         dmaDest = (void *)BG_SCREEN_ADDR(26);
         DmaCopy32(3, dmaSrc, dmaDest, 0x800);
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].imgIdx));
+            if (asset != NULL)
+                memcpy((void *)BG_SCREEN_ADDR(4), PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].imgIdx)), asset->sizeBytes);
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].palIdx));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(GetBattleBgPaletteNum()), PLTT_SIZE_4BPP);
+        }
+#else
         LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_SCREEN_ADDR(4));
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(GetBattleBgPaletteNum()), PLTT_SIZE_4BPP);
+#endif
     }
     else
     {
@@ -1281,8 +1325,19 @@ static void LoadMoveBg(u16 bgId)
                     right[y * 32 + x] = src[y * 32 + (31 - x)] ^ 0x400;
             }
         }
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].imgIdx));
+            if (asset != NULL)
+                memcpy((void *)BG_CHAR_ADDR(2), PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].imgIdx)), asset->sizeBytes);
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, sBattleAnimBgBpeeMap[bgId].palIdx));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
+        }
+#else
         LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_CHAR_ADDR(2));
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
+#endif
     }
 }
 
