@@ -342,3 +342,32 @@ u16 RomAssets_GetPaletteHandle(enum RomAssetCategory category, u32 index)
 
     return sCategories[category].paletteHandles[index];
 }
+
+static const u32 sRomDataOffsets[ROM_DATA_COUNT] =
+{
+    [ROM_DATA_SPECIES_INFO]      = 0x3203CC,
+    [ROM_DATA_EXPERIENCE_TABLES] = 0x31F72C,
+    [ROM_DATA_BATTLE_MOVES]      = 0x31C898,
+    [ROM_DATA_ITEMS]             = 0x5839A0,
+    [ROM_DATA_TRAINERS]           = 0x310030,
+    [ROM_DATA_HEAL_LOCATIONS]     = 0x59F53C,
+    [ROM_DATA_CONTEST_MOVES]      = 0,
+    [ROM_DATA_REGION_MAP_ENTRIES] = 0,
+    [ROM_DATA_MAP_GROUPS]         = 0,
+    [ROM_DATA_EVENT_SCRIPTS]       = 0,
+    [ROM_DATA_TEXT_TABLES]         = 0,
+    [ROM_DATA_SOUND_SONG_TABLE]    = 0,
+    [ROM_DATA_SOUND_VOICE_GROUPS]  = 0,
+    [ROM_DATA_SOUND_DIRECT_SAMPLES]= 0,
+    [ROM_DATA_SOUND_WAVE_SAMPLES]  = 0,
+    [ROM_DATA_SOUND_CRY_TABLES]    = 0,
+    [ROM_DATA_SOUND_MUSIC_PLAYERS] = 0,
+};
+
+const void *RomData_GetPtr(enum RomDataTable table)
+{
+    if (table >= ROM_DATA_COUNT || sRomDataOffsets[table] == 0)
+        return NULL;
+
+    return RomAssets_GetPtr(sRomDataOffsets[table]);
+}

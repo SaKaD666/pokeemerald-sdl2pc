@@ -152,4 +152,35 @@ PpuAssetHandle RomAssets_GetStaticHandle(enum RomAssetCategory category, u32 ind
  */
 u16 RomAssets_GetPaletteHandle(enum RomAssetCategory category, u32 index);
 
+/**
+ * Logical data tables in the in-RAM BPEE ROM buffer.
+ */
+enum RomDataTable
+{
+    ROM_DATA_SPECIES_INFO = 0,
+    ROM_DATA_EXPERIENCE_TABLES,
+    ROM_DATA_BATTLE_MOVES,
+    ROM_DATA_ITEMS,
+    ROM_DATA_TRAINERS,
+    ROM_DATA_HEAL_LOCATIONS,
+    ROM_DATA_CONTEST_MOVES,
+    ROM_DATA_REGION_MAP_ENTRIES,
+    ROM_DATA_MAP_GROUPS,
+    ROM_DATA_EVENT_SCRIPTS,
+    ROM_DATA_TEXT_TABLES,
+    ROM_DATA_SOUND_SONG_TABLE,
+    ROM_DATA_SOUND_VOICE_GROUPS,
+    ROM_DATA_SOUND_DIRECT_SAMPLES,
+    ROM_DATA_SOUND_WAVE_SAMPLES,
+    ROM_DATA_SOUND_CRY_TABLES,
+    ROM_DATA_SOUND_MUSIC_PLAYERS,
+    ROM_DATA_COUNT,
+};
+
+/**
+ * Return a direct pointer to a logical data table in the in-RAM BPEE ROM
+ * buffer, or NULL if not yet mapped or ROM not loaded.
+ */
+const void *RomData_GetPtr(enum RomDataTable table);
+
 #endif // GUARD_PLATFORM_ROM_ASSETS_BPEE_H
