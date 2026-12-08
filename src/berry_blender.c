@@ -1,4 +1,8 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "overworld.h"
 #include "berry_blender.h"
 #include "bg.h"
@@ -961,8 +965,15 @@ static bool8 LoadBerryBlenderGfx(void)
     switch (sBerryBlender->loadGfxState)
     {
     case 0:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *centerAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1075));
+            sBerryBlender->tilesBuffer = AllocZeroed((centerAsset ? centerAsset->sizeBytes : 0) + 100);
+        }
+#else
         sBerryBlender->tilesBuffer = AllocZeroed(GetDecompressedDataSize(gBerryBlenderCenter_Gfx) + 100);
         LZDecompressWram(gBerryBlenderCenter_Gfx, sBerryBlender->tilesBuffer);
+#endif
         sBerryBlender->loadGfxState++;
         break;
     case 1:
@@ -972,15 +983,33 @@ static bool8 LoadBerryBlenderGfx(void)
         sBerryBlender->loadGfxState++;
         break;
     case 2:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *centerAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1075));
+            if (centerAsset != NULL)
+                LoadBgTiles(2, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1075)), centerAsset->sizeBytes, 0);
+        }
+#else
         LoadBgTiles(2, sBerryBlender->tilesBuffer, GetDecompressedDataSize(gBerryBlenderCenter_Gfx), 0);
+#endif
         sBerryBlender->loadGfxState++;
         break;
     case 3:
+#ifndef REQUIRE_BPEE_ROM
         LZDecompressWram(gBerryBlenderOuter_Gfx, sBerryBlender->tilesBuffer);
+#endif
         sBerryBlender->loadGfxState++;
         break;
     case 4:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuStaticAsset *outerAsset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1079));
+            if (outerAsset != NULL)
+                LoadBgTiles(1, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1079)), outerAsset->sizeBytes, 0);
+        }
+#else
         LoadBgTiles(1, sBerryBlender->tilesBuffer, GetDecompressedDataSize(gBerryBlenderOuter_Gfx), 0);
+#endif
         sBerryBlender->loadGfxState++;
         break;
     case 5:

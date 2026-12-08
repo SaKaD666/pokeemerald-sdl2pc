@@ -471,6 +471,25 @@ static const struct WindowTemplate sWindowTemplates[] =
 };
 
 // - 1 excludes PBLOCK_CLR_NONE
+#ifdef REQUIRE_BPEE_ROM
+static const u16 sPokeblocksPalBpeeIdx[] =
+{
+    [PBLOCK_CLR_RED - 1]       = 1061,
+    [PBLOCK_CLR_BLUE - 1]      = 1046,
+    [PBLOCK_CLR_PINK - 1]      = 1058,
+    [PBLOCK_CLR_GREEN - 1]     = 1052,
+    [PBLOCK_CLR_YELLOW - 1]    = 1071,
+    [PBLOCK_CLR_PURPLE - 1]    = 1060,
+    [PBLOCK_CLR_INDIGO - 1]    = 1053,
+    [PBLOCK_CLR_BROWN - 1]     = 1047,
+    [PBLOCK_CLR_LITE_BLUE - 1] = 1054,
+    [PBLOCK_CLR_OLIVE - 1]     = 1057,
+    [PBLOCK_CLR_GRAY - 1]      = 1051,
+    [PBLOCK_CLR_BLACK - 1]     = 1045,
+    [PBLOCK_CLR_WHITE - 1]     = 1070,
+    [PBLOCK_CLR_GOLD - 1]      = 1050,
+};
+#else
 static const u32 *const sPokeblocksPals[] =
 {
     [PBLOCK_CLR_RED - 1]       = gPokeblockRed_Pal,
@@ -488,6 +507,7 @@ static const u32 *const sPokeblocksPals[] =
     [PBLOCK_CLR_WHITE - 1]     = gPokeblockWhite_Pal,
     [PBLOCK_CLR_GOLD - 1]      = gPokeblockGold_Pal
 };
+#endif
 
 static const union AffineAnimCmd sAffineAnim_Still[] =
 {
@@ -587,7 +607,11 @@ static const union AffineAnimCmd *const sAffineAnims_Pokeblock[] =
 
 static const struct CompressedSpriteSheet sSpriteSheet_Pokeblock =
 {
+#ifdef REQUIRE_BPEE_ROM
+    NULL, 0x20, TAG_POKEBLOCK
+#else
     gPokeblock_Gfx, 0x20, TAG_POKEBLOCK
+#endif
 };
 
 static const struct SpriteTemplate sSpriteTemplate_Pokeblock =
@@ -756,7 +780,18 @@ static bool8 LoadMonAndSceneGfx(struct Pokemon *mon)
         sPokeblockFeed->loadGfxState++;
         break;
     case 4:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 1059));
+            if (bpeeTiles != NULL)
+            {
+                struct SpriteSheet s = { bpeeTiles, 0x20, TAG_POKEBLOCK };
+                LoadSpriteSheet(&s);
+            }
+        }
+#else
         LoadCompressedSpriteSheet(&sSpriteSheet_Pokeblock);
+#endif
         sPokeblockFeed->loadGfxState++;
         break;
     case 5:
@@ -815,7 +850,14 @@ static void HandleInitWindows(void)
 static void SetPokeblockSpritePal(u8 pokeblockCaseId)
 {
     u8 colorId = GetPokeblockData(&gSaveBlock1Ptr->pokeblocks[pokeblockCaseId], PBLOCK_COLOR);
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, sPokeblocksPalBpeeIdx[colorId - 1]));
+        sPokeblockSpritePal.data = bpeePal ? bpeePal->unfaded : NULL;
+    }
+#else
     sPokeblockSpritePal.data = sPokeblocksPals[colorId - 1];
+#endif
     sPokeblockSpritePal.tag = TAG_POKEBLOCK;
 }
 
