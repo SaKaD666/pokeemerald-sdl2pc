@@ -21,8 +21,10 @@ static void LoadPokedexMenuGfxBpee(u8 bg, u32 size)
     const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 718));
     if (bpeeTiles != NULL)
         LoadBgTiles(bg, bpeeTiles, size, 0);
+#ifndef REQUIRE_BPEE_ROM
     else
         DecompressAndLoadBgGfxUsingHeap(bg, gPokedexMenu_Gfx, size, 0, 0);
+#endif
 }
 #endif
 #include "m4a.h"
@@ -2168,8 +2170,16 @@ static void LoadPokedexListBgTilemaps_SDL2(void)
     u16 x, y;
 
     // Derive a clean vertical divider tile at 0x100 from tile 0xFE without its bottom curved white pixels.
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 718));
+        if (bpeeTiles != NULL)
+            memcpy(sPokedexListEdgeBorderTile, bpeeTiles + 0xFE * 32, 32);
+    }
+#else
     LZ77UnCompWram(gPokedexMenu_Gfx, gfxBuf);
     memcpy(sPokedexListEdgeBorderTile, gfxBuf + 0xFE * 32, 32);
+#endif
     memcpy(&sPokedexListEdgeBorderTile[12], &sPokedexListEdgeBorderTile[4], 8);
     Free(gfxBuf);
     LoadBgTiles(1, sPokedexListEdgeBorderTile, sizeof(sPokedexListEdgeBorderTile), 0x100);
@@ -2312,7 +2322,7 @@ static bool8 LoadPokedexListPage(u8 page)
 #ifdef PLATFORM_SDL2
         LoadPokedexMenuGfxBpee(3, 0x2000);
 #else
-        DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
+        LoadPokedexMenuGfxBpee(3, 0x2000);
 #endif
         LoadPokedexListBgTilemaps_SDL2();
         ResetPaletteFade();
@@ -3739,7 +3749,7 @@ static void Task_LoadInfoScreen(u8 taskId)
 #ifdef PLATFORM_SDL2
         LoadPokedexMenuGfxBpee(3, 0x2000);
 #else
-        DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
+        LoadPokedexMenuGfxBpee(3, 0x2000);
 #endif
         LoadPokedexInfoScreenBgTilemap_SDL2();
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
@@ -4043,7 +4053,7 @@ static void Task_LoadCryScreen(u8 taskId)
 #ifdef PLATFORM_SDL2
         LoadPokedexMenuGfxBpee(3, 0x2000);
 #else
-        DecompressAndLoadBgGfxUsingHeap(3, &gPokedexMenu_Gfx, 0x2000, 0, 0);
+        LoadPokedexMenuGfxBpee(3, 0x2000);
 #endif
         LoadPokedexCryScreenBgTilemap_SDL2();
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
@@ -4242,7 +4252,7 @@ static void Task_LoadSizeScreen(u8 taskId)
 #ifdef PLATFORM_SDL2
         LoadPokedexMenuGfxBpee(3, 0x2000);
 #else
-        DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
+        LoadPokedexMenuGfxBpee(3, 0x2000);
 #endif
         LoadPokedexSizeScreenBgTilemap_SDL2();
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));
@@ -4479,7 +4489,7 @@ static void Task_DisplayCaughtMonDexPage(u8 taskId)
 #ifdef PLATFORM_SDL2
         LoadPokedexMenuGfxBpee(3, 0x2000);
 #else
-        DecompressAndLoadBgGfxUsingHeap(3, gPokedexMenu_Gfx, 0x2000, 0, 0);
+        LoadPokedexMenuGfxBpee(3, 0x2000);
 #endif
         LoadPokedexInfoScreenBgTilemap_SDL2();
         FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(0));

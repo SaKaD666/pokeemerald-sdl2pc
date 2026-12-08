@@ -1,4 +1,8 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_pyramid_bag.h"
@@ -534,7 +538,15 @@ static bool8 LoadPyramidBagGfx(void)
     {
     case 0:
         ResetTempTileDataBuffers();
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 124));
+            if (bpeeTiles != NULL)
+                LoadBgTiles(2, bpeeTiles, 53 * 32, 0);
+        }
+#else
         DecompressAndCopyTileDataToVram(2, gBagScreen_Gfx, 0, 0, 0);
+#endif
         gPyramidBagMenu->state++;
         break;
     case 1:

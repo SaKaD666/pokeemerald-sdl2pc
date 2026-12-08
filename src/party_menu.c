@@ -769,11 +769,13 @@ static bool8 AllocPartyMenuBgGfx(void)
                 sPartyBgGfxTilemap = (u8 *)bpeeTiles;
                 sPartyBgGfxFromRom = TRUE;
             }
+#ifndef REQUIRE_BPEE_ROM
             else
             {
                 sPartyBgGfxTilemap = malloc_and_decompress(gPartyMenuBg_Gfx, &sizeout);
                 LoadBgTiles(1, sPartyBgGfxTilemap, sizeout, 0);
             }
+#endif
         }
 #else
         sPartyBgGfxTilemap = malloc_and_decompress(gPartyMenuBg_Gfx, &sizeout);

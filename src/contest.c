@@ -21,8 +21,10 @@ static void LoadContestInterfaceGfxOrFallback(void)
 
     if (asset != NULL && data != NULL)
         CpuCopy16(data, (void *)VRAM, asset->sizeBytes);
+#ifndef REQUIRE_BPEE_ROM
     else
         LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
+#endif
 }
 #endif
 #include "link.h"

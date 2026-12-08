@@ -338,6 +338,47 @@ static void RunAnimScriptCommand(void)
 #include "platform/rom_battle_anim_map.inc"
 #endif
 
+void LoadBattleAnimSpriteSheetAndPaletteByTrueIdx(u16 trueIdx)
+{
+    const struct CompressedSpriteSheet *sheet = &gBattleAnimPicTable[trueIdx];
+    const struct CompressedSpritePalette *pal = &gBattleAnimPaletteTable[trueIdx];
+#ifdef PLATFORM_SDL2
+    const u8 *bpeeGfx = (trueIdx < ARRAY_COUNT(sBattleAnimBpeeMap) && sBattleAnimBpeeMap[trueIdx].gfxIdx != 0xFFFF)
+        ? PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBpeeMap[trueIdx].gfxIdx))
+        : NULL;
+    const struct PpuPaletteSlot *bpeePal = (trueIdx < ARRAY_COUNT(sBattleAnimBpeeMap) && sBattleAnimBpeeMap[trueIdx].palIdx != 0xFFFF)
+        ? PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, sBattleAnimBpeeMap[trueIdx].palIdx))
+        : NULL;
+
+    if (bpeeGfx != NULL)
+    {
+        struct SpriteSheet s = { bpeeGfx, sheet->size, sheet->tag };
+        LoadSpriteSheet(&s);
+    }
+#ifndef REQUIRE_BPEE_ROM
+    else
+    {
+        LoadCompressedSpriteSheetUsingHeap(sheet);
+    }
+#endif
+
+    if (bpeePal != NULL)
+    {
+        struct SpritePalette p = { bpeePal->unfaded, pal->tag };
+        LoadSpritePalette(&p);
+    }
+#ifndef REQUIRE_BPEE_ROM
+    else
+    {
+        LoadCompressedSpritePaletteUsingHeap(pal);
+    }
+#endif
+#else
+    LoadCompressedSpriteSheetUsingHeap(sheet);
+    LoadCompressedSpritePaletteUsingHeap(pal);
+#endif
+}
+
 static void Cmd_loadspritegfx(void)
 {
     u16 index;
@@ -345,37 +386,7 @@ static void Cmd_loadspritegfx(void)
     sBattleAnimScriptPtr++;
     index = T1_READ_16(sBattleAnimScriptPtr);
 #ifdef PLATFORM_SDL2
-    {
-        u16 trueIdx = GET_TRUE_SPRITE_INDEX(index);
-        const struct CompressedSpriteSheet *sheet = &gBattleAnimPicTable[trueIdx];
-        const struct CompressedSpritePalette *pal = &gBattleAnimPaletteTable[trueIdx];
-        const u8 *bpeeGfx = (trueIdx < ARRAY_COUNT(sBattleAnimBpeeMap) && sBattleAnimBpeeMap[trueIdx].gfxIdx != 0xFFFF)
-            ? PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, sBattleAnimBpeeMap[trueIdx].gfxIdx))
-            : NULL;
-        const struct PpuPaletteSlot *bpeePal = (trueIdx < ARRAY_COUNT(sBattleAnimBpeeMap) && sBattleAnimBpeeMap[trueIdx].palIdx != 0xFFFF)
-            ? PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, sBattleAnimBpeeMap[trueIdx].palIdx))
-            : NULL;
-
-        if (bpeeGfx != NULL)
-        {
-            struct SpriteSheet s = { bpeeGfx, sheet->size, sheet->tag };
-            LoadSpriteSheet(&s);
-        }
-        else
-        {
-            LoadCompressedSpriteSheetUsingHeap(sheet);
-        }
-
-        if (bpeePal != NULL)
-        {
-            struct SpritePalette p = { bpeePal->unfaded, pal->tag };
-            LoadSpritePalette(&p);
-        }
-        else
-        {
-            LoadCompressedSpritePaletteUsingHeap(pal);
-        }
-    }
+    LoadBattleAnimSpriteSheetAndPaletteByTrueIdx(GET_TRUE_SPRITE_INDEX(index));
 #else
     LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(index)]);
     LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(index)]);

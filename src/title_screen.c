@@ -64,10 +64,14 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite);
 // const rom data
 static const u16 sUnusedUnknownPal[] = INCGFX_U16("graphics/title_screen/unused.pal", ".gbapal");
 
+#ifndef REQUIRE_BPEE_ROM
 static const u32 sTitleScreenRayquazaGfx[] = INCGFX_U32("graphics/title_screen/rayquaza.png", ".4bpp.lz");
+#endif
 static const u32 sTitleScreenRayquazaTilemap[] = INCGFX_U32("graphics/title_screen/rayquaza.bin", ".lz");
 static const u32 sTitleScreenLogoShineGfx[] = INCGFX_U32("graphics/title_screen/logo_shine.png", ".4bpp.lz");
+#ifndef REQUIRE_BPEE_ROM
 static const u32 sTitleScreenCloudsGfx[] = INCGFX_U32("graphics/title_screen/clouds.png", ".4bpp.lz");
+#endif
 
 
 
@@ -607,8 +611,10 @@ void CB2_InitTitleScreen(void)
             const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 4));
             if (asset != NULL)
                 CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 4)), (void *)(BG_CHAR_ADDR(0)), asset->sizeBytes);
+#ifndef REQUIRE_BPEE_ROM
             else
                 LZ77UnCompVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
+#endif
         }
 #else
         LZ77UnCompVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
@@ -621,8 +627,10 @@ void CB2_InitTitleScreen(void)
             const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 7));
             if (asset != NULL)
                 CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 7)), (void *)(BG_CHAR_ADDR(2)), asset->sizeBytes);
+#ifndef REQUIRE_BPEE_ROM
             else
                 LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
+#endif
         }
 #else
         LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
@@ -655,8 +663,10 @@ void CB2_InitTitleScreen(void)
             const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 0));
             if (asset != NULL)
                 CpuCopy16(PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 0)), (void *)(BG_CHAR_ADDR(3)), asset->sizeBytes);
+#ifndef REQUIRE_BPEE_ROM
             else
                 LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
+#endif
         }
 #else
         LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));

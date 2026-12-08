@@ -1,4 +1,8 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_ai_script_commands.h"
@@ -2235,7 +2239,15 @@ void CB2_InitEndLinkBattle(void)
         gBattle_BG3_Y = 0;
 
         InitBattleBgsVideo();
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 15));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        }
+#else
         LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#endif
         LoadBattleMenuWindowGfx();
         ResetSpriteData();
         ResetTasks();

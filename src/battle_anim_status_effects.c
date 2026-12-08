@@ -277,8 +277,12 @@ static u8 UNUSED Task_FlashingCircleImpacts(u8 battler, bool8 red)
     u8 spriteId;
     u8 i;
 
+#ifdef PLATFORM_SDL2
+    LoadBattleAnimSpriteSheetAndPaletteByTrueIdx(GET_TRUE_SPRITE_INDEX(ANIM_TAG_CIRCLE_IMPACT));
+#else
     LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_CIRCLE_IMPACT)]);
     LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_CIRCLE_IMPACT)]);
+#endif
     gTasks[taskId].data[0] = battler;
     if (red)
     {

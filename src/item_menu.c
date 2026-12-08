@@ -921,8 +921,10 @@ static bool8 LoadBagMenu_Graphics(void)
             const u8 *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 124));
             if (bpeeTiles != NULL)
                 LoadBgTiles(2, bpeeTiles, 53 * 32, 0);
+#ifndef REQUIRE_BPEE_ROM
             else
                 DecompressAndCopyTileDataToVram(2, gBagScreen_Gfx, 0, 0, 0);
+#endif
         }
 #else
         DecompressAndCopyTileDataToVram(2, gBagScreen_Gfx, 0, 0, 0);

@@ -1226,15 +1226,19 @@ void LoadBattleTextboxAndBackground(void)
 
     if (bpeeTiles != NULL)
         CpuCopy16(bpeeTiles, (void *)(BG_CHAR_ADDR(0)), 0x1000);
+#ifndef REQUIRE_BPEE_ROM
     else
         LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
+#endif
 
     LoadBattleTextboxTilemap();
 
     if (bpeePal != NULL)
         LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#ifndef REQUIRE_BPEE_ROM
     else
         LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#endif
 #else
     LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
     LoadBattleTextboxTilemap();
@@ -1591,13 +1595,29 @@ bool8 LoadChosenBattleElement(u8 caseId)
     switch (caseId)
     {
     case 0:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const void *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 14));
+            if (bpeeTiles != NULL)
+                CpuCopy16(bpeeTiles, (void *)(BG_CHAR_ADDR(0)), 0x1000);
+        }
+#else
         LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
+#endif
         break;
     case 1:
         LoadBattleTextboxTilemap();
         break;
     case 2:
+#ifdef REQUIRE_BPEE_ROM
+        {
+            const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 15));
+            if (bpeePal != NULL)
+                LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        }
+#else
         LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#endif
         break;
     case 3:
         if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_EREADER_TRAINER))

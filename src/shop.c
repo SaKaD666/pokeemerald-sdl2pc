@@ -840,8 +840,10 @@ static void BuyMenuDecompressBgGraphics(void)
         const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_MENUS, 946));
         if (bpeeTiles != NULL)
             LoadBgTiles(1, bpeeTiles, 0x3A0, 0x3E3);
+#ifndef REQUIRE_BPEE_ROM
         else
             DecompressAndCopyTileDataToVram(1, gShopMenu_Gfx, 0x3A0, 0x3E3, 0);
+#endif
         BuyMenuBuildWidescreenTilemap(sShopData->tilemapBuffers[0]);
         if (bpeePal != NULL)
             LoadPalette(bpeePal->unfaded, BG_PLTT_ID(SHOP_MENU_PALETTE_ID), PLTT_SIZE_4BPP);

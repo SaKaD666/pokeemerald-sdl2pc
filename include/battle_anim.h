@@ -293,6 +293,7 @@ extern const struct OamData gOamData_AffineOff_ObjBlend_16x32;
 
 extern const struct CompressedSpriteSheet gBattleAnimPicTable[];
 extern const struct CompressedSpritePalette gBattleAnimPaletteTable[];
+void LoadBattleAnimSpriteSheetAndPaletteByTrueIdx(u16 trueIdx);
 
 extern const struct SpriteTemplate gWaterHitSplatSpriteTemplate;
 

@@ -1,4 +1,9 @@
 #include "global.h"
+#ifdef REQUIRE_BPEE_ROM
+#include "platform/ppu_palette.h"
+#include "platform/ppu_static.h"
+#include "platform/rom_assets_bpee.h"
+#endif
 #include "platform/framedraw.h"
 #include "malloc.h"
 #include "battle_anim.h"
@@ -2989,16 +2994,46 @@ static void TradeAnimInit_LoadGfx(void)
     SetBgTilemapBuffer(3, Alloc(BG_SCREEN_SIZE));
     DeactivateAllTextPrinters();
     // Doing the graphics load...
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const void *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 14));
+        if (bpeeTiles != NULL)
+            LoadBgTiles(0, bpeeTiles, 0x1000, 0);
+    }
+    LZDecompressWram(gBattleTextboxTilemap, gDecompressionBuffer);
+    CopyToBgTilemapBuffer(0, gDecompressionBuffer, BG_SCREEN_SIZE, 0);
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 15));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    }
+#else
     DecompressAndLoadBgGfxUsingHeap(0, gBattleTextboxTiles, 0, 0, 0);
     LZDecompressWram(gBattleTextboxTilemap, gDecompressionBuffer);
     CopyToBgTilemapBuffer(0, gDecompressionBuffer, BG_SCREEN_SIZE, 0);
     LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#endif
     InitWindows(sTradeSequenceWindowTemplates);
     // ... and doing the same load again
+#ifdef REQUIRE_BPEE_ROM
+    {
+        const void *bpeeTiles = PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_BATTLE, 14));
+        if (bpeeTiles != NULL)
+            LoadBgTiles(0, bpeeTiles, 0x1000, 0);
+    }
+    LZDecompressWram(gBattleTextboxTilemap, gDecompressionBuffer);
+    CopyToBgTilemapBuffer(0, gDecompressionBuffer, BG_SCREEN_SIZE, 0);
+    {
+        const struct PpuPaletteSlot *bpeePal = PpuPalette_GetSlot(RomAssets_GetPaletteHandle(ROM_CAT_BATTLE, 15));
+        if (bpeePal != NULL)
+            LoadPalette(bpeePal->unfaded, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    }
+#else
     DecompressAndLoadBgGfxUsingHeap(0, gBattleTextboxTiles, 0, 0, 0);
     LZDecompressWram(gBattleTextboxTilemap, gDecompressionBuffer);
     CopyToBgTilemapBuffer(0, gDecompressionBuffer, BG_SCREEN_SIZE, 0);
     LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#endif
 }
 
 static void CB2_InitInGameTrade(void)

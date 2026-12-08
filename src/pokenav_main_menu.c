@@ -401,8 +401,10 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
             const struct PpuStaticAsset *asset = PpuStatic_Get(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 749));
             if (asset != NULL)
                 LoadBgTiles(0, PpuStatic_GetData(RomAssets_GetStaticHandle(ROM_CAT_MENUS, 749)), asset->sizeBytes, 0);
+#ifndef REQUIRE_BPEE_ROM
             else
                 DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
+#endif
         }
 #else
         DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);

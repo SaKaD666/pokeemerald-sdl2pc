@@ -48,6 +48,34 @@ static void Task_ClearBitWhenSpecialAnimDone(u8 taskId);
 static void ClearSpritesBattlerHealthboxAnimData(void);
 
 // const rom data
+#ifdef REQUIRE_BPEE_ROM
+static const struct CompressedSpriteSheet sSpriteSheet_SinglesPlayerHealthbox =
+{
+    NULL, 0x1000, TAG_HEALTHBOX_PLAYER1_TILE
+};
+
+static const struct CompressedSpriteSheet sSpriteSheet_SinglesOpponentHealthbox =
+{
+    NULL, 0x1000, TAG_HEALTHBOX_OPPONENT1_TILE
+};
+
+static const struct CompressedSpriteSheet sSpriteSheets_DoublesPlayerHealthbox[2] =
+{
+    {NULL, 0x800, TAG_HEALTHBOX_PLAYER1_TILE},
+    {NULL, 0x800, TAG_HEALTHBOX_PLAYER2_TILE}
+};
+
+static const struct CompressedSpriteSheet sSpriteSheets_DoublesOpponentHealthbox[2] =
+{
+    {NULL, 0x800, TAG_HEALTHBOX_OPPONENT1_TILE},
+    {NULL, 0x800, TAG_HEALTHBOX_OPPONENT2_TILE}
+};
+
+static const struct CompressedSpriteSheet sSpriteSheet_SafariHealthbox =
+{
+    NULL, 0x1000, TAG_HEALTHBOX_SAFARI_TILE
+};
+#else
 static const struct CompressedSpriteSheet sSpriteSheet_SinglesPlayerHealthbox =
 {
     gHealthboxSinglesPlayerGfx, 0x1000, TAG_HEALTHBOX_PLAYER1_TILE
@@ -74,6 +102,7 @@ static const struct CompressedSpriteSheet sSpriteSheet_SafariHealthbox =
 {
     gHealthboxSafariGfx, 0x1000, TAG_HEALTHBOX_SAFARI_TILE
 };
+#endif
 
 static void LoadHealthboxSheetBpee(const struct CompressedSpriteSheet *sheet, u16 bpeeIdx)
 {
@@ -86,7 +115,9 @@ static void LoadHealthboxSheetBpee(const struct CompressedSpriteSheet *sheet, u1
         return;
     }
 #endif
+#ifndef REQUIRE_BPEE_ROM
     LoadCompressedSpriteSheet(sheet);
+#endif
 }
 
 static const struct CompressedSpriteSheet sSpriteSheets_HealthBar[MAX_BATTLERS_COUNT] =

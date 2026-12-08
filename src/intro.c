@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_anim.h"
 #include "platform/framedraw.h"
 #include "main.h"
 #include "palette.h"
@@ -1783,8 +1784,12 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
         LZDecompressVram(gIntroGroudon_Tilemap, (void *)(BG_CHAR_ADDR(3)));
         LZDecompressVram(gIntroLegendBg_Gfx, (void *)(BG_CHAR_ADDR(1)));
         LZDecompressVram(gIntroGroudonBg_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
+#ifdef PLATFORM_SDL2
+        LoadBattleAnimSpriteSheetAndPaletteByTrueIdx(GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS));
+#else
         LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
+#endif
         CpuCopy16(gIntro3Bg_Pal, gPlttBufferUnfaded, sizeof(gIntro3Bg_Pal));
         gTasks[taskId].func = Task_Scene3_InitGroudonBg;
     }
