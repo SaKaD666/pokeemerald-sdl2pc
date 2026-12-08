@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "global.h"
+#include "platform/rom_assets_bpee.h"
 #include "overworld.h"
 #include "qol_field_moves.h"
 #include "battle_pyramid.h"
@@ -651,6 +652,62 @@ static void InitMapView(void)
     InitTilesetAnimations();
 }
 
+#ifdef PLATFORM_SDL2
+static inline u16 RomReadU16(const u8 *p)
+{
+    return (u16)(p[0] | (p[1] << 8));
+}
+
+static inline u32 RomReadU32(const u8 *p)
+{
+    return (u32)(p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24));
+}
+
+static void DecodeRomTileset(const u8 *romTileset, struct Tileset *dst, const struct Tileset *cFallback)
+{
+    memset(dst, 0, sizeof(*dst));
+    if (romTileset == NULL)
+        return;
+
+    dst->isCompressed = romTileset[0];
+    dst->isSecondary = romTileset[1];
+    dst->tiles = (const u32 *)RomData_ResolvePtr(RomReadU32(romTileset + 0x04));
+    dst->palettes = (const u16 (*)[16])RomData_ResolvePtr(RomReadU32(romTileset + 0x08));
+    dst->metatiles = (const u16 *)RomData_ResolvePtr(RomReadU32(romTileset + 0x0C));
+    dst->metatileAttributes = (const u16 *)RomData_ResolvePtr(RomReadU32(romTileset + 0x10));
+    dst->callback = (cFallback != NULL) ? cFallback->callback : NULL;
+    if (cFallback != NULL)
+    {
+        dst->palettesSummer = cFallback->palettesSummer;
+        dst->palettesAutumn = cFallback->palettesAutumn;
+        dst->palettesWinter = cFallback->palettesWinter;
+    }
+}
+
+static const struct MapLayout *DecodeRomMapLayout(const u8 *romLayout, const struct MapLayout *cFallback,
+                                                  struct MapLayout *dstLayout,
+                                                  struct Tileset *dstPrimary,
+                                                  struct Tileset *dstSecondary)
+{
+    if (romLayout == NULL)
+        return cFallback;
+
+    memset(dstLayout, 0, sizeof(*dstLayout));
+    dstLayout->width = (s32)RomReadU32(romLayout + 0x00);
+    dstLayout->height = (s32)RomReadU32(romLayout + 0x04);
+    dstLayout->border = (const u16 *)RomData_ResolvePtr(RomReadU32(romLayout + 0x08));
+    dstLayout->map = (const u16 *)RomData_ResolvePtr(RomReadU32(romLayout + 0x0C));
+
+    const u8 *romPrimary = (const u8 *)RomData_ResolvePtr(RomReadU32(romLayout + 0x10));
+    const u8 *romSecondary = (const u8 *)RomData_ResolvePtr(RomReadU32(romLayout + 0x14));
+    DecodeRomTileset(romPrimary, dstPrimary, cFallback ? cFallback->primaryTileset : NULL);
+    DecodeRomTileset(romSecondary, dstSecondary, cFallback ? cFallback->secondaryTileset : NULL);
+    dstLayout->primaryTileset = romPrimary ? dstPrimary : NULL;
+    dstLayout->secondaryTileset = romSecondary ? dstSecondary : NULL;
+    return dstLayout;
+}
+#endif
+
 const struct MapLayout *GetMapLayout(void)
 {
     u16 mapLayoutId = gSaveBlock1Ptr->mapLayoutId;
@@ -700,6 +757,107 @@ static bool32 IsDummyWarp(struct WarpData *warp)
 
 struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum)
 {
+#ifdef PLATFORM_SDL2
+    const u32 *romGroups = (const u32 *)RomData_GetPtr(ROM_DATA_MAP_GROUPS);
+    if (romGroups != NULL)
+    {
+        const u32 *romGroup = (const u32 *)RomData_ResolvePtr(romGroups[mapGroup]);
+        if (romGroup != NULL)
+        {
+            const u8 *romHeader = (const u8 *)RomData_ResolvePtr(romGroup[mapNum]);
+            if (romHeader != NULL)
+            {
+                #define ROM_MAP_HEADER_CACHE_SIZE 16
+                static struct MapHeader sRomMapHeaders[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct MapLayout sRomMapLayouts[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct Tileset sRomPrimaryTilesets[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct Tileset sRomSecondaryTilesets[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct MapEvents sRomMapEvents[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct MapConnections sRomMapConnections[ROM_MAP_HEADER_CACHE_SIZE];
+                static struct MapConnection sRomConnectionEntries[ROM_MAP_HEADER_CACHE_SIZE][16];
+                static u32 sCacheIdx = 0;
+
+                u32 idx = sCacheIdx;
+                sCacheIdx = (sCacheIdx + 1) % ROM_MAP_HEADER_CACHE_SIZE;
+
+                struct MapHeader *hdr = &sRomMapHeaders[idx];
+                const struct MapHeader *cHdr = gMapGroups[mapGroup][mapNum];
+                memset(hdr, 0, sizeof(*hdr));
+
+                const u8 *romLayout = (const u8 *)RomData_ResolvePtr(RomReadU32(romHeader + 0x00));
+                hdr->mapLayout = DecodeRomMapLayout(romLayout, cHdr ? cHdr->mapLayout : NULL,
+                                                    &sRomMapLayouts[idx],
+                                                    &sRomPrimaryTilesets[idx],
+                                                    &sRomSecondaryTilesets[idx]);
+
+                const u8 *romEvents = (const u8 *)RomData_ResolvePtr(RomReadU32(romHeader + 0x04));
+                if (romEvents != NULL)
+                {
+                    struct MapEvents *ev = &sRomMapEvents[idx];
+                    ev->objectEventCount = romEvents[0];
+                    ev->warpCount = romEvents[1];
+                    ev->coordEventCount = romEvents[2];
+                    ev->bgEventCount = romEvents[3];
+                    ev->objectEvents = (cHdr && cHdr->events) ? cHdr->events->objectEvents : NULL;
+                    ev->warps = (const struct WarpEvent *)RomData_ResolvePtr(RomReadU32(romEvents + 0x08));
+                    ev->coordEvents = (cHdr && cHdr->events) ? cHdr->events->coordEvents : NULL;
+                    ev->bgEvents = (cHdr && cHdr->events) ? cHdr->events->bgEvents : NULL;
+                    hdr->events = ev;
+                }
+                else
+                {
+                    hdr->events = cHdr ? cHdr->events : NULL;
+                }
+
+                const u8 *romScripts = (const u8 *)RomData_ResolvePtr(RomReadU32(romHeader + 0x08));
+                hdr->mapScripts = romScripts ? romScripts : (cHdr ? cHdr->mapScripts : NULL);
+
+                const u8 *romConns = (const u8 *)RomData_ResolvePtr(RomReadU32(romHeader + 0x0C));
+                if (romConns != NULL)
+                {
+                    s32 count = (s32)RomReadU32(romConns + 0x00);
+                    const u8 *connArr = (const u8 *)RomData_ResolvePtr(RomReadU32(romConns + 0x04));
+                    if (count > 16)
+                        count = 16;
+                    sRomMapConnections[idx].count = count;
+                    sRomMapConnections[idx].connections = sRomConnectionEntries[idx];
+                    if (connArr != NULL)
+                    {
+                        for (s32 i = 0; i < count; i++)
+                        {
+                            const u8 *c = connArr + i * 12;
+                            sRomConnectionEntries[idx][i].direction = c[0];
+                            sRomConnectionEntries[idx][i].offset = (s32)RomReadU32(c + 0x04);
+                            sRomConnectionEntries[idx][i].mapGroup = c[0x08];
+                            sRomConnectionEntries[idx][i].mapNum = c[0x09];
+                        }
+                    }
+                    hdr->connections = &sRomMapConnections[idx];
+                }
+                else
+                {
+                    hdr->connections = NULL;
+                }
+
+                hdr->music = RomReadU16(romHeader + 0x10);
+                hdr->mapLayoutId = RomReadU16(romHeader + 0x12);
+                hdr->regionMapSectionId = romHeader[0x14];
+                hdr->cave = romHeader[0x15];
+                hdr->weather = romHeader[0x16];
+                hdr->mapType = romHeader[0x17];
+                hdr->filler_18[0] = romHeader[0x18];
+                hdr->filler_18[1] = romHeader[0x19];
+                u8 flags = romHeader[0x1A];
+                hdr->allowCycling = (flags >> 0) & 1;
+                hdr->allowEscaping = (flags >> 1) & 1;
+                hdr->allowRunning = (flags >> 2) & 1;
+                hdr->showMapName = (flags >> 3) & 0x1F;
+                hdr->battleType = romHeader[0x1B];
+                return hdr;
+            }
+        }
+    }
+#endif
     return gMapGroups[mapGroup][mapNum];
 }
 
@@ -708,10 +866,37 @@ struct MapHeader const *const GetDestinationWarpMapHeader(void)
     return Overworld_GetMapHeaderByGroupAndId(sWarpDestination.mapGroup, sWarpDestination.mapNum);
 }
 
+static void PinActiveMapHeaderPointers(void)
+{
+#ifdef PLATFORM_SDL2
+    static struct MapEvents sActiveMapEvents;
+    static struct MapConnections sActiveMapConnections;
+    static struct MapConnection sActiveConnectionEntries[16];
+
+    if (gMapHeader.events != NULL)
+    {
+        sActiveMapEvents = *gMapHeader.events;
+        gMapHeader.events = &sActiveMapEvents;
+    }
+    if (gMapHeader.connections != NULL)
+    {
+        sActiveMapConnections = *gMapHeader.connections;
+        if (sActiveMapConnections.connections != NULL && sActiveMapConnections.count > 0)
+        {
+            s32 n = sActiveMapConnections.count > 16 ? 16 : sActiveMapConnections.count;
+            memcpy(sActiveConnectionEntries, sActiveMapConnections.connections, n * sizeof(struct MapConnection));
+            sActiveMapConnections.connections = sActiveConnectionEntries;
+        }
+        gMapHeader.connections = &sActiveMapConnections;
+    }
+#endif
+}
+
 static void LoadCurrentMapData(void)
 {
     sLastMapSectionId = gMapHeader.regionMapSectionId;
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+    PinActiveMapHeaderPointers();
     gSaveBlock1Ptr->mapLayoutId = gMapHeader.mapLayoutId;
     gMapHeader.mapLayout = GetMapLayout();
 }
@@ -719,6 +904,7 @@ static void LoadCurrentMapData(void)
 static void LoadSaveblockMapHeader(void)
 {
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
+    PinActiveMapHeaderPointers();
     gMapHeader.mapLayout = GetMapLayout();
 }
 

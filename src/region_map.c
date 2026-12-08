@@ -144,9 +144,27 @@ static const u8 sRegionMapPlayerIcon_MayGfx[] = INCGFX_U8("graphics/pokenav/regi
 static const struct RegionMapLocation *GetRegionMapEntriesTable(void)
 {
 #ifdef PLATFORM_SDL2
-    const struct RegionMapLocation *bpee = (const struct RegionMapLocation *)RomData_GetPtr(ROM_DATA_REGION_MAP_ENTRIES);
+    const u8 *bpee = (const u8 *)RomData_GetPtr(ROM_DATA_REGION_MAP_ENTRIES);
     if (bpee != NULL)
-        return bpee;
+    {
+        static struct RegionMapLocation sRomRegionMapEntries[ARRAY_COUNT(gRegionMapEntries)];
+        static bool8 sRomRegionMapEntriesInit = FALSE;
+        if (!sRomRegionMapEntriesInit)
+        {
+            for (u32 i = 0; i < ARRAY_COUNT(gRegionMapEntries); i++)
+            {
+                const u8 *entry = bpee + i * 8;
+                u32 namePtr = (u32)(entry[4] | (entry[5] << 8) | (entry[6] << 16) | (entry[7] << 24));
+                sRomRegionMapEntries[i].x = entry[0];
+                sRomRegionMapEntries[i].y = entry[1];
+                sRomRegionMapEntries[i].width = entry[2];
+                sRomRegionMapEntries[i].height = entry[3];
+                sRomRegionMapEntries[i].name = (const u8 *)RomData_ResolvePtr(namePtr);
+            }
+            sRomRegionMapEntriesInit = TRUE;
+        }
+        return sRomRegionMapEntries;
+    }
 #endif
     return gRegionMapEntries;
 }

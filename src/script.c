@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/rom_assets_bpee.h"
 #include "script.h"
 #include "event_data.h"
 #include "mystery_gift.h"
@@ -191,6 +192,15 @@ u64 ScriptReadQuadWord(struct ScriptContext *ctx)
 
 uintptr_t ScriptReadPointer(struct ScriptContext *ctx)
 {
+#ifdef PLATFORM_SDL2
+    if (RomData_IsRomPtr(ctx->scriptPtr))
+    {
+        u32 addr = ScriptReadWord(ctx);
+        if (addr >= 0x08000000)
+            return (uintptr_t)RomData_ResolvePtr(addr);
+        return (uintptr_t)addr;
+    }
+#endif
     #ifdef VER_64BIT
     uintptr_t value0 = *((u64*)ctx->scriptPtr);
     #else
@@ -318,8 +328,20 @@ u8 *MapHeaderGetScriptTable(u8 tag)
         if (*mapScripts == tag)
         {
             mapScripts++;
+#ifdef PLATFORM_SDL2
+            if (RomData_IsRomPtr(mapScripts))
+            {
+                u32 addr = T1_READ_32(mapScripts);
+                return (u8 *)RomData_ResolvePtr(addr);
+            }
+#endif
             return T2_READ_PTR(mapScripts);
         }
+#ifdef PLATFORM_SDL2
+        if (RomData_IsRomPtr(mapScripts))
+            mapScripts += 4 + 1;
+        else
+#endif
         mapScripts += DSIZEPTR + 1;
     }
 }
@@ -355,7 +377,21 @@ u8 *MapHeaderCheckScriptTable(u8 tag)
 
         // Run map script if vars are equal
         if (VarGet(varIndex1) == VarGet(varIndex2))
+        {
+#ifdef PLATFORM_SDL2
+            if (RomData_IsRomPtr(ptr))
+            {
+                u32 addr = T1_READ_32(ptr);
+                return (u8 *)RomData_ResolvePtr(addr);
+            }
+#endif
             return T2_READ_PTR(ptr);
+        }
+#ifdef PLATFORM_SDL2
+        if (RomData_IsRomPtr(ptr))
+            ptr += 4;
+        else
+#endif
         ptr += DSIZEPTR;
     }
 }

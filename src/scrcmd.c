@@ -1,4 +1,6 @@
 #include "global.h"
+#include "platform/rom_assets_bpee.h"
+#include "platform/debug_tools.h"
 #include "event_scripts.h"
 #include "frontier_util.h"
 #include "battle_setup.h"
@@ -113,6 +115,13 @@ bool8 ScrCmd_gotonative(struct ScriptContext *ctx)
 {
     bool8 (*addr)(void) = (bool8 (*)(void))ScriptReadPointer(ctx);
 
+#ifdef PLATFORM_SDL2
+    if (RomData_IsRomPtr((const void *)addr))
+    {
+        DebugLog("ScrCmd_gotonative: ignoring ROM native ptr %p", (const void *)addr);
+        return FALSE;
+    }
+#endif
     SetupNativeScript(ctx, addr);
     return TRUE;
 }
@@ -137,6 +146,13 @@ bool8 ScrCmd_callnative(struct ScriptContext *ctx)
 {
     NativeFunc func = (NativeFunc)ScriptReadPointer(ctx);
 
+#ifdef PLATFORM_SDL2
+    if (RomData_IsRomPtr((const void *)func))
+    {
+        DebugLog("ScrCmd_callnative: ignoring ROM native ptr %p", (const void *)func);
+        return FALSE;
+    }
+#endif
     func();
     return FALSE;
 }
