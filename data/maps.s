@@ -13,6 +13,8 @@
 
 	.include "data/layouts/layouts.inc"
 	.include "data/layouts/layouts_table.inc"
+#ifndef REQUIRE_BPEE_ROM
 	.include "data/maps/headers.inc"
 	.include "data/maps/groups.inc"
 	.include "data/maps/connections.inc"
+#endif

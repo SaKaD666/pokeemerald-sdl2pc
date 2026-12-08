@@ -98,7 +98,9 @@ struct CableClubPlayer
 #define FACING_FORCED_RIGHT 10
 
 extern const struct MapLayout *const gMapLayouts[];
+#ifndef REQUIRE_BPEE_ROM
 extern const struct MapHeader *const *const gMapGroups[];
+#endif
 
 static void Overworld_ResetStateAfterWhiteOut(void);
 static void CB2_ReturnToFieldLocal(void);
@@ -781,7 +783,11 @@ struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u
                 sCacheIdx = (sCacheIdx + 1) % ROM_MAP_HEADER_CACHE_SIZE;
 
                 struct MapHeader *hdr = &sRomMapHeaders[idx];
+#ifndef REQUIRE_BPEE_ROM
                 const struct MapHeader *cHdr = gMapGroups[mapGroup][mapNum];
+#else
+                const struct MapHeader *cHdr = NULL;
+#endif
                 memset(hdr, 0, sizeof(*hdr));
 
                 const u8 *romLayout = (const u8 *)RomData_ResolvePtr(RomReadU32(romHeader + 0x00));
@@ -858,7 +864,11 @@ struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u
         }
     }
 #endif
+#ifndef REQUIRE_BPEE_ROM
     return gMapGroups[mapGroup][mapNum];
+#else
+    return NULL;
+#endif
 }
 
 struct MapHeader const *const GetDestinationWarpMapHeader(void)
