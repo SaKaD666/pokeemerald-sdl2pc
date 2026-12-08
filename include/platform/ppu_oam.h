@@ -31,5 +31,7 @@ const struct OamMatrix *PpuOam_GetMatrix(u16 matrixId);
 void PpuOam_WriteDynTiles(u32 byteOffset, const void *src, u32 sizeBytes);
 const u8 *PpuOam_GetDynTiles(u32 *outUsedBytes);
 struct PpuTilePool *PpuOam_GetTilePool(void);
+u32 PpuOam_GetEntriesGeneration(void);
+u32 PpuOam_GetDynTilesGeneration(void);
 
 #endif // GUARD_PLATFORM_PPU_OAM_H

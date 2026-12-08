@@ -27,5 +27,6 @@ void PpuPalette_Blend(u16 paletteId, u8 coeff, u16 blendColor);
 const struct PpuPaletteSlot *PpuPalette_GetSlot(u16 paletteId);
 const u16 *PpuPalette_GetFadedColors(u16 paletteId);
 void PpuPalette_UploadFadedBuffer(u16 *dst);
+u32 PpuPalette_GetGeneration(void);
 
 #endif // GUARD_PLATFORM_PPU_PALETTE_H

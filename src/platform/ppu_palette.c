@@ -1,6 +1,7 @@
 #include "platform/ppu_palette.h"
 
 static struct PpuPaletteSlot sPaletteSlots[PPU_PALETTE_MAX_SLOTS];
+static u32 sPaletteGeneration = 1;
 
 void PpuPalette_Init(void)
 {
@@ -11,6 +12,7 @@ void PpuPalette_Init(void)
         memset(&sPaletteSlots[i], 0, sizeof(sPaletteSlots[i]));
         sPaletteSlots[i].tag = PPU_PALETTE_TAG_NONE;
     }
+    sPaletteGeneration++;
 }
 
 u16 PpuPalette_Alloc(const u16 *srcColors, u16 tag, bool8 persistent)
@@ -34,6 +36,7 @@ u16 PpuPalette_Alloc(const u16 *srcColors, u16 tag, bool8 persistent)
                 memset(sPaletteSlots[i].unfaded, 0, sizeof(sPaletteSlots[i].unfaded));
                 memset(sPaletteSlots[i].faded, 0, sizeof(sPaletteSlots[i].faded));
             }
+            sPaletteGeneration++;
             return (u16)i;
         }
     }
@@ -47,6 +50,7 @@ void PpuPalette_Update(u16 paletteId, const u16 *srcColors)
 
     memcpy(sPaletteSlots[paletteId].unfaded, srcColors, sizeof(sPaletteSlots[paletteId].unfaded));
     memcpy(sPaletteSlots[paletteId].faded, srcColors, sizeof(sPaletteSlots[paletteId].faded));
+    sPaletteGeneration++;
 }
 
 void PpuPalette_Free(u16 paletteId)
@@ -57,6 +61,7 @@ void PpuPalette_Free(u16 paletteId)
     sPaletteSlots[paletteId].inUse = 0;
     sPaletteSlots[paletteId].tag = PPU_PALETTE_TAG_NONE;
     sPaletteSlots[paletteId].persistent = 0;
+    sPaletteGeneration++;
 }
 
 void PpuPalette_FreeByTag(u16 tag)
@@ -109,6 +114,7 @@ void PpuPalette_Blend(u16 paletteId, u8 coeff, u16 blendColor)
         b += ((b2 - b) * coeff) >> 4;
         sPaletteSlots[paletteId].faded[i] = (u16)(r | (g << 5) | (b << 10));
     }
+    sPaletteGeneration++;
 }
 
 const struct PpuPaletteSlot *PpuPalette_GetSlot(u16 paletteId)
@@ -139,4 +145,9 @@ void PpuPalette_UploadFadedBuffer(u16 *dst)
         if (sPaletteSlots[i].inUse)
             memcpy(&dst[i * PPU_PALETTE_COLORS_PER_SLOT], sPaletteSlots[i].faded, sizeof(sPaletteSlots[i].faded));
     }
+}
+
+u32 PpuPalette_GetGeneration(void)
+{
+    return sPaletteGeneration;
 }

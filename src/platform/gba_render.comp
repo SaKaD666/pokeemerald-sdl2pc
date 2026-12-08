@@ -42,6 +42,7 @@ layout(push_constant) uniform PpuOffsets {
     uint screenBaseStride;
     uint objVram0Base;
     uint bgVramExtBase;
+    uint ppuOamEntryCount;
 } pc;
 
 layout(std430, binding = 0) readonly buffer VramBuffer { uint vram[]; };
@@ -65,6 +66,11 @@ struct GlowEntry
 
 layout(std430, binding = 11) readonly buffer PpuStaticBuffer { uint ppuStatic[]; };
 layout(std430, binding = 12) readonly buffer PpuPaletteBuffer { uint ppuPalettes[]; };
+layout(std430, binding = 13) readonly buffer PpuBgDynTilesBuffer { uint ppuBgDynTiles[]; };
+layout(std430, binding = 14) readonly buffer PpuBgTilemapsBuffer { uint ppuBgTilemaps[]; };
+layout(std430, binding = 15) readonly buffer PpuBgMetaBuffer { uvec4 ppuBgMeta[4]; };
+layout(std430, binding = 16) readonly buffer PpuOamDynTilesBuffer { uint ppuOamDynTiles[]; };
+layout(std430, binding = 17) readonly buffer PpuOamEntriesBuffer { uint ppuOamEntries[]; };
 
 layout(std430, binding = 10) readonly buffer GlowBuffer
 {
@@ -142,6 +148,39 @@ uint ReadBgMapU16(uint addr)  { return ReadVramU16(addr); }
 uint ReadBgTileU8(uint addr)  { return ReadVramU8(addr); }
 uint ReadObjTileU8(uint addr) { return ReadVramU8(addr); }
 uint ReadPaletteU16(uint addr) { return ReadPlttU16(addr); }
+
+uint ReadPpuStaticU8(uint addr)
+{
+    uint word = ppuStatic[addr >> 2];
+    return (word >> ((addr & 3u) * 8u)) & 0xFFu;
+}
+
+uint ReadPpuBgDynU8(uint bg, uint addr)
+{
+    uint fullAddr = bg * ppuBgMeta[bg].z + addr;
+    uint word = ppuBgDynTiles[fullAddr >> 2];
+    return (word >> ((fullAddr & 3u) * 8u)) & 0xFFu;
+}
+
+uint ReadPpuBgMapU16(uint bg, uint entryIndex)
+{
+    uint fullAddr = bg * ppuBgMeta[bg].w + (entryIndex << 1);
+    uint word = ppuBgTilemaps[fullAddr >> 2];
+    return (word >> ((fullAddr & 2u) * 8u)) & 0xFFFFu;
+}
+
+uint ReadPpuOamDynU8(uint addr)
+{
+    uint word = ppuOamDynTiles[addr >> 2];
+    return (word >> ((addr & 3u) * 8u)) & 0xFFu;
+}
+
+uint ReadPpuPaletteU16(uint paletteId, uint colorIdx)
+{
+    uint addr = (paletteId * 16u + colorIdx) * 2u;
+    uint word = ppuPalettes[addr >> 2];
+    return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
+}
 
 vec4 UnpackRgb555(uint color)
 {

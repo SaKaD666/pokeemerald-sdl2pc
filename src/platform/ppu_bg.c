@@ -2,6 +2,9 @@
 #include "platform/debug_tools.h"
 
 static struct PpuBgLayerMem sBgLayers[PPU_BG_COUNT];
+static u32 sBgDynTilesGen = 1;
+static u32 sBgTilemapGen = 1;
+static u32 sBgMetaGen = 1;
 
 void PpuBg_Init(void)
 {
@@ -23,6 +26,9 @@ void PpuBg_ResetLayer(u8 bg)
     memset(&sBgLayers[bg], 0, sizeof(sBgLayers[bg]));
     sBgLayers[bg].staticTileset = PPU_ASSET_INVALID;
     PpuAlloc_Init(&sBgLayers[bg].tilePool, PPU_BG_MAX_DYN_TILES_BYTES / 32u);
+    sBgDynTilesGen++;
+    sBgTilemapGen++;
+    sBgMetaGen++;
 }
 
 struct PpuTilePool *PpuBg_GetTilePool(u8 bg)
@@ -39,6 +45,7 @@ void PpuBg_SetLayerActive(u8 bg, bool8 active)
         return;
 
     sBgLayers[bg].active = active ? 1 : 0;
+    sBgMetaGen++;
 }
 
 bool8 PpuBg_IsLayerActive(u8 bg)
@@ -55,6 +62,7 @@ void PpuBg_SetStaticTileset(u8 bg, PpuAssetHandle handle)
         return;
 
     sBgLayers[bg].staticTileset = handle;
+    sBgMetaGen++;
 }
 
 void PpuBg_WriteTilemap(u8 bg, u32 entryOffset, const u16 *src, u32 entryCount)
@@ -72,6 +80,7 @@ void PpuBg_WriteTilemap(u8 bg, u32 entryOffset, const u16 *src, u32 entryCount)
     end = entryOffset + entryCount;
     if (end > sBgLayers[bg].tilemapEntries)
         sBgLayers[bg].tilemapEntries = end;
+    sBgTilemapGen++;
 }
 
 void PpuBg_WriteDynTiles(u8 bg, u32 byteOffset, const void *src, u32 sizeBytes)
@@ -89,6 +98,7 @@ void PpuBg_WriteDynTiles(u8 bg, u32 byteOffset, const void *src, u32 sizeBytes)
     end = byteOffset + sizeBytes;
     if (end > sBgLayers[bg].dynTilesBytes)
         sBgLayers[bg].dynTilesBytes = end;
+    sBgDynTilesGen++;
 }
 
 const struct PpuBgLayerMem *PpuBg_GetLayer(u8 bg)
@@ -97,4 +107,19 @@ const struct PpuBgLayerMem *PpuBg_GetLayer(u8 bg)
         return NULL;
 
     return &sBgLayers[bg];
+}
+
+u32 PpuBg_GetDynTilesGeneration(void)
+{
+    return sBgDynTilesGen;
+}
+
+u32 PpuBg_GetTilemapGeneration(void)
+{
+    return sBgTilemapGen;
+}
+
+u32 PpuBg_GetMetaGeneration(void)
+{
+    return sBgMetaGen;
 }

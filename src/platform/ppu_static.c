@@ -4,6 +4,9 @@
 static u8 sPool[PPU_STATIC_POOL_BYTES];
 static u32 sPoolUsed = 0;
 static struct PpuStaticAsset sAssets[PPU_STATIC_MAX_ASSETS];
+static u32 sStaticGeneration = 1;
+static u32 sStaticDirtyStart = 0;
+static u32 sStaticDirtyEnd = 0;
 
 static u32 AlignUp4(u32 value)
 {
@@ -82,6 +85,19 @@ static s32 AllocSlotAndSpace(u32 sizeBytes, u32 *outOffset)
         {
             *outOffset = alignedOffset;
             sPoolUsed = alignedOffset + alignedSize;
+            if (sStaticDirtyStart == sStaticDirtyEnd)
+            {
+                sStaticDirtyStart = alignedOffset;
+                sStaticDirtyEnd = sPoolUsed;
+            }
+            else
+            {
+                if (alignedOffset < sStaticDirtyStart)
+                    sStaticDirtyStart = alignedOffset;
+                if (sPoolUsed > sStaticDirtyEnd)
+                    sStaticDirtyEnd = sPoolUsed;
+            }
+            sStaticGeneration++;
             return (s32)i;
         }
     }
@@ -221,4 +237,13 @@ const u8 *PpuStatic_GetPoolBuffer(u32 *outUsedBytes)
     if (outUsedBytes != NULL)
         *outUsedBytes = sPoolUsed;
     return sPool;
+}
+
+u32 PpuStatic_GetGeneration(u32 *outDirtyOffset, u32 *outDirtySize)
+{
+    if (outDirtyOffset != NULL)
+        *outDirtyOffset = sStaticDirtyStart;
+    if (outDirtySize != NULL)
+        *outDirtySize = (sStaticDirtyEnd > sStaticDirtyStart) ? (sStaticDirtyEnd - sStaticDirtyStart) : 0u;
+    return sStaticGeneration;
 }

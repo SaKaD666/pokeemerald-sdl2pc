@@ -29,5 +29,8 @@ void PpuBg_WriteTilemap(u8 bg, u32 entryOffset, const u16 *src, u32 entryCount);
 void PpuBg_WriteDynTiles(u8 bg, u32 byteOffset, const void *src, u32 sizeBytes);
 const struct PpuBgLayerMem *PpuBg_GetLayer(u8 bg);
 struct PpuTilePool *PpuBg_GetTilePool(u8 bg);
+u32 PpuBg_GetDynTilesGeneration(void);
+u32 PpuBg_GetTilemapGeneration(void);
+u32 PpuBg_GetMetaGeneration(void);
 
 #endif // GUARD_PLATFORM_PPU_BG_H

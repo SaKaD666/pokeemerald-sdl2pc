@@ -37,5 +37,6 @@ const u8 *PpuStatic_GetData(PpuAssetHandle handle);
 void PpuStatic_FreeByTag(u16 tag);
 void PpuStatic_ResetScene(void);
 const u8 *PpuStatic_GetPoolBuffer(u32 *outUsedBytes);
+u32 PpuStatic_GetGeneration(u32 *outDirtyOffset, u32 *outDirtySize);
 
 #endif // GUARD_PLATFORM_PPU_STATIC_H

@@ -7,6 +7,8 @@ static struct OamMatrix sOamMatrices[PPU_OAM_MAX_MATRICES];
 static u8 sObjDynTiles[PPU_OBJ_DYN_TILES_BYTES];
 static u32 sObjDynTilesUsed = 0;
 static struct PpuTilePool sObjTilePool;
+static u32 sOamEntriesGen = 1;
+static u32 sObjDynTilesGen = 1;
 
 void PpuOam_Init(void)
 {
@@ -18,6 +20,7 @@ void PpuOam_Init(void)
     memset(sObjDynTiles, 0, sizeof(sObjDynTiles));
     sObjDynTilesUsed = 0;
     PpuAlloc_Init(&sObjTilePool, PPU_OBJ_DYN_TILES_BYTES / 32u);
+    sObjDynTilesGen++;
 }
 
 struct PpuTilePool *PpuOam_GetTilePool(void)
@@ -30,6 +33,7 @@ void PpuOam_Clear(void)
     memset(sOamEntries, 0, sizeof(sOamEntries));
     memset(sOamMatrices, 0, sizeof(sOamMatrices));
     sOamEntryCount = 0;
+    sOamEntriesGen++;
 }
 
 void PpuOam_SetEntry(u32 index, const struct PpuOamExtEntry *entry)
@@ -40,6 +44,7 @@ void PpuOam_SetEntry(u32 index, const struct PpuOamExtEntry *entry)
     sOamEntries[index] = *entry;
     if (entry->active && index + 1u > sOamEntryCount)
         sOamEntryCount = index + 1u;
+    sOamEntriesGen++;
 }
 
 const struct PpuOamExtEntry *PpuOam_GetEntry(u32 index)
@@ -86,6 +91,7 @@ void PpuOam_WriteDynTiles(u32 byteOffset, const void *src, u32 sizeBytes)
     end = byteOffset + sizeBytes;
     if (end > sObjDynTilesUsed)
         sObjDynTilesUsed = end;
+    sObjDynTilesGen++;
 }
 
 const u8 *PpuOam_GetDynTiles(u32 *outUsedBytes)
@@ -94,4 +100,14 @@ const u8 *PpuOam_GetDynTiles(u32 *outUsedBytes)
         *outUsedBytes = sObjDynTilesUsed;
 
     return sObjDynTiles;
+}
+
+u32 PpuOam_GetEntriesGeneration(void)
+{
+    return sOamEntriesGen;
+}
+
+u32 PpuOam_GetDynTilesGeneration(void)
+{
+    return sObjDynTilesGen;
 }
