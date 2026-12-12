@@ -2238,15 +2238,15 @@ void LoadFollowerPalette(u16 species, bool8 isShiny)
     if (palData != NULL)
     {
         u8 reflSlot = IndexOfSpritePaletteTag(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
+        u16 pal[16];
 
-        LZDecompressWram(palData, gDecompressionBuffer);
-        LoadPalette(gDecompressionBuffer, OBJ_PLTT_ID(palSlot), PLTT_SIZE_4BPP);
+        LZDecompressWram(palData, pal);
+        LoadPalette(pal, OBJ_PLTT_ID(palSlot), PLTT_SIZE_4BPP);
 
         if (reflSlot == 0xFF)
             reflSlot = AllocSpritePalette(OBJ_EVENT_PAL_TAG_DYNAMIC_REFLECTION);
         if (reflSlot != 0xFF)
         {
-            u16 *pal = (u16 *)gDecompressionBuffer;
             u32 i;
             for (i = 0; i < 16; i++)
             {
@@ -2256,7 +2256,7 @@ void LoadFollowerPalette(u16 species, bool8 isShiny)
                 u16 b = (((c >> 10) & 0x1F) + 31) / 2;
                 pal[i] = r | (g << 5) | (b << 10);
             }
-            LoadPalette(gDecompressionBuffer, OBJ_PLTT_ID(reflSlot), PLTT_SIZE_4BPP);
+            LoadPalette(pal, OBJ_PLTT_ID(reflSlot), PLTT_SIZE_4BPP);
         }
     }
 }

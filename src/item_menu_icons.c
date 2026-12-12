@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "berry.h"
 #include "decompress.h"
 #include "graphics.h"
@@ -648,8 +649,15 @@ static void LoadBerryGfx(u8 berryId)
     pal.data = sBerryPicTable[berryId].pal;
     pal.tag = TAG_BERRY_PIC_PAL;
     LoadCompressedSpritePalette(&pal);
-    LZDecompressWram(sBerryPicTable[berryId].tiles, &gDecompressionBuffer[0x1000]);
-    ArrangeBerryGfx(&gDecompressionBuffer[0x1000], &gDecompressionBuffer[0]);
+    {
+        void *tmp = Alloc(0x1000);
+        if (tmp != NULL)
+        {
+            LZDecompressWram(sBerryPicTable[berryId].tiles, tmp);
+            ArrangeBerryGfx(tmp, &gDecompressionBuffer[0]);
+            Free(tmp);
+        }
+    }
 }
 
 u8 CreateBerryTagSprite(u8 id, s16 x, s16 y)
