@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <string.h>
 #include "global.h"
 #include "malloc.h"
 #ifdef BOTIS_DEBUG_TOOLS
@@ -5,276 +7,206 @@
 #include "platform/debug_tools.h"
 #endif
 
-static void *sHeapStart;
-static u32 sHeapSize;
+#define MALLOC_SYSTEM_ID 0xA3A3A3A3u
 
-#ifdef BOTIS_DEBUG_TOOLS
-static u32 sHeapUsed;
-static u32 sHeapPeak;
-static u32 sHeapBlocks;
-static u32 sHeapPeakBlocks;
-static u32 sHeapFailCount;
-#endif
+enum AllocArena gCurrentAllocArena = ALLOC_ARENA_SCENE;
 
-
-#define MALLOC_SYSTEM_ID 0xA3A3
-
-struct MemBlock {
-    // Whether this block is currently allocated.
-    bool16 flag;
-
-    // Magic number used for error checking. Should equal MALLOC_SYSTEM_ID.
-    u16 magic;
-
-    // Size of the block (not including this header struct).
+struct MemBlock
+{
+    u32 magic;
     u32 size;
-
-    // Previous block pointer. Equals sHeapStart if this is the first block.
+    u8 arena;
+    u16 line;
+    const char *file;
     struct MemBlock *prev;
-
-    // Next block pointer. Equals sHeapStart if this is the last block.
     struct MemBlock *next;
-
-    // Data in the memory block. (Arrays of length 0 are a GNU extension.)
-    u8 data[0];
 };
 
-void PutMemBlockHeader(void *block, struct MemBlock *prev, struct MemBlock *next, u32 size)
-{
-    struct MemBlock *header = (struct MemBlock *)block;
+static struct MemBlock *sArenaHeads[2] = { NULL, NULL };
 
-    header->flag = FALSE;
-    header->magic = MALLOC_SYSTEM_ID;
-    header->size = size;
-    header->prev = prev;
-    header->next = next;
+#ifdef BOTIS_DEBUG_TOOLS
+static u32 sHeapUsed = 0;
+static u32 sHeapPeak = 0;
+static u32 sHeapBlocks = 0;
+static u32 sHeapPeakBlocks = 0;
+static u32 sHeapFailCount = 0;
+#endif
+
+static void LinkBlock(struct MemBlock *block)
+{
+    u8 arena = block->arena;
+    block->prev = NULL;
+    block->next = sArenaHeads[arena];
+    if (sArenaHeads[arena] != NULL)
+        sArenaHeads[arena]->prev = block;
+    sArenaHeads[arena] = block;
 }
 
-void PutFirstMemBlockHeader(void *block, u32 size)
+static void UnlinkBlock(struct MemBlock *block)
 {
-    PutMemBlockHeader(block, (struct MemBlock *)block, (struct MemBlock *)block, size - sizeof(struct MemBlock));
+    u8 arena = block->arena;
+    if (block->prev != NULL)
+        block->prev->next = block->next;
+    else
+        sArenaHeads[arena] = block->next;
+
+    if (block->next != NULL)
+        block->next->prev = block->prev;
+
+    block->prev = NULL;
+    block->next = NULL;
 }
 
-void *AllocInternal(void *heapStart, u32 size)
+static void *AllocImpl(u32 size, bool8 zeroed, const char *file, u16 line)
 {
-    struct MemBlock *pos = (struct MemBlock *)heapStart;
-    struct MemBlock *head = pos;
-    struct MemBlock *splitBlock;
-    u32 foundBlockSize;
+    u32 alignedSize = (size + 3u) & ~3u;
+    struct MemBlock *block = (struct MemBlock *)malloc(sizeof(struct MemBlock) + alignedSize);
 
-    // Alignment
-    if (size & 3)
-        size = 4 * ((size / 4) + 1);
-
-    for (;;)
+    if (block == NULL)
     {
-        // Loop through the blocks looking for unused block that's big enough.
-
-        if (!pos->flag)
-        {
-            foundBlockSize = pos->size;
-
-            if (foundBlockSize >= size)
-            {
-                if (foundBlockSize - size < 2 * sizeof(struct MemBlock))
-                {
-                    // The block isn't much bigger than the requested size,
-                    // so just use it.
-                    pos->flag = TRUE;
-                }
-                else
-                {
-                    // The block is significantly bigger than the requested
-                    // size, so split the rest into a separate block.
-                    foundBlockSize -= sizeof(struct MemBlock);
-                    foundBlockSize -= size;
-
-                    splitBlock = (struct MemBlock *)(pos->data + size);
-
-                    pos->flag = TRUE;
-                    pos->size = size;
-
-                    PutMemBlockHeader(splitBlock, pos, pos->next, foundBlockSize);
-
-                    pos->next = splitBlock;
-
-                    if (splitBlock->next != head)
-                        splitBlock->next->prev = splitBlock;
-                }
-
-                #ifdef BOTIS_DEBUG_TOOLS
-                sHeapUsed += pos->size;
-                if (sHeapUsed > sHeapPeak)
-                    sHeapPeak = sHeapUsed;
-                sHeapBlocks++;
-                if (sHeapBlocks > sHeapPeakBlocks)
-                    sHeapPeakBlocks = sHeapBlocks;
-                #endif
-
-                return pos->data;
-            }
-        }
-
-        if (pos->next == head)
-        {
-            #ifdef BOTIS_DEBUG_TOOLS
-            sHeapFailCount++;
-            #endif
-            return NULL;
-        }
-
-        pos = pos->next;
-    }
-}
-
-void FreeInternal(void *heapStart, void *pointer)
-{
-    if (pointer)
-    {
-        struct MemBlock *head = (struct MemBlock *)heapStart;
-        struct MemBlock *block = (struct MemBlock *)((u8 *)pointer - sizeof(struct MemBlock));
-        #ifdef BOTIS_DEBUG_TOOLS
-        if (block->flag)
-        {
-            sHeapUsed -= block->size;
-            sHeapBlocks--;
-        }
-        #endif
-        block->flag = FALSE;
-
-        // If the freed block isn't the last one, merge with the next block
-        // if it's not in use.
-        if (block->next != head)
-        {
-            if (!block->next->flag)
-            {
-                block->size += sizeof(struct MemBlock) + block->next->size;
-                block->next->magic = 0;
-                block->next = block->next->next;
-                if (block->next != head)
-                    block->next->prev = block;
-            }
-        }
-
-        // If the freed block isn't the first one, merge with the previous block
-        // if it's not in use.
-        if (block != head)
-        {
-            if (!block->prev->flag)
-            {
-                block->prev->next = block->next;
-
-                if (block->next != head)
-                    block->next->prev = block->prev;
-
-                block->magic = 0;
-                block->prev->size += sizeof(struct MemBlock) + block->size;
-            }
-        }
-    }
-}
-
-void *AllocZeroedInternal(void *heapStart, u32 size)
-{
-    void *mem = AllocInternal(heapStart, size);
-
-    if (mem != NULL)
-    {
-        if (size & 3)
-            size = 4 * ((size / 4) + 1);
-
-        CpuFill32(0, mem, size);
+#ifdef BOTIS_DEBUG_TOOLS
+        sHeapFailCount++;
+        DebugLog("Alloc FAILED size=%u (%s:%u)", size, file != NULL ? file : "?", line);
+#endif
+        return NULL;
     }
 
-    return mem;
-}
+    block->magic = MALLOC_SYSTEM_ID;
+    block->size = alignedSize;
+    block->arena = (u8)gCurrentAllocArena;
+    block->file = file;
+    block->line = line;
+    LinkBlock(block);
 
-bool32 CheckMemBlockInternal(void *heapStart, void *pointer)
-{
-    struct MemBlock *head = (struct MemBlock *)heapStart;
-    struct MemBlock *block = (struct MemBlock *)((u8 *)pointer - sizeof(struct MemBlock));
+    if (zeroed && alignedSize > 0)
+        memset(block + 1, 0, alignedSize);
 
-    if (block->magic != MALLOC_SYSTEM_ID)
-        return FALSE;
+#ifdef BOTIS_DEBUG_TOOLS
+    sHeapUsed += alignedSize;
+    if (sHeapUsed > sHeapPeak)
+        sHeapPeak = sHeapUsed;
+    sHeapBlocks++;
+    if (sHeapBlocks > sHeapPeakBlocks)
+        sHeapPeakBlocks = sHeapBlocks;
+#endif
 
-    if (block->next->magic != MALLOC_SYSTEM_ID)
-        return FALSE;
-
-    if (block->next != head && block->next->prev != block)
-        return FALSE;
-
-    if (block->prev->magic != MALLOC_SYSTEM_ID)
-        return FALSE;
-
-    if (block->prev != head && block->prev->next != block)
-        return FALSE;
-
-    if (block->next != head && block->next != (struct MemBlock *)(block->data + block->size))
-        return FALSE;
-
-    return TRUE;
+    return (void *)(block + 1);
 }
 
 void InitHeap(void *heapStart, u32 heapSize)
 {
-    sHeapStart = heapStart;
-    sHeapSize = heapSize;
-    #ifdef BOTIS_DEBUG_TOOLS
+    u32 arena;
+    (void)heapStart;
+    (void)heapSize;
+
+    for (arena = 0; arena < 2; arena++)
+    {
+        struct MemBlock *pos = sArenaHeads[arena];
+        while (pos != NULL)
+        {
+            struct MemBlock *next = pos->next;
+            pos->magic = 0;
+            free(pos);
+            pos = next;
+        }
+        sArenaHeads[arena] = NULL;
+    }
+
+#ifdef BOTIS_DEBUG_TOOLS
     sHeapUsed = 0;
     sHeapPeak = 0;
     sHeapBlocks = 0;
     sHeapPeakBlocks = 0;
     sHeapFailCount = 0;
-    #endif
-    PutFirstMemBlockHeader(heapStart, heapSize);
+#endif
 }
 
+#ifdef BOTIS_DEBUG_TOOLS
+void *AllocDebug(u32 size, const char *file, u16 line)
+{
+    return AllocImpl(size, FALSE, file, line);
+}
+
+void *AllocZeroedDebug(u32 size, const char *file, u16 line)
+{
+    return AllocImpl(size, TRUE, file, line);
+}
+#else
 void *Alloc(u32 size)
 {
-    void *p = AllocInternal(sHeapStart, size);
-    #ifdef BOTIS_DEBUG_TOOLS
-    if (p == NULL)
-        DebugLog("Alloc FAILED size=%u (used=%u/%u)", size, sHeapUsed, sHeapSize);
-    #endif
-    return p;
+    return AllocImpl(size, FALSE, NULL, 0);
 }
 
 void *AllocZeroed(u32 size)
 {
-    void *p = AllocZeroedInternal(sHeapStart, size);
-    #ifdef BOTIS_DEBUG_TOOLS
-    if (p == NULL)
-        DebugLog("AllocZeroed FAILED size=%u (used=%u/%u)", size, sHeapUsed, sHeapSize);
-    #endif
-    return p;
+    return AllocImpl(size, TRUE, NULL, 0);
 }
+#endif
 
 void Free(void *pointer)
 {
-    FreeInternal(sHeapStart, pointer);
+    struct MemBlock *block;
+
+    if (pointer == NULL)
+        return;
+
+    block = ((struct MemBlock *)pointer) - 1;
+    if (block->magic != MALLOC_SYSTEM_ID)
+    {
+#ifdef BOTIS_DEBUG_TOOLS
+        DebugLog("Free: invalid magic 0x%08X for %p", block->magic, pointer);
+#endif
+        return;
+    }
+
+#ifdef BOTIS_DEBUG_TOOLS
+    if (sHeapUsed >= block->size)
+        sHeapUsed -= block->size;
+    if (sHeapBlocks > 0)
+        sHeapBlocks--;
+#endif
+
+    UnlinkBlock(block);
+    block->magic = 0;
+    free(block);
 }
 
 u32 GetAllocatedBlockSize(const void *pointer)
 {
-    const struct MemBlock *block = (const struct MemBlock *)((const u8 *)pointer - sizeof(*block));
+    const struct MemBlock *block;
 
+    if (pointer == NULL)
+        return 0;
+
+    block = ((const struct MemBlock *)pointer) - 1;
     return block->size;
 }
 
 bool32 CheckMemBlock(void *pointer)
 {
-    return CheckMemBlockInternal(sHeapStart, pointer);
+    const struct MemBlock *block;
+
+    if (pointer == NULL)
+        return FALSE;
+
+    block = ((const struct MemBlock *)pointer) - 1;
+    return block->magic == MALLOC_SYSTEM_ID;
 }
 
-bool32 CheckHeap()
+bool32 CheckHeap(void)
 {
-    struct MemBlock *pos = (struct MemBlock *)sHeapStart;
+    u32 arena;
 
-    do {
-        if (!CheckMemBlockInternal(sHeapStart, pos->data))
-            return FALSE;
-        pos = pos->next;
-    } while (pos != (struct MemBlock *)sHeapStart);
+    for (arena = 0; arena < 2; arena++)
+    {
+        struct MemBlock *pos = sArenaHeads[arena];
+        while (pos != NULL)
+        {
+            if (pos->magic != MALLOC_SYSTEM_ID)
+                return FALSE;
+            pos = pos->next;
+        }
+    }
 
     return TRUE;
 }
@@ -283,28 +215,44 @@ bool32 CheckHeap()
 void HeapDebug_Dump(void *filePtr)
 {
     FILE *f = (FILE *)filePtr;
-    struct MemBlock *head = (struct MemBlock *)sHeapStart;
-    struct MemBlock *pos = head;
-    u32 largestFree = 0;
-    u32 freeBlocks = 0;
-    u32 usedBlocks = 0;
+    struct MemBlock *pos;
+    u32 sceneCount = 0, sceneBytes = 0;
+    u32 persistCount = 0, persistBytes = 0;
 
-    if (f == NULL || sHeapStart == NULL)
+    if (f == NULL)
         return;
 
-    do {
-        if (pos->flag)
-            usedBlocks++;
-        else
-        {
-            freeBlocks++;
-            if (pos->size > largestFree)
-                largestFree = pos->size;
-        }
-        pos = pos->next;
-    } while (pos != head);
+    for (pos = sArenaHeads[ALLOC_ARENA_SCENE]; pos != NULL; pos = pos->next)
+    {
+        sceneCount++;
+        sceneBytes += pos->size;
+    }
+    for (pos = sArenaHeads[ALLOC_ARENA_PERSISTENT]; pos != NULL; pos = pos->next)
+    {
+        persistCount++;
+        persistBytes += pos->size;
+    }
 
-    fprintf(f, "Heap: used=%u/%u peak=%u blocks=%u (peak=%u, freeBlocks=%u) largestFree=%u fails=%u\n",
-            sHeapUsed, sHeapSize, sHeapPeak, usedBlocks, sHeapPeakBlocks, freeBlocks, largestFree, sHeapFailCount);
+    fprintf(f, "Heap(malloc): used=%u peak=%u blocks=%u (peak=%u) scene=%u(%uB) persist=%u(%uB) fails=%u\n",
+            sHeapUsed, sHeapPeak, sHeapBlocks, sHeapPeakBlocks,
+            sceneCount, sceneBytes, persistCount, persistBytes, sHeapFailCount);
+}
+
+void HeapDebug_ReportSceneLeaks(const char *tag)
+{
+    struct MemBlock *pos = sArenaHeads[ALLOC_ARENA_SCENE];
+    u32 count = 0;
+    u32 bytes = 0;
+
+    while (pos != NULL)
+    {
+        count++;
+        bytes += pos->size;
+        if (count <= 10)
+            DebugLog("SceneLeak[%s]: %uB @ %s:%u", tag ? tag : "?", pos->size, pos->file ? pos->file : "?", pos->line);
+        pos = pos->next;
+    }
+    if (count > 0)
+        DebugLog("SceneLeak[%s]: total %u blocks (%u bytes)", tag ? tag : "?", count, bytes);
 }
 #endif
