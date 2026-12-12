@@ -2,6 +2,7 @@
 #include "sprite.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
+#include "platform/gfx.h"
 #include "platform/ppu_alloc.h"
 #include "platform/debug_tools.h"
 #endif
@@ -1866,6 +1867,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
             return SPRITE_TILE_NONE;
         sSpriteTileRangeTags[rangeIndex] = sheet->tag;
         SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
+        Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, sheet->data);
         if (allocated + tileCount <= TOTAL_OBJ_TILE_COUNT)
             CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * allocated, sheet->size);
         return (u16)allocated;

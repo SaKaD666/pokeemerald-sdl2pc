@@ -44,6 +44,17 @@ static u32 sSpriteCount = 0;
 
 static GfxHandle sLegacyVramSheet = GFX_HANDLE_INVALID;
 static GfxHandle sLegacyPalettes[64];
+static enum GfxScreenMode sScreenMode = GFX_MODE_LEGACY;
+
+void Gfx_SetScreenMode(enum GfxScreenMode mode)
+{
+    sScreenMode = mode;
+}
+
+enum GfxScreenMode Gfx_GetScreenMode(void)
+{
+    return sScreenMode;
+}
 
 static GfxHandle MakeHandle(u32 index, u16 gen)
 {
@@ -138,6 +149,19 @@ GfxHandle Gfx_CreateTileSheet(enum GfxArena arena, u32 tileCount, u8 bpp, const 
         }
     }
     return GFX_HANDLE_INVALID;
+}
+
+void Gfx_DestroyTileSheet(GfxHandle sheet)
+{
+    u32 idx = HandleIndex(sheet);
+
+    if (sheet == GFX_HANDLE_INVALID || idx >= GFX_MAX_SHEETS)
+        return;
+    if (!sSheets[idx].active || sSheets[idx].gen != HandleGen(sheet))
+        return;
+
+    sSheets[idx].active = FALSE;
+    sSheets[idx].gen++;
 }
 
 void Gfx_UpdateTiles(GfxHandle sheet, u32 firstTile, const void *data, u32 tileCount)

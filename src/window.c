@@ -6,6 +6,7 @@
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
+#include "platform/gfx.h"
 #include "platform/ppu_alloc.h"
 #include "platform/debug_tools.h"
 #endif
@@ -26,6 +27,7 @@ static const struct WindowTemplate sDummyWindowTemplate = DUMMY_WIN_TEMPLATE;
 
 #ifdef PLATFORM_SDL2
 static bool8 sWindowDynAlloc[WINDOWS_MAX] = {0};
+static GfxHandle sWindowGfxSheets[WINDOWS_MAX] = {0};
 
 static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount)
 {
@@ -184,6 +186,7 @@ u16 AddWindow(const struct WindowTemplate *template)
     allocatedBaseBlock = WindowAllocTilesSdl2((u8)win, bgLayer, template->baseBlock, (u32)template->width * template->height);
     if (allocatedBaseBlock == -1)
         return WINDOW_NONE;
+    sWindowGfxSheets[win] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, (u32)template->width * template->height, 4u, NULL);
 #else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
@@ -262,6 +265,7 @@ int AddWindowWithoutTileMap(const struct WindowTemplate *template)
     allocatedBaseBlock = WindowAllocTilesSdl2((u8)win, bgLayer, template->baseBlock, (u32)template->width * template->height);
     if (allocatedBaseBlock == -1)
         return WINDOW_NONE;
+    sWindowGfxSheets[win] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, (u32)template->width * template->height, 4u, NULL);
 #else
     if (gWindowTileAutoAllocEnabled == TRUE)
     {
@@ -296,6 +300,11 @@ void RemoveWindow(u8 windowId)
     {
         PpuAlloc_Free(PpuTilePool_GetBg(bgLayer), gWindows[windowId].window.baseBlock, (u32)gWindows[windowId].window.width * gWindows[windowId].window.height);
         sWindowDynAlloc[windowId] = FALSE;
+    }
+    if (sWindowGfxSheets[windowId] != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTileSheet(sWindowGfxSheets[windowId]);
+        sWindowGfxSheets[windowId] = GFX_HANDLE_INVALID;
     }
 #else
     if (gWindowTileAutoAllocEnabled == TRUE)
@@ -343,7 +352,14 @@ void FreeAllWindowBuffers(void)
 
 #ifdef PLATFORM_SDL2
     for (i = 0; i < WINDOWS_MAX; ++i)
+    {
         sWindowDynAlloc[i] = FALSE;
+        if (sWindowGfxSheets[i] != GFX_HANDLE_INVALID)
+        {
+            Gfx_DestroyTileSheet(sWindowGfxSheets[i]);
+            sWindowGfxSheets[i] = GFX_HANDLE_INVALID;
+        }
+    }
 #endif
 
     for (i = 0; i < WINDOWS_MAX; ++i)

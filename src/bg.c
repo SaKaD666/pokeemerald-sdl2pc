@@ -5,10 +5,12 @@
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
+#include "platform/gfx.h"
 #include "platform/ppu_alloc.h"
 #endif
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
+#include "platform/gfx.h"
 #endif
 #include "gpu_regs.h"
 #include "palette.h"

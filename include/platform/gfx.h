@@ -41,10 +41,19 @@ struct GfxSpriteInstance
     bool8 affine;
 };
 
+enum GfxScreenMode
+{
+    GFX_MODE_LEGACY = 0,
+    GFX_MODE_MODERN = 1,
+};
+
 void Gfx_Init(void);
 void Gfx_ResetArena(enum GfxArena arena);
+void Gfx_SetScreenMode(enum GfxScreenMode mode);
+enum GfxScreenMode Gfx_GetScreenMode(void);
 
 GfxHandle Gfx_CreateTileSheet(enum GfxArena arena, u32 tileCount, u8 bpp, const void *data);
+void Gfx_DestroyTileSheet(GfxHandle sheet);
 void Gfx_UpdateTiles(GfxHandle sheet, u32 firstTile, const void *data, u32 tileCount);
 
 GfxHandle Gfx_AcquirePalette(enum GfxArena arena, u16 tag, const u16 *colors, u8 colorCount);
