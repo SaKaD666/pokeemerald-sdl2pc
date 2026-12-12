@@ -175,7 +175,7 @@ static const struct WindowTemplate sDebugMenuWindowTemplate =
     .width = DEBUG_MAIN_MENU_WIDTH,
     .height = 2 * DEBUG_MAIN_MENU_HEIGHT,
     .paletteNum = 15,
-    .baseBlock = 1,
+    .baseBlock = 0x0030,
 };
 
 static const struct WindowTemplate sDebugWarpWindowTemplate =
@@ -186,7 +186,7 @@ static const struct WindowTemplate sDebugWarpWindowTemplate =
     .width = DEBUG_WARP_MENU_WIDTH,
     .height = 2 * DEBUG_WARP_MENU_HEIGHT,
     .paletteNum = 15,
-    .baseBlock = 1,
+    .baseBlock = 0x0030,
 };
 
 static const struct ListMenuTemplate sDebugMenuListTemplate =

@@ -1857,7 +1857,6 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 {
     u8 rangeIndex = IndexOfSpriteTileTag(TAG_NONE);
     u16 tileCount;
-    s16 tileStart;
 
     if (rangeIndex == 0xFF || sheet->tag == TAG_NONE || sheet->data == NULL || sheet->size == 0 || sheet->size % 2 != 0)
         return SPRITE_TILE_NONE;
@@ -1868,7 +1867,6 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
         u32 allocated = PpuAlloc_Alloc(PpuOam_GetTilePool(), tileCount);
         if (allocated == PPU_ALLOC_INVALID)
             return SPRITE_TILE_NONE;
-        tileStart = (s16)allocated;
         sSpriteTileRangeTags[rangeIndex] = sheet->tag;
         SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
         PpuOam_WriteDynTiles(allocated * TILE_SIZE_4BPP, sheet->data, sheet->size);
@@ -1878,7 +1876,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
         return (u16)allocated;
     }
 #else
-    tileStart = AllocSpriteTiles(tileCount, TOTAL_OBJ_TILE_COUNT);
+    s16 tileStart = AllocSpriteTiles(tileCount, TOTAL_OBJ_TILE_COUNT);
     if (tileStart < 0)
         return SPRITE_TILE_NONE;
 

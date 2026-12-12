@@ -198,7 +198,11 @@ static const struct WindowTemplate sShopMenuWindowTemplates[] =
         .width = 9,
         .height = 6,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = 0x0030,
+#else
         .baseBlock = 0x0008,
+#endif
     },
     // Separate shop menu window for decorations, which can't be sold
     [WIN_BUY_QUIT] = {
@@ -208,7 +212,11 @@ static const struct WindowTemplate sShopMenuWindowTemplates[] =
         .width = 9,
         .height = 4,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = 0x0030,
+#else
         .baseBlock = 0x0008,
+#endif
     }
 };
 

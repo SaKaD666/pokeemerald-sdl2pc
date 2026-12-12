@@ -1045,6 +1045,12 @@ void UpdateSpritePaletteWithWeather(u8 spritePaletteIndex)
         else
         {
             BlendPalette(paletteOffset, 16, 12, RGB(28, 31, 28));
+            if (IsDayNightActiveInOverworld())
+            {
+                struct DayNightTint tint = DayNight_GetCurrentTint();
+                for (i = 0; i < 16; i++)
+                    gPlttBufferFaded[paletteOffset + i] = DayNight_ApplyTintToColor(gPlttBufferFaded[paletteOffset + i], &tint);
+            }
         }
         break;
     }
