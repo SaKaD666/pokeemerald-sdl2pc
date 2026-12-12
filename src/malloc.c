@@ -1,8 +1,20 @@
 #include "global.h"
 #include "malloc.h"
+#ifdef BOTIS_DEBUG_TOOLS
+#include <stdio.h>
+#include "platform/debug_tools.h"
+#endif
 
 static void *sHeapStart;
 static u32 sHeapSize;
+
+#ifdef BOTIS_DEBUG_TOOLS
+static u32 sHeapUsed;
+static u32 sHeapPeak;
+static u32 sHeapBlocks;
+static u32 sHeapPeakBlocks;
+static u32 sHeapFailCount;
+#endif
 
 
 #define MALLOC_SYSTEM_ID 0xA3A3
@@ -90,12 +102,26 @@ void *AllocInternal(void *heapStart, u32 size)
                         splitBlock->next->prev = splitBlock;
                 }
 
+                #ifdef BOTIS_DEBUG_TOOLS
+                sHeapUsed += pos->size;
+                if (sHeapUsed > sHeapPeak)
+                    sHeapPeak = sHeapUsed;
+                sHeapBlocks++;
+                if (sHeapBlocks > sHeapPeakBlocks)
+                    sHeapPeakBlocks = sHeapBlocks;
+                #endif
+
                 return pos->data;
             }
         }
 
         if (pos->next == head)
+        {
+            #ifdef BOTIS_DEBUG_TOOLS
+            sHeapFailCount++;
+            #endif
             return NULL;
+        }
 
         pos = pos->next;
     }
@@ -107,6 +133,13 @@ void FreeInternal(void *heapStart, void *pointer)
     {
         struct MemBlock *head = (struct MemBlock *)heapStart;
         struct MemBlock *block = (struct MemBlock *)((u8 *)pointer - sizeof(struct MemBlock));
+        #ifdef BOTIS_DEBUG_TOOLS
+        if (block->flag)
+        {
+            sHeapUsed -= block->size;
+            sHeapBlocks--;
+        }
+        #endif
         block->flag = FALSE;
 
         // If the freed block isn't the last one, merge with the next block
@@ -186,17 +219,34 @@ void InitHeap(void *heapStart, u32 heapSize)
 {
     sHeapStart = heapStart;
     sHeapSize = heapSize;
+    #ifdef BOTIS_DEBUG_TOOLS
+    sHeapUsed = 0;
+    sHeapPeak = 0;
+    sHeapBlocks = 0;
+    sHeapPeakBlocks = 0;
+    sHeapFailCount = 0;
+    #endif
     PutFirstMemBlockHeader(heapStart, heapSize);
 }
 
 void *Alloc(u32 size)
 {
-    return AllocInternal(sHeapStart, size);
+    void *p = AllocInternal(sHeapStart, size);
+    #ifdef BOTIS_DEBUG_TOOLS
+    if (p == NULL)
+        DebugLog("Alloc FAILED size=%u (used=%u/%u)", size, sHeapUsed, sHeapSize);
+    #endif
+    return p;
 }
 
 void *AllocZeroed(u32 size)
 {
-    return AllocZeroedInternal(sHeapStart, size);
+    void *p = AllocZeroedInternal(sHeapStart, size);
+    #ifdef BOTIS_DEBUG_TOOLS
+    if (p == NULL)
+        DebugLog("AllocZeroed FAILED size=%u (used=%u/%u)", size, sHeapUsed, sHeapSize);
+    #endif
+    return p;
 }
 
 void Free(void *pointer)
@@ -228,3 +278,33 @@ bool32 CheckHeap()
 
     return TRUE;
 }
+
+#ifdef BOTIS_DEBUG_TOOLS
+void HeapDebug_Dump(void *filePtr)
+{
+    FILE *f = (FILE *)filePtr;
+    struct MemBlock *head = (struct MemBlock *)sHeapStart;
+    struct MemBlock *pos = head;
+    u32 largestFree = 0;
+    u32 freeBlocks = 0;
+    u32 usedBlocks = 0;
+
+    if (f == NULL || sHeapStart == NULL)
+        return;
+
+    do {
+        if (pos->flag)
+            usedBlocks++;
+        else
+        {
+            freeBlocks++;
+            if (pos->size > largestFree)
+                largestFree = pos->size;
+        }
+        pos = pos->next;
+    } while (pos != head);
+
+    fprintf(f, "Heap: used=%u/%u peak=%u blocks=%u (peak=%u, freeBlocks=%u) largestFree=%u fails=%u\n",
+            sHeapUsed, sHeapSize, sHeapPeak, usedBlocks, sHeapPeakBlocks, freeBlocks, largestFree, sHeapFailCount);
+}
+#endif

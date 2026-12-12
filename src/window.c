@@ -5,7 +5,7 @@
 #include "blit.h"
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
-#include "platform/ppu_bg.h"
+#include "platform/ppu_tilepool.h"
 #include "platform/ppu_alloc.h"
 #include "platform/debug_tools.h"
 #endif
@@ -29,7 +29,7 @@ static bool8 sWindowDynAlloc[WINDOWS_MAX] = {0};
 
 static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount)
 {
-    struct PpuTilePool *pool = PpuBg_GetTilePool(bgLayer);
+    struct PpuTilePool *pool = PpuTilePool_GetBg(bgLayer);
 
     if (pool == NULL)
         return baseBlock;
@@ -294,7 +294,7 @@ void RemoveWindow(u8 windowId)
 #ifdef PLATFORM_SDL2
     if (sWindowDynAlloc[windowId])
     {
-        PpuAlloc_Free(PpuBg_GetTilePool(bgLayer), gWindows[windowId].window.baseBlock, (u32)gWindows[windowId].window.width * gWindows[windowId].window.height);
+        PpuAlloc_Free(PpuTilePool_GetBg(bgLayer), gWindows[windowId].window.baseBlock, (u32)gWindows[windowId].window.width * gWindows[windowId].window.height);
         sWindowDynAlloc[windowId] = FALSE;
     }
 #else
@@ -331,7 +331,7 @@ void FreeAllWindowBuffers(void)
         }
 #ifdef PLATFORM_SDL2
         {
-            struct PpuTilePool *pool = PpuBg_GetTilePool((u8)i);
+            struct PpuTilePool *pool = PpuTilePool_GetBg((u8)i);
 #ifdef BOTIS_DEBUG_TOOLS
             if (pool != NULL && pool->usedTiles > 0)
                 DebugLog("FreeAllWindowBuffers: BG%d resetting pool with %u usedTiles", i, pool->usedTiles);

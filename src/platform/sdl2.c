@@ -143,14 +143,22 @@ static void DebugWriteBinaryFile(const char *path, const void *data, size_t size
     }
 }
 
+#include "malloc.h"
+#include "task.h"
+#include "window.h"
+#include "platform/ppu_tilepool.h"
+
 void DebugDumpSnapshot(void)
 {
+    static unsigned int sDumpIndex = 0;
+    char path[128];
     FILE *f;
-    SDL_Surface *surface;
+    SDL_Surface *surface = NULL;
 
     mkdir("debug_dump", 0755);
 
-    f = fopen("debug_dump/state.txt", "w");
+    snprintf(path, sizeof(path), "debug_dump/%03u_state.txt", sDumpIndex);
+    f = fopen(path, "w");
     if (f != NULL)
     {
         fprintf(f, "=== Botis Snapshot ===\n");
@@ -180,6 +188,26 @@ void DebugDumpSnapshot(void)
         fprintf(f, "WININ=0x%04X WINOUT=0x%04X\n",
                 GetGpuReg(REG_OFFSET_WININ),
                 GetGpuReg(REG_OFFSET_WINOUT));
+
+        HeapDebug_Dump(f);
+        {
+            u32 activeTasks = 0, activeSprites = 0, activeWindows = 0;
+            u32 i;
+            for (i = 0; i < NUM_TASKS; i++)
+                if (gTasks[i].isActive) activeTasks++;
+            for (i = 0; i < MAX_SPRITES; i++)
+                if (gSprites[i].inUse) activeSprites++;
+            for (i = 0; i < WINDOWS_MAX; i++)
+                if (gWindows[i].window.bg != 0xFF) activeWindows++;
+            fprintf(f, "Counts: tasks=%u/%u sprites=%u/%u windows=%u/%u\n",
+                    activeTasks, NUM_TASKS, activeSprites, MAX_SPRITES, activeWindows, WINDOWS_MAX);
+            fprintf(f, "TilePools: BG0=%u BG1=%u BG2=%u BG3=%u OBJ=%u\n",
+                    PpuTilePool_GetBg(0)->usedTiles,
+                    PpuTilePool_GetBg(1)->usedTiles,
+                    PpuTilePool_GetBg(2)->usedTiles,
+                    PpuTilePool_GetBg(3)->usedTiles,
+                    PpuTilePool_GetObj()->usedTiles);
+        }
         fclose(f);
     }
 
@@ -211,15 +239,20 @@ void DebugDumpSnapshot(void)
     }
     if (surface != NULL)
     {
-        SDL_SaveBMP(surface, "debug_dump/screenshot.bmp");
+        snprintf(path, sizeof(path), "debug_dump/%03u_screenshot.bmp", sDumpIndex);
+        SDL_SaveBMP(surface, path);
         SDL_FreeSurface(surface);
     }
 
-    DebugWriteBinaryFile("debug_dump/vram.bin", (const void *)VRAM, VRAM_SIZE);
-    DebugWriteBinaryFile("debug_dump/pltt.bin", (const void *)PLTT, PLTT_SIZE);
-    DebugWriteBinaryFile("debug_dump/oam.bin", (const void *)OAM, OAM_SIZE);
+    snprintf(path, sizeof(path), "debug_dump/%03u_vram.bin", sDumpIndex);
+    DebugWriteBinaryFile(path, (const void *)VRAM, VRAM_SIZE);
+    snprintf(path, sizeof(path), "debug_dump/%03u_pltt.bin", sDumpIndex);
+    DebugWriteBinaryFile(path, (const void *)PLTT, PLTT_SIZE);
+    snprintf(path, sizeof(path), "debug_dump/%03u_oam.bin", sDumpIndex);
+    DebugWriteBinaryFile(path, (const void *)OAM, OAM_SIZE);
 
-    DebugLog("Snapshot saved to debug_dump/ (state.txt, screenshot.bmp, vram.bin, pltt.bin, oam.bin)");
+    DebugLog("Snapshot %03u saved to debug_dump/", sDumpIndex);
+    sDumpIndex++;
 }
 #endif
 

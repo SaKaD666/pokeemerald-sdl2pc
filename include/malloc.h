@@ -19,4 +19,8 @@ void Free(void *pointer);
 u32 GetAllocatedBlockSize(const void *pointer);
 void InitHeap(void *heapStart, u32 heapSize);
 
+#ifdef BOTIS_DEBUG_TOOLS
+void HeapDebug_Dump(void *filePtr);
+#endif
+
 #endif // GUARD_ALLOC_H
