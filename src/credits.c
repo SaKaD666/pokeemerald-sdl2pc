@@ -422,7 +422,7 @@ void CB2_StartCreditsSequence(void)
     ResetTempTileDataBuffers();
     SetFrameViewToGbaSize(TRUE);
     ResetGpuAndVram();
-    InitHeap(gHeap, HEAP_SIZE);
+    InitHeap(NULL, 0);
     ResetPaletteFade();
     ResetTasks();
     InitCreditsBgsAndWindows();

@@ -305,10 +305,11 @@ struct ContestResources
 #define eContestExcitement (*gContestResources->excitement)
 #define eContestGfxState (gContestResources->gfxState)
 #define CONTEST_HEAP_SCRATCH_BASE (HEAP_SIZE - 0x4000)
-#define eUnzippedContestAudience_Gfx (gHeap + CONTEST_HEAP_SCRATCH_BASE)
-#define eContestAudienceFrame2_Gfx (gHeap + CONTEST_HEAP_SCRATCH_BASE + 0x1000)
-#define eContestDebugMode (gHeap[CONTEST_HEAP_SCRATCH_BASE + 0x2000])
-#define eContestTempSave (*(struct ContestTempSave *)(gHeap + CONTEST_HEAP_SCRATCH_BASE + 0x2004))
+extern u8 gContestHeapScratch[0x2004 + sizeof(struct ContestTempSave)];
+#define eUnzippedContestAudience_Gfx (gContestHeapScratch)
+#define eContestAudienceFrame2_Gfx (gContestHeapScratch + 0x1000)
+#define eContestDebugMode (gContestHeapScratch[0x2000])
+#define eContestTempSave (*(struct ContestTempSave *)(gContestHeapScratch + 0x2004))
 
 extern struct ContestPokemon gContestMons[CONTESTANT_COUNT];
 extern s16 gContestMonRound1Points[CONTESTANT_COUNT];

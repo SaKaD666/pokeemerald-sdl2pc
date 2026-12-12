@@ -10,7 +10,6 @@
 #define TRY_FREE_AND_SET_NULL(ptr) if (ptr != NULL) FREE_AND_SET_NULL(ptr)
 
 #define HEAP_SIZE 0x40000
-extern u8 gHeap[HEAP_SIZE];
 
 enum AllocArena
 {

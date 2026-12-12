@@ -1,4 +1,7 @@
 #include "global.h"
+#include "contest.h"
+
+u8 gContestHeapScratch[0x2004 + sizeof(struct ContestTempSave)];
 #include "platform/framedraw.h"
 #include "gpu_regs.h"
 #include "bg.h"

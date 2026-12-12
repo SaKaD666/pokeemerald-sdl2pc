@@ -455,7 +455,8 @@ static void LinkTestProcessKeyInput(void)
     }
     if (JOY_HELD(B_BUTTON))
     {
-        InitBlockSend(gHeap + 0x4000, 0x00002004);
+        static u8 sLinkBlockSendScratch[0x2004];
+        InitBlockSend(sLinkBlockSendScratch, 0x00002004);
     }
     if (JOY_NEW(L_BUTTON))
     {
@@ -1603,7 +1604,7 @@ void CB2_LinkError(void)
     SetVBlankCallback(NULL);
     ClearDma3Requests();
     ResetTempTileDataBuffers();
-    InitHeap(gHeap, HEAP_SIZE);
+    InitHeap(NULL, 0);
     ResetSpriteData();
     FreeAllSpritePalettes();
     ResetPaletteFadeControl();

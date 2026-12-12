@@ -105,9 +105,9 @@ void MoveSaveBlocks_ResetHeap(void)
     ClearScheduledBgCopiesToVram();
     ResetTempTileDataBuffers();
 
-    saveBlock2Copy = (struct SaveBlock2 *)(gHeap);
-    saveBlock1Copy = (struct SaveBlock1 *)(gHeap + sizeof(struct SaveBlock2));
-    pokemonStorageCopy = (struct PokemonStorage *)(gHeap + sizeof(struct SaveBlock2) + sizeof(struct SaveBlock1));
+    saveBlock2Copy = (struct SaveBlock2 *)Alloc(sizeof(*gSaveBlock2Ptr));
+    saveBlock1Copy = (struct SaveBlock1 *)Alloc(sizeof(*gSaveBlock1Ptr));
+    pokemonStorageCopy = (struct PokemonStorage *)Alloc(sizeof(*gPokemonStoragePtr));
 
     // backup the saves.
     CpuCopy32(gSaveBlock2Ptr, saveBlock2Copy, sizeof(*gSaveBlock2Ptr));
@@ -127,8 +127,12 @@ void MoveSaveBlocks_ResetHeap(void)
     CpuCopy32(saveBlock1Copy, gSaveBlock1Ptr, sizeof(*saveBlock1Copy));
     CpuCopy32(pokemonStorageCopy, gPokemonStoragePtr, sizeof(*pokemonStorageCopy));
 
+    Free(saveBlock2Copy);
+    Free(saveBlock1Copy);
+    Free(pokemonStorageCopy);
+
     // heap was destroyed in the copying process, so reset it
-    InitHeap(gHeap, HEAP_SIZE);
+    InitHeap(NULL, 0);
 
     // restore interrupt functions
     gMain.hblankCallback = hblankCB;

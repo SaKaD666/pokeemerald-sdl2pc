@@ -66,7 +66,7 @@ const IntrFunc gIntrTableTemplate[] =
 
 static u16 sUnusedVar; // Never read
 
-ALIGNED(8) u8 gHeap[HEAP_SIZE];
+    // Removed gHeap[HEAP_SIZE] (replaced by malloc-backed arenas)
 u16 gKeyRepeatStartDelay;
 bool8 gLinkTransferringData;
 struct Main gMain;
@@ -165,7 +165,7 @@ void AgbMain(void)
     ClearDma3Requests();
     ResetBgs();
     SetDefaultFontsPointer();
-    InitHeap(gHeap, HEAP_SIZE);
+    InitHeap(NULL, 0);
 
     gSoftResetDisabled = FALSE;
 
@@ -456,7 +456,7 @@ void PortableSoftReset(void)
     InitMapMusic();
     ClearDma3Requests();
     ResetBgs();
-    InitHeap(gHeap, HEAP_SIZE);
+    InitHeap(NULL, 0);
     gSoftResetDisabled = FALSE;
     gMain.vblankCounter1 = 0;
     gTrainerHillVBlankCounter = NULL;
