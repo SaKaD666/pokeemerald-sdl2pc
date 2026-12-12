@@ -67,5 +67,7 @@ void Gfx_SubmitSprite(const struct GfxSpriteInstance *inst);
 // Legacy encapsulation helpers
 GfxHandle Gfx_GetLegacyVramSheet(void);
 GfxHandle Gfx_GetLegacyPalette(u8 slot);
+u16 Gfx_GetFadedColor(u16 paletteIdx, u8 colorIdx);
+bool8 Gfx_IsFadeActive(void);
 
 #endif // GUARD_PLATFORM_GFX_H

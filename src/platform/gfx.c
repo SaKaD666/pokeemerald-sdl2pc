@@ -1,4 +1,5 @@
 #include "platform/gfx.h"
+#include "palette.h"
 #include <string.h>
 
 #define GFX_MAX_SHEETS    256u
@@ -270,4 +271,17 @@ GfxHandle Gfx_GetLegacyPalette(u8 slot)
     if (slot >= 64u)
         return GFX_HANDLE_INVALID;
     return sLegacyPalettes[slot];
+}
+
+u16 Gfx_GetFadedColor(u16 paletteIdx, u8 colorIdx)
+{
+    u32 offset = (u32)paletteIdx * 16u + (u32)colorIdx;
+    if (offset >= PLTT_BUFFER_SIZE)
+        return 0;
+    return gPlttBufferFaded[offset];
+}
+
+bool8 Gfx_IsFadeActive(void)
+{
+    return gPaletteFade.active;
 }
