@@ -9,6 +9,7 @@
 #include <vulkan/vulkan.h>
 #include "platform/vulkan_video.h"
 #include "platform/gpu_renderer.h"
+#include "platform/gfx.h"
 #include "embedded_gba_compute.h"
 #include "embedded_lcd_perfect.h"
 
@@ -1745,8 +1746,21 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
         if (sVramDirty[frameIdx])
         {
-            memcpy(sVulkan.gpuVramMapping[frameIdx], srcVram, 0x18000);
-            memcpy((uint8_t *)sVulkan.gpuVramMapping[frameIdx] + 0x20000, (const uint8_t *)srcVram + 0x20000, 0x10000);
+            extern uint64_t gGpuVramDirtyMask[VULKAN_FRAMES_IN_FLIGHT];
+            uint64_t mask = gGpuSnapshotValid ? gGpuVramDirtyMask[frameIdx] : ((1ULL << (VRAM_SIZE / 0x1000u)) - 1ULL);
+            uint32_t page;
+            for (page = 0; page < (VRAM_SIZE / 0x1000u); page++)
+            {
+                if ((mask & (1ULL << page)) != 0ULL)
+                {
+                    uint32_t off = page * 0x1000u;
+                    if (off >= 0x18000u && off < 0x20000u)
+                        continue;
+                    memcpy((uint8_t *)sVulkan.gpuVramMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
+                }
+            }
+            if (gGpuSnapshotValid)
+                gGpuVramDirtyMask[frameIdx] = 0ULL;
             sVramDirty[frameIdx] = false;
         }
         if (sPlttDirty[frameIdx])
@@ -1828,6 +1842,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
             vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, sVulkan.timestampPool, frameIdx * 4 + 1);
 #endif
         vkCmdDispatch(cmd, (DISPLAY_WIDTH + 31) / 32, (DISPLAY_HEIGHT + 7) / 8, 1);
+        Gfx_ResetArena(GFX_ARENA_FRAME);
 #ifdef PERF_PROFILE_LOG
         if (sVulkan.timestampPool != VK_NULL_HANDLE)
         {
@@ -2917,6 +2932,7 @@ static void InitFrameRenderState(struct FrameRenderState *state, struct scanline
 
 struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
 uint8_t gGpuSnapshotVram[VRAM_SIZE];
+uint64_t gGpuVramDirtyMask[VULKAN_FRAMES_IN_FLIGHT] = { 0ULL, 0ULL };
 uint8_t gGpuSnapshotPltt[PLTT_SIZE];
 uint8_t gGpuSnapshotOam[OAM_SIZE];
 uint32_t gGpuSnapshotOamHandles[256];
@@ -3123,7 +3139,21 @@ void DrawFrame(uint16_t *pixels)
         REG_DISPSTAT &= ~INTR_FLAG_VCOUNT;
     }
 
-    memcpy(gGpuSnapshotVram, (const void *)VRAM_, VRAM_SIZE);
+    {
+        uint32_t page;
+        for (page = 0; page < (VRAM_SIZE / 0x1000u); page++)
+        {
+            uint32_t off = page * 0x1000u;
+            if (off >= 0x18000u && off < 0x20000u)
+                continue;
+            if (!gGpuSnapshotValid || memcmp(gGpuSnapshotVram + off, (const uint8_t *)VRAM_ + off, 0x1000u) != 0)
+            {
+                memcpy(gGpuSnapshotVram + off, (const uint8_t *)VRAM_ + off, 0x1000u);
+                gGpuVramDirtyMask[0] |= (1ULL << page);
+                gGpuVramDirtyMask[1] |= (1ULL << page);
+            }
+        }
+    }
     memcpy(gGpuSnapshotPltt, (const void *)PLTT, PLTT_SIZE);
     memcpy(gGpuSnapshotOam, (const void *)OAM, OAM_SIZE);
     FillGpuOamHandles(gGpuSnapshotOamHandles);

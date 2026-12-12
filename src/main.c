@@ -19,6 +19,7 @@
 #include "gpu_regs.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
+#include "platform/gfx.h"
 #endif
 #include "agb_flash.h"
 #include "sound.h"
@@ -147,6 +148,7 @@ void AgbMain(void)
     InitGpuRegManager();
 #ifdef PLATFORM_SDL2
     PpuTilePool_Init();
+    Gfx_Init();
 #endif
     REG_WAITCNT = WAITCNT_PREFETCH_ENABLE | WAITCNT_WS0_S_1 | WAITCNT_WS0_N_3;
     InitKeys();
