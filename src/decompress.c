@@ -5,7 +5,7 @@
 #include "pokemon.h"
 #include "text.h"
 
-EWRAM_DATA ALIGNED(4) u8 gDecompressionBuffer[0x4000] = {0};
+static EWRAM_DATA ALIGNED(4) u8 sDecompressTmpBuf[0x4000] = {0};
 
 static void DuplicateDeoxysTiles(void *pointer, s32 species);
 
@@ -23,8 +23,8 @@ u16 LoadCompressedSpriteSheet(const struct CompressedSpriteSheet *src)
 {
     struct SpriteSheet dest;
 
-    LZ77UnCompWram(src->data, gDecompressionBuffer);
-    dest.data = gDecompressionBuffer;
+    LZ77UnCompWram(src->data, sDecompressTmpBuf);
+    dest.data = sDecompressTmpBuf;
     dest.size = src->size;
     dest.tag = src->tag;
     return LoadSpriteSheet(&dest);
@@ -45,8 +45,8 @@ void LoadCompressedSpritePalette(const struct CompressedSpritePalette *src)
 {
     struct SpritePalette dest;
 
-    LZ77UnCompWram(src->data, gDecompressionBuffer);
-    dest.data = (void *) gDecompressionBuffer;
+    LZ77UnCompWram(src->data, sDecompressTmpBuf);
+    dest.data = (void *) sDecompressTmpBuf;
     dest.tag = src->tag;
     LoadSpritePalette(&dest);
 }

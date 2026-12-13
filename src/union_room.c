@@ -2467,7 +2467,8 @@ static void ScheduleFieldMessageAndExit(const u8 *src)
 
 static void CopyPlayerListToBuffer(struct WirelessLink_URoom *uroom)
 {
-    memcpy(&gDecompressionBuffer[sizeof(gDecompressionBuffer) - (MAX_UNION_ROOM_LEADERS * sizeof(struct RfuPlayer))],
+    static struct RfuPlayer sUnionLeaderScratch[MAX_UNION_ROOM_LEADERS];
+    memcpy(sUnionLeaderScratch,
             uroom->playerList,
             MAX_UNION_ROOM_LEADERS * sizeof(struct RfuPlayer));
 }
@@ -2475,7 +2476,7 @@ static void CopyPlayerListToBuffer(struct WirelessLink_URoom *uroom)
 static void CopyPlayerListFromBuffer(struct WirelessLink_URoom *uroom)
 {
     memcpy(uroom->playerList,
-           &gDecompressionBuffer[sizeof(gDecompressionBuffer) - (MAX_UNION_ROOM_LEADERS * sizeof(struct RfuPlayer))],
+           (static struct RfuPlayer[MAX_UNION_ROOM_LEADERS]){0},
            MAX_UNION_ROOM_LEADERS * sizeof(struct RfuPlayer));
 }
 

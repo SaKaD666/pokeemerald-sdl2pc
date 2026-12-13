@@ -1,4 +1,6 @@
 #include "global.h"
+
+static u8 sCreditsMonBgBuf[0x2000];
 #include "palette.h"
 #include "main.h"
 #include "task.h"
@@ -275,11 +277,11 @@ static const union AnimCmd *const sAnims_Rival[] =
 
 #define MONBG_OFFSET (MON_PIC_SIZE * 3)
 static const struct SpriteSheet sSpriteSheet_MonBg[] = {
-    { gDecompressionBuffer, MONBG_OFFSET, TAG_MON_BG },
+    { sCreditsMonBgBuf, MONBG_OFFSET, TAG_MON_BG },
     {},
 };
 static const struct SpritePalette sSpritePalette_MonBg[] = {
-    { (const u16 *)&gDecompressionBuffer[MONBG_OFFSET], TAG_MON_BG },
+    { (const u16 *)&sCreditsMonBgBuf[MONBG_OFFSET], TAG_MON_BG },
     {},
 };
 
@@ -560,13 +562,13 @@ static void Task_LoadShowMons(u8 taskId)
         LoadPalette(gBirchBagGrass_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(2 * 16 - 1));
 
         for (i = 0; i < MON_PIC_SIZE; i++)
-            gDecompressionBuffer[i] = 0x11;
+            sCreditsMonBgBuf[i] = 0x11;
         for (i = 0; i < MON_PIC_SIZE; i++)
-            (gDecompressionBuffer + MON_PIC_SIZE)[i] = 0x22;
+            (sCreditsMonBgBuf + MON_PIC_SIZE)[i] = 0x22;
         for (i = 0; i < MON_PIC_SIZE; i++)
-            (gDecompressionBuffer + MON_PIC_SIZE * 2)[i] = 0x33;
+            (sCreditsMonBgBuf + MON_PIC_SIZE * 2)[i] = 0x33;
 
-        temp = (u16 *)(&gDecompressionBuffer[MONBG_OFFSET]);
+        temp = (u16 *)(&sCreditsMonBgBuf[MONBG_OFFSET]);
         temp[0] = RGB_BLACK;
         temp[1] = RGB(31, 31, 20); // light yellow
         temp[2] = RGB(31, 20, 20); // light red

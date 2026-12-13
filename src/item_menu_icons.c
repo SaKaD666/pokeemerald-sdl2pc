@@ -1,5 +1,7 @@
 #include "global.h"
 #include "malloc.h"
+
+static u8 sBerryPicBuf[0x800];
 #include "berry.h"
 #include "decompress.h"
 #include "graphics.h"
@@ -293,7 +295,7 @@ static const union AnimCmd *const sBerryPicSpriteAnimTable[] =
 
 static const struct SpriteFrameImage sBerryPicSpriteImageTable[] =
 {
-    {&gDecompressionBuffer[0], 0x800},
+    {sBerryPicBuf, 0x800},
 };
 
 static const struct SpriteTemplate sBerryPicSpriteTemplate =
@@ -654,7 +656,7 @@ static void LoadBerryGfx(u8 berryId)
         if (tmp != NULL)
         {
             LZDecompressWram(sBerryPicTable[berryId].tiles, tmp);
-            ArrangeBerryGfx(tmp, &gDecompressionBuffer[0]);
+            ArrangeBerryGfx(tmp, sBerryPicBuf);
             Free(tmp);
         }
     }

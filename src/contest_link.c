@@ -21,8 +21,9 @@ static void Task_LinkContest_InitFlags(u8);
 
 bool32 LinkContest_SendBlock(void *src, u16 size)
 {
-    memcpy(gDecompressionBuffer, src, size);
-    if (SendBlock(BitmaskAllOtherLinkPlayers(), gDecompressionBuffer, size))
+    static u8 sContestLinkSendBuf[0x1000];
+    memcpy(sContestLinkSendBuf, src, size);
+    if (SendBlock(BitmaskAllOtherLinkPlayers(), sContestLinkSendBuf, size))
         return TRUE;
     else
         return FALSE;

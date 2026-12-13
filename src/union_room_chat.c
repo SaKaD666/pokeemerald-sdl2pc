@@ -3069,11 +3069,12 @@ static void LoadKeyboardWindowGfx(void)
     LoadPalette(gUnionRoomChat_InputText_Pal, BG_PLTT_ID(12), PLTT_SIZE_4BPP);
     DecompressAndCopyTileDataToVram(1, gUnionRoomChat_Keyboard_Gfx, 0, 0, 0);
     {
-        const u16 *src = (const u16 *)gDecompressionBuffer;
+        static u8 sUnionChatKbdTilemapBuf[0x1000];
+        const u16 *src = (const u16 *)sUnionChatKbdTilemapBuf;
         u16 *dst = (u16 *)sDisplay->bg1Buffer;
         u16 i, x, y;
 
-        LZ77UnCompWram(gUnionRoomChat_Keyboard_Tilemap, gDecompressionBuffer);
+        LZ77UnCompWram(gUnionRoomChat_Keyboard_Tilemap, sUnionChatKbdTilemapBuf);
         for (i = 0; i < sizeof(sDisplay->bg1Buffer) / sizeof(u16); i++)
             dst[i] = 0x7000;
 
@@ -3104,11 +3105,12 @@ static void LoadChatWindowGfx(void)
     }
 
     {
-        const u16 *src = (const u16 *)gDecompressionBuffer;
+        static u8 sUnionChatKbdTilemapBuf[0x1000];
+        const u16 *src = (const u16 *)sUnionChatKbdTilemapBuf;
         u16 *dst = (u16 *)sDisplay->bg2Buffer;
         u16 x, y;
 
-        LZ77UnCompWram(gUnionRoomChat_Background_Tilemap, gDecompressionBuffer);
+        LZ77UnCompWram(gUnionRoomChat_Background_Tilemap, sUnionChatKbdTilemapBuf);
         CpuFill16(0, dst, sizeof(sDisplay->bg2Buffer));
         for (y = 0; y < 23; y++)
         {

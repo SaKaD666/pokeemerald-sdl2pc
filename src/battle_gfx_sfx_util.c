@@ -608,9 +608,12 @@ void BattleLoadOpponentMonSpriteGfx(struct Pokemon *mon, u8 battler)
     else
         lzPaletteData = GetMonSpritePalFromSpeciesAndPersonality(species, otId, monsPersonality);
 
-    LZDecompressWram(lzPaletteData, gDecompressionBuffer);
-    LoadPalette(gDecompressionBuffer, paletteOffset, PLTT_SIZE_4BPP);
-    LoadPalette(gDecompressionBuffer, BG_PLTT_ID(8) + BG_PLTT_ID(battler), PLTT_SIZE_4BPP);
+    {
+        u16 pal[16];
+        LZDecompressWram(lzPaletteData, pal);
+        LoadPalette(pal, paletteOffset, PLTT_SIZE_4BPP);
+        LoadPalette(pal, BG_PLTT_ID(8) + BG_PLTT_ID(battler), PLTT_SIZE_4BPP);
+    }
 
     if (species == SPECIES_CASTFORM)
     {
@@ -671,9 +674,12 @@ void BattleLoadPlayerMonSpriteGfx(struct Pokemon *mon, u8 battler)
     else
         lzPaletteData = GetMonSpritePalFromSpeciesAndPersonality(species, otId, monsPersonality);
 
-    LZDecompressWram(lzPaletteData, gDecompressionBuffer);
-    LoadPalette(gDecompressionBuffer, paletteOffset, PLTT_SIZE_4BPP);
-    LoadPalette(gDecompressionBuffer, BG_PLTT_ID(8) + BG_PLTT_ID(battler), PLTT_SIZE_4BPP);
+    {
+        u16 pal[16];
+        LZDecompressWram(lzPaletteData, pal);
+        LoadPalette(pal, paletteOffset, PLTT_SIZE_4BPP);
+        LoadPalette(pal, BG_PLTT_ID(8) + BG_PLTT_ID(battler), PLTT_SIZE_4BPP);
+    }
 
     if (species == SPECIES_CASTFORM)
     {
@@ -1007,8 +1013,11 @@ void HandleSpeciesGfxDataChange(u8 battlerAtk, u8 battlerDef, bool8 castform)
         }
         paletteOffset = OBJ_PLTT_ID(battlerAtk);
         lzPaletteData = GetMonSpritePalFromSpeciesAndPersonality(targetSpecies, otId, personalityValue);
-        LZDecompressWram(lzPaletteData, gDecompressionBuffer);
-        LoadPalette(gDecompressionBuffer, paletteOffset, PLTT_SIZE_4BPP);
+        {
+            u16 pal[16];
+            LZDecompressWram(lzPaletteData, pal);
+            LoadPalette(pal, paletteOffset, PLTT_SIZE_4BPP);
+        }
 
         if (targetSpecies == SPECIES_CASTFORM)
         {

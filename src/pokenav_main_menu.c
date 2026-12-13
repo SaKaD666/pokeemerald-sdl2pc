@@ -1,4 +1,6 @@
 #include "global.h"
+
+static u8 sPokenavHeaderBuf[0x2000];
 #include "pokenav.h"
 #include "constants/songs.h"
 #include "sound.h"
@@ -738,8 +740,8 @@ static void LoadLeftHeaderGfxForMenu(u32 menuGfxId)
     tag = sMenuLeftHeaderSpriteSheets[menuGfxId].tag;
     size = GetDecompressedDataSize(sMenuLeftHeaderSpriteSheets[menuGfxId].data);
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
-    LZ77UnCompWram(sMenuLeftHeaderSpriteSheets[menuGfxId].data, gDecompressionBuffer);
-    RequestDma3Copy(gDecompressionBuffer, (void *)OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP, size, 1);
+    LZ77UnCompWram(sMenuLeftHeaderSpriteSheets[menuGfxId].data, sPokenavHeaderBuf);
+    RequestDma3Copy(sPokenavHeaderBuf, (void *)OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP, size, 1);
     SetSpriteSheetTileOffset(menu->leftHeaderSprites[1], sMenuLeftHeaderSpriteSheets[menuGfxId].size);
 
     if (menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_OUT || menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_IN)
@@ -759,8 +761,8 @@ static void LoadLeftHeaderGfxForSubMenu(u32 menuGfxId)
     tag = sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].tag;
     size = GetDecompressedDataSize(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data);
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
-    LZ77UnCompWram(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data, &gDecompressionBuffer[0x1000]);
-    RequestDma3Copy(&gDecompressionBuffer[0x1000], (void *)OBJ_VRAM0 + 0x800 + tileStart * TILE_SIZE_4BPP, size, 1);
+    LZ77UnCompWram(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data, &sPokenavHeaderBuf[0x1000]);
+    RequestDma3Copy(&sPokenavHeaderBuf[0x1000], (void *)OBJ_VRAM0 + 0x800 + tileStart * TILE_SIZE_4BPP, size, 1);
 }
 
 void ShowLeftHeaderGfx(u32 menuGfxId, bool32 isMain, bool32 isOnRightSide)

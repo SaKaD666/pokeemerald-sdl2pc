@@ -257,8 +257,9 @@ static void CB2_MysteryEventMenu(void)
     case 11:
         if (gReceivedRemoteLinkPlayers == 0)
         {
-            u16 status = RunMysteryEventScript(gDecompressionBuffer);
-            CpuFill32(0, gDecompressionBuffer, 0x7D4);
+            ALIGNED(4) static u8 sMysteryEventScriptBuf[0x7D4];
+            u16 status = RunMysteryEventScript(sMysteryEventScriptBuf);
+            CpuFill32(0, sMysteryEventScriptBuf, 0x7D4);
             if (!GetEventLoadMessage(gStringVar4, status))
                 TrySavingData(SAVE_NORMAL);
             gMain.state++;

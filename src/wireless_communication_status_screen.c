@@ -207,10 +207,11 @@ static void CB2_InitWirelessCommunicationScreen(void)
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
     {
         u16 *dst = AllocZeroed(BG_SCREEN_SIZE * 2);
-        const u16 *src = (const u16 *)gDecompressionBuffer;
+        static u8 sWirelessStatusTilemapBuf[0x1000];
+        const u16 *src = (const u16 *)sWirelessStatusTilemapBuf;
         u16 x, y;
 
-        LZ77UnCompWram(sBgTiles_Tilemap, gDecompressionBuffer);
+        LZ77UnCompWram(sBgTiles_Tilemap, sWirelessStatusTilemapBuf);
         for (y = 0; y < 23; y++)
         {
             u16 srcY = (y < 4) ? y : ((y < 22) ? (4 + ((y - 4) % 3)) : 19);

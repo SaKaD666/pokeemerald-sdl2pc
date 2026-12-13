@@ -236,7 +236,8 @@ static u32 Client_Run(struct MysteryGiftClient *client)
         ValidateEReaderTrainer();
         break;
     case CLI_RUN_BUFFER_SCRIPT:
-        memcpy(gDecompressionBuffer, client->recvBuffer, MG_LINK_BUFFER_SIZE);
+        static u8 sMysteryGiftClientBuf[MG_LINK_BUFFER_SIZE];
+        memcpy(sMysteryGiftClientBuf, client->recvBuffer, MG_LINK_BUFFER_SIZE);
         client->funcId = FUNC_RUN_BUFFER;
         client->funcState = 0;
         break;
@@ -277,7 +278,8 @@ static u32 Client_RunMysteryEventScript(struct MysteryGiftClient *client)
 static u32 Client_RunBufferScript(struct MysteryGiftClient *client)
 {
     // exec arbitrary code
-    u32 (*func)(u32 *, struct SaveBlock2 *, struct SaveBlock1 *) = (void *)gDecompressionBuffer;
+    static u8 sMysteryGiftClientBuf[MG_LINK_BUFFER_SIZE];
+    u32 (*func)(u32 *, struct SaveBlock2 *, struct SaveBlock1 *) = (void *)sMysteryGiftClientBuf;
     if (func(&client->param, gSaveBlock2Ptr, gSaveBlock1Ptr) == 1)
     {
         client->funcId = FUNC_RUN;

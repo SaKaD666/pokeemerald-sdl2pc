@@ -1279,11 +1279,12 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 
 static void LoadCenteredBirchSpeechBgMap(void)
 {
-    const u16 *src = (const u16 *)gDecompressionBuffer;
+    static u8 sBirchSpeechBgBuf[0x1000];
+    const u16 *src = (const u16 *)sBirchSpeechBgBuf;
     u16 *dst = (u16 *)BG_SCREEN_ADDR(6);
     u16 x, y;
 
-    LZ77UnCompWram(sBirchSpeechBgMap, gDecompressionBuffer);
+    LZ77UnCompWram(sBirchSpeechBgMap, sBirchSpeechBgBuf);
     for (y = 0; y < 32; y++)
     {
         u16 fillTile = (y < 4) ? src[y * 32] : src[4 * 32];
@@ -1936,12 +1937,13 @@ static void AddBirchSpeechObjects(u8 taskId)
     gSprites[lotadSpriteId].oam.priority = 0;
     gSprites[lotadSpriteId].invisible = TRUE;
     gTasks[taskId].tLotadSpriteId = lotadSpriteId;
-    brendanSpriteId = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_BRENDAN), 160, 68, 0, &gDecompressionBuffer[0]);
+    static u8 sBirchTrainerScratch[TRAINER_PIC_SIZE * 2];
+    brendanSpriteId = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_BRENDAN), 160, 68, 0, &sBirchTrainerScratch[0]);
     gSprites[brendanSpriteId].callback = SpriteCB_Null;
     gSprites[brendanSpriteId].invisible = TRUE;
     gSprites[brendanSpriteId].oam.priority = 0;
     gTasks[taskId].tBrendanSpriteId = brendanSpriteId;
-    maySpriteId = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_MAY), 160, 68, 0, &gDecompressionBuffer[TRAINER_PIC_SIZE]);
+    maySpriteId = CreateTrainerSprite(FacilityClassToPicIndex(FACILITY_CLASS_MAY), 160, 68, 0, &sBirchTrainerScratch[TRAINER_PIC_SIZE]);
     gSprites[maySpriteId].callback = SpriteCB_Null;
     gSprites[maySpriteId].invisible = TRUE;
     gSprites[maySpriteId].oam.priority = 0;

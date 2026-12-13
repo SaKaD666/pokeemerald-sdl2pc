@@ -579,7 +579,8 @@ static void ProcessRecvCmds(u8 unused)
                     u16 *buffer;
                     u16 j;
 
-                    buffer = (u16 *)gDecompressionBuffer;
+                    static u16 sLinkRecvScratch[0x1000];
+                    buffer = sLinkRecvScratch;
                     for (j = 0; j < CMD_LENGTH - 1; j++)
                     {
                         buffer[(sBlockRecv[i].pos / 2) + j] = gRecvCmds[i][j + 1];
@@ -1651,9 +1652,10 @@ static void ErrorMsg_MoveCloserToPartner(void)
 {
     LoadBgTiles(0, sCommErrorBg_Gfx, 0x20, 0);
     DecompressAndLoadBgGfxUsingHeap(1, sWirelessLinkDisplayGfx, FALSE, 0, 0);
-    LZ77UnCompWram(sWirelessLinkDisplayTilemap, gDecompressionBuffer);
+    static u8 sLinkWirelessTilemapBuf[0x1000];
+    LZ77UnCompWram(sWirelessLinkDisplayTilemap, sLinkWirelessTilemapBuf);
     FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 64, 32);
-    CopyRectToBgTilemapBufferRect(1, gDecompressionBuffer, 0, 0, 32, 20, 5, 1, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT, 17, 0, 0);
+    CopyRectToBgTilemapBufferRect(1, sLinkWirelessTilemapBuf, 0, 0, 32, 20, 5, 1, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT, 17, 0, 0);
     CopyBgTilemapBufferToVram(1);
     LoadPalette(sWirelessLinkDisplayPal, BG_PLTT_ID(0), sizeof(sWirelessLinkDisplayPal));
     FillWindowPixelBuffer(WIN_LINK_ERROR_TOP, PIXEL_FILL(0));

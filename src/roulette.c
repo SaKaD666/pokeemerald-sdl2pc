@@ -1,4 +1,6 @@
 #include "global.h"
+
+static u8 sRouletteDecompBuf[0x2000];
 #include "malloc.h"
 #include "bg.h"
 #include "coins.h"
@@ -3535,13 +3537,13 @@ static void CreateGridSprites(void)
     u8 i, j;
     u8 spriteId;
     struct SpriteSheet s;
-    LZ77UnCompWram(sSpriteSheet_Headers.data, gDecompressionBuffer);
-    s.data = gDecompressionBuffer;
+    LZ77UnCompWram(sSpriteSheet_Headers.data, sRouletteDecompBuf);
+    s.data = sRouletteDecompBuf;
     s.size = sSpriteSheet_Headers.size;
     s.tag  = sSpriteSheet_Headers.tag;
     LoadSpriteSheet(&s);
-    LZ77UnCompWram(sSpriteSheet_GridIcons.data, gDecompressionBuffer);
-    s.data = gDecompressionBuffer;
+    LZ77UnCompWram(sSpriteSheet_GridIcons.data, sRouletteDecompBuf);
+    s.data = sRouletteDecompBuf;
     s.size = sSpriteSheet_GridIcons.size;
     s.tag  = sSpriteSheet_GridIcons.tag;
     LoadSpriteSheet(&s);
@@ -3671,8 +3673,8 @@ static void CreateWheelIconSprites(void)
     u16 angle;
     struct SpriteSheet s;
 
-    LZ77UnCompWram(sSpriteSheet_WheelIcons.data, gDecompressionBuffer);
-    s.data = gDecompressionBuffer;
+    LZ77UnCompWram(sSpriteSheet_WheelIcons.data, sRouletteDecompBuf);
+    s.data = sRouletteDecompBuf;
     s.size = sSpriteSheet_WheelIcons.size;
     s.tag  = sSpriteSheet_WheelIcons.tag;
     LoadSpriteSheet(&s);
@@ -3714,8 +3716,8 @@ static void CreateInterfaceSprites(void)
     for (i = 0; i < ARRAY_COUNT(sSpriteSheets_Interface) - 1; i++)
     {
         struct SpriteSheet s;
-        LZ77UnCompWram(sSpriteSheets_Interface[i].data, gDecompressionBuffer);
-        s.data = gDecompressionBuffer;
+        LZ77UnCompWram(sSpriteSheets_Interface[i].data, sRouletteDecompBuf);
+        s.data = sRouletteDecompBuf;
         s.size = sSpriteSheets_Interface[i].size;
         s.tag  = sSpriteSheets_Interface[i].tag;
         LoadSpriteSheet(&s);
@@ -3844,8 +3846,8 @@ static void CreateWheelCenterSprite(void)
 {
     u8 spriteId;
     struct SpriteSheet s;
-    LZ77UnCompWram(sSpriteSheet_WheelCenter.data, gDecompressionBuffer);
-    s.data = gDecompressionBuffer;
+    LZ77UnCompWram(sSpriteSheet_WheelCenter.data, sRouletteDecompBuf);
+    s.data = sRouletteDecompBuf;
     s.size = sSpriteSheet_WheelCenter.size;
     s.tag = sSpriteSheet_WheelCenter.tag;
     LoadSpriteSheet(&s);

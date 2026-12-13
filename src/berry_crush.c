@@ -1948,9 +1948,10 @@ static void CopyPlayerNameWindowGfxToBg(struct BerryCrushGame *game)
     u8 i = 0;
     u8 *windowGfx;
 
-    LZ77UnCompWram(gBerryCrush_TextWindows_Tilemap, gDecompressionBuffer);
+    static u8 sBerryCrushTextWinBuf[0x1000];
+    LZ77UnCompWram(gBerryCrush_TextWindows_Tilemap, sBerryCrushTextWinBuf);
 
-    for (windowGfx = gDecompressionBuffer; i < game->playerCount; i++)
+    for (windowGfx = sBerryCrushTextWinBuf; i < game->playerCount; i++)
     {
         CopyToBgTilemapBufferRect(
             3,

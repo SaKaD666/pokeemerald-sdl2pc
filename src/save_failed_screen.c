@@ -1,4 +1,6 @@
 #include "global.h"
+
+static u8 sSaveFailedBuf[0x4000];
 #include "text.h"
 #include "main.h"
 #include "palette.h"
@@ -148,7 +150,7 @@ static bool8 WipeSectors(SaveSectorMask);
 
 static void LoadCenteredBirchTilemap(const u32 *src, u16 *dst, u16 fillTile, u8 srcHeight)
 {
-    const u16 *srcTiles = (const u16 *)&gDecompressionBuffer[0x2000];
+    const u16 *srcTiles = (const u16 *)&sSaveFailedBuf[0x2000];
     u16 i, x, y;
 
     LZ77UnCompWram(src, (void *)srcTiles);
@@ -229,9 +231,9 @@ static void CB2_SaveFailedScreen(void)
         LoadBgTiles(0, gTextWindowFrame1_Gfx, 0x120, 0x214);
         InitWindows(sDummyWindowTemplate);
         sWindowIds[TEXT_WIN_ID] = AddWindowWithoutTileMap(sWindowTemplate_Text);
-        SetWindowTileData(sWindowIds[TEXT_WIN_ID], &gDecompressionBuffer[0x2000]);
+        SetWindowTileData(sWindowIds[TEXT_WIN_ID], &sSaveFailedBuf[0x2000]);
         sWindowIds[CLOCK_WIN_ID] = AddWindowWithoutTileMap(sWindowTemplate_Clock);
-        SetWindowTileData(sWindowIds[CLOCK_WIN_ID], &gDecompressionBuffer[0x3B00]);
+        SetWindowTileData(sWindowIds[CLOCK_WIN_ID], &sSaveFailedBuf[0x3B00]);
         DeactivateAllTextPrinters();
         ResetSpriteData();
         ReserveOamSlots(0, 1);

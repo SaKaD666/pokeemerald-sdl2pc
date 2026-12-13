@@ -1613,8 +1613,10 @@ static bool8 Aqua_SetGfx(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sTeamAqua_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sTeamAqua_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, NULL, FALSE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sTeamAqua_Tilemap, tilemap);
@@ -1631,8 +1633,10 @@ static bool8 Magma_SetGfx(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sTeamMagma_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sTeamMagma_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, NULL, FALSE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sTeamMagma_Tilemap, tilemap);
@@ -1701,8 +1705,10 @@ static bool8 Kyogre_Init(struct Task *task)
     LZ77UnCompVram(sKyogre_Tileset, tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sKyogre_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, tileset, TRUE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sKyogre_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, tileset, TRUE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sKyogre_Tilemap, tilemap);
@@ -2773,14 +2779,17 @@ static void Mugshots_CreateTrainerPics(struct Task *task)
 
     s16 mugshotId = task->tMugshotId;
     s16 yOffset = IsWideFieldUi() ? 10 : 0;
-    task->tOpponentSpriteId = CreateTrainerSprite(sMugshotsTrainerPicIDsTable[mugshotId],
-                                                  sMugshotsOpponentCoords[mugshotId][0] - 32,
-                                                  sMugshotsOpponentCoords[mugshotId][1] + 42 + yOffset,
-                                                  0, gDecompressionBuffer);
-    task->tPlayerSpriteId = CreateTrainerSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender),
-                                                DISPLAY_WIDTH + 32,
-                                                106 + yOffset,
-                                                0, gDecompressionBuffer);
+    {
+        static u8 sMugshotScratch[0x1000];
+        task->tOpponentSpriteId = CreateTrainerSprite(sMugshotsTrainerPicIDsTable[mugshotId],
+                                                      sMugshotsOpponentCoords[mugshotId][0] - 32,
+                                                      sMugshotsOpponentCoords[mugshotId][1] + 42 + yOffset,
+                                                      0, sMugshotScratch);
+        task->tPlayerSpriteId = CreateTrainerSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender),
+                                                    DISPLAY_WIDTH + 32,
+                                                    106 + yOffset,
+                                                    0, sMugshotScratch);
+    }
 
     opponentSprite = &gSprites[task->tOpponentSpriteId];
     playerSprite = &gSprites[task->tPlayerSpriteId];
@@ -3609,8 +3618,10 @@ static bool8 Groudon_Init(struct Task *task)
     LZ77UnCompVram(sGroudon_Tileset, tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sGroudon_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, tileset, TRUE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sGroudon_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, tileset, TRUE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sGroudon_Tilemap, tilemap);
@@ -4534,8 +4545,10 @@ static bool8 FrontierLogoWiggle_SetGfx(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sFrontierLogo_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sFrontierLogo_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, NULL, FALSE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);
@@ -4603,8 +4616,10 @@ static bool8 FrontierLogoWave_SetGfx(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     if (IsWideFieldUi())
     {
-        LZ77UnCompWram(sFrontierLogo_Tilemap, gDecompressionBuffer);
-        CopyCenteredTransitionTilemap(tilemap, (const u16 *)gDecompressionBuffer, NULL, FALSE);
+        void *tmp = Alloc(0x1000);
+        LZ77UnCompWram(sFrontierLogo_Tilemap, tmp);
+        CopyCenteredTransitionTilemap(tilemap, (const u16 *)tmp, NULL, FALSE);
+        Free(tmp);
     }
     else
         LZ77UnCompVram(sFrontierLogo_Tilemap, tilemap);

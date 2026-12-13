@@ -1918,7 +1918,8 @@ static void SpriteCB_UnusedBattleInit(struct Sprite *sprite)
 
 static void SpriteCB_UnusedBattleInit_Main(struct Sprite *sprite)
 {
-    u16 *arr = (u16 *)gDecompressionBuffer;
+    static u16 sUnusedBattleInitArr[32];
+    u16 *arr = sUnusedBattleInitArr;
 
     switch (sprite->sState)
     {

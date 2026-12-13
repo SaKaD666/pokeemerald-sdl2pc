@@ -1196,14 +1196,16 @@ static void LoadMoveBg(u16 bgId)
         void *dmaSrc;
         void *dmaDest;
 
-        LZDecompressWram(tilemap, gDecompressionBuffer);
-        RelocateBattleBgPal(GetBattleBgPaletteNum(), (void *)gDecompressionBuffer, 0x100, FALSE);
-        // Some move maps contain only 20 rows. Clear the rest of the audience block.
-        const u32 tilemapSize = *tilemap >> 8;
+        {
+            static u8 sBattleAnimTilemapBuf[BG_SCREEN_SIZE];
+            const u32 tilemapSize = *tilemap >> 8;
 
-        if (tilemapSize < BG_SCREEN_SIZE)
-            memset((u8 *)gDecompressionBuffer + tilemapSize, 0, BG_SCREEN_SIZE - tilemapSize);
-        dmaSrc = gDecompressionBuffer;
+            LZDecompressWram(tilemap, sBattleAnimTilemapBuf);
+            RelocateBattleBgPal(GetBattleBgPaletteNum(), (void *)sBattleAnimTilemapBuf, 0x100, FALSE);
+            if (tilemapSize < BG_SCREEN_SIZE)
+                memset(sBattleAnimTilemapBuf + tilemapSize, 0, BG_SCREEN_SIZE - tilemapSize);
+            dmaSrc = sBattleAnimTilemapBuf;
+        }
         dmaDest = (void *)BG_SCREEN_ADDR(26);
         DmaCopy32(3, dmaSrc, dmaDest, 0x800);
         LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_SCREEN_ADDR(4));
