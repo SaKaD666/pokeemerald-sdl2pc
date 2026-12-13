@@ -246,7 +246,11 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .width = 9,
         .height = 6,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 1
+#endif
     },
     [WIN_MAIN_MENU_BEDROOM] = {
         .bg = 0,
@@ -255,7 +259,11 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .width = 9,
         .height = 8,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 1
+#endif
     },
     [WIN_ITEM_STORAGE_MENU] = {
         .bg = 0,
@@ -264,7 +272,11 @@ static const struct WindowTemplate sWindowTemplates_MainMenus[] =
         .width = 10,
         .height = 8,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 1
+#endif
     }
 };
 
@@ -305,7 +317,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 13,
         .height = 18,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0001
+#endif
     },
     [ITEMPC_WIN_MESSAGE] = {
         .bg = 0,
@@ -314,7 +330,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 13,
         .height = 6,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x00EB
+#endif
     },
     [ITEMPC_WIN_ICON] = {
         .bg = 0,
@@ -323,7 +343,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 3,
         .height = 3,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0153
+#endif
     },
     [ITEMPC_WIN_TITLE] = {
         .bg = 0,
@@ -332,7 +356,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 13,
         .height = 2,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0139
+#endif
     },
     [ITEMPC_WIN_QUANTITY] = {
         .bg = 0,
@@ -341,7 +369,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 6,
         .height = 2,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x015C
+#endif
     },
     [ITEMPC_WIN_YESNO] = {
         .bg = 0,
@@ -350,7 +382,11 @@ static const struct WindowTemplate sWindowTemplates_ItemStorage[ITEMPC_WIN_COUNT
         .width = 5,
         .height = 4,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0168
+#endif
     }
 };
 
@@ -969,31 +1005,55 @@ static struct WindowTemplate ItemStorage_GetWindowTemplate(u8 i)
             template.tilemapLeft = 22;
             template.width = 17;
             template.height = 19;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x0001;
+#endif
             break;
         case ITEMPC_WIN_MESSAGE:
             template.tilemapTop = 14;
             template.width = 18;
             template.height = 6;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x0144;
+#endif
             break;
         case ITEMPC_WIN_ICON:
             template.tilemapTop = 9;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x01B0;
+#endif
             break;
         case ITEMPC_WIN_TITLE:
             template.width = 18;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x01B9;
+#endif
             break;
         case ITEMPC_WIN_QUANTITY:
             template.tilemapLeft = 13;
             template.tilemapTop = 10;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x01DD;
+#endif
             break;
         case ITEMPC_WIN_YESNO:
             template.tilemapLeft = 14;
             template.tilemapTop = 8;
+#ifdef PLATFORM_SDL2
+            template.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#else
             template.baseBlock = 0x01E9;
+#endif
             break;
         }
     }
@@ -1007,7 +1067,11 @@ static u8 ItemStorage_AddWindow(u8 i)
     {
         struct WindowTemplate template = ItemStorage_GetWindowTemplate(i);
         *windowIdLoc = AddWindow(&template);
+#ifdef PLATFORM_SDL2
+        DrawStdWindowFrame(*windowIdLoc, FALSE);
+#else
         DrawStdFrameWithCustomTileAndPalette(*windowIdLoc, FALSE, 0x214, 0xE);
+#endif
         ScheduleBgCopyTilemapToVram(0);
     }
     return *windowIdLoc;

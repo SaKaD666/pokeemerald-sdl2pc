@@ -67,7 +67,11 @@ void CreateAvailableDecorationsMenu(u8 taskId)
         .width = 10,
         .height = 10,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 1
+#endif
     };
     s32 windowWidth = GetStringWidth(FONT_NORMAL, gText_Exit, 0);
     s32 fiveMarksWidth = GetStringWidth(FONT_NORMAL, gText_FiveMarks, 0);
@@ -83,7 +87,11 @@ void CreateAvailableDecorationsMenu(u8 taskId)
     }
     windowTemplate.width = ConvertPixelWidthToTileWidth(windowWidth);
     tWindowId = AddWindow(&windowTemplate);
+#ifdef PLATFORM_SDL2
+    DrawStdWindowFrame(tWindowId, FALSE);
+#else
     DrawStdFrameWithCustomTileAndPalette(tWindowId, FALSE, 0x214, 14);
+#endif
     for (i = 0; i < NUM_TRADER_ITEMS; i++)
     {
         if (trader->decorations[i] > NUM_DECORATIONS)

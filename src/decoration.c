@@ -264,7 +264,11 @@ static const struct WindowTemplate sDecorationWindowTemplates[WINDOW_COUNT] =
         .width = 18,
         .height = 2 * ARRAY_COUNT(sDecorationMainMenuActions),
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0001
+#endif
     },
     {
         .bg = 0,
@@ -273,7 +277,11 @@ static const struct WindowTemplate sDecorationWindowTemplates[WINDOW_COUNT] =
         .width = 13,
         .height = 18,
         .paletteNum = 13,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0091
+#endif
     },
     {
         .bg = 0,
@@ -282,7 +290,11 @@ static const struct WindowTemplate sDecorationWindowTemplates[WINDOW_COUNT] =
         .width = 12,
         .height = 2,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x017b
+#endif
     },
     {
         .bg = 0,
@@ -291,7 +303,11 @@ static const struct WindowTemplate sDecorationWindowTemplates[WINDOW_COUNT] =
         .width = 13,
         .height = 6,
         .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+        .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
         .baseBlock = 0x0193
+#endif
     }
 };
 
@@ -550,7 +566,11 @@ static u8 AddDecorationWindow(u8 windowIndex)
         *windowId = AddWindow(&sDecorationWindowTemplates[windowIndex]);
     }
 
+#ifdef PLATFORM_SDL2
+    DrawStdWindowFrame(*windowId, FALSE);
+#else
     DrawStdFrameWithCustomTileAndPalette(*windowId, FALSE, 0x214, 14);
+#endif
     ScheduleBgCopyTilemapToVram(0);
     return *windowId;
 }
