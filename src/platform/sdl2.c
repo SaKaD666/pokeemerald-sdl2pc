@@ -422,6 +422,7 @@ int main(int argc, char **argv)
                         cfg.accurate_ch3_quantization = 1;
                         cfg.accurate_ch3_volume = 1;
                         cfg.emulate_cgb_sustain_bug = 1;
+                        cfg.cgb_polyphony = 0; /* mono_strict */
                         if (agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg) != 0)
                         {
                             free(sAgbplayRomBuf);

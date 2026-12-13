@@ -574,6 +574,13 @@ struct SaveBlock2
     /*0x92*/ s8 optionsShaderContrast;
     /*0x93*/ s8 optionsShaderSaturation;
     /*0x94*/ s8 optionsShaderWarmth;
+    /*0x95*/ u8 optionsAudioResamplerNormal;
+    /*0x96*/ u8 optionsAudioResamplerFixed;
+    /*0x97*/ u8 optionsAudioPcmFreq;
+    /*0x98*/ u8 optionsAudioCgbPolyphony;
+    /*0x99*/ u8 optionsAudioCh3QuantizeOff;
+    /*0x9A*/ u8 optionsAudioCh3VolumeOff;
+    /*0x9B*/ u8 optionsAudioCgbSustainOff;
     /*0x95*/ u8 filler_95[0x3];
     /*0x98*/ struct Time localTimeOffset;
     /*0xA0*/ struct Time lastBerryTreeUpdate;

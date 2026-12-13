@@ -1,4 +1,5 @@
 #include "global.h"
+#include "agbplay_c.h"
 #include "platform/gfx.h"
 #include "dma3.h"
 #include "platform/framedraw.h"
@@ -37,6 +38,7 @@ enum
     OPTION_PAGE_GENERAL,
     OPTION_PAGE_EXTRA,
     OPTION_PAGE_SHADER,
+    OPTION_PAGE_AUDIO,
     OPTION_PAGE_COUNT,
 };
 
@@ -72,6 +74,18 @@ enum
     MENUITEM_P3_RESET,
     MENUITEM_P3_CANCEL,
     MENUITEM_P3_COUNT,
+};
+
+enum
+{
+    MENUITEM_P4_RESAMPLER_NORMAL,
+    MENUITEM_P4_RESAMPLER_FIXED,
+    MENUITEM_P4_PCM_FREQ,
+    MENUITEM_P4_CGB_POLYPHONY,
+    MENUITEM_P4_CGB_ACCURATE,
+    MENUITEM_P4_RESET,
+    MENUITEM_P4_CANCEL,
+    MENUITEM_P4_COUNT,
 };
 
 enum
@@ -148,9 +162,9 @@ static const u8 sText_Units[] = _("UNITS");
 static const u8 sText_HeaderGeneral[] = _("OPTIONS: GENERAL");
 static const u8 sText_HeaderExtra[] = _("OPTIONS: EXTRA");
 static const u8 sText_HeaderShader[] = _("OPTIONS: SHADER");
-static const u8 sText_Page1[] = _("L/R 1/3");
-static const u8 sText_Page2[] = _("L/R 2/3");
-static const u8 sText_Page3[] = _("L/R 3/3");
+static const u8 sText_Page1[] = _("L/R 1/4");
+static const u8 sText_Page2[] = _("L/R 2/4");
+static const u8 sText_Page3[] = _("L/R 3/4");
 static const u8 sText_LcdGrid[] = _("LCD GRID");
 static const u8 sText_Brightness[] = _("BRIGHTNESS");
 static const u8 sText_Contrast[] = _("CONTRAST");
@@ -193,6 +207,93 @@ static const u8 *const sOptionMenuPage3ItemsNames[MENUITEM_P3_COUNT] =
     [MENUITEM_P3_RESET]      = sText_ResetDefault,
     [MENUITEM_P3_CANCEL]     = gText_OptionMenuCancel,
 };
+
+static const u8 sText_HeaderAudio[]      = _("AUDIO");
+static const u8 sText_Page4[]            = _("L/R 4/4");
+static const u8 sText_ResamplerNormal[]  = _("RESAMPLER NORMAL");
+static const u8 sText_ResamplerFixed[]   = _("RESAMPLER FIXED");
+static const u8 sText_PcmFreq[]          = _("PCM FREQ");
+static const u8 sText_CgbPolyphony[]     = _("CGB POLYPHONY");
+static const u8 sText_CgbAccurate[]      = _("CGB ACCURATE");
+
+static const u8 *const sOptionMenuPage4ItemsNames[MENUITEM_P4_COUNT] =
+{
+    [MENUITEM_P4_RESAMPLER_NORMAL] = sText_ResamplerNormal,
+    [MENUITEM_P4_RESAMPLER_FIXED]  = sText_ResamplerFixed,
+    [MENUITEM_P4_PCM_FREQ]         = sText_PcmFreq,
+    [MENUITEM_P4_CGB_POLYPHONY]    = sText_CgbPolyphony,
+    [MENUITEM_P4_CGB_ACCURATE]     = sText_CgbAccurate,
+    [MENUITEM_P4_RESET]            = sText_ResetDefault,
+    [MENUITEM_P4_CANCEL]           = gText_OptionMenuCancel,
+};
+
+EWRAM_DATA static u8 sAudioResamplerNormal = 1;
+EWRAM_DATA static u8 sAudioResamplerFixed = 1;
+EWRAM_DATA static u8 sAudioPcmFreq = 4;
+EWRAM_DATA static u8 sAudioCgbPolyphony = 0;
+EWRAM_DATA static u8 sAudioCh3Quantize = 1;
+EWRAM_DATA static u8 sAudioCh3Volume = 1;
+EWRAM_DATA static u8 sAudioCgbSustain = 1;
+
+static void ApplyAudioParams(void)
+{
+    AgbplayConfig cfg = {0};
+    cfg.pcm_freq = sAudioPcmFreq;
+    cfg.resampler_type_normal = sAudioResamplerNormal;
+    cfg.resampler_type_fixed = sAudioResamplerFixed;
+    cfg.accurate_ch3_quantization = sAudioCh3Quantize;
+    cfg.accurate_ch3_volume = sAudioCh3Volume;
+    cfg.emulate_cgb_sustain_bug = sAudioCgbSustain;
+    cfg.cgb_polyphony = sAudioCgbPolyphony;
+    agbplay_apply_config(&cfg);
+}
+
+void OptionMenu_ApplyAudioParams(void)
+{
+    sAudioResamplerNormal = gSaveBlock2Ptr->optionsAudioResamplerNormal;
+    if (sAudioResamplerNormal > 4)
+        sAudioResamplerNormal = 1;
+    sAudioResamplerFixed = gSaveBlock2Ptr->optionsAudioResamplerFixed;
+    if (sAudioResamplerFixed > 4)
+        sAudioResamplerFixed = 1;
+    sAudioPcmFreq = gSaveBlock2Ptr->optionsAudioPcmFreq;
+    if (sAudioPcmFreq < 1 || sAudioPcmFreq > 12)
+        sAudioPcmFreq = 4;
+    sAudioCgbPolyphony = gSaveBlock2Ptr->optionsAudioCgbPolyphony;
+    if (sAudioCgbPolyphony > 2)
+        sAudioCgbPolyphony = 0;
+    sAudioCh3Quantize = gSaveBlock2Ptr->optionsAudioCh3QuantizeOff ? 0 : 1;
+    sAudioCh3Volume = gSaveBlock2Ptr->optionsAudioCh3VolumeOff ? 0 : 1;
+    sAudioCgbSustain = gSaveBlock2Ptr->optionsAudioCgbSustainOff ? 0 : 1;
+    ApplyAudioParams();
+}
+
+static void Audio_DrawChoiceText(const u8 *str, u8 y)
+{
+    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, str, 152, y, TEXT_SKIP_DRAW, NULL);
+}
+
+static void Audio_DrawAllChoices(void)
+{
+    static const u8 sResamplerNames[5][8] = {
+        _("NEAREST"), _("LINEAR"), _("SINC"), _("BLEP"), _("BLAMP")
+    };
+    static const u8 sPolyNames[3][12] = {
+        _("MONO STRICT"), _("MONO SMOOTH"), _("POLY")
+    };
+    static const u8 sFreqNames[12][6] = {
+        _("5734"), _("7884"), _("10512"), _("13379"), _("15768"), _("18157"),
+        _("21024"), _("26758"), _("31536"), _("36314"), _("40137"), _("42048")
+    };
+    static const u8 sOn[] = _("ON");
+    static const u8 sOff[] = _("OFF");
+
+    Audio_DrawChoiceText(sResamplerNames[sAudioResamplerNormal % 5], MENUITEM_P4_RESAMPLER_NORMAL * 16);
+    Audio_DrawChoiceText(sResamplerNames[sAudioResamplerFixed % 5], MENUITEM_P4_RESAMPLER_FIXED * 16);
+    Audio_DrawChoiceText(sFreqNames[(sAudioPcmFreq - 1) % 12], MENUITEM_P4_PCM_FREQ * 16);
+    Audio_DrawChoiceText(sPolyNames[sAudioCgbPolyphony % 3], MENUITEM_P4_CGB_POLYPHONY * 16);
+    Audio_DrawChoiceText(sAudioCh3Quantize ? sOn : sOff, MENUITEM_P4_CGB_ACCURATE * 16);
+}
 
 EWRAM_DATA static s8 sShaderLcdGrid = 10;    // 0..20 -> 0%..200%
 EWRAM_DATA static s8 sShaderBrightness = 10; // 0..20 -> 0%..200%
@@ -473,7 +574,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     u8 page = gTasks[taskId].tCurrentPage;
     u8 cancelItem = (page == OPTION_PAGE_GENERAL) ? MENUITEM_CANCEL
                   : (page == OPTION_PAGE_EXTRA)   ? MENUITEM_P2_CANCEL
-                                                  : MENUITEM_P3_CANCEL;
+                  : (page == OPTION_PAGE_SHADER)  ? MENUITEM_P3_CANCEL
+                                                  : MENUITEM_P4_CANCEL;
 
     if (JOY_NEW(L_BUTTON))
     {
@@ -509,6 +611,20 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             ApplyShaderParams();
             DrawOptionMenuTexts(page);
             Shader_DrawAllChoices();
+            CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
+        }
+        else if (page == OPTION_PAGE_AUDIO && gTasks[taskId].tMenuSelection == MENUITEM_P4_RESET)
+        {
+            sAudioResamplerNormal = 1;
+            sAudioResamplerFixed = 1;
+            sAudioPcmFreq = 4;
+            sAudioCgbPolyphony = 0;
+            sAudioCh3Quantize = 1;
+            sAudioCh3Volume = 1;
+            sAudioCgbSustain = 1;
+            ApplyAudioParams();
+            DrawOptionMenuTexts(page);
+            Audio_DrawAllChoices();
             CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
         }
         else if (gTasks[taskId].tMenuSelection == cancelItem)
@@ -589,6 +705,8 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
+            if (sArrowPressed)
+                return;
         }
         else if (page == OPTION_PAGE_EXTRA)
         {
@@ -625,8 +743,10 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
+            if (sArrowPressed)
+                return;
         }
-        else
+        else if (page == OPTION_PAGE_SHADER)
         {
             s8 prevVal;
             switch (gTasks[taskId].tMenuSelection)
@@ -684,6 +804,38 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
+            if (sArrowPressed)
+                return;
+        }
+        if (page == OPTION_PAGE_AUDIO && JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+        {
+            s8 delta = JOY_NEW(DPAD_RIGHT) ? 1 : -1;
+            switch (gTasks[taskId].tMenuSelection)
+            {
+            case MENUITEM_P4_RESAMPLER_NORMAL:
+                sAudioResamplerNormal = (sAudioResamplerNormal + 5 + delta) % 5;
+                break;
+            case MENUITEM_P4_RESAMPLER_FIXED:
+                sAudioResamplerFixed = (sAudioResamplerFixed + 5 + delta) % 5;
+                break;
+            case MENUITEM_P4_PCM_FREQ:
+                sAudioPcmFreq = ((sAudioPcmFreq - 1 + 12 + delta) % 12) + 1;
+                break;
+            case MENUITEM_P4_CGB_POLYPHONY:
+                sAudioCgbPolyphony = (sAudioCgbPolyphony + 3 + delta) % 3;
+                break;
+            case MENUITEM_P4_CGB_ACCURATE:
+                sAudioCh3Quantize ^= 1;
+                sAudioCh3Volume = sAudioCh3Quantize;
+                sAudioCgbSustain = sAudioCh3Quantize;
+                break;
+            default:
+                return;
+            }
+            sArrowPressed = TRUE;
+            ApplyAudioParams();
+            FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 152, 0, 128, MENUITEM_P4_RESET * 16);
+            Audio_DrawAllChoices();
         }
 
         if (sArrowPressed)
@@ -707,6 +859,13 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsExpBarSpeed = gTasks[taskId].tExpBarSpeed;
     gSaveBlock2Ptr->optionsUnitSystem = gTasks[taskId].tUnitSystem;
     gSaveBlock2Ptr->optionsShaderLcdGridOff = 10 - sShaderLcdGrid;
+    gSaveBlock2Ptr->optionsAudioResamplerNormal = sAudioResamplerNormal;
+    gSaveBlock2Ptr->optionsAudioResamplerFixed = sAudioResamplerFixed;
+    gSaveBlock2Ptr->optionsAudioPcmFreq = sAudioPcmFreq;
+    gSaveBlock2Ptr->optionsAudioCgbPolyphony = sAudioCgbPolyphony;
+    gSaveBlock2Ptr->optionsAudioCh3QuantizeOff = sAudioCh3Quantize ? 0 : 1;
+    gSaveBlock2Ptr->optionsAudioCh3VolumeOff = sAudioCh3Volume ? 0 : 1;
+    gSaveBlock2Ptr->optionsAudioCgbSustainOff = sAudioCgbSustain ? 0 : 1;
     gSaveBlock2Ptr->optionsShaderBrightness = 10 - sShaderBrightness;
     gSaveBlock2Ptr->optionsShaderContrast = 10 - sShaderContrast;
     gSaveBlock2Ptr->optionsShaderSaturation = 10 - sShaderSaturation;
@@ -1026,9 +1185,13 @@ static void DrawPageChoices(u8 taskId)
         ExpBarSpeed_DrawChoices(gTasks[taskId].tExpBarSpeed);
         UnitSystem_DrawChoices(gTasks[taskId].tUnitSystem);
     }
-    else
+    else if (gTasks[taskId].tCurrentPage == OPTION_PAGE_SHADER)
     {
         Shader_DrawAllChoices();
+    }
+    else
+    {
+        Audio_DrawAllChoices();
     }
 }
 
@@ -1116,10 +1279,12 @@ static void DrawHeaderText(u8 page)
 {
     const u8 *headerText = (page == OPTION_PAGE_GENERAL) ? sText_HeaderGeneral
                          : (page == OPTION_PAGE_EXTRA)   ? sText_HeaderExtra
-                                                         : sText_HeaderShader;
+                         : (page == OPTION_PAGE_SHADER)  ? sText_HeaderShader
+                                                         : sText_HeaderAudio;
     const u8 *pageText = (page == OPTION_PAGE_GENERAL) ? sText_Page1
                        : (page == OPTION_PAGE_EXTRA)   ? sText_Page2
-                                                       : sText_Page3;
+                       : (page == OPTION_PAGE_SHADER)  ? sText_Page3
+                                                       : sText_Page4;
 
     FillWindowPixelBuffer(WIN_HEADER, PIXEL_FILL(1));
     AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, headerText, 8, 0, TEXT_SKIP_DRAW, NULL);
@@ -1146,10 +1311,15 @@ static void DrawOptionMenuTexts(u8 page)
         for (i = 0; i < MENUITEM_P2_COUNT; i++)
             AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage2ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
-    else
+    else if (page == OPTION_PAGE_SHADER)
     {
         for (i = 0; i < MENUITEM_P3_COUNT; i++)
             AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage3ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
+    }
+    else
+    {
+        for (i = 0; i < MENUITEM_P4_COUNT; i++)
+            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage4ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }

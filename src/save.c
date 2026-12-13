@@ -870,6 +870,7 @@ u8 LoadGameSave(u8 saveType)
         gGameContinueCallback = NULL;
         if (status == SAVE_STATUS_OK)
             OptionMenu_ApplyShaderParams();
+            OptionMenu_ApplyAudioParams();
         break;
     case SAVE_HALL_OF_FAME:
         status = TryLoadSaveSector(SECTOR_ID_HOF_1, sSaveScratchBuf, SECTOR_DATA_SIZE);
