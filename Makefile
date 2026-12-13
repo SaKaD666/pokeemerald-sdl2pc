@@ -183,7 +183,17 @@ ifeq ($(PORTABLE),1)
   # librashader replaced by native lcd_perfect Vulkan pipeline
 
   ifeq ($(TARGET_OS),SWITCH)
-    PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 $(LIBRASHADER_LINK_FLAGS) -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
+    AGBPLAY_ARCH := switch
+  else ifeq ($(TARGET_OS),WINDOWS)
+    AGBPLAY_ARCH := $(if $(filter 1,$(IS64BIT)),win64,win32)
+  else
+    AGBPLAY_ARCH := $(if $(filter 1,$(IS64BIT)),linux64,linux32)
+  endif
+  AGBPLAY_LIB := ../agbplay/build-$(AGBPLAY_ARCH)/src/agbplay/libagbplay.a
+  PLATFORM_INCLUDES += -I../agbplay/src/agbplay
+
+  ifeq ($(TARGET_OS),SWITCH)
+    PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 $(LIBRASHADER_LINK_FLAGS) -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx $(AGBPLAY_LIB) -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
   else
     PLATFORM_LFLAGS += $(LIBRASHADER_LINK_FLAGS)
   endif
@@ -194,12 +204,11 @@ ifeq ($(PORTABLE),1)
   endif
 
   ifeq ($(TARGET_OS),WINDOWS)
-    PLATFORM_LFLAGS += -lSDL2main -Wl,-Bstatic -lSDL2 -Wl,-Bdynamic -lm \
+    PLATFORM_LFLAGS += -lSDL2main -Wl,-Bstatic -lSDL2 -Wl,-Bdynamic $(AGBPLAY_LIB) -lstdc++ -lm \
       -ldinput8 -ldxguid -ldxerr8 -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid \
       -lgdi32 -lopengl32
   else ifneq ($(TARGET_OS),SWITCH)
-    PLATFORM_INCLUDES += -I../agbplay/src/agbplay
-    PLATFORM_LFLAGS += -lSDL2main -lSDL2 ../agbplay/build/src/agbplay/libagbplay.a -lstdc++ -lm
+    PLATFORM_LFLAGS += -lSDL2main -lSDL2 $(AGBPLAY_LIB) -lstdc++ -lm
   endif
   ifeq ($(IS64BIT),0)
     PLATFORM_INCLUDES += -DSDL_DISABLE_IMMINTRIN_H -DSDL_DISABLE_MMINTRIN_H -DSDL_DISABLE_XMMINTRIN_H -DSDL_DISABLE_EMMINTRIN_H -DSDL_DISABLE_PMMINTRIN_H
