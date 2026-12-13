@@ -451,7 +451,7 @@ static bool CreateComputePipeline(void)
     VkPushConstantRange pushRange = {
         .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
         .offset = 0,
-        .size = 5 * sizeof(uint32_t),
+        .size = 4 * sizeof(uint32_t),
     };
     VkPipelineLayoutCreateInfo pipeLayoutInfo = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -1845,7 +1845,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, sVulkan.computePipelineLayout,
                                 0, 1, &sVulkan.computeDescSets[frameIdx], 0, NULL);
         {
-            uint32_t ppuOffsets[5] = { 0x4000u, 0x800u, 0x10000u, GetBgExtTilesAtlasOffset(), (uint32_t)Gfx_GetScreenMode() };
+            uint32_t ppuOffsets[4] = { 0x4000u, 0x800u, GetBgExtTilesAtlasOffset(), (uint32_t)Gfx_GetScreenMode() };
             vkCmdPushConstants(cmd, sVulkan.computePipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT,
                                0, sizeof(ppuOffsets), ppuOffsets);
         }
@@ -3058,6 +3058,21 @@ void FillGpuOamHandles(uint32_t *dst)
 #endif
             flags |= ((uint32_t)h->tile << 16);
         }
+#ifdef BOTIS_DEBUG_TOOLS
+        else
+        {
+            const struct OamData *oam = (const struct OamData *)OAM;
+            if (oam[i].objMode < 3 && (oam[i].affineMode & 3) != 2)
+            {
+                static bool sLoggedMissingHandles[OAM_ENTRY_COUNT];
+                if (!sLoggedMissingHandles[i])
+                {
+                    sLoggedMissingHandles[i] = true;
+                    DebugLog("FillGpuOamHandles visible slot without handles slot=%d tile=%u", i, oam[i].tileNum);
+                }
+            }
+        }
+#endif
         dst[i * 2 + 0] = flags;
         dst[i * 2 + 1] = byteOffset;
     }

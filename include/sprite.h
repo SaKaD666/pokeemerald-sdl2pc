@@ -385,6 +385,7 @@ struct SpriteResourceHandles
 #ifdef PLATFORM_SDL2
 GfxHandle FindSpriteSheetByTile(u16 tile, u16 *outLocalTile, u16 *outRemainingTiles);
 u8 *GetSpriteTilePtrByTile(u16 tile, u16 tileCount);
+void SetReservedOamSlotSheet(u8 slot, GfxHandle sheet, u16 localTile, u8 palette);
 #endif
 
 // Restore only while the sprite resources captured by the snapshot are still loaded.

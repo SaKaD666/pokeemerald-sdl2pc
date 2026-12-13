@@ -850,7 +850,9 @@ void LoadCreditsSceneGraphics(u8 scene)
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
         LoadPalette(&sCloudsBg_Pal, BG_PLTT_ID(0), sizeof(sCloudsBg_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
-        Gfx_LoadObjTilesCompressed(0, sClouds_Gfx);
+#ifndef PLATFORM_SDL2
+        LZ77UnCompVram(sClouds_Gfx, (void *)OBJ_VRAM0);
+#endif
         LoadPalette(&sClouds_Pal, OBJ_PLTT_ID(0), sizeof(sClouds_Pal));
         CreateCloudSprites();
         break;
@@ -860,7 +862,9 @@ void LoadCreditsSceneGraphics(u8 scene)
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
         LoadPalette(&sCloudsBgSunset_Pal, BG_PLTT_ID(0), sizeof(sCloudsBgSunset_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
-        Gfx_LoadObjTilesCompressed(0, sClouds_Gfx);
+#ifndef PLATFORM_SDL2
+        LZ77UnCompVram(sClouds_Gfx, (void *)OBJ_VRAM0);
+#endif
         LoadPalette(&sCloudsSunset_Pal, OBJ_PLTT_ID(0), sizeof(sCloudsSunset_Pal));
         CreateCloudSprites();
         break;

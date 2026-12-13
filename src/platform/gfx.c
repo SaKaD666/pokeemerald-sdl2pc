@@ -648,7 +648,6 @@ static u8 *GetLegacyRegionBase(void)
 
 #define LEGACY_BG_CHAR_ADDR(n)   (GetLegacyRegionBase() + (0x4000 * (n)))
 #define LEGACY_BG_SCREEN_ADDR(n) (GetLegacyRegionBase() + (0x800 * (n)))
-#define LEGACY_OBJ_VRAM0         (GetLegacyRegionBase() + 0x10000)
 
 void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
 {
@@ -717,21 +716,6 @@ void Gfx_CopyBgTilemap(u8 srcMapBase, u8 dstMapBase)
 void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size)
 {
     DmaCopy16(3, src, (void *)Gfx_GetBgTilemapPtr(mapBase), size);
-}
-
-void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size)
-{
-    DmaCopy16(3, src, (void *)(LEGACY_OBJ_VRAM0 + offset), size);
-}
-
-void Gfx_LoadObjTilesCompressed(u32 offset, const void *src)
-{
-    LZ77UnCompVram(src, (void *)(LEGACY_OBJ_VRAM0 + offset));
-}
-
-void *Gfx_GetObjTilesPtr(u32 offset)
-{
-    return (void *)(LEGACY_OBJ_VRAM0 + offset);
 }
 
 void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size)

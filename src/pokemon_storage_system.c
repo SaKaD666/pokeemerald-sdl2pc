@@ -1971,7 +1971,7 @@ static void ChooseBoxMenu_PrintInfo(void)
             DmaCopy16(3, (void *)winTileData, dst, 0x400);
     }
 #else
-    Gfx_LoadObjTiles(0x100 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * 32), (void *)winTileData, 0x400);
+    DmaCopy16(3, (void *)winTileData, (void *)((u8 *)OBJ_VRAM0 + 0x100 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * 32)), 0x400);
 #endif
 
     RemoveWindow(windowId);
@@ -5206,7 +5206,7 @@ static u16 TryLoadMonIconTiles(u16 species)
             DmaCopy16(3, GetMonIconTiles(species, TRUE), dst, 0x200);
     }
 #else
-    Gfx_LoadObjTiles(offset * TILE_SIZE_4BPP, GetMonIconTiles(species, TRUE), 0x200);
+    DmaCopy16(3, GetMonIconTiles(species, TRUE), (void *)((u8 *)OBJ_VRAM0 + offset * TILE_SIZE_4BPP), 0x200);
 #endif
 
     return offset;

@@ -518,6 +518,10 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
 
 #undef VRAM_PICTURE_DATA
 
+#ifdef PLATFORM_SDL2
+static GfxHandle sContestPaintingObjSheet = GFX_HANDLE_INVALID;
+#endif
+
 static void InitPaintingMonOamData(u8 contestWinnerId)
 {
     if (!ReserveOamSlots(0, 1))
@@ -535,7 +539,11 @@ static void InitPaintingMonOamData(u8 contestWinnerId)
         gMain.oamBuffer[0].x = 88; // Duplicated code
         gMain.oamBuffer[0].y = 24;
     }
+#ifdef PLATFORM_SDL2
+    SetReservedOamSlotSheet(0, sContestPaintingObjSheet, 0, 0);
+#else
     SetReservedOamSlotHandles(0, 0, 0, 0);
+#endif
 }
 
 static u8 GetImageEffectForContestWinner(u8 contestWinnerId)
@@ -599,7 +607,27 @@ static void DoContestPaintingImageProcessing(u8 imageEffect)
 
     gImageProcessingContext.var_16 = 2;
     gImageProcessingContext.effect = imageEffect;
+#ifdef PLATFORM_SDL2
+    if (sContestPaintingObjSheet != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTileSheet(sContestPaintingObjSheet);
+        sContestPaintingObjSheet = GFX_HANDLE_INVALID;
+    }
+    sContestPaintingObjSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, 64u, 4u, NULL);
+    if (sContestPaintingObjSheet != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(sContestPaintingObjSheet);
+        if (ptr != NULL)
+            memset(ptr, 0, 64u * TILE_SIZE_4BPP);
+        gImageProcessingContext.dest = ptr;
+    }
+    else
+    {
+        gImageProcessingContext.dest = NULL;
+    }
+#else
     gImageProcessingContext.dest = Gfx_GetObjTilesPtr(0);
+#endif
 
     ApplyImageProcessingEffects(&gImageProcessingContext);
     ApplyImageProcessingQuantization(&gImageProcessingContext);

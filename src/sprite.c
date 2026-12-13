@@ -383,6 +383,22 @@ void SetReservedOamSlotHandles(u8 slot, u16 tile, u16 tileBase, u8 palette)
 #endif
 }
 
+void SetReservedOamSlotSheet(u8 slot, GfxHandle sheet, u16 localTile, u8 palette)
+{
+    if (slot >= OAM_ENTRY_COUNT || !sReservedOamSlots[slot])
+        return;
+    sOamBufferResourceHandles[slot] = (struct OamResourceHandles){
+        .tile = SPRITE_TILE_NONE,
+        .tileBase = SPRITE_TILE_NONE,
+        .tileBank = 0,
+        .palette = palette,
+        .hasHandles = TRUE,
+        .sheet = sheet,
+        .localTile = localTile,
+        .hasSheetOffset = (sheet != GFX_HANDLE_INVALID && Gfx_GetSheetPtr(sheet) != NULL),
+    };
+}
+
 void LoadReservedOamSlot(u8 slot)
 {
     if (slot >= OAM_ENTRY_COUNT || !sReservedOamSlots[slot] || gMain.oamLoadDisabled)
@@ -493,18 +509,27 @@ u8 *GetSpriteTilePtrByTile(u16 tile, u16 tileCount)
             return ptr + (u32)local * TILE_SIZE_4BPP;
     }
 #ifdef BOTIS_DEBUG_TOOLS
-    DebugLog("GetSpriteTilePtrByTile fallback tile=%u count=%u", tile, tileCount);
+    {
+        static u16 sLoggedMissingTile = 0xFFFF;
+        if (sLoggedMissingTile != tile)
+        {
+            sLoggedMissingTile = tile;
+            DebugLog("GetSpriteTilePtrByTile missing/oob tile=%u count=%u", tile, tileCount);
+        }
+    }
 #endif
-    if (tile < TOTAL_OBJ_TILE_COUNT)
-        return (u8 *)Gfx_GetObjTilesPtr((u32)tile * TILE_SIZE_4BPP);
     return NULL;
 }
 #endif
 
 static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
 {
-    uintptr_t start = (uintptr_t)Gfx_GetObjTilesPtr(firstTile * TILE_SIZE_4BPP);
-    uintptr_t end = (uintptr_t)Gfx_GetObjTilesPtr(endTile * TILE_SIZE_4BPP);
+#ifdef PLATFORM_SDL2
+    (void)firstTile;
+    (void)endTile;
+#else
+    uintptr_t start = (uintptr_t)((u8 *)OBJ_VRAM0 + firstTile * TILE_SIZE_4BPP);
+    uintptr_t end = (uintptr_t)((u8 *)OBJ_VRAM0 + endTile * TILE_SIZE_4BPP);
     u16 read, write = 0;
 
     if (firstTile >= endTile)
@@ -523,6 +548,7 @@ static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
 
     sSpriteCopyRequestCount = write;
     CancelPendingDma3Writes((const void *)start, end - start);
+#endif
 }
 
 void ResetSpriteData(void)
@@ -1945,7 +1971,18 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
             return NULL;
         return ptr + ((u32)handles->localTile + offset) * TILE_SIZE_4BPP;
     }
+#ifdef BOTIS_DEBUG_TOOLS
+    {
+        static u16 sLoggedMissingVramTile = 0xFFFF;
+        if (sLoggedMissingVramTile != handles->tile)
+        {
+            sLoggedMissingVramTile = handles->tile;
+            DebugLog("GetSpriteTileVram missing sheet tile=%u offset=%u count=%u", handles->tile, offset, count);
+        }
+    }
 #endif
+    return NULL;
+#else
     u32 bankStart = (u32)handles->tileBank * LEGACY_OBJ_TILE_COUNT;
     u32 bankEnd = bankStart + LEGACY_OBJ_TILE_COUNT;
 
@@ -1958,7 +1995,8 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
         return NULL;
     if (tile >= TOTAL_OBJ_TILE_COUNT || count > TOTAL_OBJ_TILE_COUNT - tile)
         return NULL;
-    return (u8 *)Gfx_GetObjTilesPtr(tile * TILE_SIZE_4BPP);
+    return (u8 *)OBJ_VRAM0 + tile * TILE_SIZE_4BPP;
+#endif
 }
 
 void SetSpriteSheetFrameTileNum(struct Sprite *sprite)
@@ -2125,7 +2163,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 
     sSpriteTileRangeTags[rangeIndex] = sheet->tag;
     SET_SPRITE_TILE_RANGE(rangeIndex, tileStart, tileCount);
-    CpuCopy16(sheet->data, Gfx_GetObjTilesPtr(TILE_SIZE_4BPP * tileStart), sheet->size);
+    CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
     return tileStart;
 #endif
 }

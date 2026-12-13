@@ -40,7 +40,6 @@ struct ScanlineState
 layout(push_constant) uniform PpuOffsets {
     uint charBaseStride;
     uint screenBaseStride;
-    uint objVram0Base;
     uint bgVramExtBase;
     uint ppuOamEntryCount;
 } pc;
@@ -428,18 +427,17 @@ int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond, bool 
             uvec2 oamH = oamHandles[i];
             uint hFlags = oamH.x;
             bool hasSheet = (hFlags & 0x80u) != 0u;
-            uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
+            if (!hasSheet)
+                continue;
             bool is8bpp = (a0 & (1u << 13)) != 0u;
             uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
             uint relTile = (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
-            uint curTile = tileNum + relTile;
 
             uint c;
             if (!is8bpp)
             {
-                uint addr = hasSheet ? (oamH.y + relTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1))
-                                     : (pc.objVram0Base + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1));
-                uint b = hasSheet ? ReadAtlasU8(addr) : ReadVramU8(addr);
+                uint addr = oamH.y + relTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint b = ReadAtlasU8(addr);
                 uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
                 if (pix == 0u)
                     continue;
@@ -448,9 +446,8 @@ int SampleSpritesAt(int sy, int x, int y, int targetPrio, bool needSecond, bool 
             }
             else
             {
-                uint addr = hasSheet ? (oamH.y + relTile * 32u + uint(ty & 7) * 8u + uint(tx & 7))
-                                     : (pc.objVram0Base + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7));
-                uint pix = hasSheet ? ReadAtlasU8(addr) : ReadVramU8(addr);
+                uint addr = oamH.y + relTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                uint pix = ReadAtlasU8(addr);
                 if (pix == 0u)
                     continue;
                 c = ReadPlttU16(0x400u + pix * 2u);
@@ -571,29 +568,26 @@ bool SampleObjWinAt(int sy, int x, int y, uint dispcnt)
                     continue;
             }
 
-            uint a2 = oam[i * 2u + 1u] & 0xFFFFu;
             uvec2 oamH = oamHandles[i];
             uint hFlags = oamH.x;
             bool hasSheet = (hFlags & 0x80u) != 0u;
-            uint tileNum = ((hFlags & 1u) != 0u) ? (hFlags >> 16) : (a2 & 0x3FFu);
+            if (!hasSheet)
+                continue;
             bool is8bpp = (a0 & (1u << 13)) != 0u;
             uint tilesPerRow = obj1D ? uint(w >> 3) : (is8bpp ? 16u : 32u);
             uint relTile = (uint(ty >> 3) * tilesPerRow + uint(tx >> 3)) * (is8bpp ? 2u : 1u);
-            uint curTile = tileNum + relTile;
             if (!is8bpp)
             {
-                uint addr = hasSheet ? (oamH.y + relTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1))
-                                     : (pc.objVram0Base + curTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1));
-                uint b = hasSheet ? ReadAtlasU8(addr) : ReadVramU8(addr);
+                uint addr = oamH.y + relTile * 32u + uint(ty & 7) * 4u + uint((tx & 7) >> 1);
+                uint b = ReadAtlasU8(addr);
                 uint pix = ((tx & 1) != 0) ? (b >> 4) : (b & 0xFu);
                 if (pix != 0u)
                     return true;
             }
             else
             {
-                uint addr = hasSheet ? (oamH.y + relTile * 32u + uint(ty & 7) * 8u + uint(tx & 7))
-                                     : (pc.objVram0Base + curTile * 32u + uint(ty & 7) * 8u + uint(tx & 7));
-                if ((hasSheet ? ReadAtlasU8(addr) : ReadVramU8(addr)) != 0u)
+                uint addr = oamH.y + relTile * 32u + uint(ty & 7) * 8u + uint(tx & 7);
+                if (ReadAtlasU8(addr) != 0u)
                     return true;
             }
         }

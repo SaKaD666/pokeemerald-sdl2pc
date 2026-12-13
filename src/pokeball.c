@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "platform/gfx.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -1317,7 +1318,24 @@ void LoadBallGfx(u8 ballId)
         break;
     default:
         var = GetSpriteTileStartByTag(gBallSpriteSheets[ballId].tag);
-        Gfx_LoadObjTilesCompressed(0x100 + var * 32, gOpenPokeballGfx);
+#ifdef PLATFORM_SDL2
+        {
+            u32 size = GetDecompressedDataSize(gOpenPokeballGfx);
+            u8 *dst = GetSpriteTilePtrByTile(var + 8, (u16)((size + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP));
+            if (dst != NULL && size > 0)
+            {
+                void *tmp = Alloc(size);
+                if (tmp != NULL)
+                {
+                    LZ77UnCompWram(gOpenPokeballGfx, tmp);
+                    memcpy(dst, tmp, size);
+                    Free(tmp);
+                }
+            }
+        }
+#else
+        LZ77UnCompVram(gOpenPokeballGfx, (void *)((u8 *)OBJ_VRAM0 + 0x100 + var * 32));
+#endif
         break;
     }
 }

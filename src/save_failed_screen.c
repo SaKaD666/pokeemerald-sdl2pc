@@ -1,7 +1,11 @@
 #include "global.h"
+#include "malloc.h"
 #include "platform/gfx.h"
 
 static u8 sSaveFailedBuf[0x4000];
+#ifdef PLATFORM_SDL2
+static GfxHandle sSaveFailedClockSheet = GFX_HANDLE_INVALID;
+#endif
 #include "text.h"
 #include "main.h"
 #include "palette.h"
@@ -224,7 +228,34 @@ static void CB2_SaveFailedScreen(void)
         Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
         LoadCenteredBirchTilemap(gBirchBagTilemap, Gfx_GetBgTilemapPtr(12), 0x0010, 20);
         LoadCenteredBirchTilemap(gBirchGrassTilemap, Gfx_GetBgTilemapPtr(14), 0x1070, 22);
-        Gfx_LoadObjTilesCompressed(0x20, sSaveFailedClockGfx);
+#ifdef PLATFORM_SDL2
+        {
+            u32 size = GetDecompressedDataSize(sSaveFailedClockGfx);
+            u32 tileCount = (size + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP;
+            if (sSaveFailedClockSheet != GFX_HANDLE_INVALID)
+            {
+                Gfx_DestroyTileSheet(sSaveFailedClockSheet);
+                sSaveFailedClockSheet = GFX_HANDLE_INVALID;
+            }
+            sSaveFailedClockSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+            if (sSaveFailedClockSheet != GFX_HANDLE_INVALID && size > 0)
+            {
+                u8 *dst = Gfx_GetSheetPtr(sSaveFailedClockSheet);
+                void *tmp = Alloc(size);
+                if (dst != NULL)
+                    memset(dst, 0, tileCount * TILE_SIZE_4BPP);
+                if (dst != NULL && tmp != NULL)
+                {
+                    LZ77UnCompWram(sSaveFailedClockGfx, tmp);
+                    memcpy(dst, tmp, size);
+                }
+                if (tmp != NULL)
+                    Free(tmp);
+            }
+        }
+#else
+        LZ77UnCompVram(sSaveFailedClockGfx, (void *)((u8 *)OBJ_VRAM0 + 0x20));
+#endif
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
         SetBgTilemapBuffer(0, sSaveFailedBg0Tilemap);
@@ -381,7 +412,11 @@ static void VBlankCB_UpdateClockGraphics(void)
     if (sClockInfo[CLOCK_RUNNING])
         gMain.oamBuffer[0].matrixNum = (sClockFrames[n][2] << 4) | (sClockFrames[n][1] << 3);
 
+#ifdef PLATFORM_SDL2
+    SetReservedOamSlotSheet(0, sSaveFailedClockSheet, (tile > 0) ? (u16)(tile - 1) : 0, 0);
+#else
     SetReservedOamSlotHandles(0, tile, 1, 0);
+#endif
     LoadReservedOamSlot(0);
 
     if (sClockInfo[DEBUG_TIMER])

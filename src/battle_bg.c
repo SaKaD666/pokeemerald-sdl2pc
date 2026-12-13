@@ -1425,7 +1425,9 @@ void DrawBattleEntryBackground(void)
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
     {
         Gfx_LoadBgTilesCompressed(1, gBattleVSFrame_Gfx);
-        Gfx_LoadObjTilesCompressed(0, gVsLettersGfx);
+#ifndef PLATFORM_SDL2
+        LZ77UnCompVram(gVsLettersGfx, (void *)OBJ_VRAM0);
+#endif
         LoadCompressedPalette(gBattleVSFrame_Pal, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
         SetBgAttribute(1, BG_ATTR_SCREENSIZE, 1);
         SetGpuReg(REG_OFFSET_BG1CNT, 0x5C04);
