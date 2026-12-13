@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "trainer_pokemon_sprites.h"
@@ -1278,6 +1279,72 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
 
+#ifdef PLATFORM_SDL2
+static GfxHandle sBirchBg3Tiles = GFX_HANDLE_INVALID;
+static GfxHandle sBirchBg3Map = GFX_HANDLE_INVALID;
+
+static void LoadBirchSpeechBg3Layer(void)
+{
+    u32 tilesSize = (*(const u32 *)sBirchSpeechShadowGfx) >> 8;
+    u32 tileCount = (tilesSize + 31u) / 32u;
+    void *tilesBuf = Alloc(tilesSize);
+    struct GfxLayerDesc desc = {0};
+    static u8 sBirchSpeechBgBuf[0x1000];
+    static u16 sBirchSpeechDst[0x800];
+    const u16 *src = (const u16 *)sBirchSpeechBgBuf;
+    u16 x, y;
+
+    Gfx_DestroyTileSheet(sBirchBg3Tiles);
+    Gfx_DestroyTilemap(sBirchBg3Map);
+    sBirchBg3Tiles = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+    if (sBirchBg3Tiles != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(sBirchBg3Tiles);
+        if (ptr != NULL)
+            memset(ptr, 0, tileCount * 32u);
+        if (tilesBuf != NULL)
+        {
+            LZ77UnCompWram(sBirchSpeechShadowGfx, tilesBuf);
+            Gfx_UpdateTileSheet(sBirchBg3Tiles, 0, tilesBuf, tilesSize);
+        }
+    }
+    if (tilesBuf != NULL)
+        Free(tilesBuf);
+
+    LZ77UnCompWram(sBirchSpeechBgMap, sBirchSpeechBgBuf);
+    for (y = 0; y < 32; y++)
+    {
+        u16 fillTile = (y < 4) ? src[y * 32] : src[4 * 32];
+        for (x = 0; x < 64; x++)
+        {
+            u16 dstIdx = (x < 32) ? (y * 32 + x) : (1024 + y * 32 + (x - 32));
+            sBirchSpeechDst[dstIdx] = fillTile;
+        }
+    }
+    for (y = 4; y < 20; y++)
+    {
+        u16 dstY = y + 1;
+        for (x = 0; x < DISPLAY_TILE_WIDTH; x++)
+        {
+            u16 dstX = x + 5;
+            u16 dstIdx = (dstX < 32) ? (dstY * 32 + dstX) : (1024 + dstY * 32 + (dstX - 32));
+            sBirchSpeechDst[dstIdx] = src[y * 32 + x];
+        }
+    }
+    sBirchBg3Map = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, sizeof(sBirchSpeechDst));
+    if (sBirchBg3Map != GFX_HANDLE_INVALID)
+        Gfx_UpdateTilemap(sBirchBg3Map, 0, sBirchSpeechDst, sizeof(sBirchSpeechDst));
+
+    desc.tileset = sBirchBg3Tiles;
+    desc.tilemap = sBirchBg3Map;
+    desc.priority = 3;
+    desc.colorMode = 0;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(1, &desc);
+    Bg_SetModernEnabled(TRUE);
+}
+#else
 static void LoadCenteredBirchSpeechBgMap(void)
 {
     static u8 sBirchSpeechBgBuf[0x1000];
@@ -1306,14 +1373,17 @@ static void LoadCenteredBirchSpeechBgMap(void)
         }
     }
 }
+#endif
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     InitBgFromTemplate(&sBirchBgTemplate);
+#ifndef PLATFORM_SDL2
     Gfx_ClearBgTilemap(30);
     Gfx_ClearBgTilemap(31);
+#endif
     SetGpuReg(REG_OFFSET_WIN0H, 0);
     SetGpuReg(REG_OFFSET_WIN0V, 0);
     SetGpuReg(REG_OFFSET_WININ, 0);
@@ -1322,8 +1392,12 @@ static void Task_NewGameBirchSpeech_Init(u8 taskId)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
 
+#ifdef PLATFORM_SDL2
+    LoadBirchSpeechBg3Layer();
+#else
     Gfx_LoadBgTilesCompressed(0, sBirchSpeechShadowGfx);
     LoadCenteredBirchSpeechBgMap();
+#endif
     LoadPalette(sBirchSpeechBgPals, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
     LoadPalette(&sBirchSpeechBgGradientPal[8], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
     ScanlineEffect_Stop();
@@ -1856,8 +1930,12 @@ static void CB2_NewGameBirchSpeech_ReturnFromNamingScreen(void)
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
     ResetPaletteFade();
+#ifdef PLATFORM_SDL2
+    LoadBirchSpeechBg3Layer();
+#else
     Gfx_LoadBgTilesCompressed(0, sBirchSpeechShadowGfx);
     LoadCenteredBirchSpeechBgMap();
+#endif
     LoadPalette(sBirchSpeechBgPals, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
     LoadPalette(&sBirchSpeechBgGradientPal[1], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
     ResetTasks();

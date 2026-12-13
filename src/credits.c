@@ -1,4 +1,12 @@
 #include "global.h"
+#include "malloc.h"
+
+#ifdef PLATFORM_SDL2
+static GfxHandle sCreditsGrassTiles = 0;
+static GfxHandle sCreditsGrassMap = 0;
+static GfxHandle sCreditsEndTiles = 0;
+static GfxHandle sCreditsEndMap = 0;
+#endif
 #include "platform/gfx.h"
 
 static u8 sCreditsMonBgBuf[0x2000];
@@ -558,8 +566,57 @@ static void Task_LoadShowMons(u8 taskId)
         ResetAllPicSprites();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
+#ifdef PLATFORM_SDL2
+        {
+            u32 tilesSize = (*(const u32 *)gBirchBagGrass_Gfx) >> 8;
+            u32 mapSize = (*(const u32 *)gBirchGrassTilemap) >> 8;
+            u32 tileCount = (tilesSize + 31u) / 32u;
+            void *tilesBuf = Alloc(tilesSize);
+            void *mapBuf = Alloc(mapSize);
+            struct GfxLayerDesc desc = {0};
+
+            Gfx_DestroyTileSheet(sCreditsGrassTiles);
+            Gfx_DestroyTilemap(sCreditsGrassMap);
+            sCreditsGrassTiles = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+            sCreditsGrassMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, mapSize);
+            if (sCreditsGrassTiles != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetSheetPtr(sCreditsGrassTiles);
+                if (ptr != NULL)
+                    memset(ptr, 0, tileCount * 32u);
+                if (tilesBuf != NULL)
+                {
+                    LZ77UnCompWram(gBirchBagGrass_Gfx, tilesBuf);
+                    Gfx_UpdateTileSheet(sCreditsGrassTiles, 0, tilesBuf, tilesSize);
+                }
+            }
+            if (sCreditsGrassMap != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetTilemapPtr(sCreditsGrassMap);
+                if (ptr != NULL)
+                    memset(ptr, 0, mapSize);
+                if (mapBuf != NULL)
+                {
+                    LZ77UnCompWram(gBirchGrassTilemap, mapBuf);
+                    Gfx_UpdateTilemap(sCreditsGrassMap, 0, mapBuf, mapSize);
+                }
+            }
+            if (tilesBuf != NULL)
+                Free(tilesBuf);
+            if (mapBuf != NULL)
+                Free(mapBuf);
+            desc.tileset = sCreditsGrassTiles;
+            desc.tilemap = sCreditsGrassMap;
+            desc.priority = 3;
+            desc.colorMode = 0;
+            desc.enabled = TRUE;
+            desc.isLegacy = FALSE;
+            Gfx_SetLayer(3, &desc);
+        }
+#else
         Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
         Gfx_LoadBgTilemapCompressed(7, gBirchGrassTilemap);
+#endif
         LoadPalette(gBirchBagGrass_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(2 * 16 - 1));
 
         for (i = 0; i < MON_PIC_SIZE; i++)
@@ -1302,12 +1359,59 @@ static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOff
 {
     u16 baseTile;
 
+#ifdef PLATFORM_SDL2
+    {
+        u32 tilesSize = (*(const u32 *)sCreditsCopyrightEnd_Gfx) >> 8;
+        u32 tileCount = (tilesSize + 31u) / 32u;
+        void *tilesBuf = Alloc(tilesSize);
+        u16 *mapPtr;
+        u32 i;
+        struct GfxLayerDesc desc = {0};
+
+        Gfx_DestroyTileSheet(sCreditsEndTiles);
+        Gfx_DestroyTilemap(sCreditsEndMap);
+        sCreditsEndTiles = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+        sCreditsEndMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, BG_SCREEN_SIZE);
+        if (sCreditsEndTiles != GFX_HANDLE_INVALID)
+        {
+            u8 *ptr = Gfx_GetSheetPtr(sCreditsEndTiles);
+            if (ptr != NULL)
+                memset(ptr, 0, tileCount * 32u);
+            if (tilesBuf != NULL)
+            {
+                LZ77UnCompWram(sCreditsCopyrightEnd_Gfx, tilesBuf);
+                Gfx_UpdateTileSheet(sCreditsEndTiles, 0, tilesBuf, tilesSize);
+            }
+        }
+        if (tilesBuf != NULL)
+            Free(tilesBuf);
+        LoadPalette(gIntroCopyright_Pal, palOffset, sizeof(gIntroCopyright_Pal));
+        baseTile = (palOffset / 16) << 12;
+        if (sCreditsEndMap != GFX_HANDLE_INVALID)
+        {
+            mapPtr = (u16 *)Gfx_GetTilemapPtr(sCreditsEndMap);
+            if (mapPtr != NULL)
+            {
+                for (i = 0; i < 32 * 32; i++)
+                    mapPtr[i] = baseTile + 1;
+            }
+        }
+        desc.tileset = sCreditsEndTiles;
+        desc.tilemap = sCreditsEndMap;
+        desc.priority = 0;
+        desc.colorMode = 0;
+        desc.enabled = TRUE;
+        desc.isLegacy = FALSE;
+        Gfx_SetLayer(0, &desc);
+    }
+#else
     Gfx_LoadBgTilesCompressed(tileOffsetLoad / 0x4000, sCreditsCopyrightEnd_Gfx);
     LoadPalette(gIntroCopyright_Pal, palOffset, sizeof(gIntroCopyright_Pal));
 
     baseTile = (palOffset / 16) << 12;
 
     Gfx_FillBgTilemap(tileOffsetWrite / 0x800, baseTile + 1);
+#endif
 }
 
 static u16 GetLetterMapTile(u8 baseTiles)
@@ -1334,7 +1438,18 @@ static void DrawLetterMapTiles(const u8 baseTiles[], u8 baseX, u8 baseY, u16 off
     for (y = 0; y < 5; y++)
     {
         for (x = 0; x < 3; x++)
+        {
+#ifdef PLATFORM_SDL2
+            if (sCreditsEndMap != GFX_HANDLE_INVALID)
+            {
+                u16 *mapPtr = (u16 *)Gfx_GetTilemapPtr(sCreditsEndMap);
+                if (mapPtr != NULL)
+                    mapPtr[(baseY + y) * 32 + baseX + x] = tileOffset + GetLetterMapTile(baseTiles[y * 3 + x]);
+            }
+#else
             Gfx_SetBgTilemapEntry(mapBase, (baseY + y) * 32 + baseX + x, tileOffset + GetLetterMapTile(baseTiles[y * 3 + x]));
+#endif
+        }
     }
 }
 
@@ -1342,7 +1457,20 @@ static void DrawTheEnd(u16 offset, u16 palette)
 {
     u16 baseTile = (palette / 16) << 12;
 
+#ifdef PLATFORM_SDL2
+    if (sCreditsEndMap != GFX_HANDLE_INVALID)
+    {
+        u16 *mapPtr = (u16 *)Gfx_GetTilemapPtr(sCreditsEndMap);
+        if (mapPtr != NULL)
+        {
+            u32 i;
+            for (i = 0; i < 32 * 32; i++)
+                mapPtr[i] = baseTile + 1;
+        }
+    }
+#else
     Gfx_FillBgTilemap(offset / 0x800, baseTile + 1);
+#endif
 
     DrawLetterMapTiles(sTheEnd_LetterMap_T, 3, 7, offset, palette);
     DrawLetterMapTiles(sTheEnd_LetterMap_H, 7, 7, offset, palette);

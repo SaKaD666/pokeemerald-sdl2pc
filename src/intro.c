@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "main.h"
@@ -1052,8 +1053,50 @@ static void MainCB2_Intro(void)
         gIntroFrameCounter++;
 }
 
+#ifdef PLATFORM_SDL2
+static GfxHandle sIntroTiles[4];
+static GfxHandle sIntroMaps[4];
+static GfxHandle sIntroLegendBgTiles;
+static GfxHandle sIntroCloudsTiles;
+
+static void DestroyIntroLayer(u8 bg, GfxHandle keepTileset)
+{
+    u8 i;
+    GfxHandle ts = sIntroTiles[bg];
+    if (ts != GFX_HANDLE_INVALID && ts != keepTileset)
+    {
+        bool8 shared = FALSE;
+        for (i = 0; i < 4; i++)
+        {
+            if (i != bg && sIntroTiles[i] == ts)
+            {
+                shared = TRUE;
+                break;
+            }
+        }
+        if (!shared)
+            Gfx_DestroyTileSheet(ts);
+    }
+    sIntroTiles[bg] = GFX_HANDLE_INVALID;
+    if (sIntroMaps[bg] != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTilemap(sIntroMaps[bg]);
+        sIntroMaps[bg] = GFX_HANDLE_INVALID;
+    }
+}
+#endif
+
 static void MainCB2_EndIntro(void)
 {
+#ifdef PLATFORM_SDL2
+    {
+        u8 i;
+        for (i = 0; i < 4; i++)
+            DestroyIntroLayer(i, GFX_HANDLE_INVALID);
+        sIntroLegendBgTiles = GFX_HANDLE_INVALID;
+        sIntroCloudsTiles = GFX_HANDLE_INVALID;
+    }
+#endif
     if (!UpdatePaletteFade())
     {
         SetFrameViewGbaZoom(FALSE);
@@ -1062,10 +1105,74 @@ static void MainCB2_EndIntro(void)
     }
 }
 
+#ifdef PLATFORM_SDL2
+static GfxHandle IntroCreateTileSheet(const u32 *src)
+{
+    u32 size = (*(const u32 *)src) >> 8;
+    u32 tileCount = (size + 31u) / 32u;
+    void *buf = Alloc(size);
+    GfxHandle handle = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+
+    if (handle != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(handle);
+        if (ptr != NULL)
+            memset(ptr, 0, tileCount * 32u);
+        if (buf != NULL)
+        {
+            LZ77UnCompWram(src, buf);
+            Gfx_UpdateTileSheet(handle, 0, buf, size);
+        }
+    }
+    if (buf != NULL)
+        Free(buf);
+    return handle;
+}
+
+static void IntroSetBgLayer(u8 bg, GfxHandle tileset, const u32 *tilemapGfx, u32 allocMapBytes, u8 priority, u8 colorMode)
+{
+    u32 mapSize = (*(const u32 *)tilemapGfx) >> 8;
+    u32 finalBytes = (allocMapBytes > mapSize) ? allocMapBytes : mapSize;
+    void *mapBuf = Alloc(mapSize);
+    GfxHandle tilemap;
+    struct GfxLayerDesc desc = {0};
+
+    DestroyIntroLayer(bg, tileset);
+    tilemap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, finalBytes);
+    if (tilemap != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetTilemapPtr(tilemap);
+        if (ptr != NULL)
+            memset(ptr, 0, finalBytes);
+        if (mapBuf != NULL)
+        {
+            LZ77UnCompWram(tilemapGfx, mapBuf);
+            Gfx_UpdateTilemap(tilemap, 0, mapBuf, mapSize);
+        }
+    }
+    if (mapBuf != NULL)
+        Free(mapBuf);
+
+    sIntroTiles[bg] = tileset;
+    sIntroMaps[bg] = tilemap;
+    desc.tileset = tileset;
+    desc.tilemap = tilemap;
+    desc.priority = priority;
+    desc.colorMode = colorMode;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
+}
+#endif
+
 static void LoadCopyrightGraphics(u16 tilesetAddress, u16 tilemapAddress, u16 paletteOffset)
 {
+#ifdef PLATFORM_SDL2
+    IntroSetBgLayer(0, IntroCreateTileSheet(gIntroCopyright_Gfx), gIntroCopyright_Tilemap, 0x1000u, 0, 0);
+#else
     Gfx_LoadBgTilesCompressed(tilesetAddress / 0x4000, gIntroCopyright_Gfx);
     Gfx_LoadBgTilemapCompressed(tilemapAddress / 0x800, gIntroCopyright_Tilemap);
+#endif
     LoadPalette(gIntroCopyright_Pal, paletteOffset, PLTT_SIZE_4BPP);
 }
 
@@ -1177,6 +1284,15 @@ static void Task_Scene1_Load(u8 taskId)
     SetGpuReg(REG_OFFSET_BG2VOFS, 80);
     SetGpuReg(REG_OFFSET_BG1VOFS, 24);
     SetGpuReg(REG_OFFSET_BG0VOFS, 40);
+#ifdef PLATFORM_SDL2
+    {
+        GfxHandle intro1Tiles = IntroCreateTileSheet(sIntro1Bg_Gfx);
+        IntroSetBgLayer(0, intro1Tiles, sIntro1Bg0_Tilemap, 0x1000u, 0, 0);
+        IntroSetBgLayer(1, intro1Tiles, sIntro1Bg1_Tilemap, 0x1000u, 1, 0);
+        IntroSetBgLayer(2, intro1Tiles, sIntro1Bg2_Tilemap, 0x1000u, 2, 0);
+        IntroSetBgLayer(3, intro1Tiles, sIntro1Bg3_Tilemap, 0x1000u, 3, 0);
+    }
+#else
     Gfx_LoadBgTilesCompressed(0, sIntro1Bg_Gfx);
     Gfx_LoadBgTilemapCompressed(16, sIntro1Bg0_Tilemap);
     Gfx_ClearBgTilemap(17);
@@ -1186,6 +1302,7 @@ static void Task_Scene1_Load(u8 taskId)
     Gfx_ClearBgTilemap(21);
     Gfx_LoadBgTilemapCompressed(22, sIntro1Bg3_Tilemap);
     Gfx_ClearBgTilemap(23);
+#endif
     LoadPalette(sIntro1Bg_Pal, BG_PLTT_ID(0), sizeof(sIntro1Bg_Pal));
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(22) | BGCNT_16COLOR | BGCNT_TXT256x512);
     SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(20) | BGCNT_16COLOR | BGCNT_TXT256x512);
@@ -1725,8 +1842,12 @@ static void Task_Scene3_Load(u8 taskId)
 {
     SetFrameViewToGbaSize(FALSE);
     IntroResetGpuRegs();
+#ifdef PLATFORM_SDL2
+    IntroSetBgLayer(2, IntroCreateTileSheet(sIntroPokeball_Gfx), sIntroPokeball_Tilemap, 0x400u, 0, 1);
+#else
     Gfx_LoadBgTilesCompressed(0, sIntroPokeball_Gfx);
     Gfx_LoadBgTilemapCompressed(8, sIntroPokeball_Tilemap);
+#endif
     LoadPalette(sIntroPokeball_Pal, BG_PLTT_ID(0), sizeof(sIntroPokeball_Pal));
     gTasks[taskId].tAlpha = 0;
     gTasks[taskId].tZoomDiv = 0;
@@ -1780,10 +1901,16 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
+#ifdef PLATFORM_SDL2
+        sIntroLegendBgTiles = IntroCreateTileSheet(gIntroLegendBg_Gfx);
+        IntroSetBgLayer(2, IntroCreateTileSheet(gIntroGroudon_Gfx), gIntroGroudon_Tilemap, 0x1000u, 0, 1);
+        IntroSetBgLayer(1, sIntroLegendBgTiles, gIntroGroudonBg_Tilemap, 0x800u, 1, 0);
+#else
         Gfx_LoadBgTilesCompressed(0, gIntroGroudon_Gfx);
         Gfx_LoadBgTilemapCompressed(24, gIntroGroudon_Tilemap);
         Gfx_LoadBgTilesCompressed(1, gIntroLegendBg_Gfx);
         Gfx_LoadBgTilemapCompressed(28, gIntroGroudonBg_Tilemap);
+#endif
         LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         CpuCopy16(gIntro3Bg_Pal, gPlttBufferUnfaded, sizeof(gIntro3Bg_Pal));
@@ -2066,9 +2193,14 @@ static void SpriteCB_GroudonRocks(struct Sprite *sprite)
 static void Task_Scene3_LoadKyogre(u8 taskId)
 {
     ResetSpriteData();
+#ifdef PLATFORM_SDL2
+    IntroSetBgLayer(2, IntroCreateTileSheet(gIntroKyogre_Gfx), gIntroKyogre_Tilemap, 0x1000u, 0, 1);
+    IntroSetBgLayer(1, sIntroLegendBgTiles, gIntroKyogreBg_Tilemap, 0x800u, 1, 0);
+#else
     Gfx_LoadBgTilesCompressed(0, gIntroKyogre_Gfx);
     Gfx_LoadBgTilemapCompressed(24, gIntroKyogre_Tilemap);
     Gfx_LoadBgTilemapCompressed(28, gIntroKyogreBg_Tilemap);
+#endif
     LoadCompressedSpriteSheet(sSpriteSheet_Bubbles);
     LoadSpritePalette(sSpritePalette_Bubbles);
     BeginNormalPaletteFade(PALETTES_ALL_FULL & ~(PaletteMask)1, 0, 16, 0, RGB_WHITEALPHA);
@@ -2375,16 +2507,26 @@ static void Task_Scene3_LoadClouds1(u8 taskId)
     SetGpuReg(REG_OFFSET_BG1VOFS, 0);
     SetGpuReg(REG_OFFSET_BG2HOFS, 0);
     SetGpuReg(REG_OFFSET_BG2VOFS, 0);
+#ifdef PLATFORM_SDL2
+    sIntroCloudsTiles = IntroCreateTileSheet(gIntroClouds_Gfx);
+    IntroSetBgLayer(2, sIntroCloudsTiles, gIntroCloudsSun_Tilemap, 0x800u, 2, 0);
+#else
     Gfx_LoadBgTilesCompressed(0, gIntroClouds_Gfx);
     Gfx_LoadBgTilesCompressed(1, gIntroClouds_Gfx);
     Gfx_LoadBgTilemapCompressed(28, gIntroCloudsSun_Tilemap);
+#endif
     gTasks[taskId].func = Task_Scene3_LoadClouds2;
 }
 
 static void Task_Scene3_LoadClouds2(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    IntroSetBgLayer(0, sIntroCloudsTiles, gIntroCloudsLeft_Tilemap, 0x1000u, 0, 0);
+    IntroSetBgLayer(1, sIntroCloudsTiles, gIntroCloudsRight_Tilemap, 0x1000u, 0, 0);
+#else
     Gfx_LoadBgTilemapCompressed(24, gIntroCloudsLeft_Tilemap);
     Gfx_LoadBgTilemapCompressed(26, gIntroCloudsRight_Tilemap);
+#endif
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
                                 | DISPCNT_BG0_ON
@@ -2449,10 +2591,15 @@ static void Task_Scene3_Clouds(u8 taskId)
 
 static void Task_Scene3_LoadLightning(u8 taskId)
 {
+#ifdef PLATFORM_SDL2
+    IntroSetBgLayer(2, IntroCreateTileSheet(gIntroRayquaza_Gfx), gIntroRayquaza_Tilemap, 0x800u, 2, 0);
+    IntroSetBgLayer(0, IntroCreateTileSheet(gIntroRayquazaClouds_Gfx), gIntroRayquazaClouds_Tilemap, 0x1000u, 0, 0);
+#else
     Gfx_LoadBgTilemapCompressed(28, gIntroRayquaza_Tilemap);
     Gfx_LoadBgTilemapCompressed(24, gIntroRayquazaClouds_Tilemap);
     Gfx_LoadBgTilesCompressed(1, gIntroRayquaza_Gfx);
     Gfx_LoadBgTilesCompressed(0, gIntroRayquazaClouds_Gfx);
+#endif
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
                                 | DISPCNT_BG0_ON

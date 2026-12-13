@@ -572,6 +572,21 @@ static void VBlankCB(void)
 }
 
 #ifdef PLATFORM_SDL2
+static GfxHandle sTitleScreenTiles[3];
+static GfxHandle sTitleScreenMaps[3];
+
+static void DestroyTitleScreenLayers(void)
+{
+    u8 i;
+    for (i = 0; i < 3; i++)
+    {
+        Gfx_DestroyTileSheet(sTitleScreenTiles[i]);
+        Gfx_DestroyTilemap(sTitleScreenMaps[i]);
+        sTitleScreenTiles[i] = GFX_HANDLE_INVALID;
+        sTitleScreenMaps[i] = GFX_HANDLE_INVALID;
+    }
+}
+
 static GfxHandle CreateCompressedTileSheet(const u32 *src, u8 bpp)
 {
     u32 size = (*(const u32 *)src) >> 8;
@@ -641,10 +656,13 @@ void CB2_InitTitleScreen(void)
         break;
     case 1:
 #ifdef PLATFORM_SDL2
+        DestroyTitleScreenLayers();
         // bg2
         {
             GfxHandle logoTiles = CreateCompressedTileSheet(gTitleScreenPokemonLogoGfx, 8);
             GfxHandle logoMap = CreateCompressedTilemap(gTitleScreenPokemonLogoTilemap, 32, 32);
+            sTitleScreenTiles[2] = logoTiles;
+            sTitleScreenMaps[2] = logoMap;
             SetTitleScreenBgLayer(2, logoTiles, logoMap, 1, 1);
         }
         LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
@@ -675,12 +693,16 @@ void CB2_InitTitleScreen(void)
                 }
             }
             Gfx_UpdateTilemap(rayMap, 0, rayquazaTilemap, sizeof(rayquazaTilemap));
+            sTitleScreenTiles[0] = rayTiles;
+            sTitleScreenMaps[0] = rayMap;
             SetTitleScreenBgLayer(0, rayTiles, rayMap, 3, 0);
         }
         // bg1 (Clouds)
         {
             GfxHandle cloudsTiles = CreateCompressedTileSheet(sTitleScreenCloudsGfx, 4);
             GfxHandle cloudsMap = CreateCompressedTilemap(gTitleScreenCloudsTilemap, 32, 32);
+            sTitleScreenTiles[1] = cloudsTiles;
+            sTitleScreenMaps[1] = cloudsMap;
             SetTitleScreenBgLayer(1, cloudsTiles, cloudsMap, 2, 0);
         }
 #else

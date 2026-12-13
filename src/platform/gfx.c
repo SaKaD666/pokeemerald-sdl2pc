@@ -627,8 +627,22 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
             sLayers[bg].enabled = ((dispcnt & (DISPCNT_BG0_ON << bg)) != 0);
         }
         modern = (!sLayers[bg].isLegacy
-                  && sLayers[bg].tilemap != GFX_HANDLE_INVALID
-                  && sLayers[bg].tileset != GFX_HANDLE_INVALID);
+                  && Gfx_GetTilemapPtr(sLayers[bg].tilemap) != NULL
+                  && Gfx_GetSheetPtr(sLayers[bg].tileset) != NULL);
+#ifdef BOTIS_DEBUG_TOOLS
+        if (!sLayers[bg].isLegacy && !modern)
+        {
+            static GfxHandle sLoggedStaleTs[4];
+            static GfxHandle sLoggedStaleTm[4];
+            if (sLoggedStaleTs[bg] != sLayers[bg].tileset || sLoggedStaleTm[bg] != sLayers[bg].tilemap)
+            {
+                sLoggedStaleTs[bg] = sLayers[bg].tileset;
+                sLoggedStaleTm[bg] = sLayers[bg].tilemap;
+                DebugLog("Gfx_GetLayerBuffer stale modern handle bg=%u ts=0x%X tm=0x%X",
+                         bg, sLayers[bg].tileset, sLayers[bg].tilemap);
+            }
+        }
+#endif
         sGpuLayers[bg].tilemap = Gfx_GetTilemapAtlasOffset(sLayers[bg].tilemap);
         sGpuLayers[bg].tileset = Gfx_GetSheetAtlasOffset(sLayers[bg].tileset);
         sGpuLayers[bg].offsets = (u32)sLayers[bg].hofs | ((u32)sLayers[bg].vofs << 16);
@@ -657,9 +671,17 @@ void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
         void *tmp = malloc(size);
         if (tmp != NULL)
         {
+            u32 tileCount = (size + 31u) / 32u;
+            u8 *sheetPtr;
             LZ77UnCompWram(src, tmp);
             Gfx_DestroyTileSheet(sCharBaseSheets[charBase]);
-            sCharBaseSheets[charBase] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, (size + 31u) / 32u, 4u, tmp);
+            sCharBaseSheets[charBase] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+            sheetPtr = Gfx_GetSheetPtr(sCharBaseSheets[charBase]);
+            if (sheetPtr != NULL)
+            {
+                memset(sheetPtr, 0, tileCount * 32u);
+                memcpy(sheetPtr, tmp, size);
+            }
             memcpy((void *)LEGACY_BG_CHAR_ADDR(charBase), tmp, size);
             free(tmp);
             return;

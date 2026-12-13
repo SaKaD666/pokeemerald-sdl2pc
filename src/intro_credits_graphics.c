@@ -1,4 +1,5 @@
 #include "global.h"
+#include "malloc.h"
 #include "platform/gfx.h"
 #include "intro_credits_graphics.h"
 #include "palette.h"
@@ -728,10 +729,114 @@ static void CreateTreeSprites(void);
 static void CreateHouseSprites(void);
 static void Task_BicycleBgAnimation(u8);
 
+#ifdef PLATFORM_SDL2
+static GfxHandle sIntroCreditsTiles[4];
+static GfxHandle sIntroCreditsMaps[4];
+
+static void DestroyIntroCreditsLayer(u8 bg, GfxHandle keepTileset)
+{
+    u8 i;
+    GfxHandle ts = sIntroCreditsTiles[bg];
+    if (ts != GFX_HANDLE_INVALID && ts != keepTileset)
+    {
+        bool8 shared = FALSE;
+        for (i = 0; i < 4; i++)
+        {
+            if (i != bg && sIntroCreditsTiles[i] == ts)
+            {
+                shared = TRUE;
+                break;
+            }
+        }
+        if (!shared)
+            Gfx_DestroyTileSheet(ts);
+    }
+    sIntroCreditsTiles[bg] = GFX_HANDLE_INVALID;
+    if (sIntroCreditsMaps[bg] != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTilemap(sIntroCreditsMaps[bg]);
+        sIntroCreditsMaps[bg] = GFX_HANDLE_INVALID;
+    }
+}
+
+static GfxHandle CreateIntroCreditsTileSheet(const u32 *tilesGfx)
+{
+    u32 tilesSize = (*(const u32 *)tilesGfx) >> 8;
+    u32 tileCount = (tilesSize + 31u) / 32u;
+    void *tilesBuf = Alloc(tilesSize);
+    GfxHandle tileset = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+
+    if (tileset != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(tileset);
+        if (ptr != NULL)
+            memset(ptr, 0, tileCount * 32u);
+        if (tilesBuf != NULL)
+        {
+            LZ77UnCompWram(tilesGfx, tilesBuf);
+            Gfx_UpdateTileSheet(tileset, 0, tilesBuf, tilesSize);
+        }
+    }
+    if (tilesBuf != NULL)
+        Free(tilesBuf);
+    return tileset;
+}
+
+static void SetIntroCreditsBgLayerSlice(u8 bg, GfxHandle tileset, const u32 *tilemapGfx, u32 sliceOffset, u8 priority)
+{
+    u32 mapSize = (*(const u32 *)tilemapGfx) >> 8;
+    GfxHandle tilemap;
+    struct GfxLayerDesc desc = {0};
+
+    DestroyIntroCreditsLayer(bg, tileset);
+    tilemap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, BG_SCREEN_SIZE);
+    if (tilemap != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetTilemapPtr(tilemap);
+        if (ptr != NULL)
+            memset(ptr, 0, BG_SCREEN_SIZE);
+        if (sliceOffset < mapSize)
+        {
+            void *mapBuf = Alloc(mapSize);
+            if (mapBuf != NULL)
+            {
+                u32 copyBytes = mapSize - sliceOffset;
+                if (copyBytes > BG_SCREEN_SIZE)
+                    copyBytes = BG_SCREEN_SIZE;
+                LZ77UnCompWram(tilemapGfx, mapBuf);
+                Gfx_UpdateTilemap(tilemap, 0, (const u8 *)mapBuf + sliceOffset, copyBytes);
+                Free(mapBuf);
+            }
+        }
+    }
+
+    sIntroCreditsTiles[bg] = tileset;
+    sIntroCreditsMaps[bg] = tilemap;
+    desc.tileset = tileset;
+    desc.tilemap = tilemap;
+    desc.priority = priority;
+    desc.colorMode = 0;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
+}
+
+static void SetIntroCreditsBg2And3(const u32 *tilesGfx, const u32 *tilemapGfx)
+{
+    GfxHandle tileset = CreateIntroCreditsTileSheet(tilesGfx);
+    SetIntroCreditsBgLayerSlice(3, tileset, tilemapGfx, 0u, 3);
+    SetIntroCreditsBgLayerSlice(2, tileset, tilemapGfx, BG_SCREEN_SIZE, 2);
+}
+#endif
+
 void LoadIntroPart2Graphics(u8 scenery)
 {
+#ifdef PLATFORM_SDL2
+    SetIntroCreditsBgLayerSlice(1, CreateIntroCreditsTileSheet(sGrass_Gfx), sGrass_Tilemap, 0u, 1);
+#else
     Gfx_LoadBgTilesCompressed(1, sGrass_Gfx);
     Gfx_LoadBgTilemapCompressed(15, sGrass_Tilemap);
+#endif
     LoadPalette(&sGrass_Pal, BG_PLTT_ID(15), sizeof(sGrass_Pal));
     switch (scenery)
     {
@@ -739,16 +844,24 @@ void LoadIntroPart2Graphics(u8 scenery)
     default:
         // Never reached, only called with an argument of 1
         // Clouds are never used in this part of the intro
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sCloudsBg_Gfx, sCloudsBg_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
+#endif
         LoadPalette(&sCloudsBg_Pal, BG_PLTT_ID(0), sizeof(sCloudsBg_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
         LoadPalette(&sClouds_Pal, OBJ_PLTT_ID(0), sizeof(sClouds_Pal));
         CreateCloudSprites();
         break;
     case 1:
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sTrees_Gfx, sTrees_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sTrees_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sTrees_Tilemap);
+#endif
         LoadPalette(&sTrees_Pal, BG_PLTT_ID(0), sizeof(sTrees_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_TreesSmall);
         LoadPalette(&sTreesSmall_Pal, OBJ_PLTT_ID(0), sizeof(sTreesSmall_Pal));
@@ -839,15 +952,23 @@ void SetIntroPart2BgCnt(u8 scenery)
 
 void LoadCreditsSceneGraphics(u8 scene)
 {
+#ifdef PLATFORM_SDL2
+    SetIntroCreditsBgLayerSlice(1, CreateIntroCreditsTileSheet(sGrass_Gfx), sGrass_Tilemap, 0u, 1);
+#else
     Gfx_LoadBgTilesCompressed(1, sGrass_Gfx);
     Gfx_LoadBgTilemapCompressed(15, sGrass_Tilemap);
+#endif
     switch (scene)
     {
     case SCENE_OCEAN_MORNING:
     default:
         LoadPalette(&sGrass_Pal, BG_PLTT_ID(15), sizeof(sGrass_Pal));
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sCloudsBg_Gfx, sCloudsBg_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
+#endif
         LoadPalette(&sCloudsBg_Pal, BG_PLTT_ID(0), sizeof(sCloudsBg_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
 #ifndef PLATFORM_SDL2
@@ -858,8 +979,12 @@ void LoadCreditsSceneGraphics(u8 scene)
         break;
     case SCENE_OCEAN_SUNSET:
         LoadPalette(&sGrassSunset_Pal, BG_PLTT_ID(15), sizeof(sGrassSunset_Pal));
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sCloudsBg_Gfx, sCloudsBg_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
+#endif
         LoadPalette(&sCloudsBgSunset_Pal, BG_PLTT_ID(0), sizeof(sCloudsBgSunset_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
 #ifndef PLATFORM_SDL2
@@ -871,8 +996,12 @@ void LoadCreditsSceneGraphics(u8 scene)
     case SCENE_FOREST_RIVAL_ARRIVE:
     case SCENE_FOREST_CATCH_RIVAL:
         LoadPalette(&sGrassSunset_Pal, BG_PLTT_ID(15), sizeof(sGrassSunset_Pal));
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sTrees_Gfx, sTrees_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sTrees_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sTrees_Tilemap);
+#endif
         LoadPalette(&sTreesSunset_Pal, BG_PLTT_ID(0), sizeof(sTreesSunset_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_TreesSmall);
         LoadPalette(&sTreesSunset_Pal, OBJ_PLTT_ID(0), sizeof(sTreesSunset_Pal));
@@ -880,8 +1009,12 @@ void LoadCreditsSceneGraphics(u8 scene)
         break;
     case SCENE_CITY_NIGHT:
         LoadPalette(&sGrassNight_Pal, BG_PLTT_ID(15), sizeof(sGrassNight_Pal));
+#ifdef PLATFORM_SDL2
+        SetIntroCreditsBg2And3(sHouses_Gfx, sHouses_Tilemap);
+#else
         Gfx_LoadBgTilesCompressed(0, sHouses_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sHouses_Tilemap);
+#endif
         LoadPalette(&sHouses_Pal, BG_PLTT_ID(0), sizeof(sHouses_Pal));
         LoadCompressedSpriteSheet(sSpriteSheet_HouseSilhouette);
         LoadPalette(&sHouseSilhouette_Pal, OBJ_PLTT_ID(0), sizeof(sHouseSilhouette_Pal));
