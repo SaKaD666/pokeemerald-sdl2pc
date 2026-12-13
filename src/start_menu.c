@@ -148,7 +148,11 @@ static const struct WindowTemplate sWindowTemplate_SafariBalls = {
     .width = 9,
     .height = 4,
     .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+    .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
     .baseBlock = 0x8
+#endif
 };
 
 static const u8 *const sPyramidFloorNames[FRONTIER_STAGES_PER_CHALLENGE + 1] =
@@ -170,7 +174,11 @@ static const struct WindowTemplate sWindowTemplate_PyramidFloor = {
     .width = 10,
     .height = 4,
     .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+    .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
     .baseBlock = 0x8
+#endif
 };
 
 static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
@@ -180,7 +188,11 @@ static const struct WindowTemplate sWindowTemplate_PyramidPeak = {
     .width = 12,
     .height = 4,
     .paletteNum = 15,
+#ifdef PLATFORM_SDL2
+    .baseBlock = WINDOW_BASE_BLOCK_AUTO
+#else
     .baseBlock = 0x8
+#endif
 };
 
 static const u8 sText_MenuFly[] = _("FLY");
