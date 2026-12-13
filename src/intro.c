@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "main.h"
 #include "palette.h"
@@ -1063,8 +1064,8 @@ static void MainCB2_EndIntro(void)
 
 static void LoadCopyrightGraphics(u16 tilesetAddress, u16 tilemapAddress, u16 paletteOffset)
 {
-    LZ77UnCompVram(gIntroCopyright_Gfx, (void *)(VRAM + tilesetAddress));
-    LZ77UnCompVram(gIntroCopyright_Tilemap, (void *)(VRAM + tilemapAddress));
+    Gfx_LoadBgTilesCompressed(tilesetAddress / 0x4000, gIntroCopyright_Gfx);
+    Gfx_LoadBgTilemapCompressed(tilemapAddress / 0x800, gIntroCopyright_Tilemap);
     LoadPalette(gIntroCopyright_Pal, paletteOffset, PLTT_SIZE_4BPP);
 }
 
@@ -1087,7 +1088,7 @@ static u8 SetUpCopyrightScreen(void)
         SetGpuReg(REG_OFFSET_DISPCNT, 0);
         SetGpuReg(REG_OFFSET_BG0HOFS, 512 - GBA_VIEW_X);
         SetGpuReg(REG_OFFSET_BG0VOFS, 256 - GBA_VIEW_Y);
-        CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         CpuFill32(0, (void *)OAM, OAM_SIZE);
         CpuFill16(0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();
@@ -1176,15 +1177,15 @@ static void Task_Scene1_Load(u8 taskId)
     SetGpuReg(REG_OFFSET_BG2VOFS, 80);
     SetGpuReg(REG_OFFSET_BG1VOFS, 24);
     SetGpuReg(REG_OFFSET_BG0VOFS, 40);
-    LZ77UnCompVram(sIntro1Bg_Gfx, (void *)VRAM);
-    LZ77UnCompVram(sIntro1Bg0_Tilemap, (void *)(BG_CHAR_ADDR(2)));
-    DmaClear16(3, BG_SCREEN_ADDR(17), BG_SCREEN_SIZE);
-    LZ77UnCompVram(sIntro1Bg1_Tilemap, (void *)(BG_SCREEN_ADDR(18)));
-    DmaClear16(3, BG_SCREEN_ADDR(19), BG_SCREEN_SIZE);
-    LZ77UnCompVram(sIntro1Bg2_Tilemap, (void *)(BG_SCREEN_ADDR(20)));
-    DmaClear16(3, BG_SCREEN_ADDR(21), BG_SCREEN_SIZE);
-    LZ77UnCompVram(sIntro1Bg3_Tilemap, (void *)(BG_SCREEN_ADDR(22)));
-    DmaClear16(3, BG_SCREEN_ADDR(23), BG_SCREEN_SIZE);
+    Gfx_LoadBgTilesCompressed(0, sIntro1Bg_Gfx);
+    Gfx_LoadBgTilemapCompressed(16, sIntro1Bg0_Tilemap);
+    Gfx_ClearBgTilemap(17);
+    Gfx_LoadBgTilemapCompressed(18, sIntro1Bg1_Tilemap);
+    Gfx_ClearBgTilemap(19);
+    Gfx_LoadBgTilemapCompressed(20, sIntro1Bg2_Tilemap);
+    Gfx_ClearBgTilemap(21);
+    Gfx_LoadBgTilemapCompressed(22, sIntro1Bg3_Tilemap);
+    Gfx_ClearBgTilemap(23);
     LoadPalette(sIntro1Bg_Pal, BG_PLTT_ID(0), sizeof(sIntro1Bg_Pal));
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(22) | BGCNT_16COLOR | BGCNT_TXT256x512);
     SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(20) | BGCNT_16COLOR | BGCNT_TXT256x512);
@@ -1724,8 +1725,8 @@ static void Task_Scene3_Load(u8 taskId)
 {
     SetFrameViewToGbaSize(FALSE);
     IntroResetGpuRegs();
-    LZ77UnCompVram(sIntroPokeball_Gfx, (void *)VRAM);
-    LZ77UnCompVram(sIntroPokeball_Tilemap, (void *)(BG_CHAR_ADDR(1)));
+    Gfx_LoadBgTilesCompressed(0, sIntroPokeball_Gfx);
+    Gfx_LoadBgTilemapCompressed(8, sIntroPokeball_Tilemap);
     LoadPalette(sIntroPokeball_Pal, BG_PLTT_ID(0), sizeof(sIntroPokeball_Pal));
     gTasks[taskId].tAlpha = 0;
     gTasks[taskId].tZoomDiv = 0;
@@ -1779,10 +1780,10 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
-        LZDecompressVram(gIntroGroudon_Gfx, (void *)VRAM);
-        LZDecompressVram(gIntroGroudon_Tilemap, (void *)(BG_CHAR_ADDR(3)));
-        LZDecompressVram(gIntroLegendBg_Gfx, (void *)(BG_CHAR_ADDR(1)));
-        LZDecompressVram(gIntroGroudonBg_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
+        Gfx_LoadBgTilesCompressed(0, gIntroGroudon_Gfx);
+        Gfx_LoadBgTilemapCompressed(24, gIntroGroudon_Tilemap);
+        Gfx_LoadBgTilesCompressed(1, gIntroLegendBg_Gfx);
+        Gfx_LoadBgTilemapCompressed(28, gIntroGroudonBg_Tilemap);
         LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         CpuCopy16(gIntro3Bg_Pal, gPlttBufferUnfaded, sizeof(gIntro3Bg_Pal));
@@ -2065,9 +2066,9 @@ static void SpriteCB_GroudonRocks(struct Sprite *sprite)
 static void Task_Scene3_LoadKyogre(u8 taskId)
 {
     ResetSpriteData();
-    LZDecompressVram(gIntroKyogre_Gfx, (void *)VRAM);
-    LZDecompressVram(gIntroKyogre_Tilemap, (void *)(BG_CHAR_ADDR(3)));
-    LZDecompressVram(gIntroKyogreBg_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
+    Gfx_LoadBgTilesCompressed(0, gIntroKyogre_Gfx);
+    Gfx_LoadBgTilemapCompressed(24, gIntroKyogre_Tilemap);
+    Gfx_LoadBgTilemapCompressed(28, gIntroKyogreBg_Tilemap);
     LoadCompressedSpriteSheet(sSpriteSheet_Bubbles);
     LoadSpritePalette(sSpritePalette_Bubbles);
     BeginNormalPaletteFade(PALETTES_ALL_FULL & ~(PaletteMask)1, 0, 16, 0, RGB_WHITEALPHA);
@@ -2374,16 +2375,16 @@ static void Task_Scene3_LoadClouds1(u8 taskId)
     SetGpuReg(REG_OFFSET_BG1VOFS, 0);
     SetGpuReg(REG_OFFSET_BG2HOFS, 0);
     SetGpuReg(REG_OFFSET_BG2VOFS, 0);
-    LZDecompressVram(gIntroClouds_Gfx, (void *)VRAM);
-    LZDecompressVram(gIntroClouds_Gfx, (void *)(BG_CHAR_ADDR(1)));
-    LZDecompressVram(gIntroCloudsSun_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
+    Gfx_LoadBgTilesCompressed(0, gIntroClouds_Gfx);
+    Gfx_LoadBgTilesCompressed(1, gIntroClouds_Gfx);
+    Gfx_LoadBgTilemapCompressed(28, gIntroCloudsSun_Tilemap);
     gTasks[taskId].func = Task_Scene3_LoadClouds2;
 }
 
 static void Task_Scene3_LoadClouds2(u8 taskId)
 {
-    LZDecompressVram(gIntroCloudsLeft_Tilemap, (void *)(BG_CHAR_ADDR(3)));
-    LZDecompressVram(gIntroCloudsRight_Tilemap, (void *)(BG_SCREEN_ADDR(26)));
+    Gfx_LoadBgTilemapCompressed(24, gIntroCloudsLeft_Tilemap);
+    Gfx_LoadBgTilemapCompressed(26, gIntroCloudsRight_Tilemap);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
                                 | DISPCNT_BG0_ON
@@ -2448,10 +2449,10 @@ static void Task_Scene3_Clouds(u8 taskId)
 
 static void Task_Scene3_LoadLightning(u8 taskId)
 {
-    LZDecompressVram(gIntroRayquaza_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
-    LZDecompressVram(gIntroRayquazaClouds_Tilemap, (void *)(BG_CHAR_ADDR(3)));
-    LZDecompressVram(gIntroRayquaza_Gfx, (void *)(BG_CHAR_ADDR(1)));
-    LZDecompressVram(gIntroRayquazaClouds_Gfx, (void *)VRAM);
+    Gfx_LoadBgTilemapCompressed(28, gIntroRayquaza_Tilemap);
+    Gfx_LoadBgTilemapCompressed(24, gIntroRayquazaClouds_Tilemap);
+    Gfx_LoadBgTilesCompressed(1, gIntroRayquaza_Gfx);
+    Gfx_LoadBgTilesCompressed(0, gIntroRayquazaClouds_Gfx);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0
                                 | DISPCNT_OBJ_1D_MAP
                                 | DISPCNT_BG0_ON

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "bg.h"
 #include "braille_puzzles.h"
 #include "event_data.h"
@@ -139,7 +140,7 @@ void CB2_DoChangeMap(void)
     SetGpuReg(REG_OFFSET_BG1VOFS, 0);
     SetGpuReg(REG_OFFSET_BG0HOFS, 0);
     SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-    DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
     DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
     ResetPaletteFade();
@@ -216,12 +217,12 @@ static void Task_ExitCaveTransition1(u8 taskId)
 
 static void LoadCaveTransitionBg(void)
 {
-    LZ77UnCompVram(sCaveTransitionTiles, (void *)BG_CHAR_ADDR(3));
-    u16 *tilemap = (u16 *)BG_SCREEN_ADDR(30);
+    Gfx_LoadBgTilesCompressed(3, sCaveTransitionTiles);
+    u16 tilemap[0x800];
     const u16 margin = GBA_VIEW_X / TILE_WIDTH;
     u16 y, x;
 
-    LZ77UnCompVram(sCaveTransitionTilemap, tilemap);
+    LZ77UnCompWram(sCaveTransitionTilemap, tilemap);
     for (y = 0; y < 32; y++)
     {
         u16 row[32];
@@ -239,6 +240,7 @@ static void LoadCaveTransitionBg(void)
             tilemap[x / 32 * 1024 + y * 32 + x % 32] = row[column];
         }
     }
+    Gfx_WriteBgTilemap(30, tilemap, BG_SCREEN_SIZE * 2);
     InvalidateBgTilemapVramRange(tilemap, 2 * BG_SCREEN_SIZE);
     SetGpuReg(REG_OFFSET_BG0VOFS, (GBA_DISPLAY_HEIGHT - DISPLAY_HEIGHT) / 2);
     SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "gpu_regs.h"
 #include "multiboot.h"
 #include "malloc.h"
@@ -287,7 +288,7 @@ static void BerryFix_GpuSet(void)
     SetGpuReg(REG_OFFSET_BG1VOFS, 0);
     SetGpuReg(REG_OFFSET_BLDCNT, 0);
 
-    DmaFill32(3, 0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill32(3, 0, PLTT, PLTT_SIZE);
     ResetBgsAndClearDma3BusyFlags(0);
@@ -368,8 +369,8 @@ static void BerryFix_SetScene(int scene)
         break;
     }
     CopyBgTilemapBufferToVram(0);
-    LZ77UnCompVram(sBerryFixGraphics[scene].gfx, (void *)BG_CHAR_ADDR(1));
-    LZ77UnCompVram(sBerryFixGraphics[scene].tilemap, (void *)BG_SCREEN_ADDR(31));
+    Gfx_LoadBgTilesCompressed(1, sBerryFixGraphics[scene].gfx);
+    Gfx_LoadBgTilemapCompressed(31, sBerryFixGraphics[scene].tilemap);
     // These palettes range in size from 32-48 colors, so the below is interpreting whatever
     // follows the palette (by default, the corresponding tiles) as the remaining 80-96.
     CpuCopy32(sBerryFixGraphics[scene].palette, (void *)BG_PLTT, PLTT_SIZEOF(128));

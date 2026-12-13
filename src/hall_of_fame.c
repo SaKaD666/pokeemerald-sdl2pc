@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 
 ALIGNED(4) static u8 sHofDecompBuf[0x2000];
 #include "hall_of_fame.h"
@@ -1260,7 +1261,7 @@ static void HallOfFame_PrintPlayerInfo(u8 unused1, u8 unused2)
 
 static void ClearVramOamPltt_LoadHofPal(void)
 {
-    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     DmaClear32(3, (void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
 

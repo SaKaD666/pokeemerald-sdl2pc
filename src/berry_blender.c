@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "overworld.h"
 #include "berry_blender.h"
 #include "bg.h"
@@ -3333,7 +3334,7 @@ static void UpdateProgressBar(u16 value, u16 limit)
     s32 amountFilled, maxFilledSegment, subSegmentsFilled, i;
     u16 *vram;
 
-    vram = (u16 *)(BG_SCREEN_ADDR(12));
+    vram = Gfx_GetBgTilemapPtr(12);
     amountFilled = (value * 64) / limit;
     maxFilledSegment = amountFilled / 8;
 
@@ -3385,13 +3386,11 @@ static void UpdateRPM(u16 speed)
         digits[i] = currentRPM % 10;
         currentRPM /= 10;
     }
-    *((u16 *)(BG_SCREEN_ADDR(12) + 0x458)) = digits[4] + RPM_DIGIT;
-    *((u16 *)(BG_SCREEN_ADDR(12) + 0x45A)) = digits[3] + RPM_DIGIT;
-    *((u16 *)(BG_SCREEN_ADDR(12) + 0x45C)) = digits[2] + RPM_DIGIT;
-    *((u16 *)(BG_SCREEN_ADDR(12) + 0x460)) = digits[1] + RPM_DIGIT;
-    *((u16 *)(BG_SCREEN_ADDR(12) + 0x462)) = digits[0] + RPM_DIGIT;
-    InvalidateBgTilemapVramRange((void *)(BG_SCREEN_ADDR(12) + 0x458), 3 * sizeof(u16));
-    InvalidateBgTilemapVramRange((void *)(BG_SCREEN_ADDR(12) + 0x460), 2 * sizeof(u16));
+    Gfx_SetBgTilemapEntry(12, 0x458 / 2, digits[4] + RPM_DIGIT);
+    Gfx_SetBgTilemapEntry(12, 0x45A / 2, digits[3] + RPM_DIGIT);
+    Gfx_SetBgTilemapEntry(12, 0x45C / 2, digits[2] + RPM_DIGIT);
+    Gfx_SetBgTilemapEntry(12, 0x460 / 2, digits[1] + RPM_DIGIT);
+    Gfx_SetBgTilemapEntry(12, 0x462 / 2, digits[0] + RPM_DIGIT);
 }
 
 // Passed a pointer to the bg x/y

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "bg.h"
 #include "dodrio_berry_picking.h"
@@ -5186,7 +5187,7 @@ static u8 GetPlayAgainState(void)
 static void InitBgs(void)
 {
     SetFrameViewToGbaSize(TRUE);
-    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     DmaClear32(3,(void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
     SetGpuReg(REG_OFFSET_DISPCNT, 0);

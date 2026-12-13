@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "bg.h"
 #include "data.h"
@@ -437,15 +438,15 @@ void CB2_ChooseStarter(void)
     ChangeBgX(3, -STARTER_VIEW_OFFSET_X << 8, BG_COORD_SET);
     ChangeBgY(3, -STARTER_VIEW_OFFSET_Y << 8, BG_COORD_SET);
 
-    DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
 
-    LZ77UnCompVram(gBirchBagGrass_Gfx, (void *)VRAM);
-    LZ77UnCompVram(gBirchBagTilemap, (void *)(BG_SCREEN_ADDR(6)));
-    ExpandBirchBagTilemap((u16 *)BG_SCREEN_ADDR(6));
-    LZ77UnCompVram(gBirchGrassTilemap, (void *)(BG_SCREEN_ADDR(14)));
-    ExpandBirchGrassTilemap((u16 *)BG_SCREEN_ADDR(14));
+    Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
+    Gfx_LoadBgTilemapCompressed(6, gBirchBagTilemap);
+    ExpandBirchBagTilemap(Gfx_GetBgTilemapPtr(6));
+    Gfx_LoadBgTilemapCompressed(14, gBirchGrassTilemap);
+    ExpandBirchGrassTilemap(Gfx_GetBgTilemapPtr(14));
 
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));

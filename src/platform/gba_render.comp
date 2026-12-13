@@ -145,13 +145,13 @@ uint ReadPackedBank(int bg, uint tileIdx)
 
 uint ReadVramU8(uint addr)
 {
-    uint word = (pc.ppuOamEntryCount != 0u) ? gfxAtlas[addr >> 2] : vram[addr >> 2];
+    uint word = gfxAtlas[addr >> 2];
     return (word >> ((addr & 3u) * 8u)) & 0xFFu;
 }
 
 uint ReadVramU16(uint addr)
 {
-    uint word = (pc.ppuOamEntryCount != 0u) ? gfxAtlas[addr >> 2] : vram[addr >> 2];
+    uint word = gfxAtlas[addr >> 2];
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
 }
 

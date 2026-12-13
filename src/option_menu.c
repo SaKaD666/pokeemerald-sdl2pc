@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "dma3.h"
 #include "platform/framedraw.h"
 #include "option_menu.h"
@@ -206,7 +207,7 @@ void CB2_InitOptionMenu(void)
         gMain.state++;
         break;
     case 1:
-        DmaClearLarge16(3, (void *)(VRAM), VRAM_SIZE, 0x1000);
+        Gfx_ClearLegacyVram();
         DmaClear32(3, OAM, OAM_SIZE);
         DmaClear16(3, PLTT, PLTT_SIZE);
         SetGpuReg(REG_OFFSET_DISPCNT, 0);

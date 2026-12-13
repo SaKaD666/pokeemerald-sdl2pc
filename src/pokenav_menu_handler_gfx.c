@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "decompress.h"
 #include "bg.h"
@@ -505,7 +506,7 @@ static u32 LoopedTask_OpenMenu(s32 state)
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         DecompressAndCopyTileDataToVram(3, sPokenavBgDotsTiles, 0, 0, 0);
-        RequestDma3Fill(0x30013001, (void *)BG_SCREEN_ADDR(30), BG_SCREEN_SIZE * 2, 1);
+        RequestDma3Fill(0x30013001, Gfx_GetBgTilemapPtr(30), BG_SCREEN_SIZE * 2, 1);
         CopyPaletteIntoBufferUnfaded(sPokenavBgDotsPal, BG_PLTT_ID(3), sizeof(sPokenavBgDotsPal));
         if (GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION || GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION_SEARCH)
             ChangeBgDotsColorToPurple();

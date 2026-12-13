@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform/gfx.h"
+#include "bg.h"
 #include "palette.h"
 
 #define GFX_MAX_SHEETS    256u
@@ -394,4 +395,90 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
     if (outByteSize != NULL)
         *outByteSize = sizeof(sLayers);
     return sLayers;
+}
+
+static u8 sLegacyVram[VRAM_SIZE] __attribute__((aligned(4)));
+
+#define LEGACY_BG_CHAR_ADDR(n)   (sLegacyVram + (0x4000 * (n)))
+#define LEGACY_BG_SCREEN_ADDR(n) (sLegacyVram + (0x800 * (n)))
+#define LEGACY_OBJ_VRAM0         (sLegacyVram + 0x10000)
+
+void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
+{
+    LZ77UnCompVram(src, (void *)LEGACY_BG_CHAR_ADDR(charBase));
+}
+
+void Gfx_LoadBgTilemapCompressed(u8 mapBase, const void *src)
+{
+    LZ77UnCompVram(src, (void *)LEGACY_BG_SCREEN_ADDR(mapBase));
+}
+
+void Gfx_ClearBgTilemap(u8 mapBase)
+{
+    DmaClear16(3, LEGACY_BG_SCREEN_ADDR(mapBase), BG_SCREEN_SIZE);
+}
+
+void Gfx_FillBgTilemap(u8 mapBase, u16 tile)
+{
+    u16 *dst = (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
+    for (u32 i = 0; i < 32 * 32; i++)
+        dst[i] = tile;
+    InvalidateBgTilemapVramRange(dst, BG_SCREEN_SIZE);
+}
+
+void Gfx_SetBgTilemapEntry(u8 mapBase, u16 index, u16 tile)
+{
+    u16 *dst = (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
+    dst[index] = tile;
+    InvalidateBgTilemapVramRange(&dst[index], sizeof(u16));
+}
+
+void Gfx_CopyBgTilemap(u8 srcMapBase, u8 dstMapBase)
+{
+    CpuCopy16((void *)LEGACY_BG_SCREEN_ADDR(srcMapBase), (void *)LEGACY_BG_SCREEN_ADDR(dstMapBase), BG_SCREEN_SIZE);
+}
+
+void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size)
+{
+    DmaCopy16(3, src, (void *)LEGACY_BG_SCREEN_ADDR(mapBase), size);
+}
+
+void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size)
+{
+    DmaCopy16(3, src, (void *)(LEGACY_OBJ_VRAM0 + offset), size);
+}
+
+void Gfx_LoadObjTilesCompressed(u32 offset, const void *src)
+{
+    LZ77UnCompVram(src, (void *)(LEGACY_OBJ_VRAM0 + offset));
+}
+
+void *Gfx_GetObjTilesPtr(u32 offset)
+{
+    return (void *)(LEGACY_OBJ_VRAM0 + offset);
+}
+
+void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size)
+{
+    CpuFastCopy(src, (void *)(LEGACY_BG_CHAR_ADDR(charBase) + offset), size);
+}
+
+u16 *Gfx_GetBgTilemapPtr(u8 mapBase)
+{
+    return (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
+}
+
+u8 *Gfx_GetBgCharPtr(u8 charBase)
+{
+    return (u8 *)LEGACY_BG_CHAR_ADDR(charBase);
+}
+
+void Gfx_ClearLegacyVram(void)
+{
+    DmaFill16(3, 0, (void *)sLegacyVram, VRAM_SIZE);
+}
+
+unsigned char *Gfx_GetLegacyVramPtr(void)
+{
+    return sLegacyVram;
 }

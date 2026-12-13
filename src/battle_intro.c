@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_bg.h"
@@ -133,7 +134,7 @@ void HandleIntroSlide(u8 environment)
     {
         // The regular entry art is a 32x32 repeating overlay. Mirror it into the
         // second map block so scrolling covers the full 320px width cleanly.
-        CpuCopy32((void *)BG_SCREEN_ADDR(28), (void *)BG_SCREEN_ADDR(29), BG_SCREEN_SIZE);
+        Gfx_CopyBgTilemap(28, 29);
         SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
     }
     gTasks[taskId].tState = 0;
@@ -233,7 +234,8 @@ static void BattleIntroSlide1(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
+            Gfx_ClearBgTilemap(28);
+            Gfx_ClearBgTilemap(29);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -344,7 +346,8 @@ static void BattleIntroSlide2(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
+            Gfx_ClearBgTilemap(28);
+            Gfx_ClearBgTilemap(29);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -432,7 +435,8 @@ static void BattleIntroSlide3(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 2);
+            Gfx_ClearBgTilemap(28);
+            Gfx_ClearBgTilemap(29);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -462,8 +466,8 @@ static void BattleIntroSlideLink(u8 taskId)
         }
         else
         {
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(30), BG_SCREEN_SIZE);
+            Gfx_ClearBgTilemap(28);
+            Gfx_ClearBgTilemap(30);
             gTasks[taskId].data[4] = 1;
         }
     }
@@ -580,7 +584,10 @@ static void BattleIntroSlidePartner(u8 taskId)
 
         if (gBattle_BG0_Y == ((0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF))
         {
-            CpuFill32(0, (void *)BG_SCREEN_ADDR(28), BG_SCREEN_SIZE * 4);
+            Gfx_ClearBgTilemap(28);
+            Gfx_ClearBgTilemap(29);
+            Gfx_ClearBgTilemap(30);
+            Gfx_ClearBgTilemap(31);
             SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) & ~DISPCNT_WIN1_ON);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
@@ -619,7 +626,7 @@ static void UNUSED DrawBattlerOnBgDMA(u8 x, u8 y, u8 battlerPosition, u8 arg3, u
 {
     int i, j, offset;
 
-    DmaCopy16(3, gMonSpritesGfxPtr->sprites.ptr[battlerPosition] + BG_SCREEN_SIZE * arg3, (void *)BG_SCREEN_ADDR(0) + arg5, BG_SCREEN_SIZE);
+    DmaCopy16(3, gMonSpritesGfxPtr->sprites.ptr[battlerPosition] + BG_SCREEN_SIZE * arg3, (u8 *)Gfx_GetBgTilemapPtr(0) + arg5, BG_SCREEN_SIZE);
     offset = (arg5 >> 5) - (arg7 << 9);
     for (i = y; i < y + 8; i++)
     {

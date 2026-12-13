@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "contest.h"
 
 u8 gContestHeapScratch[0x2004 + sizeof(struct ContestTempSave)];
@@ -1034,8 +1035,8 @@ void LoadContestBgAfterMoveAnim(void)
 {
     s32 i;
 
-    LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
-    LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
+    Gfx_LoadBgTilesCompressed(0, gContestInterfaceGfx);
+    Gfx_LoadBgTilemapCompressed(4, gContestAudienceGfx);
     CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
     CopyBgTilemapBufferToVram(3);
     // Move backgrounds can replace the audience graphics and BG3 configuration.
@@ -1317,16 +1318,14 @@ static bool8 SetupContestGraphics(u8 *stateVar)
     {
     case 0:
         gPaletteFade.bufferTransferDisabled = TRUE;
-        RequestDma3Fill(0, (void *)VRAM, 0x8000, 1);
-        RequestDma3Fill(0, (void *)VRAM + 0x8000, 0x8000, 1);
-        RequestDma3Fill(0, (void *)VRAM + 0x10000, 0x8000, 1);
+        Gfx_ClearLegacyVram();
         break;
     case 1:
-        LZDecompressVram(gContestInterfaceGfx, (void *)VRAM);
+        Gfx_LoadBgTilesCompressed(0, gContestInterfaceGfx);
         break;
     case 2:
-        LZDecompressVram(gContestAudienceGfx, (void *)(BG_SCREEN_ADDR(4)));
-        DmaCopyLarge32(3, (void *)(BG_SCREEN_ADDR(4)), eUnzippedContestAudience_Gfx, 0x2000, 0x1000);
+        Gfx_LoadBgTilemapCompressed(4, gContestAudienceGfx);
+        DmaCopyLarge32(3, Gfx_GetBgTilemapPtr(4), eUnzippedContestAudience_Gfx, 0x2000, 0x1000);
         break;
     case 3:
         CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
@@ -4143,13 +4142,13 @@ static u8 CreateContestantBoxBlinkSprites(u8 contestant)
 
     CopySpriteTiles(0,
                     3,
-                    (void *)VRAM,
-                    (u16 *)(BG_SCREEN_ADDR(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x26),
+                    Gfx_GetBgCharPtr(0),
+                    (u16 *)((u8 *)Gfx_GetBgTilemapPtr(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x26),
                     gContestResources->boxBlinkTiles1);
 
     CopySpriteTiles(0,
-                    3, (void *)VRAM,
-                    (u16 *)(BG_SCREEN_ADDR(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x36),
+                    3, Gfx_GetBgCharPtr(0),
+                    (u16 *)((u8 *)Gfx_GetBgTilemapPtr(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x36),
                     gContestResources->boxBlinkTiles2);
 
     CpuFill32(0, gContestResources->boxBlinkTiles1 + 0x500, 0x300);
@@ -4920,11 +4919,11 @@ static void Task_AnimateAudience(u8 taskId)
         gTasks[taskId].tDelay = 0;
         if (gTasks[taskId].tFrame == 0)
         {
-            RequestDma3Copy(eContestAudienceFrame2_Gfx, (void *)(BG_SCREEN_ADDR(4)), 0x1000, 1);
+            RequestDma3Copy(eContestAudienceFrame2_Gfx, Gfx_GetBgTilemapPtr(4), 0x1000, 1);
         }
         else
         {
-            RequestDma3Copy(eUnzippedContestAudience_Gfx, (void *)(BG_SCREEN_ADDR(4)), 0x1000, 1);
+            RequestDma3Copy(eUnzippedContestAudience_Gfx, Gfx_GetBgTilemapPtr(4), 0x1000, 1);
             gTasks[taskId].tCycles++;
         }
 
@@ -5128,7 +5127,7 @@ static void UpdateContestantBoxOrder(void)
     s32 i;
     u16 bg1Cnt;
 
-    RequestDma3Fill(0,(void *)(BG_CHAR_ADDR(2)), 0x2000, 1);
+    RequestDma3Fill(0, Gfx_GetBgCharPtr(2), 0x2000, 1);
     CpuFill32(0, gContestResources->contestBgTilemaps[1], 0x1000);
     Contest_SetBgCopyFlags(1);
     bg1Cnt = GetGpuReg(REG_OFFSET_BG1CNT);

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "bg.h"
 #include "data.h"
@@ -1963,7 +1964,7 @@ static void ChooseBoxMenu_PrintInfo(void)
     AddTextPrinterParameterized3(windowId, FONT_NORMAL, center, 17, sChooseBoxMenu_TextColors, TEXT_SKIP_DRAW, numBoxMonsText);
 
     winTileData = GetWindowTileData(windowId);
-    CpuCopy32((void *)winTileData, (void *)OBJ_VRAM0 + 0x100 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * 32), 0x400);
+    Gfx_LoadObjTiles(0x100 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * 32), (void *)winTileData, 0x400);
 
     RemoveWindow(windowId);
 }
@@ -2155,7 +2156,7 @@ static void Task_InitPokeStorage(u8 taskId)
     case 2:
         PutWindowTilemap(WIN_DISPLAY_INFO);
         ClearWindowTilemap(WIN_MESSAGE);
-        CpuFill32(0, (void *)VRAM, 0x200);
+        CpuFill32(0, Gfx_GetBgCharPtr(0), 0x200);
         LoadUserWindowBorderGfx(WIN_MESSAGE, 0xB, BG_PLTT_ID(14));
         break;
     case 3:
@@ -3851,7 +3852,7 @@ static void SetScrollingBackground(void)
 {
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(3) | BGCNT_16COLOR | BGCNT_SCREENBASE(31));
     DecompressAndLoadBgGfxUsingHeap(3, sScrollingBg_Gfx, 0, 0, 0);
-    LZ77UnCompVram(sScrollingBg_Tilemap, (void *)BG_SCREEN_ADDR(31));
+    Gfx_LoadBgTilemapCompressed(31, sScrollingBg_Tilemap);
 }
 
 static void ScrollBackground(void)
@@ -3924,7 +3925,7 @@ static void CreateMarkingComboSprite(void)
     sStorage->markingComboSprite->subpriority = 1;
     sStorage->markingComboSprite->x = 40;
     sStorage->markingComboSprite->y = 160;
-    sStorage->markingComboTilesPtr = (void *) OBJ_VRAM0 + 32 * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO);
+    sStorage->markingComboTilesPtr = Gfx_GetObjTilesPtr(32 * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO));
 }
 
 static void CreateWaveformSprites(void)
@@ -4012,7 +4013,7 @@ static void CreateDisplayMonSprite(void)
 
         sStorage->displayMonSprite = &gSprites[spriteId];
         sStorage->displayMonPalOffset = OBJ_PLTT_ID(palSlot);
-        sStorage->displayMonTilePtr = (void *) OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP;
+        sStorage->displayMonTilePtr = Gfx_GetObjTilesPtr(tileStart * TILE_SIZE_4BPP);
     } while (0);
 
     if (sStorage->displayMonSprite == NULL)
@@ -5182,7 +5183,7 @@ static u16 TryLoadMonIconTiles(u16 species)
     sStorage->iconSpeciesList[i] = species;
     sStorage->numIconsPerSpecies[i]++;
     offset = 16 * i;
-    CpuCopy32(GetMonIconTiles(species, TRUE), (void *)(OBJ_VRAM0) + offset * TILE_SIZE_4BPP, 0x200);
+    Gfx_LoadObjTiles(offset * TILE_SIZE_4BPP, GetMonIconTiles(species, TRUE), 0x200);
 
     return offset;
 }
@@ -5477,7 +5478,7 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
     }
 
     {
-        void *dest = (void *)(BG_CHAR_ADDR(GetBgAttribute(2, BG_ATTR_CHARBASEINDEX))
+        void *dest = (void *)(Gfx_GetBgCharPtr(GetBgAttribute(2, BG_ATTR_CHARBASEINDEX))
                               + sStorage->wallpaperOffset * 0x100 * TILE_SIZE_4BPP);
 
         RequestDma3TrackedCopy(sStorage->wallpaperTiles, dest, tilesSize, 0, &sStorage->wallpaperTransfer);
@@ -5494,7 +5495,7 @@ static bool32 WaitForWallpaperGfxLoad(void)
     TRY_FREE_AND_SET_NULL(sStorage->wallpaperTiles);
     if (state == DMA3_TRANSFER_COMPLETED && !sStorage->wallpaperMapQueued)
     {
-        void *dest = (void *)BG_SCREEN_ADDR(GetBgAttribute(2, BG_ATTR_MAPBASEINDEX));
+        void *dest = (void *)Gfx_GetBgTilemapPtr(GetBgAttribute(2, BG_ATTR_MAPBASEINDEX));
 
         sStorage->wallpaperMapQueued = TRUE;
         if (RequestDma3TrackedCopy(sStorage->wallpaperBgTilemapBuffer, dest,
@@ -8826,7 +8827,7 @@ static void CreateItemIconSprites(void)
         {
             spriteSheet.tag = GFXTAG_ITEM_ICON_0 + i;
             LoadCompressedSpriteSheet(&spriteSheet);
-            sStorage->itemIcons[i].tiles = GetSpriteTileStartByTag(spriteSheet.tag) * TILE_SIZE_4BPP + (void *)(OBJ_VRAM0);
+            sStorage->itemIcons[i].tiles = Gfx_GetObjTilesPtr(GetSpriteTileStartByTag(spriteSheet.tag) * TILE_SIZE_4BPP);
             sStorage->itemIcons[i].palIndex = AllocSpritePalette(PALTAG_ITEM_ICON_0 + i);
             sStorage->itemIcons[i].palIndex = OBJ_PLTT_ID(sStorage->itemIcons[i].palIndex);
             spriteTemplate.tileTag = GFXTAG_ITEM_ICON_0 + i;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "bg.h"
 #include "blit.h"
@@ -2017,8 +2018,9 @@ void ResetBgPositions(void)
 void BgDmaFill(u32 bg, u8 value, int offset, int size)
 {
     int temp = (!GetBgAttribute(bg, BG_ATTR_PALETTEMODE)) ? 32 : 64;
-    uintptr_t offsetBytes = (GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX) * 0x4000) + (GetBgAttribute(bg, BG_ATTR_BASETILE) + offset) * temp;
-    uintptr_t address = (uintptr_t)VRAM + offsetBytes;
+    u8 charBase = GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX);
+    uintptr_t offsetBytes = (GetBgAttribute(bg, BG_ATTR_BASETILE) + offset) * temp;
+    uintptr_t address = (uintptr_t)(Gfx_GetBgCharPtr(charBase) + offsetBytes);
     RequestDma3Fill(value << 24 | value << 16 | value << 8 | value, (void *)address, size * temp, 1);
 }
 

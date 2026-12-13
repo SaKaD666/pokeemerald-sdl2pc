@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "reset_rtc_screen.h"
 #include "event_data.h"
 #include "main.h"
@@ -531,7 +532,7 @@ void CB2_InitResetRtcScreen(void)
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetVBlankCallback(NULL);
     DmaClear16(3, PLTT, PLTT_SIZE);
-    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     ResetOamRange(0, OAM_ENTRY_COUNT);
     LoadOam();
     ScanlineEffect_Stop();

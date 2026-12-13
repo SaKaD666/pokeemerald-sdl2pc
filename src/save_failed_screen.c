@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 
 static u8 sSaveFailedBuf[0x4000];
 #include "text.h"
@@ -217,13 +218,13 @@ static void CB2_SaveFailedScreen(void)
         SetGpuReg(REG_OFFSET_BG1VOFS, 0);
         SetGpuReg(REG_OFFSET_BG0HOFS, 0);
         SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-        DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         DmaFill32(3, 0, OAM, OAM_SIZE);
         DmaFill16(3, 0, PLTT, PLTT_SIZE);
-        LZ77UnCompVram(gBirchBagGrass_Gfx, (void *)VRAM);
-        LoadCenteredBirchTilemap(gBirchBagTilemap, (u16 *)BG_SCREEN_ADDR(12), 0x0010, 20);
-        LoadCenteredBirchTilemap(gBirchGrassTilemap, (u16 *)BG_SCREEN_ADDR(14), 0x1070, 22);
-        LZ77UnCompVram(sSaveFailedClockGfx, (void *)(OBJ_VRAM0 + 0x20));
+        Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
+        LoadCenteredBirchTilemap(gBirchBagTilemap, Gfx_GetBgTilemapPtr(12), 0x0010, 20);
+        LoadCenteredBirchTilemap(gBirchGrassTilemap, Gfx_GetBgTilemapPtr(14), 0x1070, 22);
+        Gfx_LoadObjTilesCompressed(0x20, sSaveFailedClockGfx);
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
         SetBgTilemapBuffer(0, sSaveFailedBg0Tilemap);

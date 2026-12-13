@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle_records.h"
 #include "bg.h"
 #include "window.h"
@@ -388,7 +389,7 @@ static void RemoveTrainerHillRecordsWindow(u8 windowId)
 
 static void ClearVramOamPlttRegs(void)
 {
-    DmaClearLarge16(3, (void *)(VRAM), VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     DmaClear32(3, OAM, OAM_SIZE);
     DmaClear16(3, PLTT, PLTT_SIZE);
 

@@ -1,6 +1,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include "global.h"
+#include "platform/gfx.h"
 #include "bg.h"
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
@@ -400,7 +401,7 @@ void ClearPendingBgTilemapPublications(void)
 static bool8 PendingBgTilemapPublicationOverlaps(u8 index, uintptr_t start, u32 size)
 {
     u8 bg = sPendingBgTilemapPublications[index];
-    uintptr_t map = BG_SCREEN_ADDR(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+    uintptr_t map = (uintptr_t)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
     u32 mapSize = GetBgAttribute(bg, BG_ATTR_METRIC);
 
     return mapSize != 0 && size != 0 && start < map + mapSize && map < start + size;
@@ -488,7 +489,7 @@ enum Dma3TransferState PublishFieldBgTilemaps(u64 generation)
     {
         u32 count = GetBgTilemapEntryCount(bg);
         u32 size = GetBgAttribute(bg, BG_ATTR_METRIC);
-        const void *map = (const void *)BG_SCREEN_ADDR(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+        const void *map = (const void *)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
 
         if (count == 0)
             return DMA3_TRANSFER_CANCELLED;
@@ -550,7 +551,7 @@ static bool8 TryPublishPendingBgTilemap(u8 index, enum Dma3TransferState tiles)
     if (state != DMA3_TRANSFER_COMPLETED)
         return state != DMA3_TRANSFER_PENDING;
 
-    map = BG_SCREEN_ADDR(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+    map = (uintptr_t)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
     size = GetBgAttribute(bg, BG_ATTR_METRIC);
     if (HasEarlierOverlappingBgPublication(index, map, size)
      || HasPendingDma3Write((const void *)map, size))

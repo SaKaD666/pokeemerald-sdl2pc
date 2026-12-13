@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "task.h"
 #include "text.h"
 #include "menu.h"
@@ -146,7 +147,7 @@ static bool8 SetupClearSaveDataScreen(void)
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 0);
-        DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
         DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();
@@ -155,10 +156,10 @@ static bool8 SetupClearSaveDataScreen(void)
         gPlttBufferUnfaded[1] = RGB(5, 10, 14);
         gPlttBufferFaded[1] = RGB(5, 10, 14);
         for (i = 0; i < 0x10; i++)
-            ((u16 *)(VRAM + 0x20))[i] = 0x1111;
+            ((u16 *)(Gfx_GetBgCharPtr(0) + 0x20))[i] = 0x1111;
 
         for (i = 0; i < 0x800; i++)
-            ((u16 *)(BG_SCREEN_ADDR(28)))[i] = 0x0001;
+            Gfx_GetBgTilemapPtr(28)[i] = 0x0001;
         ResetTasks();
         ResetSpriteData();
         ResetBgsAndClearDma3BusyFlags(0);

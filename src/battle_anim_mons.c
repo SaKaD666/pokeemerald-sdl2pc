@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #ifdef PLATFORM_SDL2
 #include "platform/gfx.h"
 #endif
@@ -2110,7 +2111,7 @@ u8 CreateAdditionalMonSpriteForMoveAnim(u16 species, bool8 isBackpic, u8 id, s16
 #ifdef PLATFORM_SDL2
     Gfx_CreateTileSheet(GFX_ARENA_SCENE, MON_PIC_SIZE / TILE_SIZE_4BPP, 4u, gMonSpritesGfxPtr->buffer);
 #endif
-    CpuCopy16(gMonSpritesGfxPtr->buffer, (void *)(OBJ_VRAM0 + sheet * TILE_SIZE_4BPP), MON_PIC_SIZE);
+    CpuCopy16(gMonSpritesGfxPtr->buffer, Gfx_GetObjTilesPtr(sheet * TILE_SIZE_4BPP), MON_PIC_SIZE);
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->buffer);
 
     if (!isBackpic)

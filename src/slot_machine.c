@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "overworld.h"
 #include "field_effect.h"
@@ -1147,7 +1148,7 @@ static void SlotMachineSetup_InitBgsWindows(void)
     SetFrameViewToGbaSize(TRUE);
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
-    CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
     InitWindows(sWindowTemplates);

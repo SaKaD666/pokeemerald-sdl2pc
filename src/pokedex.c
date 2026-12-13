@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "battle.h"
 #include "battle_main.h"
@@ -1686,7 +1687,7 @@ void CB2_OpenPokedex(void)
     default:
         SetVBlankCallback(NULL);
         ResetOtherVideoRegisters(0);
-        DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+        Gfx_ClearLegacyVram();
         DmaClear32(3, OAM, OAM_SIZE);
         DmaClear16(3, PLTT, PLTT_SIZE);
         gMain.state = 1;
@@ -5093,12 +5094,10 @@ static void DrawFootprint(u8 windowId, u16 dexNum)
 // Ruby/Sapphire function.
 static void UNUSED RS_DrawFootprint(u16 offset, u16 tileNum)
 {
-    *(u16 *)(VRAM + offset * 0x800 + 0x232) = 0xF000 + tileNum + 0;
-    *(u16 *)(VRAM + offset * 0x800 + 0x234) = 0xF000 + tileNum + 1;
-    *(u16 *)(VRAM + offset * 0x800 + 0x272) = 0xF000 + tileNum + 2;
-    *(u16 *)(VRAM + offset * 0x800 + 0x274) = 0xF000 + tileNum + 3;
-    InvalidateBgTilemapVramRange((void *)(VRAM + offset * 0x800 + 0x232), 2 * sizeof(u16));
-    InvalidateBgTilemapVramRange((void *)(VRAM + offset * 0x800 + 0x272), 2 * sizeof(u16));
+    Gfx_SetBgTilemapEntry(offset, 0x119, 0xF000 + tileNum + 0);
+    Gfx_SetBgTilemapEntry(offset, 0x11A, 0xF000 + tileNum + 1);
+    Gfx_SetBgTilemapEntry(offset, 0x139, 0xF000 + tileNum + 2);
+    Gfx_SetBgTilemapEntry(offset, 0x13A, 0xF000 + tileNum + 3);
 }
 
 static u16 GetNextPosition(u8 direction, u16 position, u16 min, u16 max)

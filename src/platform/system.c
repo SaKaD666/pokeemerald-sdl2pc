@@ -7,7 +7,9 @@ u16 INTR_CHECK;
 void *INTR_VECTOR;
 unsigned char REG_BASE[0x400] __attribute__ ((aligned (4)));
 unsigned char PLTT[PLTT_SIZE] __attribute__ ((aligned (4)));
+#ifndef PLATFORM_SDL2
 unsigned char VRAM_[VRAM_SIZE] __attribute__ ((aligned (4)));
+#endif
 unsigned char OAM[OAM_SIZE] __attribute__ ((aligned (4)));
 unsigned char FLASH_BASE[PORTABLE_FLASH_SIZE] __attribute__ ((aligned (4)));
 struct SoundInfo *SOUND_INFO_PTR;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "sprite.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
@@ -388,8 +389,8 @@ EWRAM_DATA bool8 gAffineAnimsDisabled = FALSE;
 
 static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
 {
-    uintptr_t start = OBJ_VRAM0 + firstTile * TILE_SIZE_4BPP;
-    uintptr_t end = OBJ_VRAM0 + endTile * TILE_SIZE_4BPP;
+    uintptr_t start = (uintptr_t)Gfx_GetObjTilesPtr(firstTile * TILE_SIZE_4BPP);
+    uintptr_t end = (uintptr_t)Gfx_GetObjTilesPtr(endTile * TILE_SIZE_4BPP);
     u16 read, write = 0;
 
     if (firstTile >= endTile)
@@ -1747,7 +1748,7 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
         return NULL;
     if (tile >= TOTAL_OBJ_TILE_COUNT || count > TOTAL_OBJ_TILE_COUNT - tile)
         return NULL;
-    return (u8 *)OBJ_VRAM0 + tile * TILE_SIZE_4BPP;
+    return (u8 *)Gfx_GetObjTilesPtr(tile * TILE_SIZE_4BPP);
 }
 
 void SetSpriteSheetFrameTileNum(struct Sprite *sprite)
@@ -1892,7 +1893,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
         SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
         Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, sheet->data);
         if (allocated + tileCount <= TOTAL_OBJ_TILE_COUNT)
-            CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * allocated, sheet->size);
+            CpuCopy16(sheet->data, Gfx_GetObjTilesPtr(TILE_SIZE_4BPP * allocated), sheet->size);
         return (u16)allocated;
     }
 #else
@@ -1902,7 +1903,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 
     sSpriteTileRangeTags[rangeIndex] = sheet->tag;
     SET_SPRITE_TILE_RANGE(rangeIndex, tileStart, tileCount);
-    CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
+    CpuCopy16(sheet->data, Gfx_GetObjTilesPtr(TILE_SIZE_4BPP * tileStart), sheet->size);
     return tileStart;
 #endif
 }

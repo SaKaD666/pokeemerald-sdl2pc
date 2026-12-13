@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_bg.h"
@@ -682,13 +683,13 @@ void MoveBattlerSpriteToBG(u8 battler, bool8 toBG_2, bool8 setSpriteInvisible)
 
         if (IsContest() == TRUE)
         {
-            RequestDma3Fill(0, (void *)(BG_SCREEN_ADDR(16)), 0x2000, 1);
-            RequestDma3Fill(0xFF, (void *)(BG_SCREEN_ADDR(30)), 0x1000, 0);
+            RequestDma3Fill(0, Gfx_GetBgTilemapPtr(16), 0x2000, 1);
+            RequestDma3Fill(0xFF, Gfx_GetBgTilemapPtr(30), 0x1000, 0);
         }
         else
         {
-            RequestDma3Fill(0, (void *)(BG_SCREEN_ADDR(8)), 0x2000, 1);
-            RequestDma3Fill(0xFF, (void *)(BG_SCREEN_ADDR(28)), 0x1000, 0);
+            RequestDma3Fill(0, Gfx_GetBgTilemapPtr(8), 0x2000, 1);
+            RequestDma3Fill(0xFF, Gfx_GetBgTilemapPtr(28), 0x1000, 0);
         }
 
         GetBattleAnimBg1Data(&animBg);
@@ -727,8 +728,8 @@ void MoveBattlerSpriteToBG(u8 battler, bool8 toBG_2, bool8 setSpriteInvisible)
     }
     else
     {
-        RequestDma3Fill(0, (void *)(BG_SCREEN_ADDR(12)), 0x2000, 1);
-        RequestDma3Fill(0, (void *)(BG_SCREEN_ADDR(30)), 0x1000, 1);
+        RequestDma3Fill(0, Gfx_GetBgTilemapPtr(12), 0x2000, 1);
+        RequestDma3Fill(0, Gfx_GetBgTilemapPtr(30), 0x1000, 1);
         GetBattleAnimBgData(&animBg, 2);
         CpuFill16(0, animBg.bgTiles + 0x1000, 0x1000);
         CpuFill16(0, animBg.bgTilemap + 0x400, 0x800);
@@ -1206,15 +1207,15 @@ static void LoadMoveBg(u16 bgId)
                 memset(sBattleAnimTilemapBuf + tilemapSize, 0, BG_SCREEN_SIZE - tilemapSize);
             dmaSrc = sBattleAnimTilemapBuf;
         }
-        dmaDest = (void *)BG_SCREEN_ADDR(26);
+        dmaDest = Gfx_GetBgTilemapPtr(26);
         DmaCopy32(3, dmaSrc, dmaDest, 0x800);
-        LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_SCREEN_ADDR(4));
+        LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, Gfx_GetBgTilemapPtr(4));
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(GetBattleBgPaletteNum()), PLTT_SIZE_4BPP);
     }
     else
     {
         const u32 *tilemap = gBattleAnimBackgroundTable[bgId].tilemap;
-        void *destination = (void *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE);
+        void *destination = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE);
         u32 size = *tilemap >> 8;
 
         // Short maps leave the lower rows and the second horizontal block unwritten.
@@ -1223,7 +1224,7 @@ static void LoadMoveBg(u16 bgId)
         if (size <= BG_SCREEN_SIZE)
         {
             const u16 *src = (const u16 *)destination;
-            u16 *right = (u16 *)BG_SCREEN_ADDR(BATTLE_TERRAIN_MAP_BASE + 1);
+            u16 *right = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE + 1);
             u32 y, x;
 
             for (y = 0; y < 32; y++)
@@ -1232,7 +1233,7 @@ static void LoadMoveBg(u16 bgId)
                     right[y * 32 + x] = src[y * 32 + (31 - x)] ^ 0x400;
             }
         }
-        LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, (void *)BG_CHAR_ADDR(2));
+        Gfx_LoadBgTilesCompressed(2, gBattleAnimBackgroundTable[bgId].image);
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
     }
 }

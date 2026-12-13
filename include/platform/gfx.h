@@ -79,4 +79,20 @@ u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet);
 const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize);
 const void *Gfx_GetLayerBuffer(u32 *outByteSize);
 
+// Synchronous VRAM bridge helpers (centralized until Lot 6 cuts gFakeVram)
+void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src);
+void Gfx_LoadBgTilemapCompressed(u8 mapBase, const void *src);
+void Gfx_ClearBgTilemap(u8 mapBase);
+void Gfx_FillBgTilemap(u8 mapBase, u16 tile);
+void Gfx_SetBgTilemapEntry(u8 mapBase, u16 index, u16 tile);
+void Gfx_CopyBgTilemap(u8 srcMapBase, u8 dstMapBase);
+void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size);
+void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size);
+void Gfx_LoadObjTilesCompressed(u32 offset, const void *src);
+void *Gfx_GetObjTilesPtr(u32 offset);
+void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size);
+u16 *Gfx_GetBgTilemapPtr(u8 mapBase);
+u8 *Gfx_GetBgCharPtr(u8 charBase);
+void Gfx_ClearLegacyVram(void);
+
 #endif // GUARD_PLATFORM_GFX_H

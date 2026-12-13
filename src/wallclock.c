@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "bg.h"
 #include "clock.h"
 #include "decompress.h"
@@ -666,10 +667,10 @@ static void LoadWallClockGraphics(void)
     ChangeBgY(2, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
     ChangeBgX(3, -WALLCLOCK_VIEW_OFFSET_X << 8, BG_COORD_SET);
     ChangeBgY(3, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
-    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     DmaClear32(3, (void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
-    LZ77UnCompVram(gWallClock_Gfx, (void *)VRAM);
+    Gfx_LoadBgTilesCompressed(0, gWallClock_Gfx);
 
     if (gSpecialVar_0x8004 == MALE)
         LoadPalette(gWallClockMale_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
@@ -742,8 +743,8 @@ void CB2_StartWallClock(void)
     u8 taskId;
 
     LoadWallClockGraphics();
-    LZ77UnCompVram(gWallClockStart_Tilemap, (u16 *)BG_SCREEN_ADDR(6));
-    ExpandWallClockBgTilemap((u16 *)BG_SCREEN_ADDR(6));
+    Gfx_LoadBgTilemapCompressed(6, gWallClockStart_Tilemap);
+    ExpandWallClockBgTilemap(Gfx_GetBgTilemapPtr(6));
 
     taskId = CreateTask(Task_SetClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);
@@ -768,8 +769,8 @@ void CB2_ViewWallClock(void)
     u8 angle2;
 
     LoadWallClockGraphics();
-    LZ77UnCompVram(gWallClockView_Tilemap, (u16 *)BG_SCREEN_ADDR(6));
-    ExpandWallClockBgTilemap((u16 *)BG_SCREEN_ADDR(6));
+    Gfx_LoadBgTilemapCompressed(6, gWallClockView_Tilemap);
+    ExpandWallClockBgTilemap(Gfx_GetBgTilemapPtr(6));
 
     taskId = CreateTask(Task_ViewClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);

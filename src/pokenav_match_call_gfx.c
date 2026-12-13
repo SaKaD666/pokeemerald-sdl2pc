@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
@@ -1202,7 +1203,7 @@ static void AllocMatchCallSprites(void)
     tileStart = LoadSpriteSheet(&spriteSheet);
     if (tileStart == SPRITE_TILE_NONE)
         return;
-    gfx->trainerPicGfxPtr = (u8 *)OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP;
+    gfx->trainerPicGfxPtr = Gfx_GetObjTilesPtr(tileStart * TILE_SIZE_4BPP);
     paletteNum = AllocSpritePalette(PALTAG_TRAINER_PIC);
     if (paletteNum == 0xFF)
     {

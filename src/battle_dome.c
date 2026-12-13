@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "battle_dome.h"
 #include "battle.h"
@@ -3067,7 +3068,7 @@ static void Task_ShowTourneyInfoCard(u8 taskId)
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_VBLANK);
-        CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sInfoCardBgTemplates, ARRAY_COUNT(sInfoCardBgTemplates));
         InitWindows(sInfoCardWindowTemplates);
@@ -5352,7 +5353,7 @@ static void Task_ShowTourneyTree(u8 taskId)
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_HBLANK | INTR_FLAG_VBLANK);
-        CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sTourneyTreeBgTemplates, ARRAY_COUNT(sTourneyTreeBgTemplates));
         InitWindows(sTourneyTreeWindowTemplates);

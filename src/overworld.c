@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "global.h"
+#include "platform/gfx.h"
 #include "overworld.h"
 #include "qol_field_moves.h"
 #include "battle_pyramid.h"
@@ -2254,7 +2255,7 @@ static void ResetScreenForMapLoad(void)
     ScanlineEffect_Stop();
 
     DmaClear16(3, PLTT + 2, PLTT_SIZE - 2);
-    CpuFastFill16(0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     ResetOamRange(0, OAM_ENTRY_COUNT);
     LoadOam();
 }

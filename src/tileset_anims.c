@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "graphics.h"
 #include "palette.h"
 #include "util.h"
@@ -219,26 +220,26 @@ const u16 gTilesetAnims_Mauville_Flower2_Frame3[] = INCGFX_U16("data/tilesets/se
 const u16 gTilesetAnims_Mauville_Flower2_Frame4[] = INCGFX_U16("data/tilesets/secondary/mauville/anim/flower_2/4.png", ".4bpp");
 const u16 tileset_anims_space_1[16] = {};
 
-u16 *const gTilesetAnims_Mauville_Flower1_VDests[] = {
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 96)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 100)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 104)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 108)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 112)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 116)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 120)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 124))
+const u32 gTilesetAnims_Mauville_Flower1_VDests[] = {
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 96),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 100),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 104),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 108),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 112),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 116),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 120),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 124)
 };
 
-u16 *const gTilesetAnims_Mauville_Flower2_VDests[] = {
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 128)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 132)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 136)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 140)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 144)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 148)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 152)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 156))
+const u32 gTilesetAnims_Mauville_Flower2_VDests[] = {
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 128),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 132),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 136),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 140),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 144),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 148),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 152),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 156)
 };
 
 const u16 *const gTilesetAnims_Mauville_Flower1[] = {
@@ -294,15 +295,15 @@ const u16 gTilesetAnims_Rustboro_WindyWater_Frame5[] = INCGFX_U16("data/tilesets
 const u16 gTilesetAnims_Rustboro_WindyWater_Frame6[] = INCGFX_U16("data/tilesets/secondary/rustboro/anim/windy_water/6.png", ".4bpp");
 const u16 gTilesetAnims_Rustboro_WindyWater_Frame7[] = INCGFX_U16("data/tilesets/secondary/rustboro/anim/windy_water/7.png", ".4bpp");
 
-u16 *const gTilesetAnims_Rustboro_WindyWater_VDests[] = {
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 128)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 132)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 136)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 140)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 144)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 148)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 152)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 156))
+const u32 gTilesetAnims_Rustboro_WindyWater_VDests[] = {
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 128),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 132),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 136),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 140),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 144),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 148),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 152),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 156)
 };
 
 const u16 *const gTilesetAnims_Rustboro_WindyWater[] = {
@@ -352,15 +353,15 @@ const u16 gTilesetAnims_EverGrande_Flowers_Frame6[] = INCGFX_U16("data/tilesets/
 const u16 gTilesetAnims_EverGrande_Flowers_Frame7[] = INCGFX_U16("data/tilesets/secondary/ever_grande/anim/flowers/7.png", ".4bpp");
 const u16 tileset_anims_space_4[16] = {};
 
-u16 *const gTilesetAnims_EverGrande_VDests[] = {
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 224)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 228)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 232)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 236)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 240)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 244)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 248)),
-    (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 252))
+const u32 gTilesetAnims_EverGrande_VDests[] = {
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 224),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 228),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 232),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 236),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 240),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 244),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 248),
+    TILE_OFFSET_4BPP(NUM_TILES_IN_PRIMARY + 252)
 };
 
 const u16 *const gTilesetAnims_EverGrande_Flowers[] = {
@@ -1055,14 +1056,14 @@ static void QueueAnimTiles_Mauville_Flowers(u16 timer_div, u8 timer_mod)
     if (timer_div < min(ARRAY_COUNT(gTilesetAnims_Mauville_Flower1), ARRAY_COUNT(gTilesetAnims_Mauville_Flower2)))
     {
         timer_div %= min(ARRAY_COUNT(gTilesetAnims_Mauville_Flower1), ARRAY_COUNT(gTilesetAnims_Mauville_Flower2));
-        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower1[timer_div], gTilesetAnims_Mauville_Flower1_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
-        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower2[timer_div], gTilesetAnims_Mauville_Flower2_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
+        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower1[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_Mauville_Flower1_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
+        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower2[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_Mauville_Flower2_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
     }
     else
     {
         timer_div %= min(ARRAY_COUNT(gTilesetAnims_Mauville_Flower1_B), ARRAY_COUNT(gTilesetAnims_Mauville_Flower2_B));
-        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower1_B[timer_div], gTilesetAnims_Mauville_Flower1_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
-        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower2_B[timer_div], gTilesetAnims_Mauville_Flower2_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
+        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower1_B[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_Mauville_Flower1_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
+        AppendTilesetAnimToBuffer(gTilesetAnims_Mauville_Flower2_B[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_Mauville_Flower2_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
     }
 }
 
@@ -1071,7 +1072,7 @@ static void QueueAnimTiles_Rustboro_WindyWater(u16 timer_div, u8 timer_mod)
     timer_div -= timer_mod;
     timer_div %= ARRAY_COUNT(gTilesetAnims_Rustboro_WindyWater);
     if (gTilesetAnims_Rustboro_WindyWater[timer_div])
-        AppendTilesetAnimToBuffer(gTilesetAnims_Rustboro_WindyWater[timer_div], gTilesetAnims_Rustboro_WindyWater_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
+        AppendTilesetAnimToBuffer(gTilesetAnims_Rustboro_WindyWater[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_Rustboro_WindyWater_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
 }
 
 static void QueueAnimTiles_Rustboro_Fountain(u16 timer)
@@ -1091,7 +1092,7 @@ static void QueueAnimTiles_EverGrande_Flowers(u16 timer_div, u8 timer_mod)
     timer_div -= timer_mod;
     timer_div %= ARRAY_COUNT(gTilesetAnims_EverGrande_Flowers);
 
-    AppendTilesetAnimToBuffer(gTilesetAnims_EverGrande_Flowers[timer_div], gTilesetAnims_EverGrande_VDests[timer_mod], 4 * TILE_SIZE_4BPP);
+    AppendTilesetAnimToBuffer(gTilesetAnims_EverGrande_Flowers[timer_div], (u16 *)(Gfx_GetBgCharPtr(0) + gTilesetAnims_EverGrande_VDests[timer_mod]), 4 * TILE_SIZE_4BPP);
 }
 
 static void QueueAnimTiles_Cave_Lava(u16 timer)

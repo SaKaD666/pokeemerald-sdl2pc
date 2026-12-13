@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "bg.h"
 #include "decompress.h"
@@ -254,7 +255,7 @@ static void CB2_LoadCableCar(void)
         SetVBlankCallback(NULL);
         SetBgRegs(FALSE);
         ScanlineEffect_Stop();
-        DmaFillLarge16(3, 0, (void *)VRAM, VRAM_SIZE, 0x1000);
+        Gfx_ClearLegacyVram();
         DmaFill32Defvars(3, 0, (void *)OAM, OAM_SIZE);
         DmaFill16Defvars(3, 0, (void *)PLTT, PLTT_SIZE);
         sCableCar = AllocZeroed(sizeof(*sCableCar));
@@ -397,7 +398,7 @@ static void CB2_EndCableCar(void)
     FREE_AND_SET_NULL(sCableCar->treesTilemap);
     FREE_AND_SET_NULL(sCableCar->groundTilemap);
     FREE_AND_SET_NULL(sCableCar);
-    DmaFillLarge16(3, 0, (void *)VRAM, VRAM_SIZE, 0x1000);
+    Gfx_ClearLegacyVram();
     DmaFill32Defvars(3, 0, (void *)OAM, OAM_SIZE);
     DmaFill16Defvars(3, 0, (void *)PLTT, PLTT_SIZE);
     WarpIntoMap();

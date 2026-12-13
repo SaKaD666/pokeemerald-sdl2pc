@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
@@ -1256,7 +1257,7 @@ static bool32 InitSaveWindowAfterLinkBattle(u8 *state)
         SetVBlankCallback(NULL);
         ScanlineEffect_Stop();
         DmaClear16(3, PLTT, PLTT_SIZE);
-        DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+        Gfx_ClearLegacyVram();
         break;
     case 1:
         ResetSpriteData();

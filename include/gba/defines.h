@@ -37,8 +37,13 @@ extern unsigned char PLTT[PLTT_SIZE] __attribute__ ((aligned (4)));
 #define BG_PLTT       PLTT
 
 #define VRAM_SIZE 0x30000
+#ifdef PLATFORM_SDL2
+extern unsigned char *Gfx_GetLegacyVramPtr(void);
+#define VRAM (uintptr_t)Gfx_GetLegacyVramPtr()
+#else
 extern unsigned char VRAM_[VRAM_SIZE] __attribute__ ((aligned (4)));
 #define VRAM (uintptr_t)VRAM_
+#endif
 
 #define BG_VRAM           VRAM
 #define BG_VRAM_SIZE      0x10000

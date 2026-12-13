@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "bg.h"
 #include "window.h"
 #include "pokenav.h"
@@ -830,7 +831,7 @@ static void CreateConditionMonPic(u8 id)
         {
             menu->monPicSpriteId = spriteId;
             gSprites[menu->monPicSpriteId].callback = MonPicGfxSpriteCallback;
-            menu->monGfxPtr = (void *)VRAM + BG_VRAM_SIZE + (menu->monGfxTileStart * 32);
+            menu->monGfxPtr = Gfx_GetObjTilesPtr(menu->monGfxTileStart * 32);
             menu->monPalIndex = OBJ_PLTT_ID(menu->monPalIndex);
         }
     }

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "battle.h"
 #include "battle_factory_screen.h"
@@ -1145,7 +1146,7 @@ static void CB2_InitSelectScreen(void)
         TRY_FREE_AND_SET_NULL(sFactorySelectMons);
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
-        CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sSelect_BgTemplates, ARRAY_COUNT(sSelect_BgTemplates));
         InitWindows(sSelect_WindowTemplates);
@@ -3283,7 +3284,7 @@ static void CB2_InitSwapScreen(void)
     case 0:
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
-        CpuFill32(0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sSwap_BgTemplates, ARRAY_COUNT(sSwap_BgTemplates));
         InitWindows(sSwap_WindowTemplates);

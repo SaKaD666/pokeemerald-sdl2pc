@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "bg.h"
 #include "decompress.h"
@@ -3058,7 +3059,7 @@ static void SetBgTilemapBuffers(void)
 
 static void ClearBg0(void)
 {
-    RequestDma3Fill(0, (void *)BG_CHAR_ADDR(0), 0x20, 1);
+    RequestDma3Fill(0, Gfx_GetBgCharPtr(0), 0x20, 1);
     FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 64, 32);
     CopyBgTilemapBufferToVram(0);
 }
@@ -3171,7 +3172,7 @@ static void LoadChatWindowGfx(void)
 static void LoadChatUnkPalette(void)
 {
     LoadPalette(sUnusedPalette, BG_PLTT_ID(8), sizeof(sUnusedPalette));
-    RequestDma3Fill(0, (void *)BG_CHAR_ADDR(2) + TILE_SIZE_4BPP, TILE_SIZE_4BPP, 1);
+    RequestDma3Fill(0, Gfx_GetBgCharPtr(2) + TILE_SIZE_4BPP, TILE_SIZE_4BPP, 1);
 }
 
 static void LoadChatMessagesWindow(void)

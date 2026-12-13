@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_ai_script_commands.h"
@@ -1271,7 +1272,7 @@ void HideBattlerShadowSprite(u8 battler)
 // Color the background tiles surrounding the action selection and move windows
 void FillAroundBattleWindows(void)
 {
-    u16 *vramPtr = (u16 *)(VRAM + 0x240);
+    u16 *vramPtr = (u16 *)(Gfx_GetBgCharPtr(0) + 0x240);
     s32 i;
     s32 j;
 

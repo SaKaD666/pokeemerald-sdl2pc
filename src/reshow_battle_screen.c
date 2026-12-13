@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "reshow_battle_screen.h"
 #include "battle.h"
 #include "palette.h"
@@ -63,7 +64,7 @@ static void CB2_ReshowBattleScreenAfterMenu(void)
         gBattle_BG3_Y = 0;
         break;
     case 1:
-        CpuFastFill(0, (void *)(VRAM), VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         break;
     case 2:
         LoadBattleTextboxAndBackground();

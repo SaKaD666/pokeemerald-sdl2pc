@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
@@ -219,7 +220,7 @@ static void ShowContestPainting(void)
         break;
     case 1:
         ResetPaletteFade();
-        DmaClearLarge32(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+        Gfx_ClearLegacyVram();
         ResetSpriteData();
         gMain.state++;
         break;
@@ -427,7 +428,7 @@ static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 (*destPixels)
     }
 }
 
-#define VRAM_PICTURE_DATA(x, y) (((u16 *)(BG_SCREEN_ADDR(12)))[(y) * 32 + (x)])
+#define VRAM_PICTURE_DATA(x, y) (Gfx_GetBgTilemapPtr(12)[(y) * 32 + (x)])
 
 static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
 {
@@ -440,23 +441,23 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
         switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
         {
         case CONTEST_CATEGORY_COOL:
-            RLUnCompVram(sPictureFrameTiles_Cool, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTiles_Cool, Gfx_GetBgCharPtr(0));
             RLUnCompWram(sPictureFrameTilemap_Cool, gContestMonPixels);
             break;
         case CONTEST_CATEGORY_BEAUTY:
-            RLUnCompVram(sPictureFrameTiles_Beauty, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTiles_Beauty, Gfx_GetBgCharPtr(0));
             RLUnCompWram(sPictureFrameTilemap_Beauty, gContestMonPixels);
             break;
         case CONTEST_CATEGORY_CUTE:
-            RLUnCompVram(sPictureFrameTiles_Cute, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTiles_Cute, Gfx_GetBgCharPtr(0));
             RLUnCompWram(sPictureFrameTilemap_Cute, gContestMonPixels);
             break;
         case CONTEST_CATEGORY_SMART:
-            RLUnCompVram(sPictureFrameTiles_Smart, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTiles_Smart, Gfx_GetBgCharPtr(0));
             RLUnCompWram(sPictureFrameTilemap_Smart, gContestMonPixels);
             break;
         case CONTEST_CATEGORY_TOUGH:
-            RLUnCompVram(sPictureFrameTiles_Tough, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTiles_Tough, Gfx_GetBgCharPtr(0));
             RLUnCompWram(sPictureFrameTilemap_Tough, gContestMonPixels);
             break;
         }
@@ -483,8 +484,8 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
     else if (contestWinnerId < MUSEUM_CONTEST_WINNERS_START)
     {
         // Load Contest Hall lobby frame
-        RLUnCompVram(sPictureFrameTiles_HallLobby, (void *)VRAM);
-        RLUnCompVram(sPictureFrameTilemap_HallLobby, (void *)(BG_SCREEN_ADDR(12)));
+        RLUnCompVram(sPictureFrameTiles_HallLobby, Gfx_GetBgCharPtr(0));
+        RLUnCompVram(sPictureFrameTilemap_HallLobby, Gfx_GetBgTilemapPtr(12));
     }
     else
     {
@@ -492,24 +493,24 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
         switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
         {
         case CONTEST_CATEGORY_COOL:
-            RLUnCompVram(sPictureFrameTiles_Cool, (void *)VRAM);
-            RLUnCompVram(sPictureFrameTilemap_Cool, (void *)(BG_SCREEN_ADDR(12)));
+            RLUnCompVram(sPictureFrameTiles_Cool, Gfx_GetBgCharPtr(0));
+            RLUnCompVram(sPictureFrameTilemap_Cool, Gfx_GetBgTilemapPtr(12));
             break;
         case CONTEST_CATEGORY_BEAUTY:
-            RLUnCompVram(sPictureFrameTiles_Beauty, (void *)VRAM);
-            RLUnCompVram(sPictureFrameTilemap_Beauty, (void *)(BG_SCREEN_ADDR(12)));
+            RLUnCompVram(sPictureFrameTiles_Beauty, Gfx_GetBgCharPtr(0));
+            RLUnCompVram(sPictureFrameTilemap_Beauty, Gfx_GetBgTilemapPtr(12));
             break;
         case CONTEST_CATEGORY_CUTE:
-            RLUnCompVram(sPictureFrameTiles_Cute, (void *)VRAM);
-            RLUnCompVram(sPictureFrameTilemap_Cute, (void *)(BG_SCREEN_ADDR(12)));
+            RLUnCompVram(sPictureFrameTiles_Cute, Gfx_GetBgCharPtr(0));
+            RLUnCompVram(sPictureFrameTilemap_Cute, Gfx_GetBgTilemapPtr(12));
             break;
         case CONTEST_CATEGORY_SMART:
-            RLUnCompVram(sPictureFrameTiles_Smart, (void *)VRAM);
-            RLUnCompVram(sPictureFrameTilemap_Smart, (void *)(BG_SCREEN_ADDR(12)));
+            RLUnCompVram(sPictureFrameTiles_Smart, Gfx_GetBgCharPtr(0));
+            RLUnCompVram(sPictureFrameTilemap_Smart, Gfx_GetBgTilemapPtr(12));
             break;
         case CONTEST_CATEGORY_TOUGH:
-            RLUnCompVram(sPictureFrameTiles_Tough, (void *)VRAM);
-            RLUnCompVram(sPictureFrameTilemap_Tough, (void *)(BG_SCREEN_ADDR(12)));
+            RLUnCompVram(sPictureFrameTiles_Tough, Gfx_GetBgCharPtr(0));
+            RLUnCompVram(sPictureFrameTilemap_Tough, Gfx_GetBgTilemapPtr(12));
             break;
         }
     }
@@ -598,7 +599,7 @@ static void DoContestPaintingImageProcessing(u8 imageEffect)
 
     gImageProcessingContext.var_16 = 2;
     gImageProcessingContext.effect = imageEffect;
-    gImageProcessingContext.dest = (void *)OBJ_VRAM0;
+    gImageProcessingContext.dest = Gfx_GetObjTilesPtr(0);
 
     ApplyImageProcessingEffects(&gImageProcessingContext);
     ApplyImageProcessingQuantization(&gImageProcessingContext);

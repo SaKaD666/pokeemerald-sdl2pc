@@ -31,6 +31,7 @@
 #endif
 
 #include "global.h"
+#include "platform/gfx.h"
 #include "dma3.h"
 #include "platform.h"
 #include "rtc.h"
@@ -245,7 +246,7 @@ void DebugDumpSnapshot(void)
     }
 
     snprintf(path, sizeof(path), "debug_dump/%03u_vram.bin", sDumpIndex);
-    DebugWriteBinaryFile(path, (const void *)VRAM, VRAM_SIZE);
+    DebugWriteBinaryFile(path, (const void *)Gfx_GetBgCharPtr(0), VRAM_SIZE);
     snprintf(path, sizeof(path), "debug_dump/%03u_pltt.bin", sDumpIndex);
     DebugWriteBinaryFile(path, (const void *)PLTT, PLTT_SIZE);
     snprintf(path, sizeof(path), "debug_dump/%03u_oam.bin", sDumpIndex);
@@ -445,7 +446,7 @@ int main(int argc, char **argv)
 
             if (setjmp(sSoftResetJmp) != 0)
             {
-                memset((void *)VRAM, 0, VRAM_SIZE);
+                Gfx_ClearLegacyVram();
                 memset((void *)PLTT, 0, PLTT_SIZE);
                 memset((void *)OAM, 0, OAM_SIZE);
                 SetFrameViewGbaZoom(FALSE);

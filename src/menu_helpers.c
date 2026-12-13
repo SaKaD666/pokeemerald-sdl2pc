@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "task.h"
 #include "window.h"
 #include "menu.h"
@@ -98,7 +99,7 @@ void ResetVramOamAndBgCntRegs(void)
     SetGpuReg(REG_OFFSET_BG2CNT, 0);
     SetGpuReg(REG_OFFSET_BG1CNT, 0);
     SetGpuReg(REG_OFFSET_BG0CNT, 0);
-    CpuFill16(0, (void *) VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     CpuFill32(0, (void *) OAM, OAM_SIZE);
     CpuFill16(0, (void *) PLTT, PLTT_SIZE);
 }

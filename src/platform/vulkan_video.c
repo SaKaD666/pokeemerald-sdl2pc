@@ -1773,7 +1773,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         sPlttDirty[frameIdx] = true;
         sOamDirty[frameIdx]  = true;
 
-        const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)VRAM_;
+        const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)Gfx_GetBgCharPtr(0);
         const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
         const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
         if (sVramDirty[frameIdx])
@@ -3207,9 +3207,9 @@ void DrawFrame(uint16_t *pixels)
             uint32_t off = page * 0x1000u;
             if (off >= 0x18000u && off < 0x20000u)
                 continue;
-            if (!gGpuSnapshotValid || memcmp(gGpuSnapshotVram + off, (const uint8_t *)VRAM_ + off, 0x1000u) != 0)
+            if (!gGpuSnapshotValid || memcmp(gGpuSnapshotVram + off, (const uint8_t *)Gfx_GetBgCharPtr(0) + off, 0x1000u) != 0)
             {
-                memcpy(gGpuSnapshotVram + off, (const uint8_t *)VRAM_ + off, 0x1000u);
+                memcpy(gGpuSnapshotVram + off, (const uint8_t *)Gfx_GetBgCharPtr(0) + off, 0x1000u);
                 gGpuVramDirtyMask[0] |= (1ULL << page);
                 gGpuVramDirtyMask[1] |= (1ULL << page);
             }

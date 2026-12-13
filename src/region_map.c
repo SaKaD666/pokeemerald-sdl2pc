@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "main.h"
 #include "text.h"
 #include "menu.h"
@@ -557,7 +558,7 @@ bool8 LoadRegionMapGfx(void)
         if (sRegionMap->bgManaged)
             DecompressAndCopyTileDataToVram(sRegionMap->bgNum, sRegionMapBg_GfxLZ, 0, 0, 0);
         else
-            LZ77UnCompVram(sRegionMapBg_GfxLZ, (u16 *)BG_CHAR_ADDR(2));
+            Gfx_LoadBgTilesCompressed(2, sRegionMapBg_GfxLZ);
         break;
     case 1:
         if (sRegionMap->bgManaged)
@@ -567,7 +568,7 @@ bool8 LoadRegionMapGfx(void)
         }
         else
         {
-            LZ77UnCompVram(sRegionMapBg_TilemapLZ, (u16 *)BG_SCREEN_ADDR(28));
+            Gfx_LoadBgTilemapCompressed(28, sRegionMapBg_TilemapLZ);
         }
         break;
     case 2:
@@ -1730,12 +1731,12 @@ void CB2_OpenFlyMap(void)
         gMain.state++;
         break;
     case 5:
-        LZ77UnCompVram(sRegionMapFrameGfxLZ, (u16 *)BG_CHAR_ADDR(1));
+        Gfx_LoadBgTilesCompressed(1, sRegionMapFrameGfxLZ);
         gMain.state++;
         break;
     case 6:
     {
-        u16 *tilemap = (u16 *)BG_SCREEN_ADDR(26);
+        u16 *tilemap = Gfx_GetBgTilemapPtr(26);
         u16 r, c;
 
         CpuFill16(0x1000, tilemap, 0x1000);

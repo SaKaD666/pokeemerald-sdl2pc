@@ -1,5 +1,6 @@
 #include "global.h"
 #include "platform/framedraw.h"
+#include "platform/gfx.h"
 #include "battle.h"
 #include "title_screen.h"
 #include "sprite.h"
@@ -591,7 +592,7 @@ void CB2_InitTitleScreen(void)
         SetGpuReg(REG_OFFSET_BG1VOFS, 0);
         SetGpuReg(REG_OFFSET_BG0HOFS, -GBA_VIEW_X);
         SetGpuReg(REG_OFFSET_BG0VOFS, -(DISPLAY_HEIGHT - GBA_DISPLAY_HEIGHT));
-        DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+        Gfx_ClearLegacyVram();
         DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
         DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();
@@ -599,15 +600,17 @@ void CB2_InitTitleScreen(void)
         break;
     case 1:
         // bg2
-        LZ77UnCompVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
-        LZ77UnCompVram(gTitleScreenPokemonLogoTilemap, (void *)(BG_SCREEN_ADDR(9)));
+        Gfx_LoadBgTilesCompressed(0, gTitleScreenPokemonLogoGfx);
+        Gfx_LoadBgTilemapCompressed(9, gTitleScreenPokemonLogoTilemap);
         LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
         // bg3
-        LZ77UnCompVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
-        LZ77UnCompVram(sTitleScreenRayquazaTilemap, (void *)(BG_SCREEN_ADDR(28)));
+        Gfx_LoadBgTilesCompressed(2, sTitleScreenRayquazaGfx);
         {
-            u16 *leftMap = (u16 *)BG_SCREEN_ADDR(28);
-            u16 *rightMap = (u16 *)BG_SCREEN_ADDR(29);
+            u16 rayquazaTilemap[0x800];
+            u16 *leftMap = rayquazaTilemap;
+            u16 *rightMap = rayquazaTilemap + 0x400;
+
+            LZ77UnCompWram(sTitleScreenRayquazaTilemap, rayquazaTilemap);
             for (int r = 0; r < 20; r++)
             {
                 u16 fillTile = leftMap[r * 32 + 29];
@@ -625,10 +628,11 @@ void CB2_InitTitleScreen(void)
                     rightMap[r * 32 + c] = fillTile;
                 }
             }
+            Gfx_WriteBgTilemap(28, rayquazaTilemap, BG_SCREEN_SIZE * 2);
         }
         // bg1
-        LZ77UnCompVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
-        LZ77UnCompVram(gTitleScreenCloudsTilemap, (void *)(BG_SCREEN_ADDR(27)));
+        Gfx_LoadBgTilesCompressed(3, sTitleScreenCloudsGfx);
+        Gfx_LoadBgTilemapCompressed(27, gTitleScreenCloudsTilemap);
         ScanlineEffect_Stop();
         ResetTasks();
         ResetSpriteData();

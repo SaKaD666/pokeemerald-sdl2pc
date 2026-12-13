@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "platform/framedraw.h"
 #include "malloc.h"
 #include "battle.h"
@@ -452,7 +453,7 @@ static void LoadContestResultsBgGfx(void)
     s8 numStars, round2Points;
     u16 tile1, tile2;
 
-    LZDecompressVram(gContestResults_Gfx, (void *)BG_CHAR_ADDR(0));
+    Gfx_LoadBgTilesCompressed(0, gContestResults_Gfx);
     CopyToBgTilemapBuffer(3, gContestResults_Bg_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(2, gContestResults_Interface_Tilemap, 0, 0);
     CopyToBgTilemapBuffer(0, gContestResults_WinnerBanner_Tilemap, 0, 0);
@@ -1123,14 +1124,14 @@ static void LoadContestMonIcon(u16 species, u8 monIndex, u8 srcOffset, u8 useDma
     iconPtr += srcOffset * 0x200 + 0x80;
     if (useDmaNow)
     {
-        RequestDma3Copy(iconPtr, (void *)BG_CHAR_ADDR(1) + monIndex * 0x200, 0x180, 1);
+        RequestDma3Copy(iconPtr, Gfx_GetBgCharPtr(1) + monIndex * 0x200, 0x180, 1);
         var0 = ((monIndex + 10) << 12);
         var1 = (monIndex * 0x10 + 0x200);
         WriteSequenceToBgTilemapBuffer(1, var1 | var0, 3, monIndex * 3 + 4, 4, 3, 17, 1);
     }
     else
     {
-        RequestDma3Copy(iconPtr, (void *)BG_CHAR_ADDR(1) + monIndex * 0x200, 0x180, 1);
+        RequestDma3Copy(iconPtr, Gfx_GetBgCharPtr(1) + monIndex * 0x200, 0x180, 1);
     }
 }
 
@@ -1164,7 +1165,7 @@ static void TryCreateWirelessSprites(void)
         CreateWirelessStatusIndicatorSprite(8, 8);
         gSprites[gWirelessStatusIndicatorSpriteId].subpriority = 1;
         sheet = LoadSpriteSheet(&sSpriteSheet_WirelessIndicatorWindow);
-        RequestDma3Fill(0xFFFFFFFF, (void *)(OBJ_VRAM0 + sheet * TILE_SIZE_4BPP), 0x80, 1);
+        RequestDma3Fill(0xFFFFFFFF, Gfx_GetObjTilesPtr(sheet * TILE_SIZE_4BPP), 0x80, 1);
         spriteId = CreateSprite(&sSpriteTemplate_WirelessIndicatorWindow, 8, 8, 0);
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
     }

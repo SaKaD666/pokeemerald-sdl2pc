@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "decompress.h"
@@ -1316,7 +1317,7 @@ void LoadBallGfx(u8 ballId)
         break;
     default:
         var = GetSpriteTileStartByTag(gBallSpriteSheets[ballId].tag);
-        LZDecompressVram(gOpenPokeballGfx, (void *)(OBJ_VRAM0 + 0x100 + var * 32));
+        Gfx_LoadObjTilesCompressed(0x100 + var * 32, gOpenPokeballGfx);
         break;
     }
 }

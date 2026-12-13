@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 
 static u8 sCreditsMonBgBuf[0x2000];
 #include "palette.h"
@@ -557,8 +558,8 @@ static void Task_LoadShowMons(u8 taskId)
         ResetAllPicSprites();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
-        LZ77UnCompVram(gBirchBagGrass_Gfx, (void *)VRAM);
-        LZ77UnCompVram(gBirchGrassTilemap, (void *)(BG_SCREEN_ADDR(7)));
+        Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
+        Gfx_LoadBgTilemapCompressed(7, gBirchGrassTilemap);
         LoadPalette(gBirchBagGrass_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(2 * 16 - 1));
 
         for (i = 0; i < MON_PIC_SIZE; i++)
@@ -724,7 +725,7 @@ static void ResetGpuAndVram(void)
     SetGpuReg(REG_OFFSET_BLDALPHA, 0);
     SetGpuReg(REG_OFFSET_BLDY, 0);
 
-    DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+    Gfx_ClearLegacyVram();
     DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
     DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
 }
@@ -1300,16 +1301,13 @@ static void ResetCreditsTasks(u8 taskId)
 static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOffset)
 {
     u16 baseTile;
-    u16 i;
 
-    LZ77UnCompVram(sCreditsCopyrightEnd_Gfx, (void *)(VRAM + tileOffsetLoad));
+    Gfx_LoadBgTilesCompressed(tileOffsetLoad / 0x4000, sCreditsCopyrightEnd_Gfx);
     LoadPalette(gIntroCopyright_Pal, palOffset, sizeof(gIntroCopyright_Pal));
 
     baseTile = (palOffset / 16) << 12;
 
-    for (i = 0; i < 32 * 32; i++)
-        ((u16 *) (VRAM + tileOffsetWrite))[i] = baseTile + 1;
-    InvalidateBgTilemapVramRange((void *)(VRAM + tileOffsetWrite), BG_SCREEN_SIZE);
+    Gfx_FillBgTilemap(tileOffsetWrite / 0x800, baseTile + 1);
 }
 
 static u16 GetLetterMapTile(u8 baseTiles)
@@ -1331,25 +1329,20 @@ static void DrawLetterMapTiles(const u8 baseTiles[], u8 baseX, u8 baseY, u16 off
 {
     u8 y, x;
     const u16 tileOffset = (palette / 16) << 12;
+    const u8 mapBase = offset / 0x800;
 
     for (y = 0; y < 5; y++)
     {
-        u16 *row = (u16 *)(VRAM + offset + (baseY + y) * 64);
-
         for (x = 0; x < 3; x++)
-            row[baseX + x] = tileOffset + GetLetterMapTile(baseTiles[y * 3 + x]);
-        InvalidateBgTilemapVramRange(&row[baseX], 3 * sizeof(*row));
+            Gfx_SetBgTilemapEntry(mapBase, (baseY + y) * 32 + baseX + x, tileOffset + GetLetterMapTile(baseTiles[y * 3 + x]));
     }
 }
 
 static void DrawTheEnd(u16 offset, u16 palette)
 {
-    u16 pos;
     u16 baseTile = (palette / 16) << 12;
 
-    for (pos = 0; pos < 32 * 32; pos++)
-        ((u16 *) (VRAM + offset))[pos] = baseTile + 1;
-    InvalidateBgTilemapVramRange((void *)(VRAM + offset), BG_SCREEN_SIZE);
+    Gfx_FillBgTilemap(offset / 0x800, baseTile + 1);
 
     DrawLetterMapTiles(sTheEnd_LetterMap_T, 3, 7, offset, palette);
     DrawLetterMapTiles(sTheEnd_LetterMap_H, 7, 7, offset, palette);
