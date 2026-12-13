@@ -2,8 +2,12 @@
 #include "data.h"
 #include "pokemon_icon.h"
 #include "constants/items.h"
+#include "constants/event_objects.h"
+#include "event_object_movement.h"
 #include <stddef.h>
 #include <stdint.h>
+
+void *malloc(size_t size);
 
 extern const u32 *gItemIconTable[ITEMS_COUNT + 1][2];
 
@@ -86,6 +90,57 @@ static void PatchItemIconTable(const u32 *dst[][2], u32 romTableOffset, u32 coun
     }
 }
 
+static struct ObjectEventGraphicsInfo sOverworldInfos[NUM_OBJ_EVENT_GFX];
+
+static void PatchObjectEventGraphics(u32 romPtrTableOffset, u32 count)
+{
+    extern const struct ObjectEventGraphicsInfo *gObjectEventGraphicsInfoPointers[];
+    if (romPtrTableOffset == 0)
+        return;
+
+    for (u32 i = 0; i < count; i++)
+    {
+        const struct ObjectEventGraphicsInfo *info = gObjectEventGraphicsInfoPointers[i];
+        if (!info || !info->images)
+            continue;
+
+        u32 infoGbaPtr = RomReadU32(romPtrTableOffset + i * 4);
+        if (infoGbaPtr < 0x08000000)
+            continue;
+        u32 infoOff = infoGbaPtr - 0x08000000;
+        u32 imagesGbaPtr = RomReadU32(infoOff + 28);
+        if (imagesGbaPtr < 0x08000000)
+            continue;
+        u32 imagesOff = imagesGbaPtr - 0x08000000;
+
+        /* Count valid frames by matching size with existing C table */
+        u32 frameCount = 0;
+        while (frameCount < 32)
+        {
+            u32 fDataPtr = RomReadU32(imagesOff + frameCount * 8);
+            u32 fSizeWord = RomReadU32(imagesOff + frameCount * 8 + 4);
+            u16 fSize = (u16)(fSizeWord & 0xFFFF);
+            if (fDataPtr < 0x08000000 || fSize == 0 || fSize != info->images[frameCount].size)
+                break;
+            frameCount++;
+        }
+        if (frameCount == 0)
+            continue;
+
+        struct SpriteFrameImage *newImages = (struct SpriteFrameImage *)malloc(frameCount * sizeof(struct SpriteFrameImage));
+        if (!newImages)
+            continue;
+        for (u32 j = 0; j < frameCount; j++)
+        {
+            newImages[j].data = (const u8 *)RomPtr(RomReadU32(imagesOff + j * 8));
+            newImages[j].size = info->images[j].size;
+        }
+        sOverworldInfos[i] = *info;
+        sOverworldInfos[i].images = newImages;
+        gObjectEventGraphicsInfoPointers[i] = &sOverworldInfos[i];
+    }
+}
+
 void RomGraphics_Init(void)
 {
     sRomData = Platform_GetRomData(&sRomSize);
@@ -111,4 +166,5 @@ void RomGraphics_Init(void)
     PatchCompressedSheetTable(gTrainerBackPicTable, 0x305D4C, TRAINER_BACK_COUNT);
     PatchCompressedPaletteTable(gTrainerBackPicPaletteTable, 0x305D8C, TRAINER_BACK_COUNT);
     PatchItemIconTable(gItemIconTable, 0x525D54, ITEM_ICON_COUNT);
+    PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
 }
