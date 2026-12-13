@@ -1118,6 +1118,7 @@ static void UNUSED TestBattleTransition(u8 transitionId)
 
 void BattleTransition_StartOnField(u8 transitionId)
 {
+    Bg_SetModernEnabled(FALSE); // TODO 17.5 Lot 5: retirer
     gMain.callback2 = CB2_OverworldBasic;
     LaunchBattleTransitionTask(transitionId);
 }

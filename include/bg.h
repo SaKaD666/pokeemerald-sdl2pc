@@ -123,6 +123,10 @@ bool32 IsTileMapOutsideWram(u8 bg);
 void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size);
 u32 GetBgExtTilesAtlasOffset(void);
 void Bg_SetModernEnabled(bool8 enabled);
+void Bg_ResetDynamicResources(void);
+u8 *Bg_GetCharSheetPtr(u8 charBase, u32 minBytes);
+void Bg_WriteCharSheet(u8 charBase, u32 byteOffset, const void *src, u32 size);
+u8 *Bg_GetLayerTilemapPtr(u8 bg, u32 minBytes);
 #endif
 
 #endif // GUARD_BG_H

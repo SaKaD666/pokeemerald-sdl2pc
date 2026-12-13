@@ -1,5 +1,6 @@
 #include "global.h"
 #include "platform/gfx.h"
+#include "bg.h"
 #include "event_data.h"
 #include "field_door.h"
 #include "field_camera.h"
@@ -290,9 +291,9 @@ static const struct DoorGraphics sDoorAnimGraphicsTable[] =
 static void CopyDoorTilesToVram(const struct DoorGraphics *gfx, const struct DoorAnimFrame *frame)
 {
     if (gfx->size == 2)
-        Gfx_LoadBgTilesOffset(0, TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE2), gfx->tiles + frame->offset, 16 * TILE_SIZE_4BPP);
+        Bg_WriteCharSheet(0, TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE2), gfx->tiles + frame->offset, 16 * TILE_SIZE_4BPP);
     else
-        Gfx_LoadBgTilesOffset(0, TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE1), gfx->tiles + frame->offset, 8 * TILE_SIZE_4BPP);
+        Bg_WriteCharSheet(0, TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE1), gfx->tiles + frame->offset, 8 * TILE_SIZE_4BPP);
 }
 
 static void BuildDoorTiles(u16 *tiles, u16 tileNum, const u8 *paletteNums)

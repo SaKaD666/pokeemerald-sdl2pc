@@ -2793,23 +2793,29 @@ static void FieldMoveShowMonOutdoorsEffect_Init(struct Task *task)
 
 static void ClearFieldMoveBg0Tilemap(u16 offset)
 {
-    u8 mapBase = offset / 0x800;
-    Gfx_ClearBgTilemap(mapBase);
-    if (IsWideFieldUi())
-        Gfx_ClearBgTilemap(mapBase + 1);
+    u32 mapBytes = IsWideFieldUi() ? 0x1000u : 0x800u;
+    u8 *map = Bg_GetLayerTilemapPtr(0, mapBytes);
+    (void)offset;
+    if (map != NULL)
+        memset(map, 0, mapBytes);
 }
 
 static void MirrorFieldMoveBg0Tilemap(u16 offset)
 {
+    (void)offset;
     if (IsWideFieldUi())
-        Gfx_CopyBgTilemap(offset / 0x800, offset / 0x800 + 1);
+    {
+        u8 *map = Bg_GetLayerTilemapPtr(0, 0x1000u);
+        if (map != NULL)
+            memcpy(map + 0x800u, map, 0x800u);
+    }
 }
 
 static void FieldMoveShowMonOutdoorsEffect_LoadGfx(struct Task *task)
 {
-    u16 offset = ((REG_BG0CNT >> 2) << 14);
+    u8 charBase = (REG_BG0CNT >> 2) & 3;
     u16 delta = ((REG_BG0CNT >> 8) << 11);
-    Gfx_LoadBgTilesOffset(offset / 0x4000, 0, sFieldMoveStreaksOutdoors_Gfx, 0x200);
+    Bg_WriteCharSheet(charBase, 0, sFieldMoveStreaksOutdoors_Gfx, 0x200);
     ClearFieldMoveBg0Tilemap(delta);
     LoadPalette(sFieldMoveStreaksOutdoors_Pal, BG_PLTT_ID(15), sizeof(sFieldMoveStreaksOutdoors_Pal));
     LoadFieldMoveOutdoorStreaksTilemap(delta);
@@ -2918,10 +2924,14 @@ static void VBlankCB_FieldMoveShowMonOutdoors(void)
 static void LoadFieldMoveOutdoorStreaksTilemap(u16 offs)
 {
     u16 i;
-    u8 mapBase = offs / 0x800;
+    u16 *map = (u16 *)Bg_GetLayerTilemapPtr(0, 0x800u);
     u16 baseIndex = ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap) / 2;
-    for (i = 0; i < ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap); i++)
-        Gfx_SetBgTilemapEntry(mapBase, baseIndex + i, sFieldMoveStreaksOutdoors_Tilemap[i] | 0xF000);
+    (void)offs;
+    if (map != NULL)
+    {
+        for (i = 0; i < ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap); i++)
+            map[baseIndex + i] = sFieldMoveStreaksOutdoors_Tilemap[i] | 0xF000;
+    }
 }
 
 #undef tState
@@ -2970,12 +2980,10 @@ static void FieldMoveShowMonIndoorsEffect_Init(struct Task *task)
 
 static void FieldMoveShowMonIndoorsEffect_LoadGfx(struct Task *task)
 {
-    u16 offset;
-    u16 delta;
-    offset = ((REG_BG0CNT >> 2) << 14);
-    delta = ((REG_BG0CNT >> 8) << 11);
+    u8 charBase = (REG_BG0CNT >> 2) & 3;
+    u16 delta = ((REG_BG0CNT >> 8) << 11);
     task->data[12] = delta;
-    Gfx_LoadBgTilesOffset(offset / 0x4000, 0, sFieldMoveStreaksIndoors_Gfx, 0x80);
+    Bg_WriteCharSheet(charBase, 0, sFieldMoveStreaksIndoors_Gfx, 0x80);
     ClearFieldMoveBg0Tilemap(delta);
     LoadPalette(sFieldMoveStreaksIndoors_Pal, BG_PLTT_ID(15), sizeof(sFieldMoveStreaksIndoors_Pal));
     task->tState++;
@@ -3062,13 +3070,16 @@ static bool8 SlideIndoorBannerOnscreen(struct Task *task)
     dstOffs = (task->tBgOffsetIdx >> 3) & 0x1f;
     if (dstOffs >= task->tBgOffset)
     {
-        u8 mapBase = (u16)task->data[12] / 0x800;
+        u16 *map = (u16 *)Bg_GetLayerTilemapPtr(0, 0x800u);
         dstOffs = (32 - dstOffs) & 0x1f;
         srcOffs = (32 - task->tBgOffset) & 0x1f;
-        for (i = 0; i < 10; i++)
+        if (map != NULL)
         {
-            Gfx_SetBgTilemapEntry(mapBase, 0xA0 + dstOffs + i * 32, sFieldMoveStreaksIndoors_Tilemap[srcOffs + i * 32] | 0xf000);
-            Gfx_SetBgTilemapEntry(mapBase, 0xA0 + ((dstOffs + 1) & 0x1f) + i * 32, sFieldMoveStreaksIndoors_Tilemap[((srcOffs + 1) & 0x1f) + i * 32] | 0xf000);
+            for (i = 0; i < 10; i++)
+            {
+                map[0xA0 + dstOffs + i * 32] = sFieldMoveStreaksIndoors_Tilemap[srcOffs + i * 32] | 0xf000;
+                map[0xA0 + ((dstOffs + 1) & 0x1f) + i * 32] = sFieldMoveStreaksIndoors_Tilemap[((srcOffs + 1) & 0x1f) + i * 32] | 0xf000;
+            }
         }
         MirrorFieldMoveBg0Tilemap((u16)task->data[12]);
         task->tBgOffset += 2;
@@ -3087,12 +3098,15 @@ static bool8 SlideIndoorBannerOffscreen(struct Task *task)
     dstOffs = task->tBgOffsetIdx >> 3;
     if (dstOffs >= task->tBgOffset)
     {
-        u8 mapBase = (u16)task->data[12] / 0x800;
+        u16 *map = (u16 *)Bg_GetLayerTilemapPtr(0, 0x800u);
         dstOffs = (task->tBgHoriz >> 3) & 0x1f;
-        for (i = 0; i < 10; i++)
+        if (map != NULL)
         {
-            Gfx_SetBgTilemapEntry(mapBase, 0xA0 + dstOffs + i * 32, 0xf000);
-            Gfx_SetBgTilemapEntry(mapBase, 0xA0 + ((dstOffs + 1) & 0x1f) + i * 32, 0xf000);
+            for (i = 0; i < 10; i++)
+            {
+                map[0xA0 + dstOffs + i * 32] = 0xf000;
+                map[0xA0 + ((dstOffs + 1) & 0x1f) + i * 32] = 0xf000;
+            }
         }
         MirrorFieldMoveBg0Tilemap((u16)task->data[12]);
         task->tBgOffset += 2;
@@ -3289,12 +3303,13 @@ static struct
 
 static u16 *GetSpotlightTilemap(void)
 {
-    return Gfx_GetBgTilemapPtr(GetBgAttribute(0, BG_ATTR_MAPBASEINDEX));
+    return (u16 *)Bg_GetLayerTilemapPtr(0, 0x800u);
 }
 
 static u8 *GetSpotlightTiles(void)
 {
-    return Gfx_GetBgCharPtr(GetBgAttribute(0, BG_ATTR_CHARBASEINDEX)) + TILE_SIZE_4BPP;
+    u8 *ptr = Bg_GetCharSheetPtr(GetBgAttribute(0, BG_ATTR_CHARBASEINDEX), TILE_SIZE_4BPP + sizeof(sSpotlight_Gfx));
+    return (ptr != NULL) ? (ptr + TILE_SIZE_4BPP) : NULL;
 }
 
 void DrawRayquazaSpotlightRows(u8 firstRow, u8 endRow)

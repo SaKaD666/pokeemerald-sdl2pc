@@ -769,5 +769,16 @@ void Gfx_ResetLayers(void)
 void Gfx_ClearLegacyVram(void)
 {
     DmaFill16(3, 0, (void *)GetLegacyRegionBase(), VRAM_SIZE);
+#ifdef PLATFORM_SDL2
+    Bg_ResetDynamicResources();
+#endif
     Gfx_ResetLayers();
+}
+
+bool8 Gfx_IsLayerModern(u8 bg)
+{
+    if (bg >= 4 || sLayers[bg].isLegacy)
+        return FALSE;
+    return (Gfx_GetTilemapPtr(sLayers[bg].tilemap) != NULL
+         && Gfx_GetSheetPtr(sLayers[bg].tileset) != NULL);
 }

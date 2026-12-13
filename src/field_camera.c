@@ -199,7 +199,7 @@ static void PruneUnusedFieldTileSources(u32 maxEntries)
 void CacheActiveFieldTileset(void)
 {
     struct FieldTileSourceCacheEntry *entry = GetOrCreateFieldTileSource(gMapHeader.mapLayout->secondaryTileset);
-    const void *vram = (const void *)(Gfx_GetBgCharPtr(0) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
+    const void *vram = (const void *)(Bg_GetCharSheetPtr(0, NUM_TILES_TOTAL * TILE_SIZE_4BPP) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
 
     DayNight_EnsureTilesetVramPatched();
     if (entry != NULL)
@@ -281,7 +281,7 @@ void CancelPendingFieldTilemapCopy(void)
 
 void TransferFieldTilemaps(void)
 {
-    void *secondaryTiles = (void *)(Gfx_GetBgCharPtr(0) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
+    void *secondaryTiles = (void *)(Bg_GetCharSheetPtr(0, NUM_TILES_TOTAL * TILE_SIZE_4BPP) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
     u8 bg;
 
     if (!sFieldTilemapCopyPending)

@@ -100,5 +100,6 @@ u16 *Gfx_GetBgTilemapPtr(u8 mapBase);
 u8 *Gfx_GetBgCharPtr(u8 charBase);
 void Gfx_ClearLegacyVram(void);
 void Gfx_ResetLayers(void);
+bool8 Gfx_IsLayerModern(u8 bg);
 
 #endif // GUARD_PLATFORM_GFX_H

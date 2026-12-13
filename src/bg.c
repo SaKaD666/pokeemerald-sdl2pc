@@ -863,11 +863,6 @@ static void SetBgControlAttributes(u8 bg, u8 charBaseIndex, u8 mapBaseIndex, u8 
             sGpuBgConfigs.configs[bg].mapBaseIndex = mapBaseIndex;
         }
 
-#ifdef PLATFORM_SDL2
-        if (charBaseIndex != 0xFF || mapBaseIndex != 0xFF)
-            UpdateBgGfxLayer(bg);
-#endif
-
         if (screenSize != 0xFF)
         {
             sGpuBgConfigs.configs[bg].screenSize = screenSize;
@@ -892,11 +887,14 @@ static void SetBgControlAttributes(u8 bg, u8 charBaseIndex, u8 mapBaseIndex, u8 
         {
             sGpuBgConfigs.configs[bg].wraparound = wraparound;
         }
-
         sGpuBgConfigs.configs[bg].unknown_2 = 0;
         sGpuBgConfigs.configs[bg].unknown_3 = 0;
 
         sGpuBgConfigs.configs[bg].visible = 1;
+#ifdef PLATFORM_SDL2
+        if (charBaseIndex != 0xFF || mapBaseIndex != 0xFF || screenSize != 0xFF)
+            UpdateBgGfxLayer(bg);
+#endif
     }
 }
 
@@ -1113,34 +1111,37 @@ static u32 sBgLayerTilemapBytes[4];
 static bool8 sBgModernEnabled = FALSE;
 #endif
 
+void Bg_ResetDynamicResources(void)
+{
+    u8 i;
+    for (i = 0; i < 4; i++)
+    {
+        if (sBgCharSheet[i] != GFX_HANDLE_INVALID)
+        {
+            u8 *ptr = Gfx_GetSheetPtr(sBgCharSheet[i]);
+            if (ptr != NULL && sBgCharSheetBytes[i] > 0)
+                CancelPendingDma3Writes(ptr, sBgCharSheetBytes[i]);
+            Gfx_DestroyTileSheet(sBgCharSheet[i]);
+            sBgCharSheet[i] = GFX_HANDLE_INVALID;
+        }
+        sBgCharSheetBytes[i] = 0;
+        if (sBgLayerTilemap[i] != GFX_HANDLE_INVALID)
+        {
+            u8 *ptr = Gfx_GetTilemapPtr(sBgLayerTilemap[i]);
+            if (ptr != NULL && sBgLayerTilemapBytes[i] > 0)
+                CancelPendingDma3Writes(ptr, sBgLayerTilemapBytes[i]);
+            Gfx_DestroyTilemap(sBgLayerTilemap[i]);
+            sBgLayerTilemap[i] = GFX_HANDLE_INVALID;
+        }
+        sBgLayerTilemapBytes[i] = 0;
+    }
+}
+
 void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
 {
     ResetBgs();
 #ifdef PLATFORM_SDL2
-    {
-        u8 i;
-        for (i = 0; i < 4; i++)
-        {
-            if (sBgCharSheet[i] != GFX_HANDLE_INVALID)
-            {
-                u8 *ptr = Gfx_GetSheetPtr(sBgCharSheet[i]);
-                if (ptr != NULL && sBgCharSheetBytes[i] > 0)
-                    CancelPendingDma3Writes(ptr, sBgCharSheetBytes[i]);
-                Gfx_DestroyTileSheet(sBgCharSheet[i]);
-                sBgCharSheet[i] = GFX_HANDLE_INVALID;
-            }
-            sBgCharSheetBytes[i] = 0;
-            if (sBgLayerTilemap[i] != GFX_HANDLE_INVALID)
-            {
-                u8 *ptr = Gfx_GetTilemapPtr(sBgLayerTilemap[i]);
-                if (ptr != NULL && sBgLayerTilemapBytes[i] > 0)
-                    CancelPendingDma3Writes(ptr, sBgLayerTilemapBytes[i]);
-                Gfx_DestroyTilemap(sBgLayerTilemap[i]);
-                sBgLayerTilemap[i] = GFX_HANDLE_INVALID;
-            }
-            sBgLayerTilemapBytes[i] = 0;
-        }
-    }
+    Bg_ResetDynamicResources();
     sBgModernEnabled = FALSE;
     Gfx_ResetLayers();
 #endif
@@ -1334,6 +1335,46 @@ void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size)
 #endif
 }
 
+static bool8 EnsureBgLayerTilemap(u8 bg, u32 minBytes)
+{
+    GfxHandle oldMap;
+    u32 oldBytes;
+    u8 *oldPtr;
+    GfxHandle newMap;
+    u8 *newPtr;
+
+    if (bg >= 4 || minBytes == 0)
+        return FALSE;
+
+    oldMap = sBgLayerTilemap[bg];
+    oldBytes = sBgLayerTilemapBytes[bg];
+    if (oldMap != GFX_HANDLE_INVALID && oldBytes >= minBytes)
+        return TRUE;
+
+    newMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, minBytes);
+    if (newMap == GFX_HANDLE_INVALID)
+        return FALSE;
+
+    newPtr = Gfx_GetTilemapPtr(newMap);
+    oldPtr = (oldMap != GFX_HANDLE_INVALID) ? Gfx_GetTilemapPtr(oldMap) : NULL;
+    if (newPtr != NULL)
+    {
+        if (oldPtr != NULL && oldBytes > 0)
+            memcpy(newPtr, oldPtr, oldBytes);
+        if (minBytes > oldBytes)
+            memset(newPtr + oldBytes, 0, minBytes - oldBytes);
+    }
+    if (oldMap != GFX_HANDLE_INVALID)
+    {
+        if (oldPtr != NULL && oldBytes > 0)
+            CancelPendingDma3Writes(oldPtr, oldBytes);
+        Gfx_DestroyTilemap(oldMap);
+    }
+    sBgLayerTilemap[bg] = newMap;
+    sBgLayerTilemapBytes[bg] = minBytes;
+    return TRUE;
+}
+
 static void UpdateBgGfxLayer(u8 bg)
 {
     struct GfxLayerDesc desc;
@@ -1342,8 +1383,25 @@ static void UpdateBgGfxLayer(u8 bg)
     if (bg >= 4)
         return;
     cb = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_CHARBASEINDEX);
-    if (cb >= 4 || sBgCharSheet[cb] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+    if (cb >= 4)
         return;
+    if (sBgCharSheet[cb] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+    {
+        if (sBgModernEnabled && sGpuBgConfigs.configs[bg].visible)
+        {
+            u32 metric;
+            if (Gfx_IsLayerModern(bg))
+                return;
+            metric = GetBgAttribute(bg, BG_ATTR_METRIC);
+            if (metric != 0 && metric != 0xFFFFu)
+            {
+                EnsureBgCharSheet(cb, BG_CHAR_SIZE);
+                EnsureBgLayerTilemap(bg, metric);
+            }
+        }
+        if (sBgCharSheet[cb] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+            return;
+    }
 
     desc.tilemap = sBgLayerTilemap[bg];
     desc.tileset = sBgCharSheet[cb];
@@ -1363,6 +1421,63 @@ void Bg_SetModernEnabled(bool8 enabled)
     sBgModernEnabled = enabled;
     for (bg = 0; bg < 4; bg++)
         UpdateBgGfxLayer(bg);
+}
+
+u8 *Bg_GetCharSheetPtr(u8 charBase, u32 minBytes)
+{
+    GfxHandle prevSheet;
+    u32 prevBytes;
+    u8 b;
+
+    if (charBase >= 4)
+        return NULL;
+
+    prevSheet = sBgCharSheet[charBase];
+    prevBytes = sBgCharSheetBytes[charBase];
+    if (EnsureBgCharSheet(charBase, minBytes))
+    {
+        if (sBgCharSheet[charBase] != prevSheet || sBgCharSheetBytes[charBase] != prevBytes)
+        {
+            for (b = 0; b < 4; b++)
+            {
+                if (GetBgControlAttribute(b, BG_CTRL_ATTR_VISIBLE)
+                 && GetBgControlAttribute(b, BG_CTRL_ATTR_CHARBASEINDEX) == charBase)
+                    UpdateBgGfxLayer(b);
+            }
+        }
+    }
+    if (sBgCharSheet[charBase] == GFX_HANDLE_INVALID)
+        return NULL;
+    return Gfx_GetSheetPtr(sBgCharSheet[charBase]);
+}
+
+void Bg_WriteCharSheet(u8 charBase, u32 byteOffset, const void *src, u32 size)
+{
+    if (src == NULL || size == 0 || charBase >= 4)
+        return;
+    if (Bg_GetCharSheetPtr(charBase, byteOffset + size) == NULL)
+        return;
+    Gfx_UpdateTileSheet(sBgCharSheet[charBase], byteOffset, src, size);
+}
+
+u8 *Bg_GetLayerTilemapPtr(u8 bg, u32 minBytes)
+{
+    GfxHandle prevMap;
+    u32 prevBytes;
+
+    if (bg >= 4 || minBytes == 0)
+        return NULL;
+
+    prevMap = sBgLayerTilemap[bg];
+    prevBytes = sBgLayerTilemapBytes[bg];
+    if (EnsureBgLayerTilemap(bg, minBytes))
+    {
+        if (sBgLayerTilemap[bg] != prevMap || sBgLayerTilemapBytes[bg] != prevBytes)
+            UpdateBgGfxLayer(bg);
+    }
+    if (sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+        return NULL;
+    return Gfx_GetTilemapPtr(sBgLayerTilemap[bg]);
 }
 #endif
 

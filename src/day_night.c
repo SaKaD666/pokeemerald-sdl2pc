@@ -1,5 +1,6 @@
 #include "global.h"
 #include "platform/gfx.h"
+#include "bg.h"
 #include "day_night.h"
 #include "event_object_movement.h"
 #include "field_camera.h"
@@ -1301,9 +1302,15 @@ void DayNight_PatchTilesetData(const struct Tileset *tileset, u8 *tileData)
 
 void DayNight_EnsureTilesetVramPatched(void)
 {
+    u8 *base;
+
     if (gMapHeader.mapLayout == NULL)
         return;
 
-    DayNight_PatchTilesetData(gMapHeader.mapLayout->primaryTileset, Gfx_GetBgCharPtr(0));
-    DayNight_PatchTilesetData(gMapHeader.mapLayout->secondaryTileset, Gfx_GetBgCharPtr(0) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
+    base = Bg_GetCharSheetPtr(0, NUM_TILES_TOTAL * TILE_SIZE_4BPP);
+    if (base == NULL)
+        return;
+
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->primaryTileset, base);
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->secondaryTileset, base + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
 }

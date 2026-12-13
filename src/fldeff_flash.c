@@ -2,12 +2,14 @@
 #include "platform/gfx.h"
 #include "bg.h"
 #include "braille_puzzles.h"
+#include "decompress.h"
 #include "event_data.h"
 #include "event_scripts.h"
 #include "field_effect.h"
 #include "fldeff.h"
 #include "gpu_regs.h"
 #include "main.h"
+#include "malloc.h"
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -217,10 +219,40 @@ static void Task_ExitCaveTransition1(u8 taskId)
 
 static void LoadCaveTransitionBg(void)
 {
-    Gfx_LoadBgTilesCompressed(3, sCaveTransitionTiles);
+    static GfxHandle sCaveTransitionTilesHandle = GFX_HANDLE_INVALID;
+    static GfxHandle sCaveTransitionMapHandle = GFX_HANDLE_INVALID;
+    u32 tileSize = GetDecompressedDataSize(sCaveTransitionTiles);
+    u32 tileCount = (tileSize + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP;
+    struct GfxLayerDesc desc = {0};
     u16 tilemap[0x800];
     const u16 margin = GBA_VIEW_X / TILE_WIDTH;
     u16 y, x;
+
+    if (sCaveTransitionTilesHandle != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTileSheet(sCaveTransitionTilesHandle);
+        sCaveTransitionTilesHandle = GFX_HANDLE_INVALID;
+    }
+    if (sCaveTransitionMapHandle != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTilemap(sCaveTransitionMapHandle);
+        sCaveTransitionMapHandle = GFX_HANDLE_INVALID;
+    }
+    sCaveTransitionTilesHandle = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+    if (sCaveTransitionTilesHandle != GFX_HANDLE_INVALID && tileSize > 0)
+    {
+        u8 *dst = Gfx_GetSheetPtr(sCaveTransitionTilesHandle);
+        void *tmp = Alloc(tileSize);
+        if (dst != NULL)
+            memset(dst, 0, tileCount * TILE_SIZE_4BPP);
+        if (dst != NULL && tmp != NULL)
+        {
+            LZ77UnCompWram(sCaveTransitionTiles, tmp);
+            memcpy(dst, tmp, tileSize);
+        }
+        if (tmp != NULL)
+            Free(tmp);
+    }
 
     LZ77UnCompWram(sCaveTransitionTilemap, tilemap);
     for (y = 0; y < 32; y++)
@@ -240,7 +272,17 @@ static void LoadCaveTransitionBg(void)
             tilemap[x / 32 * 1024 + y * 32 + x % 32] = row[column];
         }
     }
-    Gfx_WriteBgTilemap(30, tilemap, BG_SCREEN_SIZE * 2);
+    sCaveTransitionMapHandle = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, BG_SCREEN_SIZE * 2);
+    if (sCaveTransitionMapHandle != GFX_HANDLE_INVALID)
+    {
+        u8 *dst = Gfx_GetTilemapPtr(sCaveTransitionMapHandle);
+        if (dst != NULL)
+            memcpy(dst, tilemap, BG_SCREEN_SIZE * 2);
+    }
+    desc.tileset = sCaveTransitionTilesHandle;
+    desc.tilemap = sCaveTransitionMapHandle;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(0, &desc);
     InvalidateBgTilemapVramRange(tilemap, 2 * BG_SCREEN_SIZE);
     SetGpuReg(REG_OFFSET_BG0VOFS, (GBA_DISPLAY_HEIGHT - DISPLAY_HEIGHT) / 2);
     SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3)
