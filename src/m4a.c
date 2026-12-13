@@ -41,7 +41,6 @@ u8 gMPlayMemAccArea[0x10];
 
 bool8 gSoundInit = FALSE;
 
-void MP2K_event_nxx();
 void MP2KPlayerMain();
 
 u32 MidiKeyToFreq(struct WaveData *wav, u8 key, u8 fineAdjust)
@@ -321,10 +320,10 @@ void MPlayExtender(struct CgbChannel *cgbChans)
 
 #if __STDC_VERSION__ < 202311L
         gMPlayJumpTable[8] = ply_memacc;
-        gMPlayJumpTable[17] = MP2K_event_lfos;
-        gMPlayJumpTable[19] = MP2K_event_mod;
+        gMPlayJumpTable[17] = NULL;
+        gMPlayJumpTable[19] = NULL;
         gMPlayJumpTable[28] = ply_xcmd;
-        gMPlayJumpTable[29] = MP2K_event_endtie;
+        gMPlayJumpTable[29] = NULL;
         gMPlayJumpTable[30] = SampleFreqSet;
         gMPlayJumpTable[31] = TrackStop;
         gMPlayJumpTable[32] = FadeOutBody;
@@ -410,7 +409,7 @@ void SoundInit(struct SoundInfo *soundInfo)
 
     soundInfo->maxChans = 8;
     soundInfo->masterVolume = 15;
-    soundInfo->plynote = MP2K_event_nxx;
+    soundInfo->plynote = NULL;
     soundInfo->CgbSound = DummyFunc;
     soundInfo->CgbOscOff = (CgbOscOffFunc)DummyFunc;
     soundInfo->MidiKeyToCgbFreq = (MidiKeyToCgbFreqFunc)DummyFunc;
