@@ -1195,7 +1195,7 @@ static u8 SetUpCopyrightScreen(void)
         SetGpuReg(REG_OFFSET_DISPCNT, 0);
         SetGpuReg(REG_OFFSET_BG0HOFS, 512 - GBA_VIEW_X);
         SetGpuReg(REG_OFFSET_BG0VOFS, 256 - GBA_VIEW_Y);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         CpuFill32(0, (void *)OAM, OAM_SIZE);
         CpuFill16(0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();

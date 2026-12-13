@@ -668,7 +668,7 @@ static void LoadWallClockGraphics(void)
     ChangeBgY(2, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
     ChangeBgX(3, -WALLCLOCK_VIEW_OFFSET_X << 8, BG_COORD_SET);
     ChangeBgY(3, -WALLCLOCK_VIEW_OFFSET_Y << 8, BG_COORD_SET);
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     DmaClear32(3, (void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
 

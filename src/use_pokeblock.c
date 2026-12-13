@@ -499,7 +499,7 @@ static void LoadUsePokeblockMenu(void)
         break;
     case 2:
         SetVBlankCallback(NULL);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         sInfo->mainState++;
         break;
     case 3:

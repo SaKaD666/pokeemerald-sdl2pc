@@ -591,7 +591,7 @@ static void ResetGpuRegsAndBgs(void)
     SetGpuReg(REG_OFFSET_WIN1V, 0);
     SetGpuReg(REG_OFFSET_WININ, 0);
     SetGpuReg(REG_OFFSET_WINOUT, 0);
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     CpuFill32(0, (void *)OAM, OAM_SIZE);
 }
 

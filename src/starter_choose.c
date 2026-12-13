@@ -439,7 +439,7 @@ void CB2_ChooseStarter(void)
     ChangeBgX(3, -STARTER_VIEW_OFFSET_X << 8, BG_COORD_SET);
     ChangeBgY(3, -STARTER_VIEW_OFFSET_Y << 8, BG_COORD_SET);
 
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
 

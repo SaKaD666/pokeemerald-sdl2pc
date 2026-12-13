@@ -125,7 +125,7 @@ static bool8 IsBattleMessageTileRange(uintptr_t start, u32 size)
     base = (uintptr_t)extPtr + BATTLE_MESSAGE_TILE_OFFSET;
     offset = start - base;
 #else
-    uintptr_t base = (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BATTLE_MESSAGE_TILE_OFFSET;
+    uintptr_t base = (uintptr_t)GetOrAllocBgExtTilesPtr() + BATTLE_MESSAGE_TILE_OFFSET;
     uintptr_t offset = start - base;
 #endif
 
@@ -229,7 +229,7 @@ bool8 QueueBgExtendedTiles(const void *src, u32 size)
         }
     }
 #else
-    if (!RequestDma3TrackedCopyPair(src, (void *)(uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000), BG_VRAM_EXT_SIZE / 2, 1, sBgExtendedTilesTransfers))
+    if (!RequestDma3TrackedCopyPair(src, (void *)(uintptr_t)GetOrAllocBgExtTilesPtr(), BG_VRAM_EXT_SIZE / 2, 1, sBgExtendedTilesTransfers))
     {
         sBgExtendedTilesTransfers[0] = previousFirst;
         sBgExtendedTilesTransfers[1] = previousSecond;
@@ -309,7 +309,7 @@ static bool8 OverlapsBgExtendedTiles(uintptr_t start, u32 size)
         return FALSE;
     return size != 0 && start < (uintptr_t)extPtr + BG_VRAM_EXT_SIZE && start + size > (uintptr_t)extPtr;
 #else
-    return size != 0 && start < (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BG_VRAM_EXT_SIZE && start + size > (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000);
+    return size != 0 && start < (uintptr_t)GetOrAllocBgExtTilesPtr() + BG_VRAM_EXT_SIZE && start + size > (uintptr_t)GetOrAllocBgExtTilesPtr();
 #endif
 }
 
@@ -433,7 +433,7 @@ static enum BgTilemapPublicationResult PrepareBgTilemapPublication(u8 bg, struct
 
     *publication = (struct PublishedBgTilemapBanks){
         .packed = packed,
-        .map = (const void *)((uintptr_t)Gfx_GetBgCharPtr(0) + offset),
+        .map = (const void *)Bg_GetLayerTilemapPtr(bg, BG_SCREEN_SIZE),
         .count = count,
         .control = BGCNT_CHARBASE(GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX))
                  | BGCNT_SCREENBASE(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX))
@@ -466,7 +466,7 @@ void ClearPendingBgTilemapPublications(void)
 static bool8 PendingBgTilemapPublicationOverlaps(u8 index, uintptr_t start, u32 size)
 {
     u8 bg = sPendingBgTilemapPublications[index];
-    uintptr_t map = (uintptr_t)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+    uintptr_t map = (uintptr_t)Bg_GetLayerTilemapPtr(bg, BG_SCREEN_SIZE);
     u32 mapSize = GetBgAttribute(bg, BG_ATTR_METRIC);
 
     return mapSize != 0 && size != 0 && start < map + mapSize && map < start + size;
@@ -477,8 +477,12 @@ static void CancelPendingBgTilemapPublicationsInRange(const volatile void *dest,
     uintptr_t start = (uintptr_t)dest;
     u8 i = 0;
 
-    if (size == 0 || start >= (uintptr_t)Gfx_GetBgCharPtr(0) + BG_VRAM_SIZE || start + size <= (uintptr_t)Gfx_GetBgCharPtr(0))
+#ifdef PLATFORM_SDL2
+    return;
+#else
+    if (size == 0 || start >= (uintptr_t)((u8 *)VRAM) + BG_VRAM_SIZE || start + size <= (uintptr_t)((u8 *)VRAM))
         return;
+#endif
 
     while (i < sPendingBgTilemapPublicationCount)
     {
@@ -529,7 +533,7 @@ static enum Dma3TransferState GetBgTilemapDependencies(u8 bg, u32 count, u64 gen
 #else
         if (UsesBattleMessageTileBank(bg))
         {
-            if (HasPendingDma3Write((const void *)((uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BATTLE_MESSAGE_TILE_OFFSET), BATTLE_MESSAGE_TILE_BYTES))
+            if (HasPendingDma3Write((const void *)((uintptr_t)GetOrAllocBgExtTilesPtr() + BATTLE_MESSAGE_TILE_OFFSET), BATTLE_MESSAGE_TILE_BYTES))
                 return DMA3_TRANSFER_PENDING;
             if (sBattleMessageTilesTransfer.state != DMA3_TRANSFER_COMPLETED)
                 return DMA3_TRANSFER_CANCELLED;
@@ -539,7 +543,7 @@ static enum Dma3TransferState GetBgTilemapDependencies(u8 bg, u32 count, u64 gen
             if (generation != sBgExtendedTilesGeneration)
                 return DMA3_TRANSFER_CANCELLED;
             if (tiles == DMA3_TRANSFER_PENDING
-             || HasPendingDma3Write((const void *)(uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000), BG_VRAM_EXT_SIZE))
+             || HasPendingDma3Write((const void *)(uintptr_t)GetOrAllocBgExtTilesPtr(), BG_VRAM_EXT_SIZE))
                 return DMA3_TRANSFER_PENDING;
             if (tiles != DMA3_TRANSFER_COMPLETED)
                 return DMA3_TRANSFER_CANCELLED;
@@ -577,7 +581,7 @@ enum Dma3TransferState PublishFieldBgTilemaps(u64 generation)
     {
         u32 count = GetBgTilemapEntryCount(bg);
         u32 size = GetBgAttribute(bg, BG_ATTR_METRIC);
-        const void *map = (const void *)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+        const void *map = (const void *)Bg_GetLayerTilemapPtr(bg, BG_SCREEN_SIZE);
 
         if (count == 0)
             return DMA3_TRANSFER_CANCELLED;
@@ -639,7 +643,7 @@ static bool8 TryPublishPendingBgTilemap(u8 index, enum Dma3TransferState tiles)
     if (state != DMA3_TRANSFER_COMPLETED)
         return state != DMA3_TRANSFER_PENDING;
 
-    map = (uintptr_t)Gfx_GetBgTilemapPtr(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX));
+    map = (uintptr_t)Bg_GetLayerTilemapPtr(bg, BG_SCREEN_SIZE);
     size = GetBgAttribute(bg, BG_ATTR_METRIC);
     if (HasEarlierOverlappingBgPublication(index, map, size)
      || HasPendingDma3Write((const void *)map, size))
@@ -967,9 +971,9 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
         }
 #else
         if (UsesBattleMessageTileBank(bg)
-         && IsBattleMessageTileRange((uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + destOffset, size))
+         && IsBattleMessageTileRange((uintptr_t)GetOrAllocBgExtTilesPtr() + destOffset, size))
         {
-            void *dest = (void *)((uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + destOffset);
+            void *dest = (void *)((uintptr_t)GetOrAllocBgExtTilesPtr() + destOffset);
 
             if (destOffset != BATTLE_MESSAGE_TILE_OFFSET || size != BATTLE_MESSAGE_TILE_BYTES)
                 return RequestDma3Copy(src, dest, size, 0);
@@ -987,14 +991,22 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
         }
         offset = sGpuBgConfigs.configs[bg].charBaseIndex * BG_CHAR_SIZE;
         offset = destOffset + offset;
-        cursor = RequestDma3Copy(src, (void *)(offset + (uintptr_t)Gfx_GetBgCharPtr(0)), size, 0);
+#ifdef PLATFORM_SDL2
+        cursor = 0;
+#else
+        cursor = RequestDma3Copy(src, (void *)(offset + (uintptr_t)((u8 *)VRAM)), size, 0);
+#endif
         if (cursor == -1)
             return -1;
         break;
     case 0x2:
         offset = sGpuBgConfigs.configs[bg].mapBaseIndex * BG_SCREEN_SIZE;
         offset = destOffset + offset;
-        cursor = RequestDma3Copy(src, (void *)(offset + (uintptr_t)Gfx_GetBgCharPtr(0)), size, 0);
+#ifdef PLATFORM_SDL2
+        cursor = 0;
+#else
+        cursor = RequestDma3Copy(src, (void *)(offset + (uintptr_t)((u8 *)VRAM)), size, 0);
+#endif
         if (cursor == -1)
             return -1;
         break;
@@ -1108,7 +1120,7 @@ static GfxHandle sBgCharSheet[4];
 static u32 sBgCharSheetBytes[4];
 static GfxHandle sBgLayerTilemap[4];
 static u32 sBgLayerTilemapBytes[4];
-static bool8 sBgModernEnabled = FALSE;
+static bool8 sBgModernEnabled = TRUE;
 #endif
 
 void Bg_ResetDynamicResources(void)
@@ -1142,7 +1154,7 @@ void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
     ResetBgs();
 #ifdef PLATFORM_SDL2
     Bg_ResetDynamicResources();
-    sBgModernEnabled = FALSE;
+    sBgModernEnabled = TRUE;
     Gfx_ResetLayers();
 #endif
 

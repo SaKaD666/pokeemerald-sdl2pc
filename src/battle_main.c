@@ -628,7 +628,7 @@ static void CB2_InitBattleInternal(void)
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
 
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
 
     SetGpuReg(REG_OFFSET_MOSAIC, 0);
     SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, DISPLAY_WIDTH);
@@ -2203,7 +2203,7 @@ void CB2_InitEndLinkBattle(void)
     }
     else
     {
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         SetGpuReg(REG_OFFSET_MOSAIC, 0);
         SetGpuWindowHorizontalRange(REG_OFFSET_WIN0H, 0, DISPLAY_WIDTH);
         SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(DISPLAY_HEIGHT / 2, DISPLAY_HEIGHT / 2 + 1));
@@ -2344,7 +2344,7 @@ static void EndLinkBattleInSteps(void)
         }
         break;
     case 3:
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
 
         for (i = 0; i < 2; i++)
             LoadChosenBattleElement(i);
@@ -2431,7 +2431,7 @@ static void CB2_InitAskRecordBattle(void)
 
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     ResetPaletteFade();
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;

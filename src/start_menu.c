@@ -1257,7 +1257,7 @@ static bool32 InitSaveWindowAfterLinkBattle(u8 *state)
         SetVBlankCallback(NULL);
         ScanlineEffect_Stop();
         DmaClear16(3, PLTT, PLTT_SIZE);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         break;
     case 1:
         ResetSpriteData();

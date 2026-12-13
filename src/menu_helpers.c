@@ -99,7 +99,7 @@ void ResetVramOamAndBgCntRegs(void)
     SetGpuReg(REG_OFFSET_BG2CNT, 0);
     SetGpuReg(REG_OFFSET_BG1CNT, 0);
     SetGpuReg(REG_OFFSET_BG0CNT, 0);
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     CpuFill32(0, (void *) OAM, OAM_SIZE);
     CpuFill16(0, (void *) PLTT, PLTT_SIZE);
 }

@@ -148,7 +148,7 @@ static bool8 SetupClearSaveDataScreen(void)
         SetGpuReg(REG_OFFSET_BLDCNT, 0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 0);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
         DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();

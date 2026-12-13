@@ -1148,7 +1148,7 @@ static void SlotMachineSetup_InitBgsWindows(void)
     SetFrameViewToGbaSize(TRUE);
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
-    Gfx_ClearLegacyVram();
+    Bg_ResetDynamicResources(); Gfx_ResetLayers();
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
     InitWindows(sWindowTemplates);

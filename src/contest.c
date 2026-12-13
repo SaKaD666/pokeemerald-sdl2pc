@@ -1330,7 +1330,7 @@ static bool8 SetupContestGraphics(u8 *stateVar)
     {
     case 0:
         gPaletteFade.bufferTransferDisabled = TRUE;
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         break;
     case 1:
         {

@@ -220,7 +220,7 @@ static void ShowContestPainting(void)
         break;
     case 1:
         ResetPaletteFade();
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         ResetSpriteData();
         gMain.state++;
         break;

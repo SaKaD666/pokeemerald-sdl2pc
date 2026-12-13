@@ -3068,7 +3068,7 @@ static void Task_ShowTourneyInfoCard(u8 taskId)
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_VBLANK);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sInfoCardBgTemplates, ARRAY_COUNT(sInfoCardBgTemplates));
         InitWindows(sInfoCardWindowTemplates);
@@ -5353,7 +5353,7 @@ static void Task_ShowTourneyTree(u8 taskId)
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
         EnableInterrupts(INTR_FLAG_HBLANK | INTR_FLAG_VBLANK);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sTourneyTreeBgTemplates, ARRAY_COUNT(sTourneyTreeBgTemplates));
         InitWindows(sTourneyTreeWindowTemplates);

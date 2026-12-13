@@ -446,7 +446,7 @@ int main(int argc, char **argv)
 
             if (setjmp(sSoftResetJmp) != 0)
             {
-                Gfx_ClearLegacyVram();
+                Bg_ResetDynamicResources(); Gfx_ResetLayers();
                 memset((void *)PLTT, 0, PLTT_SIZE);
                 memset((void *)OAM, 0, OAM_SIZE);
                 SetFrameViewGbaZoom(FALSE);

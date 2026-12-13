@@ -1146,7 +1146,7 @@ static void CB2_InitSelectScreen(void)
         TRY_FREE_AND_SET_NULL(sFactorySelectMons);
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sSelect_BgTemplates, ARRAY_COUNT(sSelect_BgTemplates));
         InitWindows(sSelect_WindowTemplates);
@@ -3284,7 +3284,7 @@ static void CB2_InitSwapScreen(void)
     case 0:
         SetHBlankCallback(NULL);
         SetVBlankCallback(NULL);
-        Gfx_ClearLegacyVram();
+        Bg_ResetDynamicResources(); Gfx_ResetLayers();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sSwap_BgTemplates, ARRAY_COUNT(sSwap_BgTemplates));
         InitWindows(sSwap_WindowTemplates);
