@@ -246,7 +246,7 @@ void DebugDumpSnapshot(void)
     }
 
     snprintf(path, sizeof(path), "debug_dump/%03u_vram.bin", sDumpIndex);
-    DebugWriteBinaryFile(path, (const void *)Gfx_GetLegacyVramPtr(), VRAM_SIZE);
+    DebugWriteBinaryFile(path, (const void *)Gfx_GetAtlasBuffer(), VRAM_SIZE);
     snprintf(path, sizeof(path), "debug_dump/%03u_pltt.bin", sDumpIndex);
     DebugWriteBinaryFile(path, (const void *)PLTT, PLTT_SIZE);
     snprintf(path, sizeof(path), "debug_dump/%03u_oam.bin", sDumpIndex);

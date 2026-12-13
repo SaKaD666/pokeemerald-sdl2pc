@@ -327,6 +327,26 @@ GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
     return GFX_HANDLE_INVALID;
 }
 
+void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt)
+{
+    u8 charBase = (bgcnt >> 2) & 3u;
+    u8 mapBase = (bgcnt >> 8) & 31u;
+    struct GfxLayerDesc desc = {0};
+
+    if (bg >= 4)
+        return;
+    if (sCharBaseSheets[charBase] == 0 || sMapBaseTilemaps[mapBase] == 0)
+        return;
+
+    desc.tileset = sCharBaseSheets[charBase];
+    desc.tilemap = sMapBaseTilemaps[mapBase];
+    desc.priority = bgcnt & 3u;
+    desc.colorMode = (bgcnt >> 7) & 1u;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
+}
+
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc)
 {
     if (layer >= GFX_MAX_LAYERS || desc == NULL)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "gpu_regs.h"
 
 #define GPU_REG_BUF_SIZE 0x60
@@ -172,6 +173,8 @@ void SetGpuReg(u8 regOffset, u16 value)
 {
     SetBufferedLegacyWindowBounds(regOffset);
     SetGpuRegValue(regOffset, value);
+    if (regOffset >= REG_OFFSET_BG0CNT && regOffset <= REG_OFFSET_BG3CNT)
+        Gfx_SyncBgLayerFromCnt((regOffset - REG_OFFSET_BG0CNT) / 2, value);
 }
 
 void SetGpuWindowHorizontalRange(u8 regOffset, u16 left, u16 right)

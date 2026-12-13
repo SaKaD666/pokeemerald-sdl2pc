@@ -64,6 +64,7 @@ const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize);
 GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height);
 
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc);
+void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt);
 void Gfx_SubmitSprite(const struct GfxSpriteInstance *inst);
 
 #define GFX_ATLAS_BYTES (8u * 1024u * 1024u)
