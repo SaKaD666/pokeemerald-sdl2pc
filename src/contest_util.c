@@ -1165,7 +1165,15 @@ static void TryCreateWirelessSprites(void)
         CreateWirelessStatusIndicatorSprite(8, 8);
         gSprites[gWirelessStatusIndicatorSpriteId].subpriority = 1;
         sheet = LoadSpriteSheet(&sSpriteSheet_WirelessIndicatorWindow);
+#ifdef PLATFORM_SDL2
+        {
+            u8 *dst = GetSpriteTilePtrByTile(sheet, 0x80 / TILE_SIZE_4BPP);
+            if (dst != NULL)
+                RequestDma3Fill(0xFFFFFFFF, dst, 0x80, 1);
+        }
+#else
         RequestDma3Fill(0xFFFFFFFF, Gfx_GetObjTilesPtr(sheet * TILE_SIZE_4BPP), 0x80, 1);
+#endif
         spriteId = CreateSprite(&sSpriteTemplate_WirelessIndicatorWindow, 8, 8, 0);
         gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
     }

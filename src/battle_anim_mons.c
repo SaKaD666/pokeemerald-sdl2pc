@@ -2111,7 +2111,15 @@ u8 CreateAdditionalMonSpriteForMoveAnim(u16 species, bool8 isBackpic, u8 id, s16
 #ifdef PLATFORM_SDL2
     Gfx_CreateTileSheet(GFX_ARENA_SCENE, MON_PIC_SIZE / TILE_SIZE_4BPP, 4u, gMonSpritesGfxPtr->buffer);
 #endif
+#ifdef PLATFORM_SDL2
+    {
+        u8 *dst = GetSpriteTilePtrByTile(sheet, MON_PIC_SIZE / TILE_SIZE_4BPP);
+        if (dst != NULL)
+            CpuCopy16(gMonSpritesGfxPtr->buffer, dst, MON_PIC_SIZE);
+    }
+#else
     CpuCopy16(gMonSpritesGfxPtr->buffer, Gfx_GetObjTilesPtr(sheet * TILE_SIZE_4BPP), MON_PIC_SIZE);
+#endif
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->buffer);
 
     if (!isBackpic)

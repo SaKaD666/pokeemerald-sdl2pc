@@ -274,6 +274,9 @@ static const struct OamDimensions sOamDimensions[3][4] =
 // iwram bss
 static u16 sSpriteTileRangeTags[MAX_SPRITES];
 static u16 sSpriteTileRanges[MAX_SPRITES][2];
+#ifdef PLATFORM_SDL2
+static GfxHandle sSpriteTileRangeSheets[MAX_SPRITES];
+#endif
 static struct AffineAnimState sAffineAnimStates[OAM_MATRIX_COUNT];
 #define LEGACY_OBJ_PALETTE_COUNT (OBJ_PLTT_SIZE / PLTT_SIZE_4BPP)
 #define OBJ_PALETTE_COUNT (OBJ_PLTT_CAPACITY / PLTT_SIZE_4BPP)
@@ -293,6 +296,9 @@ static const struct SpriteResourceHandles sInvalidSpriteResourceHandles =
     .tileBank = 0xFF,
     .palette = 0xFF,
     .matrix = 0xFF,
+#ifdef PLATFORM_SDL2
+    .sheet = GFX_HANDLE_INVALID,
+#endif
 };
 static EWRAM_DATA struct SpriteResourceHandles sSpriteResourceHandles[MAX_SPRITES + 1];
 static EWRAM_DATA struct OamResourceHandles sOamBufferResourceHandles[OAM_ENTRY_COUNT];
@@ -358,6 +364,23 @@ void SetReservedOamSlotHandles(u8 slot, u16 tile, u16 tileBase, u8 palette)
         .palette = palette,
         .hasHandles = TRUE,
     };
+#ifdef PLATFORM_SDL2
+    {
+        u16 baseLocal = 0;
+        u16 remaining = 0;
+        GfxHandle sheet = FindSpriteSheetByTile(tileBase, &baseLocal, &remaining);
+        if (sheet != GFX_HANDLE_INVALID && tile >= tileBase && (u32)(tile - tileBase) < remaining)
+        {
+            sOamBufferResourceHandles[slot].sheet = sheet;
+            sOamBufferResourceHandles[slot].localTile = (u16)(baseLocal + (tile - tileBase));
+            sOamBufferResourceHandles[slot].hasSheetOffset = TRUE;
+        }
+        else
+        {
+            sOamBufferResourceHandles[slot].hasSheetOffset = FALSE;
+        }
+    }
+#endif
 }
 
 void LoadReservedOamSlot(u8 slot)
@@ -385,6 +408,98 @@ EWRAM_DATA s16 gSpriteCoordOffsetX = 0;
 EWRAM_DATA s16 gSpriteCoordOffsetY = 0;
 EWRAM_DATA struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT] = {0};
 EWRAM_DATA bool8 gAffineAnimsDisabled = FALSE;
+
+#ifdef PLATFORM_SDL2
+static void CancelObjCopiesInRange(const void *basePtr, u32 byteSize)
+{
+    uintptr_t start = (uintptr_t)basePtr;
+    uintptr_t end = start + byteSize;
+    u16 read, write = 0;
+
+    if (basePtr == NULL || byteSize == 0)
+        return;
+
+    for (read = 0; read < sSpriteCopyRequestCount; read++)
+    {
+        const struct SpriteCopyRequest *request = &sSpriteCopyRequests[read];
+        uintptr_t dest = (uintptr_t)request->dest;
+
+        if (request->size != 0 && dest < end && start < dest + request->size)
+            continue;
+
+        sSpriteCopyRequests[write++] = *request;
+    }
+
+    sSpriteCopyRequestCount = write;
+    CancelPendingDma3Writes(basePtr, byteSize);
+}
+
+GfxHandle FindSpriteSheetByTile(u16 tile, u16 *outLocalTile, u16 *outRemainingTiles)
+{
+    u16 i;
+
+    for (i = 0; i < MAX_SPRITES; i++)
+    {
+        if (sSpriteTileRangeTags[i] != TAG_NONE && sSpriteTileRangeSheets[i] != GFX_HANDLE_INVALID)
+        {
+            u16 start = sSpriteTileRanges[i][0];
+            u16 count = sSpriteTileRanges[i][1];
+            if (tile >= start && (u32)tile < (u32)start + count)
+            {
+                u16 local = tile - start;
+                if (outLocalTile != NULL)
+                    *outLocalTile = local;
+                if (outRemainingTiles != NULL)
+                    *outRemainingTiles = count - local;
+                return sSpriteTileRangeSheets[i];
+            }
+        }
+    }
+
+    for (i = 0; i < MAX_SPRITES; i++)
+    {
+        if (gSprites[i].inUse && !gSprites[i].usingSheet)
+        {
+            const struct SpriteResourceHandles *h = &sSpriteResourceHandles[i];
+            if (h->ownsImageTiles && h->sheet != GFX_HANDLE_INVALID)
+            {
+                u16 start = h->tileBase;
+                u16 count = h->sheetTileCount;
+                if (tile >= start && (u32)tile < (u32)start + count)
+                {
+                    u16 local = tile - start;
+                    if (outLocalTile != NULL)
+                        *outLocalTile = local;
+                    if (outRemainingTiles != NULL)
+                        *outRemainingTiles = count - local;
+                    return h->sheet;
+                }
+            }
+        }
+    }
+
+    return GFX_HANDLE_INVALID;
+}
+
+u8 *GetSpriteTilePtrByTile(u16 tile, u16 tileCount)
+{
+    u16 local = 0;
+    u16 remaining = 0;
+    GfxHandle sheet = FindSpriteSheetByTile(tile, &local, &remaining);
+    if (sheet != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(sheet);
+        if (ptr != NULL && tileCount <= remaining)
+            return ptr + (u32)local * TILE_SIZE_4BPP;
+    }
+#ifdef BOTIS_DEBUG_TOOLS
+    DebugLog("GetSpriteTilePtrByTile fallback tile=%u count=%u", tile, tileCount);
+#endif
+    if (tile < TOTAL_OBJ_TILE_COUNT)
+        return (u8 *)Gfx_GetObjTilesPtr((u32)tile * TILE_SIZE_4BPP);
+    return NULL;
+}
+#endif
 
 static void CancelObjCopiesToTileRange(u16 firstTile, u16 endTile)
 {
@@ -711,6 +826,25 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
             ResetSprite(sprite);
             return MAX_SPRITES;
         }
+#ifdef PLATFORM_SDL2
+        {
+            GfxHandle sheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+            if (sheet == GFX_HANDLE_INVALID)
+            {
+                PpuAlloc_Free(PpuTilePool_GetObj(), (u32)tileNum, tileCount);
+                ResetSprite(sprite);
+                return MAX_SPRITES;
+            }
+            {
+                u8 *ptr = Gfx_GetSheetPtr(sheet);
+                if (ptr != NULL)
+                    memset(ptr, 0, (u32)tileCount * TILE_SIZE_4BPP);
+            }
+            sSpriteResourceHandles[index].sheet = sheet;
+            sSpriteResourceHandles[index].localTile = 0;
+            sSpriteResourceHandles[index].sheetTileCount = tileCount;
+        }
+#endif
         sprite->oam.tileNum = tileNum;
         sprite->usingSheet = FALSE;
         sprite->sheetTileStart = 0;
@@ -786,6 +920,13 @@ void DestroySprite(struct Sprite *sprite)
 
             CancelObjCopiesToTileRange(tileStart, tileEnd);
 #ifdef PLATFORM_SDL2
+            if (handles->sheet != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetSheetPtr(handles->sheet);
+                if (ptr != NULL && handles->sheetTileCount > 0)
+                    CancelObjCopiesInRange(ptr, (u32)handles->sheetTileCount * TILE_SIZE_4BPP);
+                Gfx_DestroyTileSheet(handles->sheet);
+            }
             PpuAlloc_Free(PpuTilePool_GetObj(), tileStart, handles->dynamicTileCount);
 #endif
             for (i = tileStart; i < tileEnd; i++)
@@ -886,6 +1027,11 @@ void BorrowSpriteTiles(struct Sprite *dest, const struct Sprite *src)
     destHandles->tileBank = srcHandles->tileBank;
     destHandles->dynamicTileCount = srcHandles->dynamicTileCount;
     destHandles->ownsImageTiles = FALSE;
+#ifdef PLATFORM_SDL2
+    destHandles->sheet = srcHandles->sheet;
+    destHandles->localTile = srcHandles->localTile;
+    destHandles->sheetTileCount = srcHandles->sheetTileCount;
+#endif
     dest->oam.tileNum = src->oam.tileNum;
 }
 
@@ -1056,6 +1202,19 @@ void ResetAllSprites(void)
 
     for (i = 0; i < MAX_SPRITES; i++)
     {
+#ifdef PLATFORM_SDL2
+        if (gSprites[i].inUse && !gSprites[i].usingSheet)
+        {
+            struct SpriteResourceHandles *h = &sSpriteResourceHandles[i];
+            if (h->ownsImageTiles && h->sheet != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetSheetPtr(h->sheet);
+                if (ptr != NULL && h->sheetTileCount > 0)
+                    CancelObjCopiesInRange(ptr, (u32)h->sheetTileCount * TILE_SIZE_4BPP);
+                Gfx_DestroyTileSheet(h->sheet);
+            }
+        }
+#endif
         ResetSprite(&gSprites[i]);
         sSpriteOrder[i] = i;
     }
@@ -1681,12 +1840,50 @@ void SetSpriteSheetTileOffset(struct Sprite *sprite, s16 tileOffset)
     {
         handles->tile = SPRITE_TILE_NONE;
         handles->tileBank = 0xFF;
+#ifdef PLATFORM_SDL2
+        handles->sheet = GFX_HANDLE_INVALID;
+        handles->localTile = 0;
+        handles->sheetTileCount = 0;
+#endif
         return;
     }
 
     handles->tile = handles->tileBase + tileOffset;
     handles->tileBank = handles->tileBase / LEGACY_OBJ_TILE_COUNT;
     sprite->oam.tileNum = sprite->sheetTileStart + tileOffset;
+#ifdef PLATFORM_SDL2
+    if (!handles->ownsImageTiles)
+    {
+        u16 baseLocal = 0;
+        u16 remaining = 0;
+        GfxHandle sheet = FindSpriteSheetByTile(handles->tileBase, &baseLocal, &remaining);
+        if (sheet != GFX_HANDLE_INVALID)
+        {
+            s32 next = (s32)baseLocal + tileOffset;
+            if (next >= 0 && (u32)next < (u32)baseLocal + remaining)
+            {
+                handles->sheet = sheet;
+                handles->localTile = (u16)next;
+                handles->sheetTileCount = baseLocal + remaining;
+            }
+            else
+            {
+#ifdef BOTIS_DEBUG_TOOLS
+                DebugLog("SetSpriteSheetTileOffset out of bounds tileBase=%u offset=%d", handles->tileBase, tileOffset);
+#endif
+                handles->sheet = GFX_HANDLE_INVALID;
+                handles->localTile = 0;
+                handles->sheetTileCount = 0;
+            }
+        }
+        else
+        {
+            handles->sheet = GFX_HANDLE_INVALID;
+            handles->localTile = 0;
+            handles->sheetTileCount = 0;
+        }
+    }
+#endif
 }
 
 void OffsetSpriteTile(struct Sprite *sprite, s32 offset)
@@ -1695,6 +1892,27 @@ void OffsetSpriteTile(struct Sprite *sprite, s32 offset)
         return;
 
     struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
+
+#ifdef PLATFORM_SDL2
+    if (handles->sheet != GFX_HANDLE_INVALID)
+    {
+        s32 next = (s32)handles->localTile + offset;
+        if (next >= 0 && (u32)next < handles->sheetTileCount)
+        {
+            handles->localTile = (u16)next;
+        }
+#ifdef BOTIS_DEBUG_TOOLS
+        else
+        {
+            DebugLog("OffsetSpriteTile out of bounds localTile=%u offset=%d count=%u",
+                     handles->localTile, offset, handles->sheetTileCount);
+        }
+#endif
+        handles->tile = (u16)((s32)handles->tile + offset);
+        sprite->oam.tileNum = (u16)((s32)sprite->oam.tileNum + offset);
+        return;
+    }
+#endif
 
     if (handles->tile < TOTAL_OBJ_TILE_COUNT)
     {
@@ -1715,6 +1933,19 @@ u8 *GetSpriteTileVram(const struct Sprite *sprite, u16 offset, u16 count)
     if (sprite == &gSprites[MAX_SPRITES] || !sprite->inUse)
         return NULL;
     const struct SpriteResourceHandles *handles = &sSpriteResourceHandles[sprite - gSprites];
+#ifdef PLATFORM_SDL2
+    if (handles->sheet != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr;
+        if ((u32)handles->localTile + offset >= handles->sheetTileCount
+         || count > handles->sheetTileCount - ((u32)handles->localTile + offset))
+            return NULL;
+        ptr = Gfx_GetSheetPtr(handles->sheet);
+        if (ptr == NULL)
+            return NULL;
+        return ptr + ((u32)handles->localTile + offset) * TILE_SIZE_4BPP;
+    }
+#endif
     u32 bankStart = (u32)handles->tileBank * LEGACY_OBJ_TILE_COUNT;
     u32 bankEnd = bankStart + LEGACY_OBJ_TILE_COUNT;
 
@@ -1866,12 +2097,25 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 #ifdef PLATFORM_SDL2
     {
         u32 allocated = PpuAlloc_Alloc(PpuTilePool_GetObj(), tileCount);
+        GfxHandle gfxSheet;
+        u8 *ptr;
         if (allocated == PPU_ALLOC_INVALID)
             return SPRITE_TILE_NONE;
+        gfxSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+        if (gfxSheet == GFX_HANDLE_INVALID)
+        {
+            PpuAlloc_Free(PpuTilePool_GetObj(), allocated, tileCount);
+            return SPRITE_TILE_NONE;
+        }
+        ptr = Gfx_GetSheetPtr(gfxSheet);
+        if (ptr != NULL)
+        {
+            memset(ptr, 0, (u32)tileCount * TILE_SIZE_4BPP);
+            memcpy(ptr, sheet->data, sheet->size);
+        }
         sSpriteTileRangeTags[rangeIndex] = sheet->tag;
         SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
-        if (allocated + tileCount <= TOTAL_OBJ_TILE_COUNT)
-            CpuCopy16(sheet->data, Gfx_GetObjTilesPtr(TILE_SIZE_4BPP * allocated), sheet->size);
+        sSpriteTileRangeSheets[rangeIndex] = gfxSheet;
         return (u16)allocated;
     }
 #else
@@ -1895,7 +2139,10 @@ void LoadSpriteSheets(const struct SpriteSheet *sheets)
 
 void FreeSpriteTilesByTag(u16 tag)
 {
-    u8 index = IndexOfSpriteTileTag(tag);
+    u8 index;
+    if (tag == TAG_NONE)
+        return;
+    index = IndexOfSpriteTileTag(tag);
     if (index != 0xFF)
     {
         u16 i;
@@ -1906,6 +2153,14 @@ void FreeSpriteTilesByTag(u16 tag)
 
         CancelObjCopiesToTileRange(start, start + count);
 #ifdef PLATFORM_SDL2
+        if (sSpriteTileRangeSheets[index] != GFX_HANDLE_INVALID)
+        {
+            u8 *ptr = Gfx_GetSheetPtr(sSpriteTileRangeSheets[index]);
+            if (ptr != NULL && count > 0)
+                CancelObjCopiesInRange(ptr, (u32)count * TILE_SIZE_4BPP);
+            Gfx_DestroyTileSheet(sSpriteTileRangeSheets[index]);
+            sSpriteTileRangeSheets[index] = GFX_HANDLE_INVALID;
+        }
         PpuAlloc_Free(PpuTilePool_GetObj(), start, count);
         if (start + count <= TOTAL_OBJ_TILE_COUNT)
         {
@@ -1927,6 +2182,17 @@ void FreeSpriteTileRanges(void)
 
     for (i = 0; i < MAX_SPRITES; i++)
     {
+#ifdef PLATFORM_SDL2
+        if (sSpriteTileRangeSheets[i] != GFX_HANDLE_INVALID)
+        {
+            u16 count = sSpriteTileRanges[i][1];
+            u8 *ptr = Gfx_GetSheetPtr(sSpriteTileRangeSheets[i]);
+            if (ptr != NULL && count > 0)
+                CancelObjCopiesInRange(ptr, (u32)count * TILE_SIZE_4BPP);
+            Gfx_DestroyTileSheet(sSpriteTileRangeSheets[i]);
+            sSpriteTileRangeSheets[i] = GFX_HANDLE_INVALID;
+        }
+#endif
         sSpriteTileRangeTags[i] = TAG_NONE;
         SET_SPRITE_TILE_RANGE(i, 0, 0);
     }
@@ -2103,7 +2369,17 @@ static void SetOamBufferSpriteHandles(u8 slot, const struct Sprite *sprite, u16 
         .tileBank = handles->tileBank,
         .palette = handles->palette,
         .hasHandles = TRUE,
+#ifdef PLATFORM_SDL2
+        .sheet = handles->sheet,
+        .localTile = (u16)(handles->localTile + tileOffset),
+        .hasSheetOffset = (handles->sheet != GFX_HANDLE_INVALID && (u32)handles->localTile + tileOffset < handles->sheetTileCount),
+#endif
     };
+#ifdef BOTIS_DEBUG_TOOLS
+    if (handles->sheet != GFX_HANDLE_INVALID && (u32)handles->localTile + tileOffset >= handles->sheetTileCount)
+        DebugLog("SetOamBufferSpriteHandles overflow localTile=%u offset=%u count=%u",
+                 handles->localTile, tileOffset, handles->sheetTileCount);
+#endif
 
     if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
     {

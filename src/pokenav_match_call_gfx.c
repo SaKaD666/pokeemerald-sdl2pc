@@ -1203,7 +1203,11 @@ static void AllocMatchCallSprites(void)
     tileStart = LoadSpriteSheet(&spriteSheet);
     if (tileStart == SPRITE_TILE_NONE)
         return;
+#ifdef PLATFORM_SDL2
+    gfx->trainerPicGfxPtr = GetSpriteTilePtrByTile(tileStart, 1);
+#else
     gfx->trainerPicGfxPtr = Gfx_GetObjTilesPtr(tileStart * TILE_SIZE_4BPP);
+#endif
     paletteNum = AllocSpritePalette(PALTAG_TRAINER_PIC);
     if (paletteNum == 0xFF)
     {

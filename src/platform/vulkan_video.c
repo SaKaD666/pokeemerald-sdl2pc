@@ -387,7 +387,7 @@ static bool CreateFrameResources(void)
                                    &sVulkan.gpuFieldUiBuffer[i], &sVulkan.gpuFieldUiMemory[i], &sVulkan.gpuFieldUiMapping[i])
             || !CreateMappedBuffer(0x11000, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuFieldSecBuffer[i], &sVulkan.gpuFieldSecMemory[i], &sVulkan.gpuFieldSecMapping[i])
-            || !CreateMappedBuffer(1024, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            || !CreateMappedBuffer(2048, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuOamHandleBuffer[i], &sVulkan.gpuOamHandleMemory[i], &sVulkan.gpuOamHandleMapping[i])
             || !CreateMappedBuffer(512, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuOamMatrixBuffer[i], &sVulkan.gpuOamMatrixMemory[i], &sVulkan.gpuOamMatrixMapping[i])
@@ -527,7 +527,7 @@ static bool CreateComputePipeline(void)
             { .buffer = sVulkan.gpuBankBuffer[i],      .offset = 0, .range = 4096 },
             { .buffer = sVulkan.gpuFieldUiBuffer[i],   .offset = 0, .range = 0x4000 },
             { .buffer = sVulkan.gpuFieldSecBuffer[i],  .offset = 0, .range = 0x11000 },
-            { .buffer = sVulkan.gpuOamHandleBuffer[i], .offset = 0, .range = 1024 },
+            { .buffer = sVulkan.gpuOamHandleBuffer[i], .offset = 0, .range = 2048 },
             { .buffer = sVulkan.gpuOamMatrixBuffer[i], .offset = 0, .range = 512 },
             { .buffer = sVulkan.gpuGlowBuffer[i],      .offset = 0, .range = 1040 },
             { .buffer = sVulkan.gpuGfxPalFadeBuffer[i],.offset = 0, .range = 1024 },
@@ -1791,7 +1791,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         }
         if (gGpuSnapshotValid)
         {
-            memcpy(sVulkan.gpuOamHandleMapping[frameIdx], gGpuSnapshotOamHandles, 255 * sizeof(uint32_t));
+            memcpy(sVulkan.gpuOamHandleMapping[frameIdx], gGpuSnapshotOamHandles, OAM_ENTRY_COUNT * 2u * sizeof(uint32_t));
             memcpy(sVulkan.gpuOamMatrixMapping[frameIdx], gGpuSnapshotOamMatrices, 512);
         }
         else
@@ -2948,7 +2948,7 @@ struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
 
 uint8_t gGpuSnapshotPltt[PLTT_SIZE];
 uint8_t gGpuSnapshotOam[OAM_SIZE];
-uint32_t gGpuSnapshotOamHandles[256];
+uint32_t gGpuSnapshotOamHandles[256 * 2];
 uint8_t gGpuSnapshotOamMatrices[512];
 bool gGpuSnapshotValid = false;
 
@@ -3030,6 +3030,7 @@ void FillGpuOamHandles(uint32_t *dst)
     for (int i = 0; i < OAM_ENTRY_COUNT; i++)
     {
         uint32_t flags = 0;
+        uint32_t byteOffset = 0;
         const struct OamResourceHandles *h = &gOamResourceHandles[i];
         if (h->hasHandles)
         {
@@ -3037,9 +3038,28 @@ void FillGpuOamHandles(uint32_t *dst)
             if (h->palette >= 16)
                 flags |= 2u;
             flags |= ((uint32_t)(h->palette & 0x1Fu) << 2);
+            if (h->hasSheetOffset && h->sheet != GFX_HANDLE_INVALID && Gfx_GetSheetPtr(h->sheet) != NULL)
+            {
+                flags |= 0x80u;
+                byteOffset = Gfx_GetSheetAtlasOffset(h->sheet) + (uint32_t)h->localTile * TILE_SIZE_4BPP;
+            }
+#ifdef BOTIS_DEBUG_TOOLS
+            else
+            {
+                static uint16_t sLoggedSlotTile[OAM_ENTRY_COUNT];
+                static bool sLoggedSlotInit[OAM_ENTRY_COUNT];
+                if (!sLoggedSlotInit[i] || sLoggedSlotTile[i] != h->tile)
+                {
+                    sLoggedSlotInit[i] = true;
+                    sLoggedSlotTile[i] = h->tile;
+                    DebugLog("FillGpuOamHandles legacy fallback slot=%d tile=%u", i, h->tile);
+                }
+            }
+#endif
             flags |= ((uint32_t)h->tile << 16);
         }
-        dst[i] = flags;
+        dst[i * 2 + 0] = flags;
+        dst[i * 2 + 1] = byteOffset;
     }
 }
 

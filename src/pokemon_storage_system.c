@@ -1964,7 +1964,15 @@ static void ChooseBoxMenu_PrintInfo(void)
     AddTextPrinterParameterized3(windowId, FONT_NORMAL, center, 17, sChooseBoxMenu_TextColors, TEXT_SKIP_DRAW, numBoxMonsText);
 
     winTileData = GetWindowTileData(windowId);
+#ifdef PLATFORM_SDL2
+    {
+        u8 *dst = GetSpriteTilePtrByTile(GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) + 8, 0x400 / TILE_SIZE_4BPP);
+        if (dst != NULL)
+            DmaCopy16(3, (void *)winTileData, dst, 0x400);
+    }
+#else
     Gfx_LoadObjTiles(0x100 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * 32), (void *)winTileData, 0x400);
+#endif
 
     RemoveWindow(windowId);
 }
@@ -3925,7 +3933,11 @@ static void CreateMarkingComboSprite(void)
     sStorage->markingComboSprite->subpriority = 1;
     sStorage->markingComboSprite->x = 40;
     sStorage->markingComboSprite->y = 160;
+#ifdef PLATFORM_SDL2
+    sStorage->markingComboTilesPtr = GetSpriteTilePtrByTile(GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO), 1);
+#else
     sStorage->markingComboTilesPtr = Gfx_GetObjTilesPtr(32 * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO));
+#endif
 }
 
 static void CreateWaveformSprites(void)
@@ -4013,7 +4025,11 @@ static void CreateDisplayMonSprite(void)
 
         sStorage->displayMonSprite = &gSprites[spriteId];
         sStorage->displayMonPalOffset = OBJ_PLTT_ID(palSlot);
+#ifdef PLATFORM_SDL2
+        sStorage->displayMonTilePtr = GetSpriteTilePtrByTile(tileStart, 1);
+#else
         sStorage->displayMonTilePtr = Gfx_GetObjTilesPtr(tileStart * TILE_SIZE_4BPP);
+#endif
     } while (0);
 
     if (sStorage->displayMonSprite == NULL)
@@ -5183,7 +5199,15 @@ static u16 TryLoadMonIconTiles(u16 species)
     sStorage->iconSpeciesList[i] = species;
     sStorage->numIconsPerSpecies[i]++;
     offset = 16 * i;
+#ifdef PLATFORM_SDL2
+    {
+        u8 *dst = GetSpriteTilePtrByTile(offset, 0x200 / TILE_SIZE_4BPP);
+        if (dst != NULL)
+            DmaCopy16(3, GetMonIconTiles(species, TRUE), dst, 0x200);
+    }
+#else
     Gfx_LoadObjTiles(offset * TILE_SIZE_4BPP, GetMonIconTiles(species, TRUE), 0x200);
+#endif
 
     return offset;
 }
@@ -8827,7 +8851,11 @@ static void CreateItemIconSprites(void)
         {
             spriteSheet.tag = GFXTAG_ITEM_ICON_0 + i;
             LoadCompressedSpriteSheet(&spriteSheet);
+#ifdef PLATFORM_SDL2
+            sStorage->itemIcons[i].tiles = GetSpriteTilePtrByTile(GetSpriteTileStartByTag(spriteSheet.tag), 1);
+#else
             sStorage->itemIcons[i].tiles = Gfx_GetObjTilesPtr(GetSpriteTileStartByTag(spriteSheet.tag) * TILE_SIZE_4BPP);
+#endif
             sStorage->itemIcons[i].palIndex = AllocSpritePalette(PALTAG_ITEM_ICON_0 + i);
             sStorage->itemIcons[i].palIndex = OBJ_PLTT_ID(sStorage->itemIcons[i].palIndex);
             spriteTemplate.tileTag = GFXTAG_ITEM_ICON_0 + i;

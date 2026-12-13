@@ -1196,7 +1196,11 @@ static bool8 BufferTradeParties(void)
 
 static void PrintIsThisTradeOkay(void)
 {
+#ifdef PLATFORM_SDL2
+    DrawBottomRowText(sText_IsThisTradeOkay, GetSpriteTilePtrByTile(sTradeMenu->bottomTextTileStart, 1), 24);
+#else
     DrawBottomRowText(sText_IsThisTradeOkay, Gfx_GetObjTilesPtr(sTradeMenu->bottomTextTileStart * 32), 24);
+#endif
 }
 
 static void Leader_ReadLinkBuffer(u8 mpId, u8 status)
@@ -1488,7 +1492,11 @@ static void CB_ProcessMenuInput(void)
             // Selected Cancel
             CreateYesNoMenu(&sTradeYesNoWindowTemplate, 1, 14, 0);
             sTradeMenu->callbackId = CB_CANCEL_TRADE_PROMPT;
+#ifdef PLATFORM_SDL2
+            DrawBottomRowText(sActionTexts[TEXT_CANCEL_TRADE], GetSpriteTilePtrByTile(sTradeMenu->bottomTextTileStart, 1), 24);
+#else
             DrawBottomRowText(sActionTexts[TEXT_CANCEL_TRADE], Gfx_GetObjTilesPtr(sTradeMenu->bottomTextTileStart * 32), 24);
+#endif
         }
     }
 }
@@ -1498,7 +1506,11 @@ static void RedrawChooseAPokemonWindow(void)
     PrintTradePartnerPartyNicknames();
     sTradeMenu->callbackId = CB_MAIN_MENU;
     gSprites[sTradeMenu->cursorSpriteId].invisible = FALSE;
+#ifdef PLATFORM_SDL2
+    DrawBottomRowText(sActionTexts[TEXT_CHOOSE_MON], GetSpriteTilePtrByTile(sTradeMenu->bottomTextTileStart, 1), 24);
+#else
     DrawBottomRowText(sActionTexts[TEXT_CHOOSE_MON], Gfx_GetObjTilesPtr(sTradeMenu->bottomTextTileStart * 32), 24);
+#endif
 }
 
 static void CB_ProcessSelectedMonInput(void)
@@ -2133,7 +2145,11 @@ static void RedrawPartyWindow(u8 whichParty)
     PrintPartyLevelsAndGenders(whichParty);
     PrintPartyNicknames(whichParty);
     ShowTradePartyMonIcons(whichParty);
+#ifdef PLATFORM_SDL2
+    DrawBottomRowText(sActionTexts[TEXT_CHOOSE_MON], GetSpriteTilePtrByTile(sTradeMenu->bottomTextTileStart, 1), 24);
+#else
     DrawBottomRowText(sActionTexts[TEXT_CHOOSE_MON], Gfx_GetObjTilesPtr(sTradeMenu->bottomTextTileStart * 32), 24);
+#endif
     sTradeMenu->drawSelectedMonState[whichParty] = 0;
 }
 

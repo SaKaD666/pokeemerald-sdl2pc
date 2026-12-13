@@ -1239,7 +1239,11 @@ static void UpdateMonPic(u8 loadId)
             sMenu->curMonSpriteId = spriteId;
             gSprites[sMenu->curMonSpriteId].callback = SpriteCB_MonPic;
             gSprites[sMenu->curMonSpriteId].y2 -= 34;
+#ifdef PLATFORM_SDL2
+            sMenu->curMonTileStart = GetSpriteTilePtrByTile(sMenu->curMonSheet, 1);
+#else
             sMenu->curMonTileStart = Gfx_GetObjTilesPtr(sMenu->curMonSheet * 32);
+#endif
             sMenu->curMonPalette = OBJ_PLTT_ID(sMenu->curMonPalette);
         }
     }

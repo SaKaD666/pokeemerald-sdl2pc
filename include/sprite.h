@@ -1,6 +1,13 @@
 #ifndef GUARD_SPRITE_H
 #define GUARD_SPRITE_H
 
+#ifdef PLATFORM_SDL2
+#ifndef GFX_HANDLE_DEFINED
+#define GFX_HANDLE_DEFINED
+typedef u32 GfxHandle;
+#endif
+#endif
+
 #define LEGACY_OAM_MATRIX_COUNT 32
 #define OAM_MATRIX_COUNT 64
 #define SPRITE_NONE 0xFF
@@ -343,6 +350,11 @@ struct OamResourceHandles
     u8 tileBank;
     u8 palette;
     bool8 hasHandles;
+#ifdef PLATFORM_SDL2
+    GfxHandle sheet;
+    u16 localTile;
+    bool8 hasSheetOffset;
+#endif
 };
 
 extern struct OamResourceHandles gOamResourceHandles[OAM_ENTRY_COUNT];
@@ -363,7 +375,17 @@ struct SpriteResourceHandles
     u8 matrix;
     bool8 ownsImageTiles;
     bool8 ownsMatrix;
+#ifdef PLATFORM_SDL2
+    GfxHandle sheet;
+    u16 localTile;
+    u16 sheetTileCount;
+#endif
 };
+
+#ifdef PLATFORM_SDL2
+GfxHandle FindSpriteSheetByTile(u16 tile, u16 *outLocalTile, u16 *outRemainingTiles);
+u8 *GetSpriteTilePtrByTile(u16 tile, u16 tileCount);
+#endif
 
 // Restore only while the sprite resources captured by the snapshot are still loaded.
 struct SpritePoolSnapshot

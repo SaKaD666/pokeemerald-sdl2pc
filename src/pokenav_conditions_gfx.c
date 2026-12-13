@@ -831,7 +831,11 @@ static void CreateConditionMonPic(u8 id)
         {
             menu->monPicSpriteId = spriteId;
             gSprites[menu->monPicSpriteId].callback = MonPicGfxSpriteCallback;
+#ifdef PLATFORM_SDL2
+            menu->monGfxPtr = GetSpriteTilePtrByTile(menu->monGfxTileStart, 1);
+#else
             menu->monGfxPtr = Gfx_GetObjTilesPtr(menu->monGfxTileStart * 32);
+#endif
             menu->monPalIndex = OBJ_PLTT_ID(menu->monPalIndex);
         }
     }

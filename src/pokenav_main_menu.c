@@ -742,7 +742,15 @@ static void LoadLeftHeaderGfxForMenu(u32 menuGfxId)
     size = GetDecompressedDataSize(sMenuLeftHeaderSpriteSheets[menuGfxId].data);
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
     LZ77UnCompWram(sMenuLeftHeaderSpriteSheets[menuGfxId].data, sPokenavHeaderBuf);
+#ifdef PLATFORM_SDL2
+    {
+        u8 *dst = GetSpriteTilePtrByTile(tileStart, (size + TILE_SIZE_4BPP - 1) / TILE_SIZE_4BPP);
+        if (dst != NULL)
+            RequestDma3Copy(sPokenavHeaderBuf, dst, size, 1);
+    }
+#else
     RequestDma3Copy(sPokenavHeaderBuf, Gfx_GetObjTilesPtr(tileStart * TILE_SIZE_4BPP), size, 1);
+#endif
     SetSpriteSheetTileOffset(menu->leftHeaderSprites[1], sMenuLeftHeaderSpriteSheets[menuGfxId].size);
 
     if (menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_OUT || menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_IN)
@@ -763,7 +771,15 @@ static void LoadLeftHeaderGfxForSubMenu(u32 menuGfxId)
     size = GetDecompressedDataSize(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data);
     LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
     LZ77UnCompWram(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data, &sPokenavHeaderBuf[0x1000]);
+#ifdef PLATFORM_SDL2
+    {
+        u8 *dst = GetSpriteTilePtrByTile(tileStart + 64, (size + TILE_SIZE_4BPP - 1) / TILE_SIZE_4BPP);
+        if (dst != NULL)
+            RequestDma3Copy(&sPokenavHeaderBuf[0x1000], dst, size, 1);
+    }
+#else
     RequestDma3Copy(&sPokenavHeaderBuf[0x1000], Gfx_GetObjTilesPtr(0x800 + tileStart * TILE_SIZE_4BPP), size, 1);
+#endif
 }
 
 void ShowLeftHeaderGfx(u32 menuGfxId, bool32 isMain, bool32 isOnRightSide)
