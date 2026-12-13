@@ -2,6 +2,7 @@
 #include <string.h>
 #include "platform/gfx.h"
 #include "bg.h"
+#include "decompress.h"
 #include "palette.h"
 
 #define GFX_MAX_SHEETS    256u
@@ -59,6 +60,8 @@ static enum GfxScreenMode sScreenMode = GFX_MODE_MODERN;
 static u8 *sAtlasBuffer = NULL;
 static u32 sAtlasPersistentEnd = 0;
 static u32 sAtlasSceneCursor = 0;
+static GfxHandle sCharBaseSheets[4];
+static GfxHandle sMapBaseTilemaps[32];
 
 void Gfx_SetScreenMode(enum GfxScreenMode mode)
 {
@@ -165,7 +168,9 @@ GfxHandle Gfx_CreateTileSheet(enum GfxArena arena, u32 tileCount, u8 bpp, const 
     {
         if (!sSheets[i].active)
         {
-            if (arena == GFX_ARENA_PERSISTENT)
+            memset(sCharBaseSheets, 0, sizeof(sCharBaseSheets));
+    memset(sMapBaseTilemaps, 0, sizeof(sMapBaseTilemaps));
+    if (arena == GFX_ARENA_PERSISTENT)
             {
                 if (sAtlasPersistentEnd + byteSize > GFX_ATLAS_BYTES)
                     return GFX_HANDLE_INVALID;
@@ -403,11 +408,43 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
 
 void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
 {
+    u32 size = GetDecompressedDataSize(src);
+    if (charBase < 4 && size > 0)
+    {
+        void *tmp = malloc(size);
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(src, tmp);
+            sCharBaseSheets[charBase] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, tmp);
+            memcpy((void *)LEGACY_BG_CHAR_ADDR(charBase), tmp, size);
+            free(tmp);
+            return;
+        }
+    }
     LZ77UnCompVram(src, (void *)LEGACY_BG_CHAR_ADDR(charBase));
 }
 
 void Gfx_LoadBgTilemapCompressed(u8 mapBase, const void *src)
 {
+    u32 size = GetDecompressedDataSize(src);
+    if (mapBase < 32 && size > 0)
+    {
+        void *tmp = malloc(size);
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(src, tmp);
+            sMapBaseTilemaps[mapBase] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
+            if (sMapBaseTilemaps[mapBase] != 0)
+            {
+                u32 off = Gfx_GetSheetAtlasOffset(sMapBaseTilemaps[mapBase]);
+                if (off != 0)
+                    memcpy(sAtlasBuffer + off, tmp, size);
+            }
+            memcpy((void *)LEGACY_BG_SCREEN_ADDR(mapBase), tmp, size);
+            free(tmp);
+            return;
+        }
+    }
     LZ77UnCompVram(src, (void *)LEGACY_BG_SCREEN_ADDR(mapBase));
 }
 
@@ -443,11 +480,26 @@ void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size)
 
 void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size)
 {
+    if (src != NULL && size > 0)
+        Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, src);
     DmaCopy16(3, src, (void *)(LEGACY_OBJ_VRAM0 + offset), size);
 }
 
 void Gfx_LoadObjTilesCompressed(u32 offset, const void *src)
 {
+    u32 size = GetDecompressedDataSize(src);
+    if (size > 0)
+    {
+        void *tmp = malloc(size);
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(src, tmp);
+            Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, tmp);
+            memcpy((void *)(LEGACY_OBJ_VRAM0 + offset), tmp, size);
+            free(tmp);
+            return;
+        }
+    }
     LZ77UnCompVram(src, (void *)(LEGACY_OBJ_VRAM0 + offset));
 }
 
@@ -463,11 +515,23 @@ void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size)
 
 u16 *Gfx_GetBgTilemapPtr(u8 mapBase)
 {
+    if (mapBase < 32 && sMapBaseTilemaps[mapBase] != 0)
+    {
+        u32 off = Gfx_GetSheetAtlasOffset(sMapBaseTilemaps[mapBase]);
+        if (off != 0)
+            return (u16 *)(sAtlasBuffer + off);
+    }
     return (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
 }
 
 u8 *Gfx_GetBgCharPtr(u8 charBase)
 {
+    if (charBase < 4 && sCharBaseSheets[charBase] != 0)
+    {
+        u32 off = Gfx_GetSheetAtlasOffset(sCharBaseSheets[charBase]);
+        if (off != 0)
+            return (u8 *)(sAtlasBuffer + off);
+    }
     return (u8 *)LEGACY_BG_CHAR_ADDR(charBase);
 }
 
