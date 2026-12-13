@@ -38,6 +38,8 @@
 #include "gba/defines.h"
 #include "gba/m4a_internal.h"
 #include "cgb_audio.h"
+#include "agbplay_c.h"
+#include <dirent.h>
 #include "gba/flash_internal.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
@@ -319,7 +321,8 @@ int main(int argc, char **argv)
     if (!PlatformVulkan_Init(sdlWindow))
     {
         SDL_DestroyWindow(sdlWindow);
-        SDL_Quit();
+        agbplay_shutdown();
+    SDL_Quit();
         return 1;
     }
 #else
@@ -362,6 +365,62 @@ int main(int argc, char **argv)
     want.samples = 512;
 #endif
     cgb_audio_init(want.freq);
+    {
+        char *basePath = SDL_GetBasePath();
+        const char *dirPath = basePath ? basePath : ".";
+        DIR *dir = opendir(dirPath);
+        if (dir)
+        {
+            struct dirent *ent;
+            while ((ent = readdir(dir)) != NULL)
+            {
+                size_t len = strlen(ent->d_name);
+                if (len < 4 || strcmp(ent->d_name + len - 4, ".gba") != 0)
+                    continue;
+                char fullPath[1024];
+                snprintf(fullPath, sizeof(fullPath), "%s%s", dirPath, ent->d_name);
+                FILE *f = fopen(fullPath, "rb");
+                if (!f)
+                    continue;
+                fseek(f, 0, SEEK_END);
+                long fsize = ftell(f);
+                if (fsize < 0x200 || fsize > 32 * 1024 * 1024)
+                {
+                    fclose(f);
+                    continue;
+                }
+                uint8_t headerCode[4] = {0};
+                fseek(f, 0xAC, SEEK_SET);
+                if (fread(headerCode, 1, 4, f) != 4 || memcmp(headerCode, "BPEE", 4) != 0)
+                {
+                    fclose(f);
+                    continue;
+                }
+                uint8_t *romBuf = (uint8_t *)malloc((size_t)fsize);
+                if (romBuf)
+                {
+                    fseek(f, 0, SEEK_SET);
+                    if (fread(romBuf, 1, (size_t)fsize, f) == (size_t)fsize)
+                    {
+                        AgbplayConfig cfg = {0};
+                        cfg.sample_rate = want.freq;
+                        cfg.song_table_pos = 0x6B49F0; /* BPEE gSongTable */
+                        cfg.song_count = 600;
+                        cfg.max_loops = -1;
+                        cfg.reverb_level = 0;
+                        cfg.pcm_vol = 15;
+                        cfg.resampler_type = 1; /* linear */
+                        agbplay_init(romBuf, (size_t)fsize, &cfg);
+                    }
+                }
+                fclose(f);
+                break;
+            }
+            closedir(dir);
+        }
+        if (basePath)
+            SDL_free(basePath);
+    }
 
 
     if (SDL_OpenAudio(&want, 0) < 0)
@@ -636,6 +695,7 @@ int main(int argc, char **argv)
     PlatformVulkan_Shutdown();
 #endif
     SDL_DestroyWindow(sdlWindow);
+    agbplay_shutdown();
     SDL_Quit();
     return 0;
 }

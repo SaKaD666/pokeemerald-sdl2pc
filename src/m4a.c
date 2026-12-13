@@ -1,5 +1,6 @@
 #include "global.h"
 #include "gba/m4a_internal.h"
+#include "agbplay_c.h"
 
 #include "cgb_audio.h"
 void RunMixerFrame(void);
@@ -120,6 +121,7 @@ void m4aSoundMain(void)
 
 void m4aSongNumStart(u16 n)
 {
+    agbplay_play_song(n);
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -130,6 +132,7 @@ void m4aSongNumStart(u16 n)
 
 void m4aSongNumStartOrChange(u16 n)
 {
+    agbplay_play_song_or_change(n);
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -166,6 +169,7 @@ static void UNUSED m4aSongNumStartOrContinue(u16 n)
 
 void m4aSongNumStop(u16 n)
 {
+    agbplay_stop_song(n);
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
     const struct Song *song = &songTable[n];
@@ -188,6 +192,7 @@ static void UNUSED m4aSongNumContinue(u16 n)
 
 void m4aMPlayAllStop(void)
 {
+    agbplay_stop_all();
     s32 i;
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)

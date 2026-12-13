@@ -198,7 +198,8 @@ ifeq ($(PORTABLE),1)
       -ldinput8 -ldxguid -ldxerr8 -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid \
       -lgdi32 -lopengl32
   else ifneq ($(TARGET_OS),SWITCH)
-    PLATFORM_LFLAGS += -lSDL2main -lSDL2 -lm
+    PLATFORM_INCLUDES += -I../agbplay/src/agbplay
+    PLATFORM_LFLAGS += -lSDL2main -lSDL2 ../agbplay/build/src/agbplay/libagbplay.a -lstdc++ -lm
   endif
   ifeq ($(IS64BIT),0)
     PLATFORM_INCLUDES += -DSDL_DISABLE_IMMINTRIN_H -DSDL_DISABLE_MMINTRIN_H -DSDL_DISABLE_XMMINTRIN_H -DSDL_DISABLE_EMMINTRIN_H -DSDL_DISABLE_PMMINTRIN_H

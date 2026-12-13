@@ -2,6 +2,8 @@
 #include "music_player.h"
 #include "gba/types.h"
 #include "gba/m4a_internal.h"
+#include "agbplay_c.h"
+
 #include "platform.h"
 
 // Don't uncomment this. vvvvv
@@ -764,6 +766,14 @@ void m4aSoundVSync(void)
     struct SoundMixerState *mixer = SOUND_MIXER_INFO_PTR;
     if(mixer->lockStatus-PLAYER_UNLOCKED <= 1)
     {
+        static float agbplayBuf[2048 * 2];
+        if (mixer->samplesPerFrame <= 2048 && agbplay_process(agbplayBuf, (size_t)mixer->samplesPerFrame) == 0)
+        {
+            Platform_QueueAudio(agbplayBuf, mixer->samplesPerFrame * 2 * (s32)sizeof(float));
+            if((s8)(--mixer->dmaCounter) <= 0)
+                mixer->dmaCounter = mixer->framesPerDmaCycle;
+            return;
+        }
         s32 samplesPerFrame = mixer->samplesPerFrame * 2;
         float *m4aBuffer = mixer->outBuffer;
         s32 dmaCounter = mixer->dmaCounter;
