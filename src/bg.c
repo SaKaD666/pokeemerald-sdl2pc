@@ -433,7 +433,7 @@ static enum BgTilemapPublicationResult PrepareBgTilemapPublication(u8 bg, struct
 
     *publication = (struct PublishedBgTilemapBanks){
         .packed = packed,
-        .map = (const void *)Bg_GetLayerTilemapPtr(bg, BG_SCREEN_SIZE),
+        .map = (const void *)Bg_GetLayerTilemapPtr(bg, size),
         .count = count,
         .control = BGCNT_CHARBASE(GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX))
                  | BGCNT_SCREENBASE(GetBgAttribute(bg, BG_ATTR_MAPBASEINDEX))
