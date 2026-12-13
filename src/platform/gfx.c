@@ -422,9 +422,9 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
     return sLayers;
 }
 
-#define LEGACY_BG_CHAR_ADDR(n)   (Gfx_GetLegacyVramPtr() + (0x4000 * (n)))
-#define LEGACY_BG_SCREEN_ADDR(n) (Gfx_GetLegacyVramPtr() + (0x800 * (n)))
-#define LEGACY_OBJ_VRAM0         (Gfx_GetLegacyVramPtr() + 0x10000)
+#define LEGACY_BG_CHAR_ADDR(n)   (sAtlasBuffer + (0x4000 * (n)))
+#define LEGACY_BG_SCREEN_ADDR(n) (sAtlasBuffer + (0x800 * (n)))
+#define LEGACY_OBJ_VRAM0         (sAtlasBuffer + 0x10000)
 
 void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
 {
@@ -557,12 +557,7 @@ u8 *Gfx_GetBgCharPtr(u8 charBase)
 
 void Gfx_ClearLegacyVram(void)
 {
-    DmaFill16(3, 0, (void *)Gfx_GetLegacyVramPtr(), VRAM_SIZE);
-}
-
-unsigned char *Gfx_GetLegacyVramPtr(void)
-{
     if (sAtlasBuffer == NULL)
         Gfx_Init();
-    return sAtlasBuffer;
+    DmaFill16(3, 0, (void *)sAtlasBuffer, VRAM_SIZE);
 }

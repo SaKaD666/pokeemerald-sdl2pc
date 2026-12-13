@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/gfx.h"
 #include "day_night.h"
 #include "event_object_movement.h"
 #include "field_camera.h"
@@ -1303,6 +1304,6 @@ void DayNight_EnsureTilesetVramPatched(void)
     if (gMapHeader.mapLayout == NULL)
         return;
 
-    DayNight_PatchTilesetData(gMapHeader.mapLayout->primaryTileset, (u8 *)BG_VRAM);
-    DayNight_PatchTilesetData(gMapHeader.mapLayout->secondaryTileset, (u8 *)(BG_VRAM + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP));
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->primaryTileset, Gfx_GetBgCharPtr(0));
+    DayNight_PatchTilesetData(gMapHeader.mapLayout->secondaryTileset, Gfx_GetBgCharPtr(0) + NUM_TILES_IN_PRIMARY * TILE_SIZE_4BPP);
 }

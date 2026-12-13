@@ -1164,7 +1164,7 @@ static void SlotMachineSetup_InitVBlank(void)
 
 static void SlotMachineSetup_InitVRAM(void)
 {
-    DmaClearLarge16(3, (u16 *)(BG_VRAM), BG_VRAM_SIZE, 0x1000);
+    DmaClearLarge16(3, (u16 *)Gfx_GetBgCharPtr(0), BG_VRAM_SIZE, 0x1000);
 }
 
 static void SlotMachineSetup_InitOAM(void)
