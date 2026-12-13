@@ -769,6 +769,16 @@ void m4aSoundVSync(void)
         static float agbplayBuf[2048 * 2];
         if (mixer->samplesPerFrame <= 2048 && agbplay_process(agbplayBuf, (size_t)mixer->samplesPerFrame) == 0)
         {
+            extern struct MusicPlayerInfo *gMPlay_PokemonCry;
+            if (gMPlay_PokemonCry != NULL && (gMPlay_PokemonCry->status & MUSICPLAYER_STATUS_TRACK))
+            {
+                s32 nFloats = mixer->samplesPerFrame * 2;
+                float *m4aBuf = mixer->outBuffer;
+                if (mixer->dmaCounter > 1)
+                    m4aBuf += nFloats * (mixer->framesPerDmaCycle - (mixer->dmaCounter - 1));
+                for (s32 i = 0; i < nFloats; i++)
+                    agbplayBuf[i] += m4aBuf[i];
+            }
             Platform_QueueAudio(agbplayBuf, mixer->samplesPerFrame * 2 * (s32)sizeof(float));
             if((s8)(--mixer->dmaCounter) <= 0)
                 mixer->dmaCounter = mixer->framesPerDmaCycle;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "agbplay_c.h"
 #include "gba/m4a_internal.h"
 #include "sound.h"
 #include "battle.h"
@@ -294,9 +295,7 @@ void FadeOutBGM(u8 speed)
 
 bool8 IsBGMStopped(void)
 {
-    if (!(gMPlayInfo_BGM.status & MUSICPLAYER_STATUS_TRACK))
-        return TRUE;
-    return FALSE;
+    return !agbplay_mplay_is_playing(0);
 }
 
 void PlayCry_Normal(u16 species, s8 pan)

@@ -221,6 +221,7 @@ void m4aMPlayContinue(struct MusicPlayerInfo *mplayInfo)
 
 void m4aMPlayAllContinue(void)
 {
+    agbplay_continue_all();
     s32 i;
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
