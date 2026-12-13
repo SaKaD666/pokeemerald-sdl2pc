@@ -73,6 +73,31 @@ layout(std430, binding = 10) readonly buffer GlowBuffer
     GlowEntry glows[64];
 };
 
+struct GfxPaletteFade
+{
+    uint coeff;
+    uint blendColor;
+};
+layout(std430, binding = 11) readonly buffer GfxPaletteFadeBuffer { GfxPaletteFade gfxPaletteFades[128]; };
+struct GfxSpriteInstance
+{
+    uint sheet;
+    uint tileOffset;
+    uint palette;
+    uint xy;
+    uint meta;
+    uint flags;
+};
+layout(std430, binding = 12) readonly buffer GfxSpriteBuffer { GfxSpriteInstance gfxSprites[512]; };
+struct GfxLayerDesc
+{
+    uint tilemap;
+    uint tileset;
+    uint offsets;
+    uint flags;
+};
+layout(std430, binding = 13) readonly buffer GfxLayerBuffer { GfxLayerDesc gfxLayers[4]; };
+
 shared uint sPltt[512];
 shared uint sTileSpriteMask[4][8];
 shared uint sPrioWordMask[4];

@@ -58,16 +58,25 @@ void Gfx_UpdateTiles(GfxHandle sheet, u32 firstTile, const void *data, u32 tileC
 
 GfxHandle Gfx_AcquirePalette(enum GfxArena arena, u16 tag, const u16 *colors, u8 colorCount);
 void Gfx_ReleasePalette(GfxHandle pal);
+void Gfx_SetPaletteFade(GfxHandle pal, u8 coeff, u16 blendColor);
+const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize);
 
 GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height);
 
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc);
 void Gfx_SubmitSprite(const struct GfxSpriteInstance *inst);
 
-// Legacy encapsulation helpers
+#define GFX_ATLAS_BYTES (8u * 1024u * 1024u)
+
+// Legacy encapsulation & atlas accessors
 GfxHandle Gfx_GetLegacyVramSheet(void);
 GfxHandle Gfx_GetLegacyPalette(u8 slot);
 u16 Gfx_GetFadedColor(u16 paletteIdx, u8 colorIdx);
 bool8 Gfx_IsFadeActive(void);
+const u8 *Gfx_GetAtlasBuffer(void);
+u32 Gfx_GetAtlasUsedBytes(void);
+u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet);
+const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize);
+const void *Gfx_GetLayerBuffer(u32 *outByteSize);
 
 #endif // GUARD_PLATFORM_GFX_H

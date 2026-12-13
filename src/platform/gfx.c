@@ -1,6 +1,7 @@
+#include <stdlib.h>
+#include <string.h>
 #include "platform/gfx.h"
 #include "palette.h"
-#include <string.h>
 
 #define GFX_MAX_SHEETS    256u
 #define GFX_MAX_PALETTES  128u
@@ -15,6 +16,7 @@ struct GfxSheetSlot
     u8 bpp;
     bool8 active;
     u32 tileCount;
+    u32 atlasOffset;
 };
 
 struct GfxPaletteSlot
@@ -25,6 +27,12 @@ struct GfxPaletteSlot
     bool8 active;
     u16 tag;
     u16 refCount;
+};
+
+struct GfxGpuPaletteFade
+{
+    u32 coeff;
+    u32 blendColor;
 };
 
 struct GfxTilemapSlot
@@ -38,6 +46,7 @@ struct GfxTilemapSlot
 
 static struct GfxSheetSlot sSheets[GFX_MAX_SHEETS];
 static struct GfxPaletteSlot sPalettes[GFX_MAX_PALETTES];
+static struct GfxGpuPaletteFade sPaletteFades[GFX_MAX_PALETTES];
 static struct GfxTilemapSlot sTilemaps[GFX_MAX_TILEMAPS];
 static struct GfxLayerDesc sLayers[GFX_MAX_LAYERS];
 static struct GfxSpriteInstance sSprites[GFX_MAX_SPRITES];
@@ -46,6 +55,9 @@ static u32 sSpriteCount = 0;
 static GfxHandle sLegacyVramSheet = GFX_HANDLE_INVALID;
 static GfxHandle sLegacyPalettes[64];
 static enum GfxScreenMode sScreenMode = GFX_MODE_LEGACY;
+static u8 *sAtlasBuffer = NULL;
+static u32 sAtlasPersistentEnd = 0;
+static u32 sAtlasSceneCursor = 0;
 
 void Gfx_SetScreenMode(enum GfxScreenMode mode)
 {
@@ -78,6 +90,7 @@ void Gfx_Init(void)
 
     memset(sSheets, 0, sizeof(sSheets));
     memset(sPalettes, 0, sizeof(sPalettes));
+    memset(sPaletteFades, 0, sizeof(sPaletteFades));
     memset(sTilemaps, 0, sizeof(sTilemaps));
     memset(sLayers, 0, sizeof(sLayers));
     memset(sSprites, 0, sizeof(sSprites));
@@ -89,6 +102,11 @@ void Gfx_Init(void)
         sPalettes[i].gen = 1;
     for (i = 0; i < GFX_MAX_TILEMAPS; i++)
         sTilemaps[i].gen = 1;
+
+    if (sAtlasBuffer == NULL)
+        sAtlasBuffer = (u8 *)calloc(1, GFX_ATLAS_BYTES);
+    sAtlasPersistentEnd = 0;
+    sAtlasSceneCursor = 0;
 
     // Reserve legacy VRAM sheet (192 KB = 6144 4bpp tiles) and 64 legacy palettes
     sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 6144u, 4u, NULL);
@@ -105,6 +123,8 @@ void Gfx_ResetArena(enum GfxArena arena)
         sSpriteCount = 0;
         return;
     }
+    if (arena == GFX_ARENA_SCENE)
+        sAtlasSceneCursor = sAtlasPersistentEnd;
 
     for (i = 0; i < GFX_MAX_SHEETS; i++)
     {
@@ -136,16 +156,40 @@ void Gfx_ResetArena(enum GfxArena arena)
 GfxHandle Gfx_CreateTileSheet(enum GfxArena arena, u32 tileCount, u8 bpp, const void *data)
 {
     u32 i;
-    (void)data;
+    u32 tileBytes = (bpp == 8u) ? 64u : 32u;
+    u32 byteSize = tileCount * tileBytes;
+    u32 offset = 0;
 
     for (i = 0; i < GFX_MAX_SHEETS; i++)
     {
         if (!sSheets[i].active)
         {
+            if (arena == GFX_ARENA_PERSISTENT)
+            {
+                if (sAtlasPersistentEnd + byteSize > GFX_ATLAS_BYTES)
+                    return GFX_HANDLE_INVALID;
+                offset = sAtlasPersistentEnd;
+                sAtlasPersistentEnd += byteSize;
+                if (sAtlasSceneCursor < sAtlasPersistentEnd)
+                    sAtlasSceneCursor = sAtlasPersistentEnd;
+            }
+            else
+            {
+                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
+                    sAtlasSceneCursor = sAtlasPersistentEnd;
+                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
+                    return GFX_HANDLE_INVALID;
+                offset = sAtlasSceneCursor;
+                sAtlasSceneCursor += byteSize;
+            }
+
             sSheets[i].active = TRUE;
             sSheets[i].arena = (u8)arena;
             sSheets[i].bpp = bpp;
             sSheets[i].tileCount = tileCount;
+            sSheets[i].atlasOffset = offset;
+            if (data != NULL && sAtlasBuffer != NULL && byteSize > 0)
+                memcpy(sAtlasBuffer + offset, data, byteSize);
             return MakeHandle(i, sSheets[i].gen);
         }
     }
@@ -168,14 +212,22 @@ void Gfx_DestroyTileSheet(GfxHandle sheet)
 void Gfx_UpdateTiles(GfxHandle sheet, u32 firstTile, const void *data, u32 tileCount)
 {
     u32 idx = HandleIndex(sheet);
-    (void)firstTile;
-    (void)data;
-    (void)tileCount;
+    u32 tileBytes;
+    u32 byteOffset;
+    u32 byteSize;
 
-    if (sheet == GFX_HANDLE_INVALID || idx >= GFX_MAX_SHEETS)
+    if (sheet == GFX_HANDLE_INVALID || idx >= GFX_MAX_SHEETS || data == NULL || sAtlasBuffer == NULL)
         return;
     if (!sSheets[idx].active || sSheets[idx].gen != HandleGen(sheet))
         return;
+    if (firstTile + tileCount > sSheets[idx].tileCount)
+        return;
+
+    tileBytes = (sSheets[idx].bpp == 8u) ? 64u : 32u;
+    byteOffset = sSheets[idx].atlasOffset + firstTile * tileBytes;
+    byteSize = tileCount * tileBytes;
+    if (byteOffset + byteSize <= GFX_ATLAS_BYTES)
+        memcpy(sAtlasBuffer + byteOffset, data, byteSize);
 }
 
 GfxHandle Gfx_AcquirePalette(enum GfxArena arena, u16 tag, const u16 *colors, u8 colorCount)
@@ -226,7 +278,29 @@ void Gfx_ReleasePalette(GfxHandle pal)
         sPalettes[idx].active = FALSE;
         sPalettes[idx].refCount = 0;
         sPalettes[idx].gen++;
+        sPaletteFades[idx].coeff = 0;
+        sPaletteFades[idx].blendColor = 0;
     }
+}
+
+void Gfx_SetPaletteFade(GfxHandle pal, u8 coeff, u16 blendColor)
+{
+    u32 idx = HandleIndex(pal);
+
+    if (pal == GFX_HANDLE_INVALID || idx >= GFX_MAX_PALETTES)
+        return;
+    if (!sPalettes[idx].active || sPalettes[idx].gen != HandleGen(pal))
+        return;
+
+    sPaletteFades[idx].coeff = coeff;
+    sPaletteFades[idx].blendColor = blendColor;
+}
+
+const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize)
+{
+    if (outByteSize != NULL)
+        *outByteSize = sizeof(sPaletteFades);
+    return sPaletteFades;
 }
 
 GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
@@ -284,4 +358,40 @@ u16 Gfx_GetFadedColor(u16 paletteIdx, u8 colorIdx)
 bool8 Gfx_IsFadeActive(void)
 {
     return gPaletteFade.active;
+}
+
+const u8 *Gfx_GetAtlasBuffer(void)
+{
+    return sAtlasBuffer;
+}
+
+u32 Gfx_GetAtlasUsedBytes(void)
+{
+    return sAtlasSceneCursor;
+}
+
+u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet)
+{
+    u32 idx = HandleIndex(sheet);
+    if (sheet == GFX_HANDLE_INVALID || idx >= GFX_MAX_SHEETS)
+        return 0;
+    if (!sSheets[idx].active || sSheets[idx].gen != HandleGen(sheet))
+        return 0;
+    return sSheets[idx].atlasOffset;
+}
+
+const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize)
+{
+    if (outCount != NULL)
+        *outCount = sSpriteCount;
+    if (outByteSize != NULL)
+        *outByteSize = sSpriteCount * (u32)sizeof(struct GfxSpriteInstance);
+    return sSprites;
+}
+
+const void *Gfx_GetLayerBuffer(u32 *outByteSize)
+{
+    if (outByteSize != NULL)
+        *outByteSize = sizeof(sLayers);
+    return sLayers;
 }
