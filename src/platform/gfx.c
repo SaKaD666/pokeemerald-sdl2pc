@@ -2,6 +2,7 @@
 #include <string.h>
 #include "platform/gfx.h"
 #include "bg.h"
+#include "gpu_regs.h"
 #include "decompress.h"
 #include "palette.h"
 
@@ -44,6 +45,7 @@ struct GfxTilemapSlot
     bool8 active;
     u16 width;
     u16 height;
+    u32 atlasOffset;
 };
 
 static struct GfxSheetSlot sSheets[GFX_MAX_SHEETS];
@@ -129,7 +131,10 @@ void Gfx_ResetArena(enum GfxArena arena)
         return;
     }
     if (arena == GFX_ARENA_SCENE)
+    {
         sAtlasSceneCursor = sAtlasPersistentEnd;
+        memset(sLayers, 0, sizeof(sLayers));
+    }
 
     for (i = 0; i < GFX_MAX_SHEETS; i++)
     {
@@ -318,10 +323,31 @@ GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
     {
         if (!sTilemaps[i].active)
         {
+            u32 byteSize = (u32)width * (u32)height * 2u;
+            u32 offset;
+            if (arena == GFX_ARENA_PERSISTENT)
+            {
+                if (sAtlasPersistentEnd + byteSize > GFX_ATLAS_BYTES)
+                    return GFX_HANDLE_INVALID;
+                offset = sAtlasPersistentEnd;
+                sAtlasPersistentEnd += byteSize;
+                if (sAtlasSceneCursor < sAtlasPersistentEnd)
+                    sAtlasSceneCursor = sAtlasPersistentEnd;
+            }
+            else
+            {
+                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
+                    sAtlasSceneCursor = sAtlasPersistentEnd;
+                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
+                    return GFX_HANDLE_INVALID;
+                offset = sAtlasSceneCursor;
+                sAtlasSceneCursor += byteSize;
+            }
             sTilemaps[i].active = TRUE;
             sTilemaps[i].arena = (u8)arena;
             sTilemaps[i].width = width;
             sTilemaps[i].height = height;
+            sTilemaps[i].atlasOffset = offset;
             return MakeHandle(i, sTilemaps[i].gen);
         }
     }
@@ -330,8 +356,10 @@ GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
 
 void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt)
 {
-    (void)bg;
-    (void)bgcnt;
+    if (bg >= 4)
+        return;
+    sLayers[bg].priority = (u8)(bgcnt & 3u);
+    sLayers[bg].colorMode = (bgcnt & BGCNT_256COLOR) ? 1u : 0u;
 }
 
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc)
@@ -409,7 +437,20 @@ void Gfx_UpdateTileSheet(GfxHandle sheet, u32 offsetBytes, const void *src, u32 
 
 void Gfx_UpdateTilemap(GfxHandle tilemap, u32 offsetBytes, const void *src, u32 size)
 {
-    Gfx_UpdateTileSheet(tilemap, offsetBytes, src, size);
+    u32 idx = HandleIndex(tilemap);
+    u32 gen = HandleGen(tilemap);
+    u32 byteSize;
+
+    if (src == NULL || size == 0)
+        return;
+    if (idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
+        return;
+    byteSize = (u32)sTilemaps[idx].width * (u32)sTilemaps[idx].height * 2u;
+    if (offsetBytes >= byteSize)
+        return;
+    if (offsetBytes + size > byteSize)
+        size = byteSize - offsetBytes;
+    memcpy(sAtlasBuffer + sTilemaps[idx].atlasOffset + offsetBytes, src, size);
 }
 
 const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize)
@@ -421,11 +462,48 @@ const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize)
     return sSprites;
 }
 
+static u32 Gfx_GetTilemapAtlasOffset(GfxHandle tilemap)
+{
+    u32 idx = HandleIndex(tilemap);
+    u32 gen = HandleGen(tilemap);
+    if (idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
+        return 0;
+    return sTilemaps[idx].atlasOffset;
+}
+
 const void *Gfx_GetLayerBuffer(u32 *outByteSize)
 {
+    static struct
+    {
+        u32 tilemap;
+        u32 tileset;
+        u32 offsets;
+        u32 flags;
+    } sGpuLayers[4];
+    u16 dispcnt = GetGpuReg(REG_OFFSET_DISPCNT);
+    u8 bg;
+
+    for (bg = 0; bg < 4; bg++)
+    {
+        bool8 modern;
+
+        if (sLayers[bg].tileset != GFX_HANDLE_INVALID)
+        {
+            sLayers[bg].hofs = GetGpuReg(REG_OFFSET_BG0HOFS + bg * 4);
+            sLayers[bg].vofs = GetGpuReg(REG_OFFSET_BG0VOFS + bg * 4);
+            sLayers[bg].enabled = ((dispcnt & (DISPCNT_BG0_ON << bg)) != 0);
+        }
+        modern = (!sLayers[bg].isLegacy
+                  && sLayers[bg].tilemap != GFX_HANDLE_INVALID
+                  && sLayers[bg].tileset != GFX_HANDLE_INVALID);
+        sGpuLayers[bg].tilemap = Gfx_GetTilemapAtlasOffset(sLayers[bg].tilemap);
+        sGpuLayers[bg].tileset = Gfx_GetSheetAtlasOffset(sLayers[bg].tileset);
+        sGpuLayers[bg].offsets = (u32)sLayers[bg].hofs | ((u32)sLayers[bg].vofs << 16);
+        sGpuLayers[bg].flags = modern ? 1u : 0u;
+    }
     if (outByteSize != NULL)
-        *outByteSize = sizeof(sLayers);
-    return sLayers;
+        *outByteSize = sizeof(sGpuLayers);
+    return sGpuLayers;
 }
 
 static u8 *GetLegacyRegionBase(void)
@@ -556,7 +634,19 @@ u8 *Gfx_GetBgCharPtr(u8 charBase)
     return (u8 *)LEGACY_BG_CHAR_ADDR(charBase);
 }
 
+void Gfx_ResetLayers(void)
+{
+    u8 i;
+
+    for (i = 0; i < 4; i++)
+    {
+        memset(&sLayers[i], 0, sizeof(sLayers[i]));
+        sLayers[i].isLegacy = TRUE;
+    }
+}
+
 void Gfx_ClearLegacyVram(void)
 {
     DmaFill16(3, 0, (void *)GetLegacyRegionBase(), VRAM_SIZE);
+    Gfx_ResetLayers();
 }

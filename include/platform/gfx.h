@@ -97,5 +97,6 @@ void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size);
 u16 *Gfx_GetBgTilemapPtr(u8 mapBase);
 u8 *Gfx_GetBgCharPtr(u8 charBase);
 void Gfx_ClearLegacyVram(void);
+void Gfx_ResetLayers(void);
 
 #endif // GUARD_PLATFORM_GFX_H

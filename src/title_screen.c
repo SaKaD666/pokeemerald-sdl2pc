@@ -12,6 +12,7 @@
 #include "m4a.h"
 #include "main.h"
 #include "main_menu.h"
+#include "malloc.h"
 #include "palette.h"
 #include "reset_rtc_screen.h"
 #include "berry_fix_program.h"
@@ -570,6 +571,46 @@ static void VBlankCB(void)
     SetGpuReg(REG_OFFSET_BG1VOFS, gBattle_BG1_Y);
 }
 
+#ifdef PLATFORM_SDL2
+static GfxHandle CreateCompressedTileSheet(const u32 *src, u8 bpp)
+{
+    u32 size = (*(const u32 *)src) >> 8;
+    u32 tileBytes = (bpp == 8) ? 64u : 32u;
+    void *buf = Alloc(size);
+    GfxHandle handle;
+
+    LZ77UnCompWram(src, buf);
+    handle = Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / tileBytes, bpp, buf);
+    Free(buf);
+    return handle;
+}
+
+static GfxHandle CreateCompressedTilemap(const u32 *src, u16 width, u16 height)
+{
+    u32 size = (*(const u32 *)src) >> 8;
+    void *buf = Alloc(size);
+    GfxHandle handle = Gfx_CreateTilemap(GFX_ARENA_SCENE, width, height);
+
+    LZ77UnCompWram(src, buf);
+    Gfx_UpdateTilemap(handle, 0, buf, size);
+    Free(buf);
+    return handle;
+}
+
+static void SetTitleScreenBgLayer(u8 bg, GfxHandle tileset, GfxHandle tilemap, u8 priority, u8 colorMode)
+{
+    struct GfxLayerDesc desc = {0};
+
+    desc.tileset = tileset;
+    desc.tilemap = tilemap;
+    desc.priority = priority;
+    desc.colorMode = colorMode;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
+}
+#endif
+
 void CB2_InitTitleScreen(void)
 {
     switch (gMain.state)
@@ -599,6 +640,50 @@ void CB2_InitTitleScreen(void)
         gMain.state = 1;
         break;
     case 1:
+#ifdef PLATFORM_SDL2
+        // bg2
+        {
+            GfxHandle logoTiles = CreateCompressedTileSheet(gTitleScreenPokemonLogoGfx, 8);
+            GfxHandle logoMap = CreateCompressedTilemap(gTitleScreenPokemonLogoTilemap, 32, 32);
+            SetTitleScreenBgLayer(2, logoTiles, logoMap, 1, 1);
+        }
+        LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
+        // bg0 (Rayquaza)
+        {
+            GfxHandle rayTiles = CreateCompressedTileSheet(sTitleScreenRayquazaGfx, 4);
+            GfxHandle rayMap = Gfx_CreateTilemap(GFX_ARENA_SCENE, 64, 32);
+            u16 rayquazaTilemap[0x800];
+            u16 *leftMap = rayquazaTilemap;
+            u16 *rightMap = rayquazaTilemap + 0x400;
+
+            LZ77UnCompWram(sTitleScreenRayquazaTilemap, rayquazaTilemap);
+            for (int r = 0; r < 20; r++)
+            {
+                u16 fillTile = leftMap[r * 32 + 29];
+                leftMap[r * 32 + 30] = fillTile;
+                leftMap[r * 32 + 31] = fillTile;
+                for (int c = 0; c < 32; c++)
+                    rightMap[r * 32 + c] = fillTile;
+            }
+            for (int r = 20; r < 32; r++)
+            {
+                u16 fillTile = leftMap[0 * 32 + 29];
+                for (int c = 0; c < 32; c++)
+                {
+                    leftMap[r * 32 + c] = fillTile;
+                    rightMap[r * 32 + c] = fillTile;
+                }
+            }
+            Gfx_UpdateTilemap(rayMap, 0, rayquazaTilemap, sizeof(rayquazaTilemap));
+            SetTitleScreenBgLayer(0, rayTiles, rayMap, 3, 0);
+        }
+        // bg1 (Clouds)
+        {
+            GfxHandle cloudsTiles = CreateCompressedTileSheet(sTitleScreenCloudsGfx, 4);
+            GfxHandle cloudsMap = CreateCompressedTilemap(gTitleScreenCloudsTilemap, 32, 32);
+            SetTitleScreenBgLayer(1, cloudsTiles, cloudsMap, 2, 0);
+        }
+#else
         // bg2
         Gfx_LoadBgTilesCompressed(0, gTitleScreenPokemonLogoGfx);
         Gfx_LoadBgTilemapCompressed(9, gTitleScreenPokemonLogoTilemap);
@@ -633,6 +718,7 @@ void CB2_InitTitleScreen(void)
         // bg1
         Gfx_LoadBgTilesCompressed(3, sTitleScreenCloudsGfx);
         Gfx_LoadBgTilemapCompressed(27, gTitleScreenCloudsTilemap);
+#endif
         ScanlineEffect_Stop();
         ResetTasks();
         ResetSpriteData();

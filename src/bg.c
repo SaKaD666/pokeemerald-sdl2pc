@@ -973,9 +973,17 @@ int BgTileAllocOp(int bg, int offset, int count, int mode)
     return 0;
 }
 
+static GfxHandle sBgLayerTileset[4];
+static GfxHandle sBgLayerTilemap[4];
+
 void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
 {
     ResetBgs();
+#ifdef PLATFORM_SDL2
+    memset(sBgLayerTileset, 0, sizeof(sBgLayerTileset));
+    memset(sBgLayerTilemap, 0, sizeof(sBgLayerTilemap));
+    Gfx_ResetLayers();
+#endif
 
 
     gWindowTileAutoAllocEnabled = leftoverFireRedLeafGreenVariable;
@@ -1079,7 +1087,7 @@ static void UpdateBgGfxLayer(u8 bg)
     desc.priority = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_PRIORITY);
     desc.colorMode = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 0u : 1u;
     desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
+    desc.isLegacy = TRUE;
     Gfx_SetLayer(bg, &desc);
 }
 
@@ -1114,7 +1122,9 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
     {
         u8 bpp = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 4u : 8u;
         u32 tileBytes = (bpp == 8u) ? 64u : 32u;
-        sBgLayerTileset[bg] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, (u32)size / tileBytes, bpp, src);
+        u32 allocTiles = (size < 0x8000u) ? (0x8000u / tileBytes) : ((u32)size / tileBytes);
+        sBgLayerTileset[bg] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, allocTiles, bpp, NULL);
+        Gfx_UpdateTileSheet(sBgLayerTileset[bg], tileOffset, src, size);
         UpdateBgGfxLayer(bg);
     }
 #endif
@@ -1137,16 +1147,15 @@ u16 LoadBgTilemap(u8 bg, const void *src, u16 size, u16 destOffset)
     u8 cursor = LoadBgVram(bg, src, size, destOffset * 2, DISPCNT_MODE_2);
 #ifdef PLATFORM_SDL2
     if (bg < 4 && src != NULL && size > 0)
-        if (destOffset == 0)
+    {
+        if (sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
         {
-            sBgLayerTilemap[bg] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
-            Gfx_UpdateTilemap(sBgLayerTilemap[bg], 0, src, size);
+            u16 rows = (size > 2048u) ? (u16)(size / 64u) : 64u;
+            sBgLayerTilemap[bg] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, rows);
             UpdateBgGfxLayer(bg);
         }
-        else if (sBgLayerTilemap[bg] != GFX_HANDLE_INVALID)
-        {
-            Gfx_UpdateTilemap(sBgLayerTilemap[bg], destOffset * 2u, src, size);
-        }
+        Gfx_UpdateTilemap(sBgLayerTilemap[bg], destOffset * 2u, src, size);
+    }
 #endif
 
     if (cursor == 0xFF)
