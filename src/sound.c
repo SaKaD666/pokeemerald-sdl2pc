@@ -478,6 +478,19 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     #define GET_CRY(speciesIndex, tableId, reversed) \
         ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &gCryTable[(128 * (tableId)) + (speciesIndex)])
 
+    if (agbplay_is_initialized())
+    {
+        const struct ToneData *cryTone = GET_CRY(index, table, reverse);
+        if (cryTone != NULL && cryTone->wav != NULL)
+        {
+            agbplay_play_cry(cryTone->wav->data, cryTone->wav->size,
+                             (cryTone->wav->type != 0) ? 1 : 0,
+                             pan, volume, priority, reverse ? 1 : 0,
+                             length, release, pitch, chorus);
+        }
+        return;
+    }
+
     switch (table)
     {
     case 0:
@@ -512,6 +525,7 @@ bool8 IsCryFinished(void)
 
 void StopCryAndClearCrySongs(void)
 {
+    agbplay_stop_cry();
     if (!gMPlay_PokemonCry)
         return;
     m4aMPlayStop(gMPlay_PokemonCry);
@@ -520,11 +534,14 @@ void StopCryAndClearCrySongs(void)
 
 void StopCry(void)
 {
+    agbplay_stop_cry();
     m4aMPlayStop(gMPlay_PokemonCry);
 }
 
 bool8 IsCryPlayingOrClearCrySongs(void)
 {
+    if (agbplay_is_initialized())
+        return agbplay_is_cry_playing() ? TRUE : FALSE;
     if (IsPokemonCryPlaying(gMPlay_PokemonCry))
     {
         return TRUE;
@@ -538,6 +555,8 @@ bool8 IsCryPlayingOrClearCrySongs(void)
 
 bool8 IsCryPlaying(void)
 {
+    if (agbplay_is_initialized())
+        return agbplay_is_cry_playing() ? TRUE : FALSE;
     if (IsPokemonCryPlaying(gMPlay_PokemonCry))
         return TRUE;
     else
@@ -552,7 +571,7 @@ static void Task_DuckBGMForPokemonCry(u8 taskId)
         return;
     }
 
-    if (!IsPokemonCryPlaying(gMPlay_PokemonCry))
+    if (agbplay_is_initialized() ? !agbplay_is_cry_playing() : !IsPokemonCryPlaying(gMPlay_PokemonCry))
     {
         m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 256);
         DestroyTask(taskId);
