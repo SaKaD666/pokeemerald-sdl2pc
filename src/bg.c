@@ -7,6 +7,9 @@
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
 #include "platform/ppu_alloc.h"
+#include "platform/debug_tools.h"
+static void UpdateBgGfxLayer(u8 bg);
+static void SyncBgLayerTilemap(u8 bg, u32 byteOffset, const void *src, u32 size);
 #endif
 #include "gpu_regs.h"
 #include "palette.h"
@@ -450,6 +453,9 @@ static void CommitBgTilemapPublication(u8 bg, const struct PublishedBgTilemapBan
     memcpy(map, GetBgTilemapBuffer(bg), size);
     free(sPublishedBgTilemapBanks[bg].packed);
     sPublishedBgTilemapBanks[bg] = *publication;
+#ifdef PLATFORM_SDL2
+    SyncBgLayerTilemap(bg, 0, GetBgTilemapBuffer(bg), size);
+#endif
 }
 
 void ClearPendingBgTilemapPublications(void)
@@ -857,6 +863,11 @@ static void SetBgControlAttributes(u8 bg, u8 charBaseIndex, u8 mapBaseIndex, u8 
             sGpuBgConfigs.configs[bg].mapBaseIndex = mapBaseIndex;
         }
 
+#ifdef PLATFORM_SDL2
+        if (charBaseIndex != 0xFF || mapBaseIndex != 0xFF)
+            UpdateBgGfxLayer(bg);
+#endif
+
         if (screenSize != 0xFF)
         {
             sGpuBgConfigs.configs[bg].screenSize = screenSize;
@@ -1014,6 +1025,9 @@ static void ShowBgInternal(u8 bg)
 
         sGpuBgConfigs.bgVisibilityAndMode |= 1 << (bg + 8);
         sGpuBgConfigs.bgVisibilityAndMode &= DISPCNT_ALL_BG_AND_MODE_BITS;
+#ifdef PLATFORM_SDL2
+        UpdateBgGfxLayer(bg);
+#endif
     }
 }
 
@@ -1091,8 +1105,13 @@ int BgTileAllocOp(int bg, int offset, int count, int mode)
     return 0;
 }
 
-static GfxHandle sBgLayerTileset[4];
+#ifdef PLATFORM_SDL2
+static GfxHandle sBgCharSheet[4];
+static u32 sBgCharSheetBytes[4];
 static GfxHandle sBgLayerTilemap[4];
+static u32 sBgLayerTilemapBytes[4];
+static bool8 sBgModernEnabled = FALSE;
+#endif
 
 void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
 {
@@ -1102,12 +1121,27 @@ void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
         u8 i;
         for (i = 0; i < 4; i++)
         {
-            Gfx_DestroyTileSheet(sBgLayerTileset[i]);
-            Gfx_DestroyTilemap(sBgLayerTilemap[i]);
+            if (sBgCharSheet[i] != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetSheetPtr(sBgCharSheet[i]);
+                if (ptr != NULL && sBgCharSheetBytes[i] > 0)
+                    CancelPendingDma3Writes(ptr, sBgCharSheetBytes[i]);
+                Gfx_DestroyTileSheet(sBgCharSheet[i]);
+                sBgCharSheet[i] = GFX_HANDLE_INVALID;
+            }
+            sBgCharSheetBytes[i] = 0;
+            if (sBgLayerTilemap[i] != GFX_HANDLE_INVALID)
+            {
+                u8 *ptr = Gfx_GetTilemapPtr(sBgLayerTilemap[i]);
+                if (ptr != NULL && sBgLayerTilemapBytes[i] > 0)
+                    CancelPendingDma3Writes(ptr, sBgLayerTilemapBytes[i]);
+                Gfx_DestroyTilemap(sBgLayerTilemap[i]);
+                sBgLayerTilemap[i] = GFX_HANDLE_INVALID;
+            }
+            sBgLayerTilemapBytes[i] = 0;
         }
     }
-    memset(sBgLayerTileset, 0, sizeof(sBgLayerTileset));
-    memset(sBgLayerTilemap, 0, sizeof(sBgLayerTilemap));
+    sBgModernEnabled = FALSE;
     Gfx_ResetLayers();
 #endif
 
@@ -1179,40 +1213,158 @@ void SetBgMode(u8 bgMode)
     SetBgModeInternal(bgMode);
 }
 
+#ifdef PLATFORM_SDL2
+static bool8 EnsureBgCharSheet(u8 charBase, u32 neededBytes)
+{
+    u32 allocBytes;
+    u32 tileCount;
+    GfxHandle newSheet;
+    u8 *newPtr;
+
+    if (charBase >= 4)
+        return FALSE;
+
+    allocBytes = (neededBytes < BG_CHAR_SIZE) ? BG_CHAR_SIZE : neededBytes;
+    allocBytes = (allocBytes + 31u) & ~31u;
+
+    if (sBgCharSheet[charBase] != GFX_HANDLE_INVALID && sBgCharSheetBytes[charBase] >= allocBytes)
+        return TRUE;
+
+    tileCount = (allocBytes + 31u) / 32u;
+    newSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+    if (newSheet == GFX_HANDLE_INVALID)
+    {
+#ifdef BOTIS_DEBUG_TOOLS
+        DebugLog("EnsureBgCharSheet failed cb=%u allocBytes=%u", charBase, allocBytes);
+#endif
+        return FALSE;
+    }
+
+    newPtr = Gfx_GetSheetPtr(newSheet);
+    if (newPtr != NULL)
+    {
+        if (sBgCharSheet[charBase] != GFX_HANDLE_INVALID)
+        {
+            u8 *oldPtr = Gfx_GetSheetPtr(sBgCharSheet[charBase]);
+            u32 oldBytes = sBgCharSheetBytes[charBase];
+            if (oldPtr != NULL && oldBytes > 0)
+            {
+                memcpy(newPtr, oldPtr, oldBytes);
+                CancelPendingDma3Writes(oldPtr, oldBytes);
+            }
+            if (allocBytes > oldBytes)
+                memset(newPtr + oldBytes, 0, allocBytes - oldBytes);
+            Gfx_DestroyTileSheet(sBgCharSheet[charBase]);
+        }
+        else
+        {
+            memset(newPtr, 0, allocBytes);
+        }
+    }
+
+    sBgCharSheet[charBase] = newSheet;
+    sBgCharSheetBytes[charBase] = allocBytes;
+    return TRUE;
+}
+
+static void SyncBgLayerTilemap(u8 bg, u32 byteOffset, const void *src, u32 size)
+{
+    u16 rawMetric;
+    u32 metric;
+    u32 needed;
+    u32 allocBytes;
+
+    if (bg >= 4 || src == NULL || size == 0)
+        return;
+
+    rawMetric = GetBgAttribute(bg, BG_ATTR_METRIC);
+    metric = (rawMetric == 0xFFFFu) ? 0u : (u32)rawMetric;
+    needed = byteOffset + size;
+    allocBytes = (metric > needed) ? metric : needed;
+
+    if (sBgLayerTilemap[bg] == GFX_HANDLE_INVALID || sBgLayerTilemapBytes[bg] < allocBytes)
+    {
+        GfxHandle newMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, allocBytes);
+        if (newMap == GFX_HANDLE_INVALID)
+        {
+#ifdef BOTIS_DEBUG_TOOLS
+            DebugLog("SyncBgLayerTilemap failed bg=%u allocBytes=%u", bg, allocBytes);
+#endif
+            return;
+        }
+        {
+            u8 *newPtr = Gfx_GetTilemapPtr(newMap);
+            if (newPtr != NULL)
+            {
+                if (sBgLayerTilemap[bg] != GFX_HANDLE_INVALID)
+                {
+                    u8 *oldPtr = Gfx_GetTilemapPtr(sBgLayerTilemap[bg]);
+                    u32 oldBytes = sBgLayerTilemapBytes[bg];
+                    if (oldPtr != NULL && oldBytes > 0)
+                    {
+                        memcpy(newPtr, oldPtr, oldBytes);
+                        CancelPendingDma3Writes(oldPtr, oldBytes);
+                    }
+                    if (allocBytes > oldBytes)
+                        memset(newPtr + oldBytes, 0, allocBytes - oldBytes);
+                    Gfx_DestroyTilemap(sBgLayerTilemap[bg]);
+                }
+                else
+                {
+                    memset(newPtr, 0, allocBytes);
+                }
+            }
+        }
+        sBgLayerTilemap[bg] = newMap;
+        sBgLayerTilemapBytes[bg] = allocBytes;
+    }
+
+    Gfx_UpdateTilemap(sBgLayerTilemap[bg], byteOffset, src, size);
+    UpdateBgGfxLayer(bg);
+}
+#endif
+
 void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size)
 {
-    u8 bg;
-
-    for (bg = 0; bg < 4; bg++)
-    {
-        u32 base;
-
-        if (sBgLayerTileset[bg] == GFX_HANDLE_INVALID)
-            continue;
-
-        base = GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX) * 0x4000u;
-        if (vramOffset >= base && vramOffset < base + 0x8000u)
-            Gfx_UpdateTileSheet(sBgLayerTileset[bg], vramOffset - base, src, size);
-    }
+#ifdef PLATFORM_SDL2
+    if (sBgCharSheet[0] == GFX_HANDLE_INVALID || src == NULL || size == 0)
+        return;
+    if (vramOffset < sBgCharSheetBytes[0] && size <= sBgCharSheetBytes[0] - vramOffset)
+        Gfx_UpdateTileSheet(sBgCharSheet[0], vramOffset, src, size);
+#endif
 }
 
 static void UpdateBgGfxLayer(u8 bg)
 {
     struct GfxLayerDesc desc;
+    u8 cb;
 
-    if (bg >= 4 || sBgLayerTileset[bg] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+    if (bg >= 4)
+        return;
+    cb = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_CHARBASEINDEX);
+    if (cb >= 4 || sBgCharSheet[cb] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
         return;
 
     desc.tilemap = sBgLayerTilemap[bg];
-    desc.tileset = sBgLayerTileset[bg];
+    desc.tileset = sBgCharSheet[cb];
     desc.hofs = (u16)sGpuBgConfigs2[bg].bg_x;
     desc.vofs = (u16)sGpuBgConfigs2[bg].bg_y;
     desc.priority = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_PRIORITY);
     desc.colorMode = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 0u : 1u;
     desc.enabled = TRUE;
-    desc.isLegacy = TRUE;
+    desc.isLegacy = !sBgModernEnabled;
     Gfx_SetLayer(bg, &desc);
 }
+
+#ifdef PLATFORM_SDL2
+void Bg_SetModernEnabled(bool8 enabled)
+{
+    u8 bg;
+    sBgModernEnabled = enabled;
+    for (bg = 0; bg < 4; bg++)
+        UpdateBgGfxLayer(bg);
+}
+#endif
 
 u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 {
@@ -1241,15 +1393,29 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 
     cursor = LoadBgVram(bg, src, size, tileOffset, DISPCNT_MODE_1);
 #ifdef PLATFORM_SDL2
-    if (bg < 4 && src != NULL && size > 0 && destOffset == 0)
+    if (cursor != (u8)-1 && bg < 4 && src != NULL && size > 0)
     {
-        u8 bpp = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 4u : 8u;
-        u32 tileBytes = (bpp == 8u) ? 64u : 32u;
-        u32 allocTiles = (size < 0x8000u) ? (0x8000u / tileBytes) : ((u32)size / tileBytes);
-        Gfx_DestroyTileSheet(sBgLayerTileset[bg]);
-        sBgLayerTileset[bg] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, allocTiles, bpp, NULL);
-        Gfx_UpdateTileSheet(sBgLayerTileset[bg], tileOffset, src, size);
-        UpdateBgGfxLayer(bg);
+        bool8 isBattleMsg = (UsesBattleMessageTileBank(bg)
+            && tileOffset >= BATTLE_MESSAGE_TILE_OFFSET
+            && (u32)(tileOffset - BATTLE_MESSAGE_TILE_OFFSET) < BATTLE_MESSAGE_TILE_BYTES
+            && size <= BATTLE_MESSAGE_TILE_BYTES - (u32)(tileOffset - BATTLE_MESSAGE_TILE_OFFSET));
+        bool8 isWideUiHigh = (bg == 0 && IsWideFieldUi() && (u32)tileOffset + (u32)size > BG_CHAR_SIZE);
+
+        if (!isBattleMsg && !isWideUiHigh)
+        {
+            u8 cb = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_CHARBASEINDEX);
+            u32 needed = (u32)tileOffset + (u32)size;
+            if (EnsureBgCharSheet(cb, needed))
+            {
+                u8 b;
+                Gfx_UpdateTileSheet(sBgCharSheet[cb], tileOffset, src, size);
+                for (b = 0; b < 4; b++)
+                {
+                    if (sGpuBgConfigs.configs[b].visible && (u8)GetBgControlAttribute(b, BG_CTRL_ATTR_CHARBASEINDEX) == cb)
+                        UpdateBgGfxLayer(b);
+                }
+            }
+        }
     }
 #endif
 
@@ -1270,16 +1436,8 @@ u16 LoadBgTilemap(u8 bg, const void *src, u16 size, u16 destOffset)
 {
     u8 cursor = LoadBgVram(bg, src, size, destOffset * 2, DISPCNT_MODE_2);
 #ifdef PLATFORM_SDL2
-    if (bg < 4 && src != NULL && size > 0)
-    {
-        if (sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
-        {
-            u16 rows = (size > 2048u) ? (u16)(size / 64u) : 64u;
-            sBgLayerTilemap[bg] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, rows);
-            UpdateBgGfxLayer(bg);
-        }
-        Gfx_UpdateTilemap(sBgLayerTilemap[bg], destOffset * 2u, src, size);
-    }
+    if (cursor != (u8)-1 && bg < 4 && src != NULL && size > 0)
+        SyncBgLayerTilemap(bg, (u32)destOffset * 2u, src, size);
 #endif
 
     if (cursor == 0xFF)
