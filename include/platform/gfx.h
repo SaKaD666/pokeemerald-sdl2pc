@@ -62,6 +62,8 @@ void Gfx_SetPaletteFade(GfxHandle pal, u8 coeff, u16 blendColor);
 const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize);
 
 GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height);
+void Gfx_UpdateTileSheet(GfxHandle sheet, u32 offsetBytes, const void *src, u32 size);
+void Gfx_UpdateTilemap(GfxHandle tilemap, u32 offsetBytes, const void *src, u32 size);
 
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc);
 void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt);

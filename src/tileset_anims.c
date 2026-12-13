@@ -1,4 +1,5 @@
 #include "global.h"
+#include "bg.h"
 #include "platform/gfx.h"
 #include "graphics.h"
 #include "palette.h"
@@ -582,7 +583,14 @@ void TransferTilesetAnimsBuffer(void)
     int i;
 
     for (i = 0; i < sTilesetDMA3TransferBufferSize; i ++)
+    {
         DmaCopy16(3, sTilesetDMA3TransferBuffer[i].src, sTilesetDMA3TransferBuffer[i].dest, sTilesetDMA3TransferBuffer[i].size);
+#ifdef PLATFORM_SDL2
+        UpdateBgTilesetFromVramOffset((u32)((uintptr_t)sTilesetDMA3TransferBuffer[i].dest - (uintptr_t)Gfx_GetBgCharPtr(0)),
+                                      sTilesetDMA3TransferBuffer[i].src,
+                                      sTilesetDMA3TransferBuffer[i].size);
+#endif
+    }
 
     sTilesetDMA3TransferBufferSize = 0;
     if (sNeighborAnimationUpdatePending)

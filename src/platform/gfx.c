@@ -62,7 +62,7 @@ static u32 sAtlasPersistentEnd = 0;
 static u32 sAtlasSceneCursor = 0;
 static GfxHandle sCharBaseSheets[4];
 static GfxHandle sMapBaseTilemaps[32];
-static GfxHandle sLegacyRegionHandle = 0;
+
 
 void Gfx_SetScreenMode(enum GfxScreenMode mode)
 {
@@ -112,9 +112,8 @@ void Gfx_Init(void)
         sAtlasBuffer = (u8 *)calloc(1, GFX_ATLAS_BYTES);
     sAtlasPersistentEnd = 0;
     sAtlasSceneCursor = 0;
-    sLegacyRegionHandle = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, VRAM_SIZE / 32u, 4u, NULL);
 
-    // Reserve legacy VRAM sheet (192 KB = 6144 4bpp tiles) and 64 legacy palettes
+    // Reserve 64 legacy palettes
     sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 6144u, 4u, NULL);
     for (i = 0; i < 64u; i++)
         sLegacyPalettes[i] = Gfx_AcquirePalette(GFX_ARENA_PERSISTENT, (u16)(0xFF00u + i), NULL, 16u);
@@ -394,6 +393,25 @@ u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet)
     return sSheets[idx].atlasOffset;
 }
 
+void Gfx_UpdateTileSheet(GfxHandle sheet, u32 offsetBytes, const void *src, u32 size)
+{
+    u32 idx = HandleIndex(sheet);
+    if (sheet == 0 || idx >= GFX_MAX_SHEETS || src == NULL || size == 0)
+        return;
+    if (!sSheets[idx].active || sSheets[idx].gen != HandleGen(sheet))
+        return;
+    u32 tileBytes = (sSheets[idx].bpp == 8u) ? 64u : 32u;
+    if (offsetBytes + size > sSheets[idx].tileCount * tileBytes)
+        return;
+    if (sAtlasBuffer != NULL)
+        memcpy(sAtlasBuffer + sSheets[idx].atlasOffset + offsetBytes, src, size);
+}
+
+void Gfx_UpdateTilemap(GfxHandle tilemap, u32 offsetBytes, const void *src, u32 size)
+{
+    Gfx_UpdateTileSheet(tilemap, offsetBytes, src, size);
+}
+
 const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize)
 {
     if (outCount != NULL)
@@ -414,7 +432,7 @@ static u8 *GetLegacyRegionBase(void)
 {
     if (sAtlasBuffer == NULL)
         Gfx_Init();
-    return sAtlasBuffer + Gfx_GetSheetAtlasOffset(sLegacyRegionHandle);
+    return sAtlasBuffer;
 }
 
 #define LEGACY_BG_CHAR_ADDR(n)   (GetLegacyRegionBase() + (0x4000 * (n)))

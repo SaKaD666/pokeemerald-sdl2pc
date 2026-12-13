@@ -1773,7 +1773,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         sPlttDirty[frameIdx] = true;
         sOamDirty[frameIdx]  = true;
 
-        const void *srcVram = gGpuSnapshotValid ? (const void *)gGpuSnapshotVram : (const void *)Gfx_GetAtlasBuffer();
+        const void *srcVram = (const void *)Gfx_GetAtlasBuffer();
         const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
         const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
         if (sVramDirty[frameIdx])
@@ -2992,7 +2992,7 @@ static void InitFrameRenderState(struct FrameRenderState *state, struct scanline
 
 
 struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
-uint8_t gGpuSnapshotVram[VRAM_SIZE];
+
 uint64_t gGpuVramDirtyMask[VULKAN_FRAMES_IN_FLIGHT] = { 0ULL, 0ULL };
 uint8_t gGpuSnapshotPltt[PLTT_SIZE];
 uint8_t gGpuSnapshotOam[OAM_SIZE];
@@ -3207,12 +3207,8 @@ void DrawFrame(uint16_t *pixels)
             uint32_t off = page * 0x1000u;
             if (off >= 0x18000u && off < 0x20000u)
                 continue;
-            if (!gGpuSnapshotValid || memcmp(gGpuSnapshotVram + off, (const uint8_t *)Gfx_GetAtlasBuffer() + off, 0x1000u) != 0)
-            {
-                memcpy(gGpuSnapshotVram + off, (const uint8_t *)Gfx_GetAtlasBuffer() + off, 0x1000u);
-                gGpuVramDirtyMask[0] |= (1ULL << page);
-                gGpuVramDirtyMask[1] |= (1ULL << page);
-            }
+            gGpuVramDirtyMask[0] |= (1ULL << page);
+            gGpuVramDirtyMask[1] |= (1ULL << page);
         }
     }
     memcpy(gGpuSnapshotPltt, (const void *)PLTT, PLTT_SIZE);

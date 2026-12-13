@@ -119,4 +119,8 @@ void CopyTileMapEntry(const u16 *src, u16 *dest, s32 palette1, s32 tileOffset, s
 bool32 IsInvalidBg32(u8 bg);
 bool32 IsTileMapOutsideWram(u8 bg);
 
+#ifdef PLATFORM_SDL2
+void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size);
+#endif
+
 #endif // GUARD_BG_H

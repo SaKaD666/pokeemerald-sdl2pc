@@ -1048,9 +1048,39 @@ void SetBgMode(u8 bgMode)
 static GfxHandle sBgLayerTileset[4];
 static GfxHandle sBgLayerTilemap[4];
 
+void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size)
+{
+    u8 bg;
+
+    for (bg = 0; bg < 4; bg++)
+    {
+        u32 base;
+
+        if (sBgLayerTileset[bg] == GFX_HANDLE_INVALID)
+            continue;
+
+        base = GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX) * 0x4000u;
+        if (vramOffset >= base && vramOffset < base + 0x8000u)
+            Gfx_UpdateTileSheet(sBgLayerTileset[bg], vramOffset - base, src, size);
+    }
+}
+
 static void UpdateBgGfxLayer(u8 bg)
 {
-    (void)bg;
+    struct GfxLayerDesc desc;
+
+    if (bg >= 4 || sBgLayerTileset[bg] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
+        return;
+
+    desc.tilemap = sBgLayerTilemap[bg];
+    desc.tileset = sBgLayerTileset[bg];
+    desc.hofs = (u16)sGpuBgConfigs2[bg].bg_x;
+    desc.vofs = (u16)sGpuBgConfigs2[bg].bg_y;
+    desc.priority = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_PRIORITY);
+    desc.colorMode = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 0u : 1u;
+    desc.enabled = TRUE;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
 }
 
 u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
@@ -1107,8 +1137,16 @@ u16 LoadBgTilemap(u8 bg, const void *src, u16 size, u16 destOffset)
     u8 cursor = LoadBgVram(bg, src, size, destOffset * 2, DISPCNT_MODE_2);
 #ifdef PLATFORM_SDL2
     if (bg < 4 && src != NULL && size > 0)
-        sBgLayerTilemap[bg] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
-        UpdateBgGfxLayer(bg);
+        if (destOffset == 0)
+        {
+            sBgLayerTilemap[bg] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
+            Gfx_UpdateTilemap(sBgLayerTilemap[bg], 0, src, size);
+            UpdateBgGfxLayer(bg);
+        }
+        else if (sBgLayerTilemap[bg] != GFX_HANDLE_INVALID)
+        {
+            Gfx_UpdateTilemap(sBgLayerTilemap[bg], destOffset * 2u, src, size);
+        }
 #endif
 
     if (cursor == 0xFF)
