@@ -1845,7 +1845,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, sVulkan.computePipelineLayout,
                                 0, 1, &sVulkan.computeDescSets[frameIdx], 0, NULL);
         {
-            uint32_t ppuOffsets[5] = { 0x4000u, 0x800u, 0x10000u, 0x20000u, (uint32_t)Gfx_GetScreenMode() };
+            uint32_t ppuOffsets[5] = { 0x4000u, 0x800u, 0x10000u, GetBgExtTilesAtlasOffset(), (uint32_t)Gfx_GetScreenMode() };
             vkCmdPushConstants(cmd, sVulkan.computePipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT,
                                0, sizeof(ppuOffsets), ppuOffsets);
         }

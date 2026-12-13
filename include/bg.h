@@ -121,6 +121,7 @@ bool32 IsTileMapOutsideWram(u8 bg);
 
 #ifdef PLATFORM_SDL2
 void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size);
+u32 GetBgExtTilesAtlasOffset(void);
 #endif
 
 #endif // GUARD_BG_H

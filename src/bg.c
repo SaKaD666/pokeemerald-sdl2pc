@@ -76,10 +76,55 @@ static bool8 UsesBattleMessageTileBank(u8 bg)
         && GetBgAttribute(bg, BG_ATTR_PALETTEMODE) == 0;
 }
 
+#ifdef PLATFORM_SDL2
+static GfxHandle sBgExtTilesSheet = GFX_HANDLE_INVALID;
+
+static u8 *GetBgExtTilesPtr(void)
+{
+    if (sBgExtTilesSheet == GFX_HANDLE_INVALID)
+        return NULL;
+    return Gfx_GetSheetPtr(sBgExtTilesSheet);
+}
+
+static u8 *GetOrAllocBgExtTilesPtr(void)
+{
+    if (sBgExtTilesSheet == GFX_HANDLE_INVALID)
+    {
+        u8 *ptr;
+        sBgExtTilesSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, BG_VRAM_EXT_SIZE / TILE_SIZE_4BPP, 4u, NULL);
+        if (sBgExtTilesSheet == GFX_HANDLE_INVALID)
+            return NULL;
+        ptr = Gfx_GetSheetPtr(sBgExtTilesSheet);
+        if (ptr != NULL)
+            memset(ptr, 0, BG_VRAM_EXT_SIZE);
+        return ptr;
+    }
+    return Gfx_GetSheetPtr(sBgExtTilesSheet);
+}
+
+u32 GetBgExtTilesAtlasOffset(void)
+{
+    if (sBgExtTilesSheet == GFX_HANDLE_INVALID)
+        return 0;
+    return Gfx_GetSheetAtlasOffset(sBgExtTilesSheet);
+}
+#endif
+
 static bool8 IsBattleMessageTileRange(uintptr_t start, u32 size)
 {
+#ifdef PLATFORM_SDL2
+    u8 *extPtr = GetBgExtTilesPtr();
+    uintptr_t base;
+    uintptr_t offset;
+
+    if (extPtr == NULL)
+        return FALSE;
+    base = (uintptr_t)extPtr + BATTLE_MESSAGE_TILE_OFFSET;
+    offset = start - base;
+#else
     uintptr_t base = (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BATTLE_MESSAGE_TILE_OFFSET;
     uintptr_t offset = start - base;
+#endif
 
     return start >= base && offset < BATTLE_MESSAGE_TILE_BYTES
         && size <= BATTLE_MESSAGE_TILE_BYTES - offset;
@@ -170,12 +215,24 @@ bool8 QueueBgExtendedTiles(const void *src, u32 size)
             return FALSE;
     }
 
+#ifdef PLATFORM_SDL2
+    {
+        u8 *extPtr = GetOrAllocBgExtTilesPtr();
+        if (extPtr == NULL || !RequestDma3TrackedCopyPair(src, extPtr, BG_VRAM_EXT_SIZE / 2, 1, sBgExtendedTilesTransfers))
+        {
+            sBgExtendedTilesTransfers[0] = previousFirst;
+            sBgExtendedTilesTransfers[1] = previousSecond;
+            return FALSE;
+        }
+    }
+#else
     if (!RequestDma3TrackedCopyPair(src, (void *)(uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000), BG_VRAM_EXT_SIZE / 2, 1, sBgExtendedTilesTransfers))
     {
         sBgExtendedTilesTransfers[0] = previousFirst;
         sBgExtendedTilesTransfers[1] = previousSecond;
         return FALSE;
     }
+#endif
 
     sBgExtendedTilesGeneration++;
     sBgExtendedTilesInvalidated = FALSE;
@@ -243,7 +300,14 @@ static void UpdateBgTilemapBanksAfterTextWrite(u8 bg, u32 entry, bool8 keepsPale
 
 static bool8 OverlapsBgExtendedTiles(uintptr_t start, u32 size)
 {
+#ifdef PLATFORM_SDL2
+    u8 *extPtr = GetBgExtTilesPtr();
+    if (extPtr == NULL)
+        return FALSE;
+    return size != 0 && start < (uintptr_t)extPtr + BG_VRAM_EXT_SIZE && start + size > (uintptr_t)extPtr;
+#else
     return size != 0 && start < (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BG_VRAM_EXT_SIZE && start + size > (uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000);
+#endif
 }
 
 static void InvalidateBgExtendedTiles(void)
@@ -435,6 +499,28 @@ static enum Dma3TransferState GetBgTilemapDependencies(u8 bg, u32 count, u64 gen
 {
     if (TilemapUsesBank(sBgTilemapBanks[bg], count, BG_TILEMAP_TILE_BANK))
     {
+#ifdef PLATFORM_SDL2
+        u8 *extPtr = GetBgExtTilesPtr();
+        if (extPtr == NULL)
+            return DMA3_TRANSFER_CANCELLED;
+        if (UsesBattleMessageTileBank(bg))
+        {
+            if (HasPendingDma3Write((const void *)((uintptr_t)extPtr + BATTLE_MESSAGE_TILE_OFFSET), BATTLE_MESSAGE_TILE_BYTES))
+                return DMA3_TRANSFER_PENDING;
+            if (sBattleMessageTilesTransfer.state != DMA3_TRANSFER_COMPLETED)
+                return DMA3_TRANSFER_CANCELLED;
+        }
+        else
+        {
+            if (generation != sBgExtendedTilesGeneration)
+                return DMA3_TRANSFER_CANCELLED;
+            if (tiles == DMA3_TRANSFER_PENDING
+             || HasPendingDma3Write((const void *)extPtr, BG_VRAM_EXT_SIZE))
+                return DMA3_TRANSFER_PENDING;
+            if (tiles != DMA3_TRANSFER_COMPLETED)
+                return DMA3_TRANSFER_CANCELLED;
+        }
+#else
         if (UsesBattleMessageTileBank(bg))
         {
             if (HasPendingDma3Write((const void *)((uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + BATTLE_MESSAGE_TILE_OFFSET), BATTLE_MESSAGE_TILE_BYTES))
@@ -452,6 +538,7 @@ static enum Dma3TransferState GetBgTilemapDependencies(u8 bg, u32 count, u64 gen
             if (tiles != DMA3_TRANSFER_COMPLETED)
                 return DMA3_TRANSFER_CANCELLED;
         }
+#endif
     }
 
     if (TilemapUsesBank(sBgTilemapBanks[bg], count, BG_TILEMAP_PALETTE_BANK))
@@ -677,6 +764,23 @@ u8 GetBgTilemapEntryBanks(u8 bg, u32 entry)
 
 void ResetBgs(void)
 {
+#ifdef PLATFORM_SDL2
+    if (sBgExtTilesSheet != GFX_HANDLE_INVALID)
+    {
+        u8 *extPtr = GetBgExtTilesPtr();
+        CancelDma3TrackedCopy(&sBgExtendedTilesTransfers[0]);
+        CancelDma3TrackedCopy(&sBgExtendedTilesTransfers[1]);
+        CancelDma3TrackedCopy(&sBattleMessageTilesTransfer);
+        sBgExtendedTilesTransfers[0].state = DMA3_TRANSFER_IDLE;
+        sBgExtendedTilesTransfers[1].state = DMA3_TRANSFER_IDLE;
+        sBattleMessageTilesTransfer.state = DMA3_TRANSFER_IDLE;
+        sBgExtendedTilesInvalidated = TRUE;
+        if (extPtr != NULL)
+            CancelPendingDma3Writes(extPtr, BG_VRAM_EXT_SIZE);
+        Gfx_DestroyTileSheet(sBgExtTilesSheet);
+        sBgExtTilesSheet = GFX_HANDLE_INVALID;
+    }
+#endif
     ResetBgControlStructs();
     sGpuBgConfigs.bgVisibilityAndMode = 0;
     SetTextModeAndHideBgs();
@@ -835,6 +939,24 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
     switch (mode)
     {
     case 0x1:
+#ifdef PLATFORM_SDL2
+        if (UsesBattleMessageTileBank(bg)
+         && destOffset >= BATTLE_MESSAGE_TILE_OFFSET
+         && (u32)(destOffset - BATTLE_MESSAGE_TILE_OFFSET) < BATTLE_MESSAGE_TILE_BYTES
+         && size <= BATTLE_MESSAGE_TILE_BYTES - (u32)(destOffset - BATTLE_MESSAGE_TILE_OFFSET))
+        {
+            u8 *extPtr = GetOrAllocBgExtTilesPtr();
+            void *dest = (extPtr != NULL) ? (void *)(extPtr + destOffset) : NULL;
+
+            if (dest == NULL)
+                return -1;
+            if (destOffset != BATTLE_MESSAGE_TILE_OFFSET || size != BATTLE_MESSAGE_TILE_BYTES)
+                return RequestDma3Copy(src, dest, size, 0);
+
+            CancelDma3TrackedCopy(&sBattleMessageTilesTransfer);
+            return RequestDma3TrackedCopyWithSlot(src, dest, size, 0, &sBattleMessageTilesTransfer);
+        }
+#else
         if (UsesBattleMessageTileBank(bg)
          && IsBattleMessageTileRange((uintptr_t)(Gfx_GetBgCharPtr(0) + 0x20000) + destOffset, size))
         {
@@ -846,6 +968,7 @@ u8 LoadBgVram(u8 bg, const void *src, u16 size, u16 destOffset, u8 mode)
             CancelDma3TrackedCopy(&sBattleMessageTilesTransfer);
             return RequestDma3TrackedCopyWithSlot(src, dest, size, 0, &sBattleMessageTilesTransfer);
         }
+#endif
 
         if (bg == 0 && IsWideFieldUi() && (u32)destOffset + size > BG_CHAR_SIZE)
         {
