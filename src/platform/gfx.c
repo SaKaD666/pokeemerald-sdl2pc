@@ -54,7 +54,7 @@ static u32 sSpriteCount = 0;
 
 static GfxHandle sLegacyVramSheet = GFX_HANDLE_INVALID;
 static GfxHandle sLegacyPalettes[64];
-static enum GfxScreenMode sScreenMode = GFX_MODE_LEGACY;
+static enum GfxScreenMode sScreenMode = GFX_MODE_MODERN;
 static u8 *sAtlasBuffer = NULL;
 static u32 sAtlasPersistentEnd = 0;
 static u32 sAtlasSceneCursor = 0;

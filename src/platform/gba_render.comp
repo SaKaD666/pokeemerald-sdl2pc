@@ -145,13 +145,13 @@ uint ReadPackedBank(int bg, uint tileIdx)
 
 uint ReadVramU8(uint addr)
 {
-    uint word = vram[addr >> 2];
+    uint word = (pc.ppuOamEntryCount != 0u) ? gfxAtlas[addr >> 2] : vram[addr >> 2];
     return (word >> ((addr & 3u) * 8u)) & 0xFFu;
 }
 
 uint ReadVramU16(uint addr)
 {
-    uint word = vram[addr >> 2];
+    uint word = (pc.ppuOamEntryCount != 0u) ? gfxAtlas[addr >> 2] : vram[addr >> 2];
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
 }
 
@@ -165,7 +165,12 @@ uint ReadBgMapU8(uint addr)   { return ReadVramU8(addr); }
 uint ReadBgMapU16(uint addr)  { return ReadVramU16(addr); }
 uint ReadBgTileU8(uint addr)  { return ReadVramU8(addr); }
 uint ReadObjTileU8(uint addr) { return ReadVramU8(addr); }
-uint ReadPaletteU16(uint addr) { return ReadPlttU16(addr); }
+uint ApplyGfxPaletteFade(uint color, uint paletteId);
+
+uint ReadPaletteU16(uint addr)
+{
+    return ReadPlttU16(addr);
+}
 
 vec4 UnpackRgb555(uint color)
 {

@@ -1789,6 +1789,7 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                     if (off >= 0x18000u && off < 0x20000u)
                         continue;
                     memcpy((uint8_t *)sVulkan.gpuVramMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
+                    memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
                 }
             }
             if (gGpuSnapshotValid)
@@ -1830,8 +1831,8 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         {
             u32 atlasUsed = Gfx_GetAtlasUsedBytes();
             const u8 *atlasSrc = Gfx_GetAtlasBuffer();
-            if (atlasSrc != NULL && atlasUsed > 0)
-                memcpy(sVulkan.gpuGfxAtlasMapping[frameIdx], atlasSrc, atlasUsed);
+            if (atlasSrc != NULL && atlasUsed > 0x30000u)
+                memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx] + 0x30000u, atlasSrc + 0x30000u, atlasUsed - 0x30000u);
         }
         if (gGpuSnapshotValid)
         {

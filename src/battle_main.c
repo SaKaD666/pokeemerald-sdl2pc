@@ -591,9 +591,6 @@ const u8 *const gStatusConditionStringsTable[][2] =
 
 void CB2_InitBattle(void)
 {
-#ifdef PLATFORM_SDL2
-    Gfx_SetScreenMode(GFX_MODE_LEGACY);
-#endif
     MoveSaveBlocks_ResetHeap();
     AllocateBattleResources();
     AllocateBattleSpritesData();
