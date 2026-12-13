@@ -1050,18 +1050,7 @@ static GfxHandle sBgLayerTilemap[4];
 
 static void UpdateBgGfxLayer(u8 bg)
 {
-    struct GfxLayerDesc desc = {0};
-
-    if (bg >= 4)
-        return;
-
-    desc.tileset = sBgLayerTileset[bg];
-    desc.tilemap = sBgLayerTilemap[bg];
-    desc.priority = GetBgControlAttribute(bg, BG_CTRL_ATTR_PRIORITY);
-    desc.colorMode = GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE);
-    desc.enabled = (sBgLayerTileset[bg] != 0 && sBgLayerTilemap[bg] != 0);
-    desc.isLegacy = FALSE;
-    Gfx_SetLayer(bg, &desc);
+    (void)bg;
 }
 
 u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
@@ -1091,7 +1080,7 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 
     cursor = LoadBgVram(bg, src, size, tileOffset, DISPCNT_MODE_1);
 #ifdef PLATFORM_SDL2
-    if (bg < 4 && src != NULL && size > 0)
+    if (bg < 4 && src != NULL && size > 0 && destOffset == 0)
     {
         u8 bpp = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 4u : 8u;
         u32 tileBytes = (bpp == 8u) ? 64u : 32u;

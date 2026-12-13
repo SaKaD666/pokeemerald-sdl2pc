@@ -329,22 +329,8 @@ GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
 
 void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt)
 {
-    u8 charBase = (bgcnt >> 2) & 3u;
-    u8 mapBase = (bgcnt >> 8) & 31u;
-    struct GfxLayerDesc desc = {0};
-
-    if (bg >= 4)
-        return;
-    if (sCharBaseSheets[charBase] == 0 || sMapBaseTilemaps[mapBase] == 0)
-        return;
-
-    desc.tileset = sCharBaseSheets[charBase];
-    desc.tilemap = sMapBaseTilemaps[mapBase];
-    desc.priority = bgcnt & 3u;
-    desc.colorMode = (bgcnt >> 7) & 1u;
-    desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
-    Gfx_SetLayer(bg, &desc);
+    (void)bg;
+    (void)bgcnt;
 }
 
 void Gfx_SetLayer(u8 layer, const struct GfxLayerDesc *desc)
@@ -470,12 +456,12 @@ void Gfx_LoadBgTilemapCompressed(u8 mapBase, const void *src)
 
 void Gfx_ClearBgTilemap(u8 mapBase)
 {
-    DmaClear16(3, LEGACY_BG_SCREEN_ADDR(mapBase), BG_SCREEN_SIZE);
+    DmaClear16(3, Gfx_GetBgTilemapPtr(mapBase), BG_SCREEN_SIZE);
 }
 
 void Gfx_FillBgTilemap(u8 mapBase, u16 tile)
 {
-    u16 *dst = (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
+    u16 *dst = Gfx_GetBgTilemapPtr(mapBase);
     for (u32 i = 0; i < 32 * 32; i++)
         dst[i] = tile;
     InvalidateBgTilemapVramRange(dst, BG_SCREEN_SIZE);
@@ -483,19 +469,19 @@ void Gfx_FillBgTilemap(u8 mapBase, u16 tile)
 
 void Gfx_SetBgTilemapEntry(u8 mapBase, u16 index, u16 tile)
 {
-    u16 *dst = (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
+    u16 *dst = Gfx_GetBgTilemapPtr(mapBase);
     dst[index] = tile;
     InvalidateBgTilemapVramRange(&dst[index], sizeof(u16));
 }
 
 void Gfx_CopyBgTilemap(u8 srcMapBase, u8 dstMapBase)
 {
-    CpuCopy16((void *)LEGACY_BG_SCREEN_ADDR(srcMapBase), (void *)LEGACY_BG_SCREEN_ADDR(dstMapBase), BG_SCREEN_SIZE);
+    CpuCopy16((void *)Gfx_GetBgTilemapPtr(srcMapBase), (void *)Gfx_GetBgTilemapPtr(dstMapBase), BG_SCREEN_SIZE);
 }
 
 void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size)
 {
-    DmaCopy16(3, src, (void *)LEGACY_BG_SCREEN_ADDR(mapBase), size);
+    DmaCopy16(3, src, (void *)Gfx_GetBgTilemapPtr(mapBase), size);
 }
 
 void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size)
@@ -535,23 +521,11 @@ void Gfx_LoadBgTilesOffset(u8 charBase, u32 offset, const void *src, u32 size)
 
 u16 *Gfx_GetBgTilemapPtr(u8 mapBase)
 {
-    if (mapBase < 32 && sMapBaseTilemaps[mapBase] != 0)
-    {
-        u32 off = Gfx_GetSheetAtlasOffset(sMapBaseTilemaps[mapBase]);
-        if (off != 0)
-            return (u16 *)(sAtlasBuffer + off);
-    }
     return (u16 *)LEGACY_BG_SCREEN_ADDR(mapBase);
 }
 
 u8 *Gfx_GetBgCharPtr(u8 charBase)
 {
-    if (charBase < 4 && sCharBaseSheets[charBase] != 0)
-    {
-        u32 off = Gfx_GetSheetAtlasOffset(sCharBaseSheets[charBase]);
-        if (off != 0)
-            return (u8 *)(sAtlasBuffer + off);
-    }
     return (u8 *)LEGACY_BG_CHAR_ADDR(charBase);
 }
 
