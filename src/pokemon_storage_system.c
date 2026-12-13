@@ -907,7 +907,7 @@ static const struct WindowTemplate sWindowTemplate_MainMenu =
     .width = 17,
     .height = 10,
     .paletteNum = 15,
-    .baseBlock = 0x1,
+    .baseBlock = 0xA8,
 };
 
 static const union AnimCmd sAnim_ChooseBoxMenu_TopLeft[] =
@@ -2164,7 +2164,16 @@ static void Task_InitPokeStorage(u8 taskId)
     case 2:
         PutWindowTilemap(WIN_DISPLAY_INFO);
         ClearWindowTilemap(WIN_MESSAGE);
-        CpuFill32(0, Gfx_GetBgCharPtr(0), 0x200);
+        {
+            void *zeroBuf = AllocZeroed(0x200);
+            if (zeroBuf != NULL)
+            {
+                LoadBgTiles(0, zeroBuf, 0x200, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(zeroBuf, 0x200);
+                Free(zeroBuf);
+            }
+        }
         LoadUserWindowBorderGfx(WIN_MESSAGE, 0xB, BG_PLTT_ID(14));
         break;
     case 3:
@@ -3860,7 +3869,18 @@ static void SetScrollingBackground(void)
 {
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(3) | BGCNT_16COLOR | BGCNT_SCREENBASE(31));
     DecompressAndLoadBgGfxUsingHeap(3, sScrollingBg_Gfx, 0, 0, 0);
-    Gfx_LoadBgTilemapCompressed(31, sScrollingBg_Tilemap);
+    {
+        u32 mapSize = GetDecompressedDataSize(sScrollingBg_Tilemap);
+        void *tmp = (mapSize > 0) ? Alloc(mapSize) : NULL;
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(sScrollingBg_Tilemap, tmp);
+            LoadBgTilemap(3, tmp, mapSize, 0);
+            ProcessDma3Requests();
+            PreserveDma3CopySources(tmp, mapSize);
+            Free(tmp);
+        }
+    }
 }
 
 static void ScrollBackground(void)
@@ -5501,12 +5521,9 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
             Free(iconGfx);
     }
 
-    {
-        void *dest = (void *)(Gfx_GetBgCharPtr(GetBgAttribute(2, BG_ATTR_CHARBASEINDEX))
-                              + sStorage->wallpaperOffset * 0x100 * TILE_SIZE_4BPP);
-
-        RequestDma3TrackedCopy(sStorage->wallpaperTiles, dest, tilesSize, 0, &sStorage->wallpaperTransfer);
-    }
+    LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset * 0x100);
+    ProcessDma3Requests();
+    sStorage->wallpaperTransfer.state = DMA3_TRANSFER_COMPLETED;
 }
 
 static bool32 WaitForWallpaperGfxLoad(void)
@@ -5519,12 +5536,11 @@ static bool32 WaitForWallpaperGfxLoad(void)
     TRY_FREE_AND_SET_NULL(sStorage->wallpaperTiles);
     if (state == DMA3_TRANSFER_COMPLETED && !sStorage->wallpaperMapQueued)
     {
-        void *dest = (void *)Gfx_GetBgTilemapPtr(GetBgAttribute(2, BG_ATTR_MAPBASEINDEX));
-
         sStorage->wallpaperMapQueued = TRUE;
-        if (RequestDma3TrackedCopy(sStorage->wallpaperBgTilemapBuffer, dest,
-                                   sizeof(sStorage->wallpaperBgTilemapBuffer), 0, &sStorage->wallpaperTransfer))
-            return FALSE;
+        LoadBgTilemap(2, sStorage->wallpaperBgTilemapBuffer, sizeof(sStorage->wallpaperBgTilemapBuffer), 0);
+        ProcessDma3Requests();
+        sStorage->wallpaperTransfer.state = DMA3_TRANSFER_COMPLETED;
+        return FALSE;
     }
 
     if (sStorage->wallpaperTransfer.state == DMA3_TRANSFER_COMPLETED)

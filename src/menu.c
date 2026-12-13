@@ -2018,10 +2018,21 @@ void ResetBgPositions(void)
 void BgDmaFill(u32 bg, u8 value, int offset, int size)
 {
     int temp = (!GetBgAttribute(bg, BG_ATTR_PALETTEMODE)) ? 32 : 64;
-    u8 charBase = GetBgAttribute(bg, BG_ATTR_CHARBASEINDEX);
-    uintptr_t offsetBytes = (GetBgAttribute(bg, BG_ATTR_BASETILE) + offset) * temp;
-    uintptr_t address = (uintptr_t)(Gfx_GetBgCharPtr(charBase) + offsetBytes);
-    RequestDma3Fill(value << 24 | value << 16 | value << 8 | value, (void *)address, size * temp, 1);
+    u32 byteSize = (u32)(size * temp);
+    void *buf;
+
+    if (size <= 0 || byteSize > 0xFFFFu || offset < 0 || offset == 0xFFFF)
+        return;
+
+    buf = Alloc(byteSize);
+    if (buf != NULL)
+    {
+        memset(buf, value, byteSize);
+        LoadBgTiles(bg, buf, byteSize, offset);
+        ProcessDma3Requests();
+        PreserveDma3CopySources(buf, byteSize);
+        Free(buf);
+    }
 }
 
 void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u16 left, u8 top, const u8 *color, s8 speed, const u8 *str)

@@ -506,7 +506,17 @@ static u32 LoopedTask_OpenMenu(s32 state)
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         DecompressAndCopyTileDataToVram(3, sPokenavBgDotsTiles, 0, 0, 0);
-        RequestDma3Fill(0x30013001, Gfx_GetBgTilemapPtr(30), BG_SCREEN_SIZE * 2, 1);
+        {
+            void *buf = Alloc(BG_SCREEN_SIZE * 2);
+            if (buf != NULL)
+            {
+                CpuFill32(0x30013001, buf, BG_SCREEN_SIZE * 2);
+                LoadBgTilemap(3, buf, BG_SCREEN_SIZE * 2, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(buf, BG_SCREEN_SIZE * 2);
+                Free(buf);
+            }
+        }
         CopyPaletteIntoBufferUnfaded(sPokenavBgDotsPal, BG_PLTT_ID(3), sizeof(sPokenavBgDotsPal));
         if (GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION || GetPokenavMenuType() == POKENAV_MENU_TYPE_CONDITION_SEARCH)
             ChangeBgDotsColorToPurple();

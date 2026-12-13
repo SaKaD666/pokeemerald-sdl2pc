@@ -5094,10 +5094,17 @@ static void DrawFootprint(u8 windowId, u16 dexNum)
 // Ruby/Sapphire function.
 static void UNUSED RS_DrawFootprint(u16 offset, u16 tileNum)
 {
-    Gfx_SetBgTilemapEntry(offset, 0x119, 0xF000 + tileNum + 0);
-    Gfx_SetBgTilemapEntry(offset, 0x11A, 0xF000 + tileNum + 1);
-    Gfx_SetBgTilemapEntry(offset, 0x139, 0xF000 + tileNum + 2);
-    Gfx_SetBgTilemapEntry(offset, 0x13A, 0xF000 + tileNum + 3);
+    u16 entries[4];
+    (void)offset;
+    entries[0] = 0xF000 + tileNum + 0;
+    entries[1] = 0xF000 + tileNum + 1;
+    entries[2] = 0xF000 + tileNum + 2;
+    entries[3] = 0xF000 + tileNum + 3;
+    LoadBgTilemap(0, &entries[0], 2, 0x119);
+    LoadBgTilemap(0, &entries[1], 2, 0x11A);
+    LoadBgTilemap(0, &entries[2], 2, 0x139);
+    LoadBgTilemap(0, &entries[3], 2, 0x13A);
+    ProcessDma3Requests();
 }
 
 static u16 GetNextPosition(u8 direction, u16 position, u16 min, u16 max)

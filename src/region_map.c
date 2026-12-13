@@ -1,5 +1,6 @@
 #include "global.h"
 #include "platform/gfx.h"
+#include "decompress.h"
 #include "main.h"
 #include "text.h"
 #include "menu.h"
@@ -558,7 +559,18 @@ bool8 LoadRegionMapGfx(void)
         if (sRegionMap->bgManaged)
             DecompressAndCopyTileDataToVram(sRegionMap->bgNum, sRegionMapBg_GfxLZ, 0, 0, 0);
         else
-            Gfx_LoadBgTilesCompressed(2, sRegionMapBg_GfxLZ);
+        {
+            u32 size = GetDecompressedDataSize(sRegionMapBg_GfxLZ);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(sRegionMapBg_GfxLZ, tmp);
+                LoadBgTiles(2, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
+        }
         break;
     case 1:
         if (sRegionMap->bgManaged)
@@ -568,7 +580,16 @@ bool8 LoadRegionMapGfx(void)
         }
         else
         {
-            Gfx_LoadBgTilemapCompressed(28, sRegionMapBg_TilemapLZ);
+            u32 size = GetDecompressedDataSize(sRegionMapBg_TilemapLZ);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(sRegionMapBg_TilemapLZ, tmp);
+                LoadBgTilemap(2, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
         }
         break;
     case 2:
@@ -1731,13 +1752,26 @@ void CB2_OpenFlyMap(void)
         gMain.state++;
         break;
     case 5:
-        Gfx_LoadBgTilesCompressed(1, sRegionMapFrameGfxLZ);
+        {
+            u32 size = GetDecompressedDataSize(sRegionMapFrameGfxLZ);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(sRegionMapFrameGfxLZ, tmp);
+                LoadBgTiles(1, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
+        }
         gMain.state++;
         break;
     case 6:
     {
-        u16 *tilemap = Gfx_GetBgTilemapPtr(26);
+        u16 *tilemap = Alloc(0x1000);
         u16 r, c;
+        if (tilemap == NULL)
+            break;
 
         CpuFill16(0x1000, tilemap, 0x1000);
         for (r = 0; r < 23; r++)
@@ -1758,6 +1792,10 @@ void CB2_OpenFlyMap(void)
                 tilemap[(c >= 32 ? 1024 : 0) + r * 32 + (c & 31)] = tile;
             }
         }
+        LoadBgTilemap(1, tilemap, 0x1000, 0);
+        ProcessDma3Requests();
+        PreserveDma3CopySources(tilemap, 0x1000);
+        Free(tilemap);
     }
         gMain.state++;
         break;

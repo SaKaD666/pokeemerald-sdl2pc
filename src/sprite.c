@@ -450,6 +450,61 @@ static void CancelObjCopiesInRange(const void *basePtr, u32 byteSize)
     CancelPendingDma3Writes(basePtr, byteSize);
 }
 
+static GfxHandle sReservedObjSheet = GFX_HANDLE_INVALID;
+static u16 sReservedObjSheetTiles = 0;
+
+static GfxHandle EnsureReservedObjSheet(void)
+{
+    GfxHandle newSheet;
+    u8 *newPtr;
+    u32 newBytes;
+
+    if (gReservedSpriteTileCount == 0)
+        return GFX_HANDLE_INVALID;
+
+    if (sReservedObjSheet != GFX_HANDLE_INVALID && sReservedObjSheetTiles >= gReservedSpriteTileCount)
+        return sReservedObjSheet;
+
+    newBytes = (u32)gReservedSpriteTileCount * TILE_SIZE_4BPP;
+    newSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, gReservedSpriteTileCount, 4u, NULL);
+    if (newSheet == GFX_HANDLE_INVALID)
+        return sReservedObjSheet;
+
+    newPtr = Gfx_GetSheetPtr(newSheet);
+    if (newPtr != NULL)
+        memset(newPtr, 0, newBytes);
+
+    if (sReservedObjSheet != GFX_HANDLE_INVALID)
+    {
+        u8 *oldPtr = Gfx_GetSheetPtr(sReservedObjSheet);
+        u32 oldBytes = (u32)sReservedObjSheetTiles * TILE_SIZE_4BPP;
+        u16 i;
+
+        if (oldPtr != NULL && newPtr != NULL && oldBytes > 0)
+            memcpy(newPtr, oldPtr, oldBytes < newBytes ? oldBytes : newBytes);
+        if (oldPtr != NULL && oldBytes > 0)
+            CancelObjCopiesInRange(oldPtr, oldBytes);
+
+        for (i = 0; i < MAX_SPRITES; i++)
+        {
+            if (sSpriteResourceHandles[i].sheet == sReservedObjSheet)
+                sSpriteResourceHandles[i].sheet = newSheet;
+        }
+        for (i = 0; i < OAM_ENTRY_COUNT; i++)
+        {
+            if (sOamBufferResourceHandles[i].sheet == sReservedObjSheet)
+                sOamBufferResourceHandles[i].sheet = newSheet;
+            if (gOamResourceHandles[i].sheet == sReservedObjSheet)
+                gOamResourceHandles[i].sheet = newSheet;
+        }
+        Gfx_DestroyTileSheet(sReservedObjSheet);
+    }
+
+    sReservedObjSheet = newSheet;
+    sReservedObjSheetTiles = gReservedSpriteTileCount;
+    return sReservedObjSheet;
+}
+
 GfxHandle FindSpriteSheetByTile(u16 tile, u16 *outLocalTile, u16 *outRemainingTiles)
 {
     u16 i;
@@ -491,6 +546,19 @@ GfxHandle FindSpriteSheetByTile(u16 tile, u16 *outLocalTile, u16 *outRemainingTi
                     return h->sheet;
                 }
             }
+        }
+    }
+
+    if (gReservedSpriteTileCount > 0 && tile < gReservedSpriteTileCount)
+    {
+        GfxHandle reservedSheet = EnsureReservedObjSheet();
+        if (reservedSheet != GFX_HANDLE_INVALID)
+        {
+            if (outLocalTile != NULL)
+                *outLocalTile = tile;
+            if (outRemainingTiles != NULL)
+                *outRemainingTiles = (u16)(gReservedSpriteTileCount - tile);
+            return reservedSheet;
         }
     }
 
@@ -560,6 +628,15 @@ void ResetSpriteData(void)
     ResetAffineAnimData();
     FreeSpriteTileRanges();
     gOamLimit = 64;
+    if (sReservedObjSheet != GFX_HANDLE_INVALID)
+    {
+        u8 *ptr = Gfx_GetSheetPtr(sReservedObjSheet);
+        if (ptr != NULL && sReservedObjSheetTiles > 0)
+            CancelObjCopiesInRange(ptr, (u32)sReservedObjSheetTiles * TILE_SIZE_4BPP);
+        Gfx_DestroyTileSheet(sReservedObjSheet);
+        sReservedObjSheet = GFX_HANDLE_INVALID;
+        sReservedObjSheetTiles = 0;
+    }
     gReservedSpriteTileCount = 0;
     AllocSpriteTiles(0, TOTAL_OBJ_TILE_COUNT);
 #ifdef PLATFORM_SDL2
@@ -2134,9 +2211,13 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     tileCount = (sheet->size + TILE_SIZE_4BPP - 1) / TILE_SIZE_4BPP;
 #ifdef PLATFORM_SDL2
     {
-        u32 allocated = PpuAlloc_Alloc(PpuTilePool_GetObj(), tileCount);
+        struct PpuTilePool *pool = PpuTilePool_GetObj();
+        u32 allocated;
         GfxHandle gfxSheet;
         u8 *ptr;
+        if (gReservedSpriteTileCount > 0)
+            PpuAlloc_Reserve(pool, 0, gReservedSpriteTileCount);
+        allocated = PpuAlloc_Alloc(pool, tileCount);
         if (allocated == PPU_ALLOC_INVALID)
             return SPRITE_TILE_NONE;
         gfxSheet = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
