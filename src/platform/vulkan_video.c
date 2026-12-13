@@ -1788,7 +1788,6 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                     uint32_t off = page * 0x1000u;
                     if (off >= 0x18000u && off < 0x20000u)
                         continue;
-                    memcpy((uint8_t *)sVulkan.gpuVramMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
                     memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
                 }
             }

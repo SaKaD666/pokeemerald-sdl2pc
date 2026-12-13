@@ -110,11 +110,11 @@ void Gfx_Init(void)
 
     if (sAtlasBuffer == NULL)
         sAtlasBuffer = (u8 *)calloc(1, GFX_ATLAS_BYTES);
-    sAtlasPersistentEnd = 0;
-    sAtlasSceneCursor = 0;
+    sAtlasPersistentEnd = VRAM_SIZE;
+    sAtlasSceneCursor = VRAM_SIZE;
 
     // Reserve 64 legacy palettes
-    sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 6144u, 4u, NULL);
+    sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 0u, 4u, NULL);
     for (i = 0; i < 64u; i++)
         sLegacyPalettes[i] = Gfx_AcquirePalette(GFX_ARENA_PERSISTENT, (u16)(0xFF00u + i), NULL, 16u);
 }
