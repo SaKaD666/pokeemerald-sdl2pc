@@ -462,6 +462,29 @@ void BuildOamBuffer(void)
     gMain.oamLoadDisabled = TRUE;
     AddSpritesToOamBuffer();
     memcpy(sOamBufferMatrices, gOamMatrices, sizeof(sOamBufferMatrices));
+#ifdef PLATFORM_SDL2
+    {
+        u32 i;
+        GfxHandle legacySheet = Gfx_GetLegacyVramSheet();
+        for (i = 0; i < MAX_SPRITES; i++)
+        {
+            const struct Sprite *s = &gSprites[i];
+            if (s->inUse && !s->invisible)
+            {
+                struct GfxSpriteInstance inst = {0};
+                inst.sheet = legacySheet;
+                inst.tileOffset = s->oam.tileNum;
+                inst.palette = Gfx_GetLegacyPalette(16u + s->oam.paletteNum);
+                inst.x = (s16)s->oam.x;
+                inst.y = (s16)s->oam.y;
+                inst.priority = s->oam.priority;
+                inst.matrixId = s->oam.matrixNum;
+                inst.affine = (s->oam.affineMode & 1) != 0;
+                Gfx_SubmitSprite(&inst);
+            }
+        }
+    }
+#endif
     gMain.oamLoadDisabled = temp;
     sShouldProcessSpriteCopyRequests = TRUE;
 }

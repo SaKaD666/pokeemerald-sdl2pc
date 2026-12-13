@@ -1070,6 +1070,14 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
     }
 
     cursor = LoadBgVram(bg, src, size, tileOffset, DISPCNT_MODE_1);
+#ifdef PLATFORM_SDL2
+    if (bg < 4 && src != NULL && size > 0)
+    {
+        u8 bpp = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 4u : 8u;
+        u32 tileBytes = (bpp == 8u) ? 64u : 32u;
+        Gfx_CreateTileSheet(GFX_ARENA_SCENE, (u32)size / tileBytes, bpp, src);
+    }
+#endif
 
     if (cursor == 0xFF)
     {
@@ -1087,6 +1095,10 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
 u16 LoadBgTilemap(u8 bg, const void *src, u16 size, u16 destOffset)
 {
     u8 cursor = LoadBgVram(bg, src, size, destOffset * 2, DISPCNT_MODE_2);
+#ifdef PLATFORM_SDL2
+    if (bg < 4 && src != NULL && size > 0)
+        Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
+#endif
 
     if (cursor == 0xFF)
     {

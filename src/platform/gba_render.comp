@@ -165,6 +165,33 @@ uint ReadBgMapU8(uint addr)   { return ReadVramU8(addr); }
 uint ReadBgMapU16(uint addr)  { return ReadVramU16(addr); }
 uint ReadBgTileU8(uint addr)  { return ReadVramU8(addr); }
 uint ReadObjTileU8(uint addr) { return ReadVramU8(addr); }
+
+uint ReadAtlasU8(uint addr)
+{
+    uint word = gfxAtlas[addr >> 2];
+    return (word >> ((addr & 3u) * 8u)) & 0xFFu;
+}
+
+uint ReadAtlasU16(uint addr)
+{
+    uint word = gfxAtlas[addr >> 2];
+    return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
+}
+
+bool IsGfxLayerModern(int bg)
+{
+    return (gfxLayers[bg].flags & 1u) != 0u;
+}
+
+uint ReadGfxLayerTilemapU16(int bg, uint entryIdx)
+{
+    return ReadAtlasU16(gfxLayers[bg].tilemap + (entryIdx << 1));
+}
+
+uint ReadGfxLayerTileU8(int bg, uint byteOff)
+{
+    return ReadAtlasU8(gfxLayers[bg].tileset + byteOff);
+}
 uint ApplyGfxPaletteFade(uint color, uint paletteId);
 
 uint ReadPaletteU16(uint addr)
