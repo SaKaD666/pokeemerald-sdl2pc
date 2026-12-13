@@ -1,4 +1,7 @@
 #include "global.h"
+#ifdef PLATFORM_SDL2
+#include "platform/gfx.h"
+#endif
 #include "battle.h"
 #include "battle_bg.h"
 #include "battle_anim.h"
@@ -2104,6 +2107,9 @@ u8 CreateAdditionalMonSpriteForMoveAnim(u16 species, bool8 isBackpic, u8 id, s16
     }
 
     // The temporary decompression buffer is freed before the next VBlank.
+#ifdef PLATFORM_SDL2
+    Gfx_CreateTileSheet(GFX_ARENA_SCENE, MON_PIC_SIZE / TILE_SIZE_4BPP, 4u, gMonSpritesGfxPtr->buffer);
+#endif
     CpuCopy16(gMonSpritesGfxPtr->buffer, (void *)(OBJ_VRAM0 + sheet * TILE_SIZE_4BPP), MON_PIC_SIZE);
     FREE_AND_SET_NULL(gMonSpritesGfxPtr->buffer);
 
