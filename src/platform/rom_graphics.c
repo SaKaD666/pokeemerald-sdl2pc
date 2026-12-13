@@ -1,6 +1,7 @@
 #include "global.h"
 #include "data.h"
 #include "pokemon_icon.h"
+#include "constants/species.h"
 #include "constants/items.h"
 #include "constants/event_objects.h"
 #include "event_object_movement.h"
@@ -166,5 +167,8 @@ void RomGraphics_Init(void)
     PatchCompressedSheetTable(gTrainerBackPicTable, 0x305D4C, TRAINER_BACK_COUNT);
     PatchCompressedPaletteTable(gTrainerBackPicPaletteTable, 0x305D8C, TRAINER_BACK_COUNT);
     PatchItemIconTable(gItemIconTable, 0x525D54, ITEM_ICON_COUNT);
+    extern const u8 *gMonFootprintTable[];
+    PatchCompressedSheetTable(gMonStillFrontPicTable, 0x301418, MON_SPRITE_TABLE_COUNT);
+    PatchIconTable(gMonFootprintTable, 0x56E694, NUM_SPECIES);
     PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
 }
