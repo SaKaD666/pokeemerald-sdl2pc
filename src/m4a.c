@@ -2,6 +2,17 @@
 #include "gba/m4a_internal.h"
 #include "agbplay_c.h"
 
+static int AgbplayPlayerIdx(const struct MusicPlayerInfo *mplayInfo)
+{
+    int i;
+    for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
+    {
+        if (gMPlayTable[i].info == mplayInfo)
+            return i;
+    }
+    return -1;
+}
+
 #include "cgb_audio.h"
 void RunMixerFrame(void);
 
@@ -204,6 +215,7 @@ void m4aMPlayAllStop(void)
 
 void m4aMPlayContinue(struct MusicPlayerInfo *mplayInfo)
 {
+    agbplay_mplay_continue(AgbplayPlayerIdx(mplayInfo));
     MPlayContinue(mplayInfo);
 }
 
@@ -220,11 +232,13 @@ void m4aMPlayAllContinue(void)
 
 void m4aMPlayFadeOut(struct MusicPlayerInfo *mplayInfo, u16 speed)
 {
+    agbplay_mplay_fadeout(AgbplayPlayerIdx(mplayInfo), speed);
     MPlayFadeOut(mplayInfo, speed);
 }
 
 void m4aMPlayFadeOutTemporarily(struct MusicPlayerInfo *mplayInfo, u16 speed)
 {
+    agbplay_mplay_fadeout(AgbplayPlayerIdx(mplayInfo), speed);
     if (mplayInfo->ident == ID_NUMBER)
     {
         mplayInfo->ident++;
@@ -237,6 +251,7 @@ void m4aMPlayFadeOutTemporarily(struct MusicPlayerInfo *mplayInfo, u16 speed)
 
 void m4aMPlayFadeIn(struct MusicPlayerInfo *mplayInfo, u16 speed)
 {
+    agbplay_mplay_fadein(AgbplayPlayerIdx(mplayInfo), speed);
     if (mplayInfo->ident == ID_NUMBER)
     {
         mplayInfo->ident++;
@@ -437,6 +452,7 @@ void SampleFreqSet(u32 freq)
 
 void m4aSoundMode(u32 mode)
 {
+    agbplay_sound_mode(mode);
     struct SoundInfo *soundInfo = SOUND_INFO_PTR;
     u32 temp;
 
@@ -673,6 +689,7 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
 
 void m4aMPlayStop(struct MusicPlayerInfo *mplayInfo)
 {
+    agbplay_mplay_stop(AgbplayPlayerIdx(mplayInfo));
     s32 i;
     struct MusicPlayerTrack *track;
 
@@ -1247,6 +1264,7 @@ void CgbSound(void)
 
 void m4aMPlayTempoControl(struct MusicPlayerInfo *mplayInfo, u16 tempo)
 {
+    agbplay_mplay_tempo(AgbplayPlayerIdx(mplayInfo), tempo);
     if (mplayInfo->ident == ID_NUMBER)
     {
         mplayInfo->ident++;
@@ -1258,6 +1276,7 @@ void m4aMPlayTempoControl(struct MusicPlayerInfo *mplayInfo, u16 tempo)
 
 void m4aMPlayVolumeControl(struct MusicPlayerInfo *mplayInfo, u16 trackBits, u16 volume)
 {
+    agbplay_mplay_volume(AgbplayPlayerIdx(mplayInfo), trackBits, volume);
     s32 i;
     u32 bit;
     struct MusicPlayerTrack *track;
@@ -1292,6 +1311,7 @@ void m4aMPlayVolumeControl(struct MusicPlayerInfo *mplayInfo, u16 trackBits, u16
 
 void m4aMPlayPitchControl(struct MusicPlayerInfo *mplayInfo, u16 trackBits, s16 pitch)
 {
+    agbplay_mplay_pitch(AgbplayPlayerIdx(mplayInfo), trackBits, pitch);
     s32 i;
     u32 bit;
     struct MusicPlayerTrack *track;
@@ -1327,6 +1347,7 @@ void m4aMPlayPitchControl(struct MusicPlayerInfo *mplayInfo, u16 trackBits, s16 
 
 void m4aMPlayPanpotControl(struct MusicPlayerInfo *mplayInfo, u16 trackBits, s8 pan)
 {
+    agbplay_mplay_panpot(AgbplayPlayerIdx(mplayInfo), trackBits, pan);
     s32 i;
     u32 bit;
     struct MusicPlayerTrack *track;
