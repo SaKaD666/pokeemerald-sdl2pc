@@ -3059,7 +3059,10 @@ static void SetBgTilemapBuffers(void)
 
 static void ClearBg0(void)
 {
-    RequestDma3Fill(0, Gfx_GetBgCharPtr(0), 0x20, 1);
+    u8 zeroBuf[0x20] = {0};
+    LoadBgTiles(0, zeroBuf, 0x20, 0);
+    ProcessDma3Requests();
+    PreserveDma3CopySources(zeroBuf, 0x20);
     FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, 64, 32);
     CopyBgTilemapBufferToVram(0);
 }
@@ -3171,8 +3174,11 @@ static void LoadChatWindowGfx(void)
 
 static void LoadChatUnkPalette(void)
 {
+    u8 zeroBuf[TILE_SIZE_4BPP] = {0};
     LoadPalette(sUnusedPalette, BG_PLTT_ID(8), sizeof(sUnusedPalette));
-    RequestDma3Fill(0, Gfx_GetBgCharPtr(2) + TILE_SIZE_4BPP, TILE_SIZE_4BPP, 1);
+    LoadBgTiles(2, zeroBuf, TILE_SIZE_4BPP, 1);
+    ProcessDma3Requests();
+    PreserveDma3CopySources(zeroBuf, TILE_SIZE_4BPP);
 }
 
 static void LoadChatMessagesWindow(void)

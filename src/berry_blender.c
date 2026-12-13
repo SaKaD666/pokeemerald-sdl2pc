@@ -3332,25 +3332,25 @@ static void TryUpdateProgressBar(u16 current, u16 limit)
 static void UpdateProgressBar(u16 value, u16 limit)
 {
     s32 amountFilled, maxFilledSegment, subSegmentsFilled, i;
-    u16 *vram;
+    u16 row1[8];
+    u16 row2[8];
 
-    vram = Gfx_GetBgTilemapPtr(12);
     amountFilled = (value * 64) / limit;
     maxFilledSegment = amountFilled / 8;
 
     // Set filled progress bar tiles in full segments
     for (i = 0; i < maxFilledSegment; i++)
     {
-        vram[11 + i] = PROGRESS_BAR_FILLED_TOP;
-        vram[43 + i] = PROGRESS_BAR_FILLED_BOTTOM;
+        row1[i] = PROGRESS_BAR_FILLED_TOP;
+        row2[i] = PROGRESS_BAR_FILLED_BOTTOM;
     }
 
     // If progress bar between segments, fill with the corresponding partial segment tiles
     subSegmentsFilled = amountFilled % 8;
     if (subSegmentsFilled != 0)
     {
-        vram[11 + i] = subSegmentsFilled + PROGRESS_BAR_EMPTY_TOP;
-        vram[43 + i] = subSegmentsFilled + PROGRESS_BAR_EMPTY_BOTTOM;
+        row1[i] = subSegmentsFilled + PROGRESS_BAR_EMPTY_TOP;
+        row2[i] = subSegmentsFilled + PROGRESS_BAR_EMPTY_BOTTOM;
         i++;
     }
 
@@ -3358,11 +3358,14 @@ static void UpdateProgressBar(u16 value, u16 limit)
     // Essentially unnecessary, given that it starts empty and progress only goes up
     for (; i < 8; i++)
     {
-        vram[11 + i] = PROGRESS_BAR_EMPTY_TOP;
-        vram[43 + i] = PROGRESS_BAR_EMPTY_BOTTOM;
+        row1[i] = PROGRESS_BAR_EMPTY_TOP;
+        row2[i] = PROGRESS_BAR_EMPTY_BOTTOM;
     }
-    InvalidateBgTilemapVramRange(vram + 11, i * sizeof(*vram));
-    InvalidateBgTilemapVramRange(vram + 43, i * sizeof(*vram));
+    LoadBgTilemap(1, row1, sizeof(row1), 11);
+    LoadBgTilemap(1, row2, sizeof(row2), 43);
+    ProcessDma3Requests();
+    PreserveDma3CopySources(row1, sizeof(row1));
+    PreserveDma3CopySources(row2, sizeof(row2));
 }
 
 static u32 ArrowSpeedToRPM(u16 speed)
@@ -3386,11 +3389,18 @@ static void UpdateRPM(u16 speed)
         digits[i] = currentRPM % 10;
         currentRPM /= 10;
     }
-    Gfx_SetBgTilemapEntry(12, 0x458 / 2, digits[4] + RPM_DIGIT);
-    Gfx_SetBgTilemapEntry(12, 0x45A / 2, digits[3] + RPM_DIGIT);
-    Gfx_SetBgTilemapEntry(12, 0x45C / 2, digits[2] + RPM_DIGIT);
-    Gfx_SetBgTilemapEntry(12, 0x460 / 2, digits[1] + RPM_DIGIT);
-    Gfx_SetBgTilemapEntry(12, 0x462 / 2, digits[0] + RPM_DIGIT);
+    {
+        u16 entries[5];
+        entries[0] = digits[4] + RPM_DIGIT;
+        entries[1] = digits[3] + RPM_DIGIT;
+        entries[2] = digits[2] + RPM_DIGIT;
+        entries[3] = digits[1] + RPM_DIGIT;
+        entries[4] = digits[0] + RPM_DIGIT;
+        LoadBgTilemap(1, &entries[0], 6, 0x458 / 2);
+        LoadBgTilemap(1, &entries[3], 4, 0x460 / 2);
+        ProcessDma3Requests();
+        PreserveDma3CopySources(entries, sizeof(entries));
+    }
 }
 
 // Passed a pointer to the bg x/y

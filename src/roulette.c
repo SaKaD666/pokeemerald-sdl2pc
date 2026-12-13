@@ -1066,7 +1066,7 @@ static void VBlankCB_Roulette(void)
 
     if (sRoulette->updateGridHighlight)
     {
-        DmaCopy16(3, &sRoulette->tilemapBuffers[2][0xE0], (void *)Gfx_GetBgTilemapPtr(4) + 0x1C0, 0x340);
+        LoadBgTilemap(1, &sRoulette->tilemapBuffers[2][0xE0], 0x340, 0xE0);
         sRoulette->updateGridHighlight = FALSE;
     }
     switch (sRoulette->selectionRectDrawState)
@@ -1074,16 +1074,25 @@ static void VBlankCB_Roulette(void)
     case SELECT_STATE_DRAW:
         SetBgAttribute(0, BG_ATTR_CHARBASEINDEX, 0);
         ShowBg(0);
-        DmaCopy16(3, &sRoulette->tilemapBuffers[0][0xE0], (void *)Gfx_GetBgTilemapPtr(31) + 0x1C0, 0x340);
+        LoadBgTilemap(0, &sRoulette->tilemapBuffers[0][0xE0], 0x340, 0xE0);
         sRoulette->selectionRectDrawState = SELECT_STATE_UPDATE;
         break;
     case SELECT_STATE_UPDATE:
-        DmaCopy16(3, &sRoulette->tilemapBuffers[0][0xE0], (void *)Gfx_GetBgTilemapPtr(31) + 0x1C0, 0x340);
+        LoadBgTilemap(0, &sRoulette->tilemapBuffers[0][0xE0], 0x340, 0xE0);
         break;
     case SELECT_STATE_ERASE:
         SetBgAttribute(0, BG_ATTR_CHARBASEINDEX, 2);
         ShowBg(0);
-        DmaFill16(3, 0, (void *)Gfx_GetBgTilemapPtr(31) + 0x1C0, 0x340);
+        {
+            void *zeroBuf = AllocZeroed(0x340);
+            if (zeroBuf != NULL)
+            {
+                LoadBgTilemap(0, zeroBuf, 0x340, 0xE0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(zeroBuf, 0x340);
+                Free(zeroBuf);
+            }
+        }
         sRoulette->selectionRectDrawState = SELECT_STATE_WAIT;
     case SELECT_STATE_WAIT:
         break;

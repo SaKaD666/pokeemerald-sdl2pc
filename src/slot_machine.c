@@ -1164,7 +1164,12 @@ static void SlotMachineSetup_InitVBlank(void)
 
 static void SlotMachineSetup_InitVRAM(void)
 {
+#ifdef PLATFORM_SDL2
+    Bg_ResetDynamicResources();
+    Gfx_ResetLayers();
+#else
     DmaClearLarge16(3, (u16 *)Gfx_GetBgCharPtr(0), BG_VRAM_SIZE, 0x1000);
+#endif
 }
 
 static void SlotMachineSetup_InitOAM(void)

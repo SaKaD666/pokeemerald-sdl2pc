@@ -260,10 +260,53 @@ void Task_DestroySelf(u8 taskId)
     DestroyTask(taskId);
 }
 
+static GfxHandle sLinkTestTiles = GFX_HANDLE_INVALID;
+static GfxHandle sLinkTestMap = GFX_HANDLE_INVALID;
+
+static void SetupLinkTestModernLayer(u8 bgNum, u16 baseChar)
+{
+    u32 byteOffset = (u32)baseChar * 32u;
+    u32 totalBytes = byteOffset + sizeof(sLinkTestDigitsGfx);
+    u32 tileCount = (totalBytes + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP;
+    struct GfxLayerDesc desc = {0};
+
+    if (sLinkTestTiles != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTileSheet(sLinkTestTiles);
+        sLinkTestTiles = GFX_HANDLE_INVALID;
+    }
+    if (sLinkTestMap != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTilemap(sLinkTestMap);
+        sLinkTestMap = GFX_HANDLE_INVALID;
+    }
+    sLinkTestTiles = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+    if (sLinkTestTiles != GFX_HANDLE_INVALID)
+    {
+        u8 *dst = Gfx_GetSheetPtr(sLinkTestTiles);
+        if (dst != NULL)
+        {
+            memset(dst, 0, tileCount * TILE_SIZE_4BPP);
+            memcpy(dst + byteOffset, sLinkTestDigitsGfx, sizeof(sLinkTestDigitsGfx));
+        }
+    }
+    sLinkTestMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, BG_SCREEN_SIZE);
+    if (sLinkTestMap != GFX_HANDLE_INVALID)
+    {
+        u8 *dst = Gfx_GetTilemapPtr(sLinkTestMap);
+        if (dst != NULL)
+            memset(dst, 0, BG_SCREEN_SIZE);
+    }
+    desc.tileset = sLinkTestTiles;
+    desc.tilemap = sLinkTestMap;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bgNum, &desc);
+}
+
 static void InitLinkTestBG(u8 paletteNum, u8 bgNum, u8 screenBaseBlock, u8 charBaseBlock, u16 baseChar)
 {
     LoadPalette(sLinkTestDigitsPal, BG_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
-    DmaCopy16(3, sLinkTestDigitsGfx, (u16 *)Gfx_GetBgCharPtr(charBaseBlock) + (16 * baseChar), sizeof sLinkTestDigitsGfx);
+    SetupLinkTestModernLayer(bgNum, baseChar);
     gLinkTestBGInfo.screenBaseBlock = screenBaseBlock;
     gLinkTestBGInfo.paletteNum = paletteNum;
     gLinkTestBGInfo.baseChar = baseChar;
@@ -286,7 +329,7 @@ static void InitLinkTestBG(u8 paletteNum, u8 bgNum, u8 screenBaseBlock, u8 charB
 static void UNUSED LoadLinkTestBgGfx(u8 paletteNum, u8 bgNum, u8 screenBaseBlock, u8 charBaseBlock)
 {
     LoadPalette(sLinkTestDigitsPal, BG_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
-    DmaCopy16(3, sLinkTestDigitsGfx, Gfx_GetBgCharPtr(charBaseBlock), sizeof sLinkTestDigitsGfx);
+    SetupLinkTestModernLayer(bgNum, 0);
     gLinkTestBGInfo.screenBaseBlock = screenBaseBlock;
     gLinkTestBGInfo.paletteNum = paletteNum;
     gLinkTestBGInfo.baseChar = 0;
@@ -1136,20 +1179,16 @@ static u16 LinkTestCalcBlockChecksum(const u16 *src, u16 size)
 
 static void LinkTest_PrintNumChar(char val, u8 x, u8 y)
 {
-    u16 *vAddr;
-
-    vAddr = Gfx_GetBgTilemapPtr(gLinkTestBGInfo.screenBaseBlock);
-    vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + 1 + gLinkTestBGInfo.baseChar);
-    InvalidateBgTilemapVramRange(&vAddr[y * 32 + x], sizeof(*vAddr));
+    u16 *vAddr = (u16 *)Gfx_GetTilemapPtr(sLinkTestMap);
+    if (vAddr != NULL)
+        vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + 1 + gLinkTestBGInfo.baseChar);
 }
 
 static void LinkTest_PrintChar(char val, u8 x, u8 y)
 {
-    u16 *vAddr;
-
-    vAddr = Gfx_GetBgTilemapPtr(gLinkTestBGInfo.screenBaseBlock);
-    vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + gLinkTestBGInfo.baseChar);
-    InvalidateBgTilemapVramRange(&vAddr[y * 32 + x], sizeof(*vAddr));
+    u16 *vAddr = (u16 *)Gfx_GetTilemapPtr(sLinkTestMap);
+    if (vAddr != NULL)
+        vAddr[y * 32 + x] = (gLinkTestBGInfo.paletteNum << 12) | (val + gLinkTestBGInfo.baseChar);
 }
 
 static void LinkTest_PrintHex(u32 num, u8 x, u8 y, u8 length)
