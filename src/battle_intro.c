@@ -134,7 +134,11 @@ void HandleIntroSlide(u8 environment)
     {
         // The regular entry art is a 32x32 repeating overlay. Mirror it into the
         // second map block so scrolling covers the full 320px width cleanly.
-        Gfx_CopyBgTilemap(28, 29);
+        {
+            u8 *m1 = Bg_GetLayerTilemapPtr(1, 0x1000);
+            if (m1 != NULL)
+                memcpy(m1 + 0x800, m1, 0x800);
+        }
         SetAnimBgAttribute(1, BG_ANIM_SCREEN_SIZE, 1);
     }
     gTasks[taskId].tState = 0;
@@ -234,8 +238,8 @@ static void BattleIntroSlide1(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            Gfx_ClearBgTilemap(28);
-            Gfx_ClearBgTilemap(29);
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m + 0x800, 0, 0x800); }
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -346,8 +350,8 @@ static void BattleIntroSlide2(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            Gfx_ClearBgTilemap(28);
-            Gfx_ClearBgTilemap(29);
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m + 0x800, 0, 0x800); }
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -435,8 +439,8 @@ static void BattleIntroSlide3(u8 taskId)
         {
             gScanlineEffect.state = 3;
             gTasks[taskId].tState++;
-            Gfx_ClearBgTilemap(28);
-            Gfx_ClearBgTilemap(29);
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m + 0x800, 0, 0x800); }
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
             SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256);
@@ -466,8 +470,8 @@ static void BattleIntroSlideLink(u8 taskId)
         }
         else
         {
-            Gfx_ClearBgTilemap(28);
-            Gfx_ClearBgTilemap(30);
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(0, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
             gTasks[taskId].data[4] = 1;
         }
     }
@@ -584,10 +588,10 @@ static void BattleIntroSlidePartner(u8 taskId)
 
         if (gBattle_BG0_Y == ((0x200 - BATTLE_MESSAGE_WINDOW_Y_OFFSET) & 0x1FF))
         {
-            Gfx_ClearBgTilemap(28);
-            Gfx_ClearBgTilemap(29);
-            Gfx_ClearBgTilemap(30);
-            Gfx_ClearBgTilemap(31);
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(1, 0x1000); if (m != NULL) memset(m + 0x800, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(0, 0x1000); if (m != NULL) memset(m, 0, 0x800); }
+            { u8 *m = Bg_GetLayerTilemapPtr(0, 0x1000); if (m != NULL) memset(m + 0x800, 0, 0x800); }
             SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) & ~DISPCNT_WIN1_ON);
             SetBgAttribute(1, BG_ATTR_CHARBASEINDEX, 0);
             SetBgAttribute(2, BG_ATTR_CHARBASEINDEX, 0);
@@ -626,14 +630,24 @@ static void UNUSED DrawBattlerOnBgDMA(u8 x, u8 y, u8 battlerPosition, u8 arg3, u
 {
     int i, j, offset;
 
-    DmaCopy16(3, gMonSpritesGfxPtr->sprites.ptr[battlerPosition] + BG_SCREEN_SIZE * arg3, (u8 *)Gfx_GetBgTilemapPtr(0) + arg5, BG_SCREEN_SIZE);
-    offset = (arg5 >> 5) - (arg7 << 9);
-    for (i = y; i < y + 8; i++)
     {
-        for (j = x; j < x + 8; j++)
+        u8 *charPtr = Bg_GetCharSheetPtr(0, arg5 + BG_SCREEN_SIZE);
+        if (charPtr != NULL)
+            memcpy(charPtr + arg5, gMonSpritesGfxPtr->sprites.ptr[battlerPosition] + BG_SCREEN_SIZE * arg3, BG_SCREEN_SIZE);
+    }
+    offset = (arg5 >> 5) - (arg7 << 9);
+    {
+        u16 *mapPtr = (u16 *)Bg_GetLayerTilemapPtr(0, 0x2000);
+        if (mapPtr != NULL)
         {
-            *((u16 *)Gfx_GetBgCharPtr(0) + (i * 32) + (j + (arg6 << 10))) = offset | (paletteId << 12);
-            offset++;
+            for (i = y; i < y + 8; i++)
+            {
+                for (j = x; j < x + 8; j++)
+                {
+                    mapPtr[(i * 32) + (j + (arg6 << 10))] = offset | (paletteId << 12);
+                    offset++;
+                }
+            }
         }
     }
 }

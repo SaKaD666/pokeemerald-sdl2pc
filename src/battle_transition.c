@@ -1118,7 +1118,6 @@ static void UNUSED TestBattleTransition(u8 transitionId)
 
 void BattleTransition_StartOnField(u8 transitionId)
 {
-    Bg_SetModernEnabled(FALSE); // TODO 17.5 Lot 5: retirer
     gMain.callback2 = CB2_OverworldBasic;
     LaunchBattleTransitionTask(transitionId);
 }
@@ -2044,13 +2043,15 @@ static void SpriteCB_FldEffPokeballTrail(struct Sprite *sprite)
                 u16 *ptr;
 
                 sprite->sPrevX = posX;
-                var = ((REG_BG0CNT >> 8) & 0x1F) << 11;
-                ptr = (u16 *)((uintptr_t)Gfx_GetBgCharPtr(0) + var);
-
-                SetTransitionTile(ptr, posY - 2, posX, 1);
-                SetTransitionTile(ptr, posY - 1, posX, 1);
-                SetTransitionTile(ptr, posY - 0, posX, 1);
-                SetTransitionTile(ptr, posY + 1, posX, 1);
+                (void)var;
+                ptr = (u16 *)Bg_GetLayerTilemapPtr(0, 0x1000);
+                if (ptr != NULL)
+                {
+                    SetTransitionTile(ptr, posY - 2, posX, 1);
+                    SetTransitionTile(ptr, posY - 1, posX, 1);
+                    SetTransitionTile(ptr, posY - 0, posX, 1);
+                    SetTransitionTile(ptr, posY + 1, posX, 1);
+                }
             }
         }
         sprite->x += speeds[sprite->sSide];
@@ -4340,21 +4341,16 @@ static void VBlankCB_BattleTransition(void)
 
 static void GetBg0TilemapDst(u16 **tileset)
 {
-    u16 charBase = REG_BG0CNT >> 2;
-    charBase <<= 14;
-    *tileset = (u16 *)((uintptr_t)Gfx_GetBgCharPtr(0) + charBase);
+    u8 charBase = (REG_BG0CNT >> 2) & 3;
+    *tileset = (u16 *)Bg_GetCharSheetPtr(charBase, BG_CHAR_SIZE);
 }
 
 void GetBg0TilesDst(u16 **tilemap, u16 **tileset)
 {
-    u16 screenBase = REG_BG0CNT >> 8;
-    u16 charBase = REG_BG0CNT >> 2;
+    u8 charBase = (REG_BG0CNT >> 2) & 3;
 
-    screenBase <<= 11;
-    charBase <<= 14;
-
-    *tilemap = (u16 *)((uintptr_t)Gfx_GetBgCharPtr(0) + screenBase);
-    *tileset = (u16 *)((uintptr_t)Gfx_GetBgCharPtr(0) + charBase);
+    *tilemap = (u16 *)Bg_GetLayerTilemapPtr(0, 0x1000);
+    *tileset = (u16 *)Bg_GetCharSheetPtr(charBase, BG_CHAR_SIZE);
 }
 
 static void FadeScreenBlack(void)

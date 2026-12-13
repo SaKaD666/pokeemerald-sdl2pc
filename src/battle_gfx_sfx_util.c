@@ -7,6 +7,7 @@
 #include "constants/battle_anim.h"
 #include "battle_interface.h"
 #include "main.h"
+#include "bg.h"
 #include "dma3.h"
 #include "malloc.h"
 #include "graphics.h"
@@ -1272,9 +1273,14 @@ void HideBattlerShadowSprite(u8 battler)
 // Color the background tiles surrounding the action selection and move windows
 void FillAroundBattleWindows(void)
 {
-    u16 *vramPtr = (u16 *)(Gfx_GetBgCharPtr(0) + 0x240);
+    u8 *charPtr = Bg_GetCharSheetPtr(0, 0x240 + 9 * 16 * 2);
+    u16 *vramPtr;
     s32 i;
     s32 j;
+
+    if (charPtr == NULL)
+        return;
+    vramPtr = (u16 *)(charPtr + 0x240);
 
     for (i = 0; i < 9; i++)
     {

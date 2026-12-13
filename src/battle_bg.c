@@ -6,6 +6,7 @@
 #include "battle_message.h"
 #include "battle_setup.h"
 #include "bg.h"
+#include "malloc.h"
 #include "data.h"
 #include "day_night.h"
 #include "decompress.h"
@@ -718,10 +719,39 @@ static void UNUSED CB2_UnusedBattleInit(void)
     BuildOamBuffer();
 }
 
+static void LoadBattleBgTilesCompressed(u8 bg, const u32 *src)
+{
+    u32 size = GetDecompressedDataSize(src);
+    void *tmp = (size > 0) ? Alloc(size) : NULL;
+    if (tmp != NULL)
+    {
+        LZ77UnCompWram(src, tmp);
+        LoadBgTiles(bg, tmp, size, 0);
+        ProcessDma3Requests();
+        PreserveDma3CopySources(tmp, size);
+        Free(tmp);
+    }
+}
+
+static void LoadBattleBgTilemapCompressed(u8 bg, const u32 *src)
+{
+    u32 size = GetDecompressedDataSize(src);
+    void *tmp = (size > 0) ? Alloc(size) : NULL;
+    if (tmp != NULL)
+    {
+        LZ77UnCompWram(src, tmp);
+        LoadBgTilemap(bg, tmp, size, 0);
+        ProcessDma3Requests();
+        PreserveDma3CopySources(tmp, size);
+        Free(tmp);
+    }
+}
+
 void BattleInitBgsAndWindows(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, gBattleBgTemplates, ARRAY_COUNT(gBattleBgTemplates));
+    Bg_SetModernEnabled(TRUE);
 
     if (gBattleTypeFlags & BATTLE_TYPE_ARENA)
     {
@@ -767,7 +797,9 @@ void LoadBattleMenuWindowGfx(void)
 
 static void LoadBattleTerrainTilemap(const void *source)
 {
-    u16 *tilemap = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE);
+    u16 *tilemap = (u16 *)Bg_GetLayerTilemapPtr(3, 0x1000);
+    if (tilemap == NULL)
+        return;
 
     LZDecompressVram(source, tilemap);
     // Block 27 contains the same neutral terrain without either platform.
@@ -808,7 +840,9 @@ static void LoadBattleTerrainTilemap(const void *source)
 
 void DrawCaughtMonBattleBackground(void)
 {
-    u16 *tilemap = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE);
+    u16 *tilemap = (u16 *)Bg_GetLayerTilemapPtr(3, 0x1000);
+    if (tilemap == NULL)
+        return;
     u16 y;
 
     // Column 63 is outside both platforms and holds each row's neutral tile.
@@ -825,25 +859,25 @@ void DrawMainBattleBackground(void)
 {
     if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_RECORDED_LINK))
     {
-        LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+        LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
         LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Building);
         LoadCompressedPalette(gBattleEnvironmentPalette_Frontier, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_GROUDON)
     {
-        LZDecompressVram(gBattleEnvironmentTiles_Cave, Gfx_GetBgCharPtr(2));
+        LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Cave);
         LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Cave);
         LoadCompressedPalette(gBattleEnvironmentPalette_Groudon, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE)
     {
-        LZDecompressVram(gBattleEnvironmentTiles_Water, Gfx_GetBgCharPtr(2));
+        LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Water);
         LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Water);
         LoadCompressedPalette(gBattleEnvironmentPalette_Kyogre, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_RAYQUAZA)
     {
-        LZDecompressVram(gBattleEnvironmentTiles_Rayquaza, Gfx_GetBgCharPtr(2));
+        LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Rayquaza);
         LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Rayquaza);
         LoadCompressedPalette(gBattleEnvironmentPalette_Rayquaza, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
     }
@@ -854,14 +888,14 @@ void DrawMainBattleBackground(void)
             u8 trainerClass = gTrainers[gTrainerBattleOpponent_A].trainerClass;
             if (trainerClass == TRAINER_CLASS_LEADER)
             {
-                LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
                 LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Building);
                 LoadCompressedPalette(gBattleEnvironmentPalette_BuildingLeader, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                 return;
             }
             else if (trainerClass == TRAINER_CLASS_CHAMPION)
             {
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
                 LoadCompressedPalette(gBattleEnvironmentPalette_StadiumWallace, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                 return;
@@ -872,49 +906,49 @@ void DrawMainBattleBackground(void)
         {
         default:
         case MAP_BATTLE_SCENE_NORMAL:
-            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, sBattleEnvironmentTable[gBattleEnvironment].tileset);
             LoadBattleTerrainTilemap(sBattleEnvironmentTable[gBattleEnvironment].tilemap);
             LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             DayNight_RefreshTime();
             DayNight_ApplyTintToPaletteRange(BG_PLTT_ID(2), 3 * 16, 0);
             break;
         case MAP_BATTLE_SCENE_GYM:
-            LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Building);
             LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_MAGMA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumMagma, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_AQUA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumAqua, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_SIDNEY:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSidney, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_PHOEBE:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumPhoebe, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_GLACIA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumGlacia, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_DRAKE:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Stadium);
             LoadCompressedPalette(gBattleEnvironmentPalette_StadiumDrake, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_FRONTIER:
-            LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
             LoadBattleTerrainTilemap(gBattleEnvironmentTilemap_Building);
             LoadCompressedPalette(gBattleEnvironmentPalette_Frontier, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
@@ -1158,7 +1192,7 @@ void BattleMoveMenuPrepareViewport(void)
 
 void LoadBattleTextboxAndBackground(void)
 {
-    Gfx_LoadBgTilesCompressed(0, gBattleTextboxTiles);
+    LoadBattleBgTilesCompressed(0, gBattleTextboxTiles);
     LoadBattleTextboxTilemap();
     LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
     LoadBattleMenuWindowGfx();
@@ -1424,7 +1458,7 @@ void DrawBattleEntryBackground(void)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
     {
-        Gfx_LoadBgTilesCompressed(1, gBattleVSFrame_Gfx);
+        LoadBattleBgTilesCompressed(1, gBattleVSFrame_Gfx);
 #ifndef PLATFORM_SDL2
         LZ77UnCompVram(gVsLettersGfx, (void *)OBJ_VRAM0);
 #endif
@@ -1445,8 +1479,8 @@ void DrawBattleEntryBackground(void)
     {
         if (!(gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) || gPartnerTrainerId == TRAINER_STEVEN_PARTNER)
         {
-            Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
-            Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Building);
+            LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
+            LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Building);
         }
         else
         {
@@ -1462,18 +1496,18 @@ void DrawBattleEntryBackground(void)
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_GROUDON)
     {
-        Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Cave);
-        Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Cave);
+        LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Cave);
+        LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Cave);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE)
     {
-        Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Underwater);
-        Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Underwater);
+        LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Underwater);
+        LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Underwater);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_RAYQUAZA)
     {
-        Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Rayquaza);
-        Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Rayquaza);
+        LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Rayquaza);
+        LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Rayquaza);
     }
     else
     {
@@ -1482,27 +1516,27 @@ void DrawBattleEntryBackground(void)
             u8 trainerClass = gTrainers[gTrainerBattleOpponent_A].trainerClass;
             if (trainerClass == TRAINER_CLASS_LEADER)
             {
-                Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
-                Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Building);
+                LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
+                LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Building);
                 return;
             }
             else if (trainerClass == TRAINER_CLASS_CHAMPION)
             {
-                Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
-                Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Building);
+                LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
+                LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Building);
                 return;
             }
         }
 
         if (GetCurrentMapBattleScene() == MAP_BATTLE_SCENE_NORMAL)
         {
-            Gfx_LoadBgTilesCompressed(1, sBattleEnvironmentTable[gBattleEnvironment].entryTileset);
-            Gfx_LoadBgTilemapCompressed(28, sBattleEnvironmentTable[gBattleEnvironment].entryTilemap);
+            LoadBattleBgTilesCompressed(1, sBattleEnvironmentTable[gBattleEnvironment].entryTileset);
+            LoadBattleBgTilemapCompressed(1, sBattleEnvironmentTable[gBattleEnvironment].entryTilemap);
         }
         else
         {
-            Gfx_LoadBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
-            Gfx_LoadBgTilemapCompressed(28, gBattleEnvironmentAnimTilemap_Building);
+            LoadBattleBgTilesCompressed(1, gBattleEnvironmentAnimTiles_Building);
+            LoadBattleBgTilemapCompressed(1, gBattleEnvironmentAnimTilemap_Building);
         }
     }
 }
@@ -1514,7 +1548,7 @@ bool8 LoadChosenBattleElement(u8 caseId)
     switch (caseId)
     {
     case 0:
-        Gfx_LoadBgTilesCompressed(0, gBattleTextboxTiles);
+        LoadBattleBgTilesCompressed(0, gBattleTextboxTiles);
         break;
     case 1:
         LoadBattleTextboxTilemap();
@@ -1525,11 +1559,11 @@ bool8 LoadChosenBattleElement(u8 caseId)
     case 3:
         if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_EREADER_TRAINER))
         {
-            LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
         }
         else if (gBattleTypeFlags & BATTLE_TYPE_GROUDON)
         {
-            LZDecompressVram(gBattleEnvironmentTiles_Cave, Gfx_GetBgCharPtr(2));
+            LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Cave);
         }
         else
         {
@@ -1538,12 +1572,12 @@ bool8 LoadChosenBattleElement(u8 caseId)
                 u8 trainerClass = gTrainers[gTrainerBattleOpponent_A].trainerClass;
                 if (trainerClass == TRAINER_CLASS_LEADER)
                 {
-                    LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+                    LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
                     break;
                 }
                 else if (trainerClass == TRAINER_CLASS_CHAMPION)
                 {
-                    LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                    LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                     break;
                 }
             }
@@ -1552,31 +1586,31 @@ bool8 LoadChosenBattleElement(u8 caseId)
             {
             default:
             case MAP_BATTLE_SCENE_NORMAL:
-                LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, sBattleEnvironmentTable[gBattleEnvironment].tileset);
                 break;
             case MAP_BATTLE_SCENE_GYM:
-                LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
                 break;
             case MAP_BATTLE_SCENE_MAGMA:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_AQUA:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_SIDNEY:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_PHOEBE:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_GLACIA:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_DRAKE:
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Stadium);
                 break;
             case MAP_BATTLE_SCENE_FRONTIER:
-                LZDecompressVram(gBattleEnvironmentTiles_Building, Gfx_GetBgCharPtr(2));
+                LoadBattleBgTilesCompressed(3, gBattleEnvironmentTiles_Building);
                 break;
             }
         }

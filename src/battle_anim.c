@@ -683,13 +683,21 @@ void MoveBattlerSpriteToBG(u8 battler, bool8 toBG_2, bool8 setSpriteInvisible)
 
         if (IsContest() == TRUE)
         {
-            RequestDma3Fill(0, Gfx_GetBgTilemapPtr(16), 0x2000, 1);
-            RequestDma3Fill(0xFF, Gfx_GetBgTilemapPtr(30), 0x1000, 0);
+            {
+                u8 *m1 = Bg_GetLayerTilemapPtr(1, 0x2000);
+                u8 *m0 = Bg_GetLayerTilemapPtr(0, 0x1000);
+                if (m1 != NULL) memset(m1, 0, 0x2000);
+                if (m0 != NULL) CpuFill16(0xFF, m0, 0x1000);
+            }
         }
         else
         {
-            RequestDma3Fill(0, Gfx_GetBgTilemapPtr(8), 0x2000, 1);
-            RequestDma3Fill(0xFF, Gfx_GetBgTilemapPtr(28), 0x1000, 0);
+            {
+                u8 *m1 = Bg_GetLayerTilemapPtr(1, 0x2000);
+                u8 *m28 = Bg_GetLayerTilemapPtr(1, 0x1000);
+                if (m1 != NULL) memset(m1, 0, 0x2000);
+                if (m28 != NULL) CpuFill16(0xFF, m28, 0x1000);
+            }
         }
 
         GetBattleAnimBg1Data(&animBg);
@@ -728,8 +736,12 @@ void MoveBattlerSpriteToBG(u8 battler, bool8 toBG_2, bool8 setSpriteInvisible)
     }
     else
     {
-        RequestDma3Fill(0, Gfx_GetBgTilemapPtr(12), 0x2000, 1);
-        RequestDma3Fill(0, Gfx_GetBgTilemapPtr(30), 0x1000, 1);
+        {
+            u8 *m1 = Bg_GetLayerTilemapPtr(1, 0x2000);
+            u8 *m0 = Bg_GetLayerTilemapPtr(0, 0x1000);
+            if (m1 != NULL) memset(m1, 0, 0x2000);
+            if (m0 != NULL) memset(m0, 0, 0x1000);
+        }
         GetBattleAnimBgData(&animBg, 2);
         CpuFill16(0, animBg.bgTiles + 0x1000, 0x1000);
         CpuFill16(0, animBg.bgTilemap + 0x400, 0x800);
@@ -1207,15 +1219,26 @@ static void LoadMoveBg(u16 bgId)
                 memset(sBattleAnimTilemapBuf + tilemapSize, 0, BG_SCREEN_SIZE - tilemapSize);
             dmaSrc = sBattleAnimTilemapBuf;
         }
-        dmaDest = Gfx_GetBgTilemapPtr(26);
+        dmaDest = Bg_GetLayerTilemapPtr(3, 0x1000);
         DmaCopy32(3, dmaSrc, dmaDest, 0x800);
-        LZDecompressVram(gBattleAnimBackgroundTable[bgId].image, Gfx_GetBgTilemapPtr(4));
+        {
+            u32 size = GetDecompressedDataSize(gBattleAnimBackgroundTable[bgId].image);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(gBattleAnimBackgroundTable[bgId].image, tmp);
+                LoadBgTiles(3, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
+        }
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(GetBattleBgPaletteNum()), PLTT_SIZE_4BPP);
     }
     else
     {
         const u32 *tilemap = gBattleAnimBackgroundTable[bgId].tilemap;
-        void *destination = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE);
+        void *destination = Bg_GetLayerTilemapPtr(3, 0x1000);
         u32 size = *tilemap >> 8;
 
         // Short maps leave the lower rows and the second horizontal block unwritten.
@@ -1224,7 +1247,7 @@ static void LoadMoveBg(u16 bgId)
         if (size <= BG_SCREEN_SIZE)
         {
             const u16 *src = (const u16 *)destination;
-            u16 *right = Gfx_GetBgTilemapPtr(BATTLE_TERRAIN_MAP_BASE + 1);
+            u16 *right = (u16 *)(Bg_GetLayerTilemapPtr(3, 0x1000) + 0x800);
             u32 y, x;
 
             for (y = 0; y < 32; y++)
@@ -1233,7 +1256,18 @@ static void LoadMoveBg(u16 bgId)
                     right[y * 32 + x] = src[y * 32 + (31 - x)] ^ 0x400;
             }
         }
-        Gfx_LoadBgTilesCompressed(2, gBattleAnimBackgroundTable[bgId].image);
+        {
+            u32 size = GetDecompressedDataSize(gBattleAnimBackgroundTable[bgId].image);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(gBattleAnimBackgroundTable[bgId].image, tmp);
+                LoadBgTiles(3, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
+        }
         LoadCompressedPalette(gBattleAnimBackgroundTable[bgId].palette, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
     }
 }
