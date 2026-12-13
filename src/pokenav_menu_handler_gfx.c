@@ -499,7 +499,7 @@ static u32 LoopedTask_OpenMenu(s32 state)
         static u8 sPokenavBgTilemapBuf[BG_SCREEN_SIZE * 2];
         LZDecompressWram(sPokenavDeviceBgTilemap, sPokenavBgTilemapBuf);
         CpuFill16(0x2000, ((u16 *)sPokenavBgTilemapBuf) + 20 * 32, (2048 - 20 * 32) * sizeof(u16));
-        LoadBgVram(2, sPokenavBgTilemapBuf, BG_SCREEN_SIZE * 2, 0, 2);
+        LoadBgTilemap(2, sPokenavBgTilemapBuf, BG_SCREEN_SIZE * 2, 0);
         CopyPaletteIntoBufferUnfaded(sPokenavDeviceBgPal, BG_PLTT_ID(2), sizeof(sPokenavDeviceBgPal));
         return LT_INC_AND_PAUSE;
     case 2:
