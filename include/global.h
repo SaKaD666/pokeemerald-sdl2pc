@@ -564,8 +564,10 @@ struct SaveBlock2
              u16 optionsBattleSceneOff:1; // whether battle animations are disabled
              u16 regionMapZoom:1; // whether the map is zoomed in
              u16 optionsAutorun:1; // whether running shoes are active without holding B
-             //u16 padding1:3;
-             //u16 padding2;
+             u16 optionsUnitSystem:1; // OPTIONS_UNITS_[IMPERIAL/METRIC]
+             u16 optionsHpBarSpeed:2; // OPTIONS_BAR_SPEED_[NORMAL/FAST/INSTANT]
+             u16 optionsExpBarSpeed:2; // OPTIONS_BAR_SPEED_[NORMAL/FAST/INSTANT]
+             u16 padding2:14;
     /*0x18*/ struct Pokedex pokedex;
     /*0x90*/ u8 filler_90[0x8];
     /*0x98*/ struct Time localTimeOffset;

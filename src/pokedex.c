@@ -4628,6 +4628,33 @@ static void PrintMonHeight(u16 height, u8 left, u8 top)
     u32 inches, feet;
     u8 i = 0;
 
+    if (gSaveBlock2Ptr->optionsUnitSystem == OPTIONS_UNITS_METRIC)
+    {
+        u32 meters = height / 10;
+        u32 decimeters = height % 10;
+
+        buffer[i++] = EXT_CTRL_CODE_BEGIN;
+        buffer[i++] = EXT_CTRL_CODE_CLEAR_TO;
+        if (meters / 10 == 0)
+        {
+            buffer[i++] = 18;
+            buffer[i++] = meters + CHAR_0;
+        }
+        else
+        {
+            buffer[i++] = 12;
+            buffer[i++] = (meters / 10) + CHAR_0;
+            buffer[i++] = (meters % 10) + CHAR_0;
+        }
+        buffer[i++] = CHAR_PERIOD;
+        buffer[i++] = decimeters + CHAR_0;
+        buffer[i++] = CHAR_SPACE;
+        buffer[i++] = CHAR_m;
+        buffer[i++] = EOS;
+        PrintInfoScreenText(buffer, left, top);
+        return;
+    }
+
     inches = (height * 10000) / 254;
     if (inches % 10 >= 5)
         inches += 10;
@@ -4661,6 +4688,41 @@ static void PrintMonWeight(u16 weight, u8 left, u8 top)
     bool8 output;
     u8 i;
     u32 lbs = (weight * 100000) / 4536;
+
+    if (gSaveBlock2Ptr->optionsUnitSystem == OPTIONS_UNITS_METRIC)
+    {
+        u32 kg = weight / 10;
+        u32 hg = weight % 10;
+
+        i = 0;
+        output = FALSE;
+        if (kg >= 100)
+        {
+            buffer[i++] = (kg / 100) + CHAR_0;
+            output = TRUE;
+        }
+        else
+        {
+            buffer[i++] = CHAR_SPACER;
+        }
+        if ((kg % 100) >= 10 || output)
+        {
+            buffer[i++] = ((kg % 100) / 10) + CHAR_0;
+        }
+        else
+        {
+            buffer[i++] = CHAR_SPACER;
+        }
+        buffer[i++] = (kg % 10) + CHAR_0;
+        buffer[i++] = CHAR_PERIOD;
+        buffer[i++] = hg + CHAR_0;
+        buffer[i++] = CHAR_SPACE;
+        buffer[i++] = CHAR_k;
+        buffer[i++] = CHAR_g;
+        buffer[i++] = EOS;
+        PrintInfoScreenText(buffer, left, top);
+        return;
+    }
 
     if (lbs % 10u >= 5)
         lbs += 10;

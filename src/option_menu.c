@@ -27,7 +27,10 @@
 #define tButtonMode data[5]
 #define tWindowFrameType data[6]
 #define tAutorun data[7]
-#define tCurrentPage data[8]
+#define tHpBarSpeed data[8]
+#define tExpBarSpeed data[9]
+#define tUnitSystem data[10]
+#define tCurrentPage data[11]
 
 enum
 {
@@ -51,6 +54,9 @@ enum
 enum
 {
     MENUITEM_P2_AUTORUN,
+    MENUITEM_P2_HP_BAR,
+    MENUITEM_P2_EXP_BAR,
+    MENUITEM_P2_UNITS,
     MENUITEM_P2_CANCEL,
     MENUITEM_P2_COUNT,
 };
@@ -68,6 +74,9 @@ enum
 #define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * 16)
 #define YPOS_FRAMETYPE    (MENUITEM_FRAMETYPE * 16)
 #define YPOS_AUTORUN      (MENUITEM_P2_AUTORUN * 16)
+#define YPOS_HP_BAR       (MENUITEM_P2_HP_BAR * 16)
+#define YPOS_EXP_BAR      (MENUITEM_P2_EXP_BAR * 16)
+#define YPOS_UNITS        (MENUITEM_P2_UNITS * 16)
 
 #define OPTION_MENU_WINDOW_WIDTH 36
 #define OPTION_MENU_FRAME_RIGHT 38
@@ -102,6 +111,12 @@ static u8 ButtonMode_ProcessInput(u8 selection);
 static void ButtonMode_DrawChoices(u8 selection);
 static u8 Autorun_ProcessInput(u8 selection);
 static void Autorun_DrawChoices(u8 selection);
+static u8 HpBarSpeed_ProcessInput(u8 selection);
+static void HpBarSpeed_DrawChoices(u8 selection);
+static u8 ExpBarSpeed_ProcessInput(u8 selection);
+static void ExpBarSpeed_DrawChoices(u8 selection);
+static u8 UnitSystem_ProcessInput(u8 selection);
+static void UnitSystem_DrawChoices(u8 selection);
 static void DrawHeaderText(u8 page);
 static void DrawOptionMenuTexts(u8 page);
 static void DrawPageChoices(u8 taskId);
@@ -114,8 +129,18 @@ static const u16 sOptionMenuText_Pal[] = INCGFX_U16("graphics/interface/option_m
 static const u8 sEqualSignGfx[] = INCGFX_U8("graphics/interface/option_menu_equals_sign.png", ".4bpp");
 
 static const u8 sText_Autorun[] = _("AUTORUN");
+static const u8 sText_HpBarSpeed[] = _("HP BAR SPEED");
+static const u8 sText_ExpBarSpeed[] = _("EXP BAR SPEED");
+static const u8 sText_Units[] = _("UNITS");
+static const u8 sText_HeaderGeneral[] = _("OPTIONS: GENERAL");
+static const u8 sText_HeaderExtra[] = _("OPTIONS: EXTRA");
 static const u8 sText_Page1[] = _("L/R 1/2");
 static const u8 sText_Page2[] = _("L/R 2/2");
+static const u8 sText_Instant[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}INSTANT");
+static const u8 sText_BarNormal[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}NORMAL");
+static const u8 sText_BarFast[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
+static const u8 sText_Imperial[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}IMPERIAL");
+static const u8 sText_Metric[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}METRIC");
 
 static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 {
@@ -131,6 +156,9 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 static const u8 *const sOptionMenuPage2ItemsNames[MENUITEM_P2_COUNT] =
 {
     [MENUITEM_P2_AUTORUN] = sText_Autorun,
+    [MENUITEM_P2_HP_BAR]  = sText_HpBarSpeed,
+    [MENUITEM_P2_EXP_BAR] = sText_ExpBarSpeed,
+    [MENUITEM_P2_UNITS]   = sText_Units,
     [MENUITEM_P2_CANCEL]  = gText_OptionMenuCancel,
 };
 
@@ -283,6 +311,9 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
         gTasks[taskId].tWindowFrameType = gSaveBlock2Ptr->optionsWindowFrameType;
         gTasks[taskId].tAutorun = gSaveBlock2Ptr->optionsAutorun;
+        gTasks[taskId].tHpBarSpeed = gSaveBlock2Ptr->optionsHpBarSpeed;
+        gTasks[taskId].tExpBarSpeed = gSaveBlock2Ptr->optionsExpBarSpeed;
+        gTasks[taskId].tUnitSystem = gSaveBlock2Ptr->optionsUnitSystem;
         gTasks[taskId].tCurrentPage = OPTION_PAGE_GENERAL;
 
         DrawPageChoices(taskId);
@@ -412,6 +443,27 @@ static void Task_OptionMenuProcessInput(u8 taskId)
                 if (previousOption != gTasks[taskId].tAutorun)
                     Autorun_DrawChoices(gTasks[taskId].tAutorun);
                 break;
+            case MENUITEM_P2_HP_BAR:
+                previousOption = gTasks[taskId].tHpBarSpeed;
+                gTasks[taskId].tHpBarSpeed = HpBarSpeed_ProcessInput(gTasks[taskId].tHpBarSpeed);
+
+                if (previousOption != gTasks[taskId].tHpBarSpeed)
+                    HpBarSpeed_DrawChoices(gTasks[taskId].tHpBarSpeed);
+                break;
+            case MENUITEM_P2_EXP_BAR:
+                previousOption = gTasks[taskId].tExpBarSpeed;
+                gTasks[taskId].tExpBarSpeed = ExpBarSpeed_ProcessInput(gTasks[taskId].tExpBarSpeed);
+
+                if (previousOption != gTasks[taskId].tExpBarSpeed)
+                    ExpBarSpeed_DrawChoices(gTasks[taskId].tExpBarSpeed);
+                break;
+            case MENUITEM_P2_UNITS:
+                previousOption = gTasks[taskId].tUnitSystem;
+                gTasks[taskId].tUnitSystem = UnitSystem_ProcessInput(gTasks[taskId].tUnitSystem);
+
+                if (previousOption != gTasks[taskId].tUnitSystem)
+                    UnitSystem_DrawChoices(gTasks[taskId].tUnitSystem);
+                break;
             default:
                 return;
             }
@@ -434,6 +486,9 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
     gSaveBlock2Ptr->optionsAutorun = gTasks[taskId].tAutorun;
+    gSaveBlock2Ptr->optionsHpBarSpeed = gTasks[taskId].tHpBarSpeed;
+    gSaveBlock2Ptr->optionsExpBarSpeed = gTasks[taskId].tExpBarSpeed;
+    gSaveBlock2Ptr->optionsUnitSystem = gTasks[taskId].tUnitSystem;
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -484,7 +539,7 @@ static u8 TextSpeed_ProcessInput(u8 selection)
 {
     if (JOY_NEW(DPAD_RIGHT))
     {
-        if (selection <= 1)
+        if (selection < OPTIONS_TEXT_SPEED_INSTANT)
             selection++;
         else
             selection = 0;
@@ -496,7 +551,7 @@ static u8 TextSpeed_ProcessInput(u8 selection)
         if (selection != 0)
             selection--;
         else
-            selection = 2;
+            selection = OPTIONS_TEXT_SPEED_INSTANT;
 
         sArrowPressed = TRUE;
     }
@@ -505,25 +560,33 @@ static u8 TextSpeed_ProcessInput(u8 selection)
 
 static void TextSpeed_DrawChoices(u8 selection)
 {
-    u8 styles[3];
-    s32 widthSlow, widthMid, widthFast, xMid;
+    u8 styles[4];
+    s32 widthSlow, widthMid, widthFast, widthInstant;
+    s32 xMid, xFast, xInstant, spacing;
 
     styles[0] = 0;
     styles[1] = 0;
     styles[2] = 0;
+    styles[3] = 0;
     styles[selection] = 1;
-
-    DrawOptionMenuChoice(gText_TextSpeedSlow, OPTION_MENU_CHOICE_LEFT, YPOS_TEXTSPEED, styles[0]);
 
     widthSlow = GetStringWidth(FONT_NORMAL, gText_TextSpeedSlow, 0);
     widthMid = GetStringWidth(FONT_NORMAL, gText_TextSpeedMid, 0);
     widthFast = GetStringWidth(FONT_NORMAL, gText_TextSpeedFast, 0);
+    widthInstant = GetStringWidth(FONT_NORMAL, sText_Instant, 0);
 
-    widthMid -= OPTION_MENU_CHOICE_SPAN;
-    xMid = (widthSlow - widthMid - widthFast) / 2 + OPTION_MENU_CHOICE_LEFT;
+    spacing = (OPTION_MENU_CHOICE_SPAN - (widthSlow + widthMid + widthFast + widthInstant)) / 3;
+    if (spacing < 2)
+        spacing = 2;
+
+    xMid = OPTION_MENU_CHOICE_LEFT + widthSlow + spacing;
+    xFast = xMid + widthMid + spacing;
+    xInstant = GetStringRightAlignXOffset(FONT_NORMAL, sText_Instant, OPTION_MENU_CHOICE_RIGHT);
+
+    DrawOptionMenuChoice(gText_TextSpeedSlow, OPTION_MENU_CHOICE_LEFT, YPOS_TEXTSPEED, styles[0]);
     DrawOptionMenuChoice(gText_TextSpeedMid, xMid, YPOS_TEXTSPEED, styles[1]);
-
-    DrawOptionMenuChoice(gText_TextSpeedFast, GetStringRightAlignXOffset(FONT_NORMAL, gText_TextSpeedFast, OPTION_MENU_CHOICE_RIGHT), YPOS_TEXTSPEED, styles[2]);
+    DrawOptionMenuChoice(gText_TextSpeedFast, xFast, YPOS_TEXTSPEED, styles[2]);
+    DrawOptionMenuChoice(sText_Instant, xInstant, YPOS_TEXTSPEED, styles[3]);
 }
 
 static u8 BattleScene_ProcessInput(u8 selection)
@@ -737,15 +800,99 @@ static void DrawPageChoices(u8 taskId)
     else
     {
         Autorun_DrawChoices(gTasks[taskId].tAutorun);
+        HpBarSpeed_DrawChoices(gTasks[taskId].tHpBarSpeed);
+        ExpBarSpeed_DrawChoices(gTasks[taskId].tExpBarSpeed);
+        UnitSystem_DrawChoices(gTasks[taskId].tUnitSystem);
     }
+}
+
+static u8 ThreeChoice_ProcessInput(u8 selection)
+{
+    if (JOY_NEW(DPAD_RIGHT))
+    {
+        if (selection < 2)
+            selection++;
+        else
+            selection = 0;
+
+        sArrowPressed = TRUE;
+    }
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        if (selection != 0)
+            selection--;
+        else
+            selection = 2;
+
+        sArrowPressed = TRUE;
+    }
+    return selection;
+}
+
+static void ThreeChoice_DrawBarSpeed(u8 selection, u8 y)
+{
+    u8 styles[3] = {0, 0, 0};
+    s32 widthNormal, widthFast, widthInstant, xFast;
+
+    styles[selection] = 1;
+    widthNormal = GetStringWidth(FONT_NORMAL, sText_BarNormal, 0);
+    widthFast = GetStringWidth(FONT_NORMAL, sText_BarFast, 0);
+    widthInstant = GetStringWidth(FONT_NORMAL, sText_Instant, 0);
+
+    widthFast -= OPTION_MENU_CHOICE_SPAN;
+    xFast = (widthNormal - widthFast - widthInstant) / 2 + OPTION_MENU_CHOICE_LEFT;
+
+    DrawOptionMenuChoice(sText_BarNormal, OPTION_MENU_CHOICE_LEFT, y, styles[0]);
+    DrawOptionMenuChoice(sText_BarFast, xFast, y, styles[1]);
+    DrawOptionMenuChoice(sText_Instant, GetStringRightAlignXOffset(FONT_NORMAL, sText_Instant, OPTION_MENU_CHOICE_RIGHT), y, styles[2]);
+}
+
+static u8 HpBarSpeed_ProcessInput(u8 selection)
+{
+    return ThreeChoice_ProcessInput(selection);
+}
+
+static void HpBarSpeed_DrawChoices(u8 selection)
+{
+    ThreeChoice_DrawBarSpeed(selection, YPOS_HP_BAR);
+}
+
+static u8 ExpBarSpeed_ProcessInput(u8 selection)
+{
+    return ThreeChoice_ProcessInput(selection);
+}
+
+static void ExpBarSpeed_DrawChoices(u8 selection)
+{
+    ThreeChoice_DrawBarSpeed(selection, YPOS_EXP_BAR);
+}
+
+static u8 UnitSystem_ProcessInput(u8 selection)
+{
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+    {
+        selection ^= 1;
+        sArrowPressed = TRUE;
+    }
+    return selection;
+}
+
+static void UnitSystem_DrawChoices(u8 selection)
+{
+    u8 styles[2] = {0, 0};
+
+    styles[selection] = 1;
+    DrawOptionMenuChoice(sText_Imperial, OPTION_MENU_CHOICE_LEFT, YPOS_UNITS, styles[0]);
+    DrawOptionMenuChoice(sText_Metric, GetStringRightAlignXOffset(FONT_NORMAL, sText_Metric, OPTION_MENU_CHOICE_RIGHT), YPOS_UNITS, styles[1]);
 }
 
 static void DrawHeaderText(u8 page)
 {
+    const u8 *headerText = (page == OPTION_PAGE_GENERAL) ? sText_HeaderGeneral : sText_HeaderExtra;
     const u8 *pageText = (page == OPTION_PAGE_GENERAL) ? sText_Page1 : sText_Page2;
 
     FillWindowPixelBuffer(WIN_HEADER, PIXEL_FILL(1));
-    AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, gText_Option, 8, 0, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, headerText, 8, 0, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, pageText,
                                 GetStringRightAlignXOffset(FONT_NORMAL, pageText, OPTION_MENU_WINDOW_WIDTH * 8 - 8),
                                 0, TEXT_SKIP_DRAW, NULL);

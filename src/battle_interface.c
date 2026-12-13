@@ -2239,11 +2239,17 @@ s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
 
     if (whichBar == HEALTH_BAR) // health bar
     {
+        u16 hpScale = 1;
+        if (gSaveBlock2Ptr->optionsHpBarSpeed == OPTIONS_BAR_SPEED_FAST)
+            hpScale = 3;
+        else if (gSaveBlock2Ptr->optionsHpBarSpeed == OPTIONS_BAR_SPEED_INSTANT)
+            hpScale = gBattleSpritesDataPtr->battleBars[battler].maxValue;
+
         currentBarValue = CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
                     gBattleSpritesDataPtr->battleBars[battler].oldValue,
                     gBattleSpritesDataPtr->battleBars[battler].receivedValue,
                     &gBattleSpritesDataPtr->battleBars[battler].currValue,
-                    B_HEALTHBAR_PIXELS / 8, 1);
+                    B_HEALTHBAR_PIXELS / 8, hpScale);
     }
     else // exp bar
     {
@@ -2253,6 +2259,12 @@ s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
         if (expFraction == 0)
             expFraction = 1;
         expFraction = abs(gBattleSpritesDataPtr->battleBars[battler].receivedValue / expFraction);
+        if (gSaveBlock2Ptr->optionsExpBarSpeed == OPTIONS_BAR_SPEED_FAST)
+            expFraction *= 3;
+        else if (gSaveBlock2Ptr->optionsExpBarSpeed == OPTIONS_BAR_SPEED_INSTANT)
+            expFraction = abs(gBattleSpritesDataPtr->battleBars[battler].receivedValue);
+        if (expFraction == 0)
+            expFraction = 1;
 
         currentBarValue = CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
                     gBattleSpritesDataPtr->battleBars[battler].oldValue,
