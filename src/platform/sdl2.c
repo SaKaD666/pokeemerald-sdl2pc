@@ -41,6 +41,16 @@
 #include <dirent.h>
 
 static uint8_t *sAgbplayRomBuf = NULL;
+static size_t sAgbplayRomSize = 0;
+
+void RomGraphics_Init(void);
+
+const uint8_t *Platform_GetRomData(size_t *outSize)
+{
+    if (outSize)
+        *outSize = sAgbplayRomSize;
+    return sAgbplayRomBuf;
+}
 #include "gba/flash_internal.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
@@ -327,6 +337,7 @@ int main(int argc, char **argv)
     {
         free(sAgbplayRomBuf);
         sAgbplayRomBuf = NULL;
+        sAgbplayRomSize = 0;
     }
     SDL_Quit();
         return 1;
@@ -407,6 +418,7 @@ int main(int argc, char **argv)
                     fseek(f, 0, SEEK_SET);
                     if (fread(sAgbplayRomBuf, 1, (size_t)fsize, f) == (size_t)fsize)
                     {
+                        sAgbplayRomSize = (size_t)fsize;
                         AgbplayConfig cfg = {0};
                         cfg.sample_rate = want.freq;
                         cfg.song_table_pos = 0x6B49F0; /* BPEE gSongTable */
@@ -426,6 +438,11 @@ int main(int argc, char **argv)
                         {
                             free(sAgbplayRomBuf);
                             sAgbplayRomBuf = NULL;
+                            sAgbplayRomSize = 0;
+                        }
+                        else
+                        {
+                            RomGraphics_Init();
                         }
                     }
                     else
@@ -721,6 +738,7 @@ int main(int argc, char **argv)
     {
         free(sAgbplayRomBuf);
         sAgbplayRomBuf = NULL;
+        sAgbplayRomSize = 0;
     }
     SDL_Quit();
     return 0;
