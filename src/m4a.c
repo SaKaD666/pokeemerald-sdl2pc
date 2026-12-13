@@ -1394,6 +1394,7 @@ void ClearModM(struct MusicPlayerTrack *track)
 
 void m4aMPlayModDepthSet(struct MusicPlayerInfo *mplayInfo, u16 trackBits, u8 modDepth)
 {
+    agbplay_mplay_mod_depth(AgbplayPlayerIdx(mplayInfo), trackBits, modDepth);
     s32 i;
     u32 bit;
     struct MusicPlayerTrack *track;
@@ -1430,6 +1431,7 @@ void m4aMPlayModDepthSet(struct MusicPlayerInfo *mplayInfo, u16 trackBits, u8 mo
 
 void m4aMPlayLFOSpeedSet(struct MusicPlayerInfo *mplayInfo, u16 trackBits, u8 lfoSpeed)
 {
+    agbplay_mplay_lfo_speed(AgbplayPlayerIdx(mplayInfo), trackBits, lfoSpeed);
     s32 i;
     u32 bit;
     struct MusicPlayerTrack *track;

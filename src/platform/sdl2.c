@@ -40,6 +40,8 @@
 #include "cgb_audio.h"
 #include "agbplay_c.h"
 #include <dirent.h>
+
+static uint8_t *sAgbplayRomBuf = NULL;
 #include "gba/flash_internal.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
@@ -322,6 +324,11 @@ int main(int argc, char **argv)
     {
         SDL_DestroyWindow(sdlWindow);
         agbplay_shutdown();
+    if (sAgbplayRomBuf)
+    {
+        free(sAgbplayRomBuf);
+        sAgbplayRomBuf = NULL;
+    }
     SDL_Quit();
         return 1;
     }
@@ -396,11 +403,11 @@ int main(int argc, char **argv)
                     fclose(f);
                     continue;
                 }
-                uint8_t *romBuf = (uint8_t *)malloc((size_t)fsize);
-                if (romBuf)
+                sAgbplayRomBuf = (uint8_t *)malloc((size_t)fsize);
+                if (sAgbplayRomBuf)
                 {
                     fseek(f, 0, SEEK_SET);
-                    if (fread(romBuf, 1, (size_t)fsize, f) == (size_t)fsize)
+                    if (fread(sAgbplayRomBuf, 1, (size_t)fsize, f) == (size_t)fsize)
                     {
                         AgbplayConfig cfg = {0};
                         cfg.sample_rate = want.freq;
@@ -410,7 +417,16 @@ int main(int argc, char **argv)
                         cfg.reverb_level = 0;
                         cfg.pcm_vol = 15;
                         cfg.resampler_type = 1; /* linear */
-                        agbplay_init(romBuf, (size_t)fsize, &cfg);
+                        if (agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg) != 0)
+                        {
+                            free(sAgbplayRomBuf);
+                            sAgbplayRomBuf = NULL;
+                        }
+                    }
+                    else
+                    {
+                        free(sAgbplayRomBuf);
+                        sAgbplayRomBuf = NULL;
                     }
                 }
                 fclose(f);
@@ -696,6 +712,11 @@ int main(int argc, char **argv)
 #endif
     SDL_DestroyWindow(sdlWindow);
     agbplay_shutdown();
+    if (sAgbplayRomBuf)
+    {
+        free(sAgbplayRomBuf);
+        sAgbplayRomBuf = NULL;
+    }
     SDL_Quit();
     return 0;
 }
