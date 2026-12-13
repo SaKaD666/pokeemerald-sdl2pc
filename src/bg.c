@@ -6,12 +6,7 @@
 #include "dma3.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
-#include "platform/gfx.h"
 #include "platform/ppu_alloc.h"
-#endif
-#ifdef PLATFORM_SDL2
-#include "platform/ppu_tilepool.h"
-#include "platform/gfx.h"
 #endif
 #include "gpu_regs.h"
 #include "palette.h"
@@ -980,6 +975,14 @@ void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
 {
     ResetBgs();
 #ifdef PLATFORM_SDL2
+    {
+        u8 i;
+        for (i = 0; i < 4; i++)
+        {
+            Gfx_DestroyTileSheet(sBgLayerTileset[i]);
+            Gfx_DestroyTilemap(sBgLayerTilemap[i]);
+        }
+    }
     memset(sBgLayerTileset, 0, sizeof(sBgLayerTileset));
     memset(sBgLayerTilemap, 0, sizeof(sBgLayerTilemap));
     Gfx_ResetLayers();
@@ -1053,9 +1056,6 @@ void SetBgMode(u8 bgMode)
     SetBgModeInternal(bgMode);
 }
 
-static GfxHandle sBgLayerTileset[4];
-static GfxHandle sBgLayerTilemap[4];
-
 void UpdateBgTilesetFromVramOffset(u32 vramOffset, const void *src, u32 size)
 {
     u8 bg;
@@ -1123,6 +1123,7 @@ u16 LoadBgTiles(u8 bg, const void *src, u16 size, u16 destOffset)
         u8 bpp = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 4u : 8u;
         u32 tileBytes = (bpp == 8u) ? 64u : 32u;
         u32 allocTiles = (size < 0x8000u) ? (0x8000u / tileBytes) : ((u32)size / tileBytes);
+        Gfx_DestroyTileSheet(sBgLayerTileset[bg]);
         sBgLayerTileset[bg] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, allocTiles, bpp, NULL);
         Gfx_UpdateTileSheet(sBgLayerTileset[bg], tileOffset, src, size);
         UpdateBgGfxLayer(bg);

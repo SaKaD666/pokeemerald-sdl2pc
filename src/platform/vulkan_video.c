@@ -54,9 +54,6 @@ struct VulkanVideo
     uint32_t swapchainImageCount;
     VkImage frameImage;
     VkDeviceMemory frameImageMemory;
-    VkBuffer gpuVramBuffer[VULKAN_FRAMES_IN_FLIGHT];
-    VkDeviceMemory gpuVramMemory[VULKAN_FRAMES_IN_FLIGHT];
-    void *gpuVramMapping[VULKAN_FRAMES_IN_FLIGHT];
     VkBuffer gpuPlttBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkDeviceMemory gpuPlttMemory[VULKAN_FRAMES_IN_FLIGHT];
     void *gpuPlttMapping[VULKAN_FRAMES_IN_FLIGHT];
@@ -87,9 +84,6 @@ struct VulkanVideo
     VkBuffer gpuGfxPalFadeBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkDeviceMemory gpuGfxPalFadeMemory[VULKAN_FRAMES_IN_FLIGHT];
     void *gpuGfxPalFadeMapping[VULKAN_FRAMES_IN_FLIGHT];
-    VkBuffer gpuGfxSpriteBuffer[VULKAN_FRAMES_IN_FLIGHT];
-    VkDeviceMemory gpuGfxSpriteMemory[VULKAN_FRAMES_IN_FLIGHT];
-    void *gpuGfxSpriteMapping[VULKAN_FRAMES_IN_FLIGHT];
     VkBuffer gpuGfxLayerBuffer[VULKAN_FRAMES_IN_FLIGHT];
     VkDeviceMemory gpuGfxLayerMemory[VULKAN_FRAMES_IN_FLIGHT];
     void *gpuGfxLayerMapping[VULKAN_FRAMES_IN_FLIGHT];
@@ -381,10 +375,8 @@ static bool CreateFrameResources(void)
 
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {
-        if (!CreateMappedBuffer(VRAM_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                &sVulkan.gpuVramBuffer[i], &sVulkan.gpuVramMemory[i], &sVulkan.gpuVramMapping[i])
-            || !CreateMappedBuffer(PLTT_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                   &sVulkan.gpuPlttBuffer[i], &sVulkan.gpuPlttMemory[i], &sVulkan.gpuPlttMapping[i])
+        if (!CreateMappedBuffer(PLTT_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                                &sVulkan.gpuPlttBuffer[i], &sVulkan.gpuPlttMemory[i], &sVulkan.gpuPlttMapping[i])
             || !CreateMappedBuffer(OAM_SIZE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuOamBuffer[i], &sVulkan.gpuOamMemory[i], &sVulkan.gpuOamMapping[i])
             || !CreateMappedBuffer(sizeof(gGpuScanlineStates), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -403,8 +395,6 @@ static bool CreateFrameResources(void)
                                    &sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i])
             || !CreateMappedBuffer(1024, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuGfxPalFadeBuffer[i], &sVulkan.gpuGfxPalFadeMemory[i], &sVulkan.gpuGfxPalFadeMapping[i])
-            || !CreateMappedBuffer(512 * sizeof(struct GfxSpriteInstance), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                   &sVulkan.gpuGfxSpriteBuffer[i], &sVulkan.gpuGfxSpriteMemory[i], &sVulkan.gpuGfxSpriteMapping[i])
             || !CreateMappedBuffer(4 * sizeof(struct GfxLayerDesc), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    &sVulkan.gpuGfxLayerBuffer[i], &sVulkan.gpuGfxLayerMemory[i], &sVulkan.gpuGfxLayerMapping[i])
             || !CreateMappedBuffer(GFX_ATLAS_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -434,8 +424,7 @@ static bool CreateComputePipeline(void)
                      "vkCreateImageView(storage)"))
         return false;
 
-    VkDescriptorSetLayoutBinding bindings[18] = {
-        { .binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
+    VkDescriptorSetLayoutBinding bindings[13] = {
         { .binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 2, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 3, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
@@ -447,13 +436,12 @@ static bool CreateComputePipeline(void)
         { .binding = 9, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 10, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 11, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
-        { .binding = 12, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 13, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
         { .binding = 14, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT },
     };
     VkDescriptorSetLayoutCreateInfo layoutInfo = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 15,
+        .bindingCount = 13,
         .pBindings = bindings,
     };
     if (!VulkanCheck(vkCreateDescriptorSetLayout(sVulkan.device, &layoutInfo, NULL, &sVulkan.computeDescLayout),
@@ -532,8 +520,7 @@ static bool CreateComputePipeline(void)
 
     for (uint32_t i = 0; i < VULKAN_FRAMES_IN_FLIGHT; i++)
     {
-        VkDescriptorBufferInfo bufInfos[17] = {
-            { .buffer = sVulkan.gpuVramBuffer[i],      .offset = 0, .range = VRAM_SIZE },
+        VkDescriptorBufferInfo bufInfos[12] = {
             { .buffer = sVulkan.gpuPlttBuffer[i],      .offset = 0, .range = PLTT_SIZE },
             { .buffer = sVulkan.gpuOamBuffer[i],       .offset = 0, .range = OAM_SIZE },
             { .buffer = sVulkan.gpuScanlineBuffer[i],  .offset = 0, .range = sizeof(gGpuScanlineStates) },
@@ -544,7 +531,6 @@ static bool CreateComputePipeline(void)
             { .buffer = sVulkan.gpuOamMatrixBuffer[i], .offset = 0, .range = 512 },
             { .buffer = sVulkan.gpuGlowBuffer[i],      .offset = 0, .range = 1040 },
             { .buffer = sVulkan.gpuGfxPalFadeBuffer[i],.offset = 0, .range = 1024 },
-            { .buffer = sVulkan.gpuGfxSpriteBuffer[i], .offset = 0, .range = 512 * sizeof(struct GfxSpriteInstance) },
             { .buffer = sVulkan.gpuGfxLayerBuffer[i],  .offset = 0, .range = 4 * sizeof(struct GfxLayerDesc) },
             { .buffer = sVulkan.gpuGfxAtlasBuffer[i],  .offset = 0, .range = GFX_ATLAS_BYTES },
         };
@@ -552,24 +538,22 @@ static bool CreateComputePipeline(void)
             .imageView = sVulkan.frameStorageView,
             .imageLayout = VK_IMAGE_LAYOUT_GENERAL,
         };
-        VkWriteDescriptorSet writes[15] = {
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 0, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[0] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 1, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[1] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 2, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[2] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 3, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[3] },
+        VkWriteDescriptorSet writes[13] = {
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 1, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[0] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 2, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[1] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 3, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[2] },
             { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 4, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  .pImageInfo  = &imgInfo },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 5, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[4] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 6, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[5] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 7, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[6] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 8, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[7] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 9, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[8] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 10, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[9] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 11, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[10] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 12, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[11] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 13, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[12] },
-            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 14, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[13] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 5, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[3] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 6, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[4] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 7, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[5] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 8, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[6] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 9, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[7] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 10, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[8] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 11, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[9] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 13, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[10] },
+            { .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = sVulkan.computeDescSets[i], .dstBinding = 14, .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .pBufferInfo = &bufInfos[11] },
         };
-        vkUpdateDescriptorSets(sVulkan.device, 15, writes, 0, NULL);
+        vkUpdateDescriptorSets(sVulkan.device, 13, writes, 0, NULL);
     }
 
     return true;
@@ -1763,38 +1747,16 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
     bool useShader = (sVulkan.lcdPipeline != VK_NULL_HANDLE && sVulkan.swapchainFramebuffers != NULL);
     if (pixels != NULL)
     {
-        static bool sVramDirty[VULKAN_FRAMES_IN_FLIGHT] = { true, true };
         static bool sPlttDirty[VULKAN_FRAMES_IN_FLIGHT] = { true, true };
         static bool sOamDirty[VULKAN_FRAMES_IN_FLIGHT]  = { true, true };
 
         // Until all game writes go through explicit dirty setters (TODOMOMORY.md),
         // assume buffers may have changed each frame.
-        sVramDirty[frameIdx] = true;
         sPlttDirty[frameIdx] = true;
         sOamDirty[frameIdx]  = true;
 
-        const void *srcVram = (const void *)Gfx_GetAtlasBuffer();
         const void *srcPltt = gGpuSnapshotValid ? (const void *)gGpuSnapshotPltt : (const void *)PLTT;
         const void *srcOam  = gGpuSnapshotValid ? (const void *)gGpuSnapshotOam  : (const void *)OAM;
-        if (sVramDirty[frameIdx])
-        {
-            extern uint64_t gGpuVramDirtyMask[VULKAN_FRAMES_IN_FLIGHT];
-            uint64_t mask = gGpuSnapshotValid ? gGpuVramDirtyMask[frameIdx] : ((1ULL << (VRAM_SIZE / 0x1000u)) - 1ULL);
-            uint32_t page;
-            for (page = 0; page < (VRAM_SIZE / 0x1000u); page++)
-            {
-                if ((mask & (1ULL << page)) != 0ULL)
-                {
-                    uint32_t off = page * 0x1000u;
-                    if (off >= 0x18000u && off < 0x20000u)
-                        continue;
-                    memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx] + off, (const uint8_t *)srcVram + off, 0x1000u);
-                }
-            }
-            if (gGpuSnapshotValid)
-                gGpuVramDirtyMask[frameIdx] = 0ULL;
-            sVramDirty[frameIdx] = false;
-        }
         if (sPlttDirty[frameIdx])
         {
             memcpy(sVulkan.gpuPlttMapping[frameIdx], srcPltt, PLTT_SIZE);
@@ -1816,22 +1778,16 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
                 memcpy(sVulkan.gpuGfxPalFadeMapping[frameIdx], palFadeSrc, palFadeBytes);
         }
         {
-            u32 sprCount = 0, sprBytes = 0;
-            const void *sprSrc = Gfx_GetSpriteBuffer(&sprCount, &sprBytes);
-            if (sprSrc != NULL && sprBytes > 0)
-                memcpy(sVulkan.gpuGfxSpriteMapping[frameIdx], sprSrc, sprBytes);
-        }
-        {
             u32 layerBytes = 0;
             const void *layerSrc = Gfx_GetLayerBuffer(&layerBytes);
             if (layerSrc != NULL && layerBytes > 0)
                 memcpy(sVulkan.gpuGfxLayerMapping[frameIdx], layerSrc, layerBytes);
         }
         {
-            u32 atlasUsed = Gfx_GetAtlasUsedBytes();
+            u32 atlasUpload = Gfx_GetAtlasUploadSize();
             const u8 *atlasSrc = Gfx_GetAtlasBuffer();
-            if (atlasSrc != NULL && atlasUsed > 0u)
-                memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx], atlasSrc, atlasUsed);
+            if (atlasSrc != NULL && atlasUpload > 0u)
+                memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx], atlasSrc, atlasUpload);
         }
         if (gGpuSnapshotValid)
         {
@@ -2094,7 +2050,6 @@ void PlatformVulkan_Shutdown(void)
             vkDestroyFence(sVulkan.device, sVulkan.frameFence[i], NULL);
         if (sVulkan.device != VK_NULL_HANDLE && sVulkan.imageAvailable[i] != VK_NULL_HANDLE)
             vkDestroySemaphore(sVulkan.device, sVulkan.imageAvailable[i], NULL);
-        DestroyMappedBuffer(&sVulkan.gpuVramBuffer[i], &sVulkan.gpuVramMemory[i], &sVulkan.gpuVramMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuPlttBuffer[i], &sVulkan.gpuPlttMemory[i], &sVulkan.gpuPlttMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuOamBuffer[i], &sVulkan.gpuOamMemory[i], &sVulkan.gpuOamMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuScanlineBuffer[i], &sVulkan.gpuScanlineMemory[i], &sVulkan.gpuScanlineMapping[i]);
@@ -2105,7 +2060,6 @@ void PlatformVulkan_Shutdown(void)
         DestroyMappedBuffer(&sVulkan.gpuOamMatrixBuffer[i], &sVulkan.gpuOamMatrixMemory[i], &sVulkan.gpuOamMatrixMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGlowBuffer[i], &sVulkan.gpuGlowMemory[i], &sVulkan.gpuGlowMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGfxPalFadeBuffer[i], &sVulkan.gpuGfxPalFadeMemory[i], &sVulkan.gpuGfxPalFadeMapping[i]);
-        DestroyMappedBuffer(&sVulkan.gpuGfxSpriteBuffer[i], &sVulkan.gpuGfxSpriteMemory[i], &sVulkan.gpuGfxSpriteMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGfxLayerBuffer[i], &sVulkan.gpuGfxLayerMemory[i], &sVulkan.gpuGfxLayerMapping[i]);
         DestroyMappedBuffer(&sVulkan.gpuGfxAtlasBuffer[i], &sVulkan.gpuGfxAtlasMemory[i], &sVulkan.gpuGfxAtlasMapping[i]);
     }
@@ -2992,7 +2946,6 @@ static void InitFrameRenderState(struct FrameRenderState *state, struct scanline
 
 struct GpuScanlineState gGpuScanlineStates[DISPLAY_HEIGHT];
 
-uint64_t gGpuVramDirtyMask[VULKAN_FRAMES_IN_FLIGHT] = { 0ULL, 0ULL };
 uint8_t gGpuSnapshotPltt[PLTT_SIZE];
 uint8_t gGpuSnapshotOam[OAM_SIZE];
 uint32_t gGpuSnapshotOamHandles[256];
@@ -3199,17 +3152,6 @@ void DrawFrame(uint16_t *pixels)
         REG_DISPSTAT &= ~INTR_FLAG_VCOUNT;
     }
 
-    {
-        uint32_t page;
-        for (page = 0; page < (VRAM_SIZE / 0x1000u); page++)
-        {
-            uint32_t off = page * 0x1000u;
-            if (off >= 0x18000u && off < 0x20000u)
-                continue;
-            gGpuVramDirtyMask[0] |= (1ULL << page);
-            gGpuVramDirtyMask[1] |= (1ULL << page);
-        }
-    }
     memcpy(gGpuSnapshotPltt, (const void *)PLTT, PLTT_SIZE);
     memcpy(gGpuSnapshotOam, (const void *)OAM, OAM_SIZE);
     FillGpuOamHandles(gGpuSnapshotOamHandles);

@@ -45,7 +45,6 @@ layout(push_constant) uniform PpuOffsets {
     uint ppuOamEntryCount;
 } pc;
 
-layout(std430, binding = 0) readonly buffer VramBuffer { uint vram[]; };
 layout(std430, binding = 1) readonly buffer PlttBuffer { uint pltt[]; };
 layout(std430, binding = 2) readonly buffer OamBuffer { uint oam[]; };
 layout(std430, binding = 3) readonly buffer ScanlineBuffer { ScanlineState scanlines[]; };
@@ -88,7 +87,6 @@ struct GfxSpriteInstance
     uint meta;
     uint flags;
 };
-layout(std430, binding = 12) readonly buffer GfxSpriteBuffer { GfxSpriteInstance gfxSprites[512]; };
 struct GfxLayerDesc
 {
     uint tilemap;

@@ -62,6 +62,8 @@ void Gfx_SetPaletteFade(GfxHandle pal, u8 coeff, u16 blendColor);
 const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize);
 
 GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height);
+GfxHandle Gfx_CreateTilemapBytes(enum GfxArena arena, u32 byteSize);
+void Gfx_DestroyTilemap(GfxHandle tilemap);
 void Gfx_UpdateTileSheet(GfxHandle sheet, u32 offsetBytes, const void *src, u32 size);
 void Gfx_UpdateTilemap(GfxHandle tilemap, u32 offsetBytes, const void *src, u32 size);
 
@@ -78,7 +80,10 @@ u16 Gfx_GetFadedColor(u16 paletteIdx, u8 colorIdx);
 bool8 Gfx_IsFadeActive(void);
 const u8 *Gfx_GetAtlasBuffer(void);
 u32 Gfx_GetAtlasUsedBytes(void);
+u32 Gfx_GetAtlasUploadSize(void);
 u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet);
+u8 *Gfx_GetSheetPtr(GfxHandle sheet);
+u8 *Gfx_GetTilemapPtr(GfxHandle tilemap);
 const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize);
 const void *Gfx_GetLayerBuffer(u32 *outByteSize);
 

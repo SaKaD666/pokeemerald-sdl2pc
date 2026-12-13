@@ -3,7 +3,6 @@
 #include "sprite.h"
 #ifdef PLATFORM_SDL2
 #include "platform/ppu_tilepool.h"
-#include "platform/gfx.h"
 #include "platform/ppu_alloc.h"
 #include "platform/debug_tools.h"
 #endif
@@ -463,29 +462,6 @@ void BuildOamBuffer(void)
     gMain.oamLoadDisabled = TRUE;
     AddSpritesToOamBuffer();
     memcpy(sOamBufferMatrices, gOamMatrices, sizeof(sOamBufferMatrices));
-#ifdef PLATFORM_SDL2
-    {
-        u32 i;
-        GfxHandle legacySheet = Gfx_GetLegacyVramSheet();
-        for (i = 0; i < MAX_SPRITES; i++)
-        {
-            const struct Sprite *s = &gSprites[i];
-            if (s->inUse && !s->invisible)
-            {
-                struct GfxSpriteInstance inst = {0};
-                inst.sheet = legacySheet;
-                inst.tileOffset = s->oam.tileNum;
-                inst.palette = Gfx_GetLegacyPalette(16u + s->oam.paletteNum);
-                inst.x = (s16)s->oam.x;
-                inst.y = (s16)s->oam.y;
-                inst.priority = s->oam.priority;
-                inst.matrixId = s->oam.matrixNum;
-                inst.affine = (s->oam.affineMode & 1) != 0;
-                Gfx_SubmitSprite(&inst);
-            }
-        }
-    }
-#endif
     gMain.oamLoadDisabled = temp;
     sShouldProcessSpriteCopyRequests = TRUE;
 }
@@ -809,6 +785,9 @@ void DestroySprite(struct Sprite *sprite)
             u16 i;
 
             CancelObjCopiesToTileRange(tileStart, tileEnd);
+#ifdef PLATFORM_SDL2
+            PpuAlloc_Free(PpuTilePool_GetObj(), tileStart, handles->dynamicTileCount);
+#endif
             for (i = tileStart; i < tileEnd; i++)
                 FREE_SPRITE_TILE(i);
         }
@@ -1891,7 +1870,6 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
             return SPRITE_TILE_NONE;
         sSpriteTileRangeTags[rangeIndex] = sheet->tag;
         SET_SPRITE_TILE_RANGE(rangeIndex, (u16)allocated, tileCount);
-        Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, sheet->data);
         if (allocated + tileCount <= TOTAL_OBJ_TILE_COUNT)
             CpuCopy16(sheet->data, Gfx_GetObjTilesPtr(TILE_SIZE_4BPP * allocated), sheet->size);
         return (u16)allocated;

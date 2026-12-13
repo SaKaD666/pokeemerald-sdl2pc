@@ -1,16 +1,19 @@
 #include <stdlib.h>
 #include <string.h>
+#include <assert.h>
 #include "platform/gfx.h"
+#include "platform/debug_tools.h"
 #include "bg.h"
 #include "gpu_regs.h"
 #include "decompress.h"
 #include "palette.h"
 
-#define GFX_MAX_SHEETS    256u
+#define GFX_MAX_SHEETS    1024u
 #define GFX_MAX_PALETTES  128u
-#define GFX_MAX_TILEMAPS  64u
+#define GFX_MAX_TILEMAPS  128u
 #define GFX_MAX_LAYERS    4u
 #define GFX_MAX_SPRITES   512u
+#define GFX_ATLAS_ALIGN   32u
 
 struct GfxSheetSlot
 {
@@ -19,6 +22,7 @@ struct GfxSheetSlot
     u8 bpp;
     bool8 active;
     u32 tileCount;
+    u32 byteSize;
     u32 atlasOffset;
 };
 
@@ -45,6 +49,7 @@ struct GfxTilemapSlot
     bool8 active;
     u16 width;
     u16 height;
+    u32 byteSize;
     u32 atlasOffset;
 };
 
@@ -60,10 +65,114 @@ static GfxHandle sLegacyVramSheet = GFX_HANDLE_INVALID;
 static GfxHandle sLegacyPalettes[64];
 static enum GfxScreenMode sScreenMode = GFX_MODE_MODERN;
 static u8 *sAtlasBuffer = NULL;
+struct GfxFreeBlock
+{
+    u32 offset;
+    u32 size;
+};
+
 static u32 sAtlasPersistentEnd = 0;
-static u32 sAtlasSceneCursor = 0;
+static struct GfxFreeBlock sFreeBlocks[GFX_MAX_SHEETS + GFX_MAX_TILEMAPS + 32u];
+static u32 sFreeBlockCount = 0;
 static GfxHandle sCharBaseSheets[4];
 static GfxHandle sMapBaseTilemaps[32];
+
+static u16 NextGen(u16 gen)
+{
+    if (++gen == 0)
+        gen = 1;
+    return gen;
+}
+
+static void AtlasFreeListInit(u32 startOffset)
+{
+    sFreeBlockCount = 0;
+    if (startOffset < GFX_ATLAS_BYTES)
+    {
+        sFreeBlocks[0].offset = startOffset;
+        sFreeBlocks[0].size = GFX_ATLAS_BYTES - startOffset;
+        sFreeBlockCount = 1;
+    }
+}
+
+static u32 AtlasAlloc(u32 byteSize)
+{
+    u32 allocSize;
+    u32 i;
+
+    if (byteSize == 0)
+        return sAtlasPersistentEnd;
+
+    allocSize = (byteSize + (GFX_ATLAS_ALIGN - 1u)) & ~(GFX_ATLAS_ALIGN - 1u);
+    for (i = 0; i < sFreeBlockCount; i++)
+    {
+        if (sFreeBlocks[i].size >= allocSize)
+        {
+            u32 offset = sFreeBlocks[i].offset;
+            if (sFreeBlocks[i].size == allocSize)
+            {
+                u32 j;
+                for (j = i; j + 1u < sFreeBlockCount; j++)
+                    sFreeBlocks[j] = sFreeBlocks[j + 1u];
+                sFreeBlockCount--;
+            }
+            else
+            {
+                sFreeBlocks[i].offset += allocSize;
+                sFreeBlocks[i].size -= allocSize;
+            }
+            return offset;
+        }
+    }
+
+    DebugLog("AtlasAlloc failed: requested=%u (aligned=%u) freeBlocks=%u", byteSize, allocSize, sFreeBlockCount);
+    assert(0 && "AtlasAlloc out of memory");
+    return 0xFFFFFFFFu;
+}
+
+static void AtlasFree(u32 offset, u32 byteSize)
+{
+    u32 allocSize;
+    u32 pos;
+    u32 i;
+
+    if (byteSize == 0 || offset < sAtlasPersistentEnd)
+        return;
+
+    allocSize = (byteSize + (GFX_ATLAS_ALIGN - 1u)) & ~(GFX_ATLAS_ALIGN - 1u);
+    pos = 0;
+    while (pos < sFreeBlockCount && sFreeBlocks[pos].offset < offset)
+        pos++;
+
+    if (pos > 0 && sFreeBlocks[pos - 1u].offset + sFreeBlocks[pos - 1u].size == offset)
+    {
+        sFreeBlocks[pos - 1u].size += allocSize;
+        if (pos < sFreeBlockCount && sFreeBlocks[pos - 1u].offset + sFreeBlocks[pos - 1u].size == sFreeBlocks[pos].offset)
+        {
+            sFreeBlocks[pos - 1u].size += sFreeBlocks[pos].size;
+            for (i = pos; i + 1u < sFreeBlockCount; i++)
+                sFreeBlocks[i] = sFreeBlocks[i + 1u];
+            sFreeBlockCount--;
+        }
+        return;
+    }
+
+    if (pos < sFreeBlockCount && offset + allocSize == sFreeBlocks[pos].offset)
+    {
+        sFreeBlocks[pos].offset = offset;
+        sFreeBlocks[pos].size += allocSize;
+        return;
+    }
+
+    if (sFreeBlockCount < (sizeof(sFreeBlocks) / sizeof(sFreeBlocks[0])))
+    {
+        for (i = sFreeBlockCount; i > pos; i--)
+            sFreeBlocks[i] = sFreeBlocks[i - 1u];
+        sFreeBlocks[pos].offset = offset;
+        sFreeBlocks[pos].size = allocSize;
+        sFreeBlockCount++;
+    }
+}
 
 
 void Gfx_SetScreenMode(enum GfxScreenMode mode)
@@ -113,7 +222,7 @@ void Gfx_Init(void)
     if (sAtlasBuffer == NULL)
         sAtlasBuffer = (u8 *)calloc(1, GFX_ATLAS_BYTES);
     sAtlasPersistentEnd = VRAM_SIZE;
-    sAtlasSceneCursor = VRAM_SIZE;
+    AtlasFreeListInit(sAtlasPersistentEnd);
 
     // Reserve 64 legacy palettes
     sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 0u, 4u, NULL);
@@ -132,7 +241,6 @@ void Gfx_ResetArena(enum GfxArena arena)
     }
     if (arena == GFX_ARENA_SCENE)
     {
-        sAtlasSceneCursor = sAtlasPersistentEnd;
         memset(sLayers, 0, sizeof(sLayers));
     }
 
@@ -140,8 +248,9 @@ void Gfx_ResetArena(enum GfxArena arena)
     {
         if (sSheets[i].active && sSheets[i].arena == (u8)arena)
         {
+            AtlasFree(sSheets[i].atlasOffset, sSheets[i].byteSize);
             sSheets[i].active = FALSE;
-            sSheets[i].gen++;
+            sSheets[i].gen = NextGen(sSheets[i].gen);
         }
     }
     for (i = 0; i < GFX_MAX_PALETTES; i++)
@@ -150,15 +259,16 @@ void Gfx_ResetArena(enum GfxArena arena)
         {
             sPalettes[i].active = FALSE;
             sPalettes[i].refCount = 0;
-            sPalettes[i].gen++;
+            sPalettes[i].gen = NextGen(sPalettes[i].gen);
         }
     }
     for (i = 0; i < GFX_MAX_TILEMAPS; i++)
     {
         if (sTilemaps[i].active && sTilemaps[i].arena == (u8)arena)
         {
+            AtlasFree(sTilemaps[i].atlasOffset, sTilemaps[i].byteSize);
             sTilemaps[i].active = FALSE;
-            sTilemaps[i].gen++;
+            sTilemaps[i].gen = NextGen(sTilemaps[i].gen);
         }
     }
 }
@@ -174,31 +284,15 @@ GfxHandle Gfx_CreateTileSheet(enum GfxArena arena, u32 tileCount, u8 bpp, const 
     {
         if (!sSheets[i].active)
         {
-            memset(sCharBaseSheets, 0, sizeof(sCharBaseSheets));
-    memset(sMapBaseTilemaps, 0, sizeof(sMapBaseTilemaps));
-    if (arena == GFX_ARENA_PERSISTENT)
-            {
-                if (sAtlasPersistentEnd + byteSize > GFX_ATLAS_BYTES)
-                    return GFX_HANDLE_INVALID;
-                offset = sAtlasPersistentEnd;
-                sAtlasPersistentEnd += byteSize;
-                if (sAtlasSceneCursor < sAtlasPersistentEnd)
-                    sAtlasSceneCursor = sAtlasPersistentEnd;
-            }
-            else
-            {
-                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
-                    sAtlasSceneCursor = sAtlasPersistentEnd;
-                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
-                    return GFX_HANDLE_INVALID;
-                offset = sAtlasSceneCursor;
-                sAtlasSceneCursor += byteSize;
-            }
+            offset = AtlasAlloc(byteSize);
+            if (offset == 0xFFFFFFFFu)
+                return GFX_HANDLE_INVALID;
 
             sSheets[i].active = TRUE;
             sSheets[i].arena = (u8)arena;
             sSheets[i].bpp = bpp;
             sSheets[i].tileCount = tileCount;
+            sSheets[i].byteSize = byteSize;
             sSheets[i].atlasOffset = offset;
             if (data != NULL && sAtlasBuffer != NULL && byteSize > 0)
                 memcpy(sAtlasBuffer + offset, data, byteSize);
@@ -217,8 +311,9 @@ void Gfx_DestroyTileSheet(GfxHandle sheet)
     if (!sSheets[idx].active || sSheets[idx].gen != HandleGen(sheet))
         return;
 
+    AtlasFree(sSheets[idx].atlasOffset, sSheets[idx].byteSize);
     sSheets[idx].active = FALSE;
-    sSheets[idx].gen++;
+    sSheets[idx].gen = NextGen(sSheets[idx].gen);
 }
 
 void Gfx_UpdateTiles(GfxHandle sheet, u32 firstTile, const void *data, u32 tileCount)
@@ -315,7 +410,7 @@ const void *Gfx_GetPaletteFadeBuffer(u32 *outByteSize)
     return sPaletteFades;
 }
 
-GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
+GfxHandle Gfx_CreateTilemapBytes(enum GfxArena arena, u32 byteSize)
 {
     u32 i;
 
@@ -323,35 +418,47 @@ GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
     {
         if (!sTilemaps[i].active)
         {
-            u32 byteSize = (u32)width * (u32)height * 2u;
-            u32 offset;
-            if (arena == GFX_ARENA_PERSISTENT)
-            {
-                if (sAtlasPersistentEnd + byteSize > GFX_ATLAS_BYTES)
-                    return GFX_HANDLE_INVALID;
-                offset = sAtlasPersistentEnd;
-                sAtlasPersistentEnd += byteSize;
-                if (sAtlasSceneCursor < sAtlasPersistentEnd)
-                    sAtlasSceneCursor = sAtlasPersistentEnd;
-            }
-            else
-            {
-                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
-                    sAtlasSceneCursor = sAtlasPersistentEnd;
-                if (sAtlasSceneCursor + byteSize > GFX_ATLAS_BYTES)
-                    return GFX_HANDLE_INVALID;
-                offset = sAtlasSceneCursor;
-                sAtlasSceneCursor += byteSize;
-            }
+            u32 offset = AtlasAlloc(byteSize);
+            if (offset == 0xFFFFFFFFu)
+                return GFX_HANDLE_INVALID;
+
             sTilemaps[i].active = TRUE;
             sTilemaps[i].arena = (u8)arena;
-            sTilemaps[i].width = width;
-            sTilemaps[i].height = height;
+            sTilemaps[i].width = 0;
+            sTilemaps[i].height = 0;
+            sTilemaps[i].byteSize = byteSize;
             sTilemaps[i].atlasOffset = offset;
             return MakeHandle(i, sTilemaps[i].gen);
         }
     }
     return GFX_HANDLE_INVALID;
+}
+
+GfxHandle Gfx_CreateTilemap(enum GfxArena arena, u16 width, u16 height)
+{
+    u32 byteSize = (u32)width * (u32)height * 2u;
+    GfxHandle h = Gfx_CreateTilemapBytes(arena, byteSize);
+    if (h != GFX_HANDLE_INVALID)
+    {
+        u32 idx = HandleIndex(h);
+        sTilemaps[idx].width = width;
+        sTilemaps[idx].height = height;
+    }
+    return h;
+}
+
+void Gfx_DestroyTilemap(GfxHandle tilemap)
+{
+    u32 idx = HandleIndex(tilemap);
+
+    if (tilemap == GFX_HANDLE_INVALID || idx >= GFX_MAX_TILEMAPS)
+        return;
+    if (!sTilemaps[idx].active || sTilemaps[idx].gen != HandleGen(tilemap))
+        return;
+
+    AtlasFree(sTilemaps[idx].atlasOffset, sTilemaps[idx].byteSize);
+    sTilemaps[idx].active = FALSE;
+    sTilemaps[idx].gen = NextGen(sTilemaps[idx].gen);
 }
 
 void Gfx_SyncBgLayerFromCnt(u8 bg, u16 bgcnt)
@@ -408,7 +515,7 @@ const u8 *Gfx_GetAtlasBuffer(void)
 
 u32 Gfx_GetAtlasUsedBytes(void)
 {
-    return sAtlasSceneCursor;
+    return Gfx_GetAtlasUploadSize();
 }
 
 u32 Gfx_GetSheetAtlasOffset(GfxHandle sheet)
@@ -445,7 +552,7 @@ void Gfx_UpdateTilemap(GfxHandle tilemap, u32 offsetBytes, const void *src, u32 
         return;
     if (idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
         return;
-    byteSize = (u32)sTilemaps[idx].width * (u32)sTilemaps[idx].height * 2u;
+    byteSize = sTilemaps[idx].byteSize;
     if (offsetBytes >= byteSize)
         return;
     if (offsetBytes + size > byteSize)
@@ -466,9 +573,35 @@ static u32 Gfx_GetTilemapAtlasOffset(GfxHandle tilemap)
 {
     u32 idx = HandleIndex(tilemap);
     u32 gen = HandleGen(tilemap);
-    if (idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
+    if (tilemap == GFX_HANDLE_INVALID || idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
         return 0;
     return sTilemaps[idx].atlasOffset;
+}
+
+u8 *Gfx_GetSheetPtr(GfxHandle sheet)
+{
+    u32 idx = HandleIndex(sheet);
+    u32 gen = HandleGen(sheet);
+    if (sheet == GFX_HANDLE_INVALID || idx >= GFX_MAX_SHEETS || !sSheets[idx].active || sSheets[idx].gen != gen)
+        return NULL;
+    return sAtlasBuffer + sSheets[idx].atlasOffset;
+}
+
+u8 *Gfx_GetTilemapPtr(GfxHandle tilemap)
+{
+    u32 idx = HandleIndex(tilemap);
+    u32 gen = HandleGen(tilemap);
+    if (tilemap == GFX_HANDLE_INVALID || idx >= GFX_MAX_TILEMAPS || !sTilemaps[idx].active || sTilemaps[idx].gen != gen)
+        return NULL;
+    return sAtlasBuffer + sTilemaps[idx].atlasOffset;
+}
+
+u32 Gfx_GetAtlasUploadSize(void)
+{
+    u32 usedEnd = GFX_ATLAS_BYTES;
+    if (sFreeBlockCount > 0 && sFreeBlocks[sFreeBlockCount - 1u].offset + sFreeBlocks[sFreeBlockCount - 1u].size == GFX_ATLAS_BYTES)
+        usedEnd = sFreeBlocks[sFreeBlockCount - 1u].offset;
+    return (usedEnd < sAtlasPersistentEnd) ? sAtlasPersistentEnd : usedEnd;
 }
 
 const void *Gfx_GetLayerBuffer(u32 *outByteSize)
@@ -526,7 +659,8 @@ void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
         if (tmp != NULL)
         {
             LZ77UnCompWram(src, tmp);
-            sCharBaseSheets[charBase] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, tmp);
+            Gfx_DestroyTileSheet(sCharBaseSheets[charBase]);
+            sCharBaseSheets[charBase] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, (size + 31u) / 32u, 4u, tmp);
             memcpy((void *)LEGACY_BG_CHAR_ADDR(charBase), tmp, size);
             free(tmp);
             return;
@@ -544,13 +678,9 @@ void Gfx_LoadBgTilemapCompressed(u8 mapBase, const void *src)
         if (tmp != NULL)
         {
             LZ77UnCompWram(src, tmp);
-            sMapBaseTilemaps[mapBase] = Gfx_CreateTilemap(GFX_ARENA_SCENE, 32u, (u16)(size / 64u));
-            if (sMapBaseTilemaps[mapBase] != 0)
-            {
-                u32 off = Gfx_GetSheetAtlasOffset(sMapBaseTilemaps[mapBase]);
-                if (off != 0)
-                    memcpy(sAtlasBuffer + off, tmp, size);
-            }
+            Gfx_DestroyTilemap(sMapBaseTilemaps[mapBase]);
+            sMapBaseTilemaps[mapBase] = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, size);
+            Gfx_UpdateTilemap(sMapBaseTilemaps[mapBase], 0, tmp, size);
             memcpy((void *)LEGACY_BG_SCREEN_ADDR(mapBase), tmp, size);
             free(tmp);
             return;
@@ -591,26 +721,11 @@ void Gfx_WriteBgTilemap(u8 mapBase, const void *src, u32 size)
 
 void Gfx_LoadObjTiles(u32 offset, const void *src, u32 size)
 {
-    if (src != NULL && size > 0)
-        Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, src);
     DmaCopy16(3, src, (void *)(LEGACY_OBJ_VRAM0 + offset), size);
 }
 
 void Gfx_LoadObjTilesCompressed(u32 offset, const void *src)
 {
-    u32 size = GetDecompressedDataSize(src);
-    if (size > 0)
-    {
-        void *tmp = malloc(size);
-        if (tmp != NULL)
-        {
-            LZ77UnCompWram(src, tmp);
-            Gfx_CreateTileSheet(GFX_ARENA_SCENE, size / 32u, 4u, tmp);
-            memcpy((void *)(LEGACY_OBJ_VRAM0 + offset), tmp, size);
-            free(tmp);
-            return;
-        }
-    }
     LZ77UnCompVram(src, (void *)(LEGACY_OBJ_VRAM0 + offset));
 }
 
