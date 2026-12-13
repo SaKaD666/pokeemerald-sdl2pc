@@ -1831,8 +1831,8 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
         {
             u32 atlasUsed = Gfx_GetAtlasUsedBytes();
             const u8 *atlasSrc = Gfx_GetAtlasBuffer();
-            if (atlasSrc != NULL && atlasUsed > 0x30000u)
-                memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx] + 0x30000u, atlasSrc + 0x30000u, atlasUsed - 0x30000u);
+            if (atlasSrc != NULL && atlasUsed > 0u)
+                memcpy((uint8_t *)sVulkan.gpuGfxAtlasMapping[frameIdx], atlasSrc, atlasUsed);
         }
         if (gGpuSnapshotValid)
         {

@@ -62,6 +62,7 @@ static u32 sAtlasPersistentEnd = 0;
 static u32 sAtlasSceneCursor = 0;
 static GfxHandle sCharBaseSheets[4];
 static GfxHandle sMapBaseTilemaps[32];
+static GfxHandle sLegacyRegionHandle = 0;
 
 void Gfx_SetScreenMode(enum GfxScreenMode mode)
 {
@@ -109,8 +110,9 @@ void Gfx_Init(void)
 
     if (sAtlasBuffer == NULL)
         sAtlasBuffer = (u8 *)calloc(1, GFX_ATLAS_BYTES);
-    sAtlasPersistentEnd = VRAM_SIZE;
-    sAtlasSceneCursor = VRAM_SIZE;
+    sAtlasPersistentEnd = 0;
+    sAtlasSceneCursor = 0;
+    sLegacyRegionHandle = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, VRAM_SIZE / 32u, 4u, NULL);
 
     // Reserve legacy VRAM sheet (192 KB = 6144 4bpp tiles) and 64 legacy palettes
     sLegacyVramSheet = Gfx_CreateTileSheet(GFX_ARENA_PERSISTENT, 6144u, 4u, NULL);
@@ -408,9 +410,16 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
     return sLayers;
 }
 
-#define LEGACY_BG_CHAR_ADDR(n)   (sAtlasBuffer + (0x4000 * (n)))
-#define LEGACY_BG_SCREEN_ADDR(n) (sAtlasBuffer + (0x800 * (n)))
-#define LEGACY_OBJ_VRAM0         (sAtlasBuffer + 0x10000)
+static u8 *GetLegacyRegionBase(void)
+{
+    if (sAtlasBuffer == NULL)
+        Gfx_Init();
+    return sAtlasBuffer + Gfx_GetSheetAtlasOffset(sLegacyRegionHandle);
+}
+
+#define LEGACY_BG_CHAR_ADDR(n)   (GetLegacyRegionBase() + (0x4000 * (n)))
+#define LEGACY_BG_SCREEN_ADDR(n) (GetLegacyRegionBase() + (0x800 * (n)))
+#define LEGACY_OBJ_VRAM0         (GetLegacyRegionBase() + 0x10000)
 
 void Gfx_LoadBgTilesCompressed(u8 charBase, const void *src)
 {
@@ -531,7 +540,5 @@ u8 *Gfx_GetBgCharPtr(u8 charBase)
 
 void Gfx_ClearLegacyVram(void)
 {
-    if (sAtlasBuffer == NULL)
-        Gfx_Init();
-    DmaFill16(3, 0, (void *)sAtlasBuffer, VRAM_SIZE);
+    DmaFill16(3, 0, (void *)GetLegacyRegionBase(), VRAM_SIZE);
 }
