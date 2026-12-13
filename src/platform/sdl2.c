@@ -416,7 +416,11 @@ int main(int argc, char **argv)
                         cfg.max_loops = -1;
                         cfg.reverb_level = 0;
                         cfg.pcm_vol = 15;
-                        cfg.resampler_type = 1; /* linear */
+                        cfg.resampler_type_normal = 1; /* linear */
+                        cfg.resampler_type_fixed = 1;  /* linear */
+                        cfg.accurate_ch3_quantization = 1;
+                        cfg.accurate_ch3_volume = 1;
+                        cfg.emulate_cgb_sustain_bug = 1;
                         if (agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg) != 0)
                         {
                             free(sAgbplayRomBuf);
