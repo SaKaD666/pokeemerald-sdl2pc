@@ -410,6 +410,7 @@ int main(int argc, char **argv)
                         AgbplayConfig cfg = {0};
                         cfg.sample_rate = want.freq;
                         cfg.song_table_pos = 0x6B49F0; /* BPEE gSongTable */
+                        cfg.cry_table_pos = 0x69DCF4;  /* BPEE gCryTable */
                         cfg.song_count = 600;
                         cfg.max_loops = -1;
                         cfg.reverb_level = 0;

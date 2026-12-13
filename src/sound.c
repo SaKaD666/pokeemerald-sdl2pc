@@ -376,8 +376,6 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     u32 length;
     u32 pitch;
     u32 chorus;
-    u32 index;
-    u8 table;
 
     species--;
 
@@ -472,42 +470,11 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     // If you wish to expand Pokémon, you need to
     // append new cases to the switch.
     species = SpeciesToCryId(species);
-    index = species % 128;
-    table = species / 128;
-
-    #define GET_CRY(speciesIndex, tableId, reversed) \
-        ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &gCryTable[(128 * (tableId)) + (speciesIndex)])
-
     if (agbplay_is_initialized())
     {
-        const struct ToneData *cryTone = GET_CRY(index, table, reverse);
-        if (cryTone != NULL && cryTone->wav != NULL)
-        {
-            agbplay_play_cry(cryTone->wav->data, cryTone->wav->size,
-                             (cryTone->wav->type != 0) ? 1 : 0,
-                             pan, volume, priority, reverse ? 1 : 0,
-                             length, release, pitch, chorus);
-        }
-        return;
+        agbplay_play_cry(species, pan, volume, priority, reverse ? 1 : 0,
+                         length, release, pitch, chorus);
     }
-
-    switch (table)
-    {
-    case 0:
-        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 0, reverse));
-        break;
-    case 1:
-        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 1, reverse));
-        break;
-    case 2:
-        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 2, reverse));
-        break;
-    case 3:
-        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 3, reverse));
-        break;
-    }
-
-    #undef GET_CRY
 }
 
 bool8 IsCryFinished(void)

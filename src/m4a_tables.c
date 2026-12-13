@@ -1,4 +1,21 @@
 #include "gba/m4a_internal.h"
+#include "sound.h"
+
+extern struct MusicPlayerInfo gMPlayInfo_BGM, gMPlayInfo_SE1, gMPlayInfo_SE2, gMPlayInfo_SE3;
+extern struct MusicPlayerTrack gMPlayTrack_BGM[];
+extern struct MusicPlayerTrack gMPlayTrack_SE1[];
+extern struct MusicPlayerTrack gMPlayTrack_SE2[];
+extern struct MusicPlayerTrack gMPlayTrack_SE3[];
+
+const struct ToneData voicegroup_dummy = {0};
+
+const struct MusicPlayer gMPlayTable[4] =
+{
+    { &gMPlayInfo_BGM, gMPlayTrack_BGM, 10, 0 },
+    { &gMPlayInfo_SE1, gMPlayTrack_SE1, 3, 1 },
+    { &gMPlayInfo_SE2, gMPlayTrack_SE2, 9, 1 },
+    { &gMPlayInfo_SE3, gMPlayTrack_SE3, 1, 0 },
+};
 
 // Some of these functions have different signatures, so we need to make this
 // an array of void pointers or a struct. It's simpler to just make it an array
