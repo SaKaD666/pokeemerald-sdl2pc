@@ -13,8 +13,6 @@ static int AgbplayPlayerIdx(const struct MusicPlayerInfo *mplayInfo)
     return -1;
 }
 
-#include "cgb_audio.h"
-void RunMixerFrame(void);
 
 static inline void M4ATrackStop(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track)
 {
@@ -127,7 +125,7 @@ void m4aSoundInit(void)
 
 void m4aSoundMain(void)
 {
-    RunMixerFrame();
+    (void)0;
 }
 
 void m4aSongNumStart(u16 n)
@@ -310,8 +308,7 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     REG_NR50 = 0x77;
 
     for(u8 i = 0; i < 4; i++){
-        cgb_set_envelope(i, 8);
-        cgb_trigger_note(i);
+        // cgb_audio removed
     }
     soundInfo = SOUND_INFO_PTR;
 
@@ -897,8 +894,7 @@ void CgbOscOff(u8 chanNum)
         REG_NR42 = 8;
         REG_NR44 = 0x80;
     }
-        cgb_set_envelope(chanNum - 1, 8);
-        cgb_trigger_note(chanNum - 1);
+        // cgb_audio removed
 }
 
 static inline int CgbPan(struct CgbChannel *chan)
@@ -1022,7 +1018,6 @@ void CgbSound(void)
                 {
                 case 1:
                     *nrx0ptr = channels->sweep;
-                        cgb_set_sweep(channels->sweep);
                     // fallthrough
                 case 2:
                     *nrx1ptr = ((uintptr_t)channels->wavePointer << 6) + channels->length;
@@ -1036,7 +1031,6 @@ void CgbSound(void)
                         REG_WAVE_RAM2 = channels->wavePointer[2];
                         REG_WAVE_RAM3 = channels->wavePointer[3];
                         channels->currentPointer = channels->wavePointer;
-                            cgb_set_wavram();
                     }
                     *nrx0ptr = 0;
                     *nrx1ptr = channels->length;
@@ -1056,7 +1050,6 @@ void CgbSound(void)
                         channels->n4 = 0x00;
                     break;
                 }
-                    cgb_set_length(ch - 1, channels->length);
                 channels->envelopeCounter = channels->attack;
                 if ((s8)(channels->attack & mask))
                 {
@@ -1253,9 +1246,6 @@ void CgbSound(void)
                 if (ch == 1 && !(*nrx0ptr & 0x08))
                     *nrx4ptr = channels->n4 | 0x80;
             }
-                cgb_set_envelope(ch - 1, *nrx2ptr);
-                cgb_toggle_length(ch - 1, (*nrx4ptr & 0x40));
-                cgb_trigger_note(ch - 1);
         }
 
     channel_complete:

@@ -37,7 +37,6 @@
 #include "rtc.h"
 #include "gba/defines.h"
 #include "gba/m4a_internal.h"
-#include "cgb_audio.h"
 #include "agbplay_c.h"
 #include <dirent.h>
 
@@ -371,7 +370,6 @@ int main(int argc, char **argv)
 #else
     want.samples = 512;
 #endif
-    cgb_audio_init(want.freq);
     {
         char *basePath = SDL_GetBasePath();
         const char *dirPath = basePath ? basePath : ".";
