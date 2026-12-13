@@ -37,6 +37,13 @@ static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount
 
     if (baseBlock == WINDOW_BASE_BLOCK_AUTO || gWindowTileAutoAllocEnabled == TRUE)
     {
+        u32 i;
+        for (i = 0; i < WINDOWS_MAX; i++)
+        {
+            if (i != win && gWindows[i].window.bg == bgLayer)
+                PpuAlloc_Reserve(pool, gWindows[i].window.baseBlock,
+                                 (u32)gWindows[i].window.width * gWindows[i].window.height);
+        }
         u32 allocated = PpuAlloc_Alloc(pool, tileCount);
 #ifdef BOTIS_DEBUG_TOOLS
         DebugLog("WindowAllocTilesSdl2: win=%u bg=%u AUTO count=%u -> %u (used=%u)", win, bgLayer, tileCount, allocated, pool->usedTiles);
