@@ -24,11 +24,15 @@ void PrintCoinsString(u32 coinAmount)
 void ShowCoinsWindow(u32 coinAmount, u8 x, u8 y)
 {
     struct WindowTemplate template;
+#ifdef PLATFORM_SDL2
+    SetWindowTemplateFields(&template, 0, x, y, 8, 2, 0xF, WINDOW_BASE_BLOCK_AUTO);
+#else
     SetWindowTemplateFields(&template, 0, x, y, 8, 2, 0xF, 0x141);
+#endif
     sCoinsWindowId = AddWindow(&template);
     FillWindowPixelBuffer(sCoinsWindowId, PIXEL_FILL(0));
     PutWindowTilemap(sCoinsWindowId);
-    DrawStdFrameWithCustomTileAndPalette(sCoinsWindowId, FALSE, 0x214, 0xE);
+    DrawStdWindowFrame(sCoinsWindowId, FALSE);
     PrintCoinsString(coinAmount);
 }
 

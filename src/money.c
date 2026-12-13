@@ -167,12 +167,21 @@ void DrawMoneyBox(int amount, u8 x, u8 y)
 {
     struct WindowTemplate template;
 
+#ifdef PLATFORM_SDL2
+    SetWindowTemplateFields(&template, 0, x + 1, y + 1, 10, 2, 15, WINDOW_BASE_BLOCK_AUTO);
+#else
     SetWindowTemplateFields(&template, 0, x + 1, y + 1, 10, 2, 15, 8);
+#endif
     sMoneyBoxWindowId = AddWindow(&template);
     FillWindowPixelBuffer(sMoneyBoxWindowId, PIXEL_FILL(0));
     PutWindowTilemap(sMoneyBoxWindowId);
     CopyWindowToVram(sMoneyBoxWindowId, COPYWIN_MAP);
+#ifdef PLATFORM_SDL2
+    DrawStdWindowFrame(sMoneyBoxWindowId, FALSE);
+    PrintMoneyAmountInMoneyBox(sMoneyBoxWindowId, amount, 0);
+#else
     PrintMoneyAmountInMoneyBoxWithBorder(sMoneyBoxWindowId, 0x214, 14, amount);
+#endif
     AddMoneyLabelObject((8 * x) + 19, (8 * y) + 11);
 }
 

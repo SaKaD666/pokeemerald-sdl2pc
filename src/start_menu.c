@@ -238,7 +238,7 @@ static const struct WindowTemplate sSaveInfoWindowTemplate = {
     .height = 10,
     .paletteNum = 15,
 #ifdef PLATFORM_SDL2
-    .baseBlock = 0
+    .baseBlock = WINDOW_BASE_BLOCK_AUTO
 #else
     .baseBlock = 8
 #endif

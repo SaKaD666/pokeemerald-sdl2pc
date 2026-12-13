@@ -501,6 +501,9 @@ void DisplayYesNoMenuDefaultYes(void)
 void DisplayYesNoMenuWithDefault(u8 initialCursorPos)
 {
     struct WindowTemplate window = sYesNo_WindowTemplates;
+#ifdef PLATFORM_SDL2
+    window.baseBlock = WINDOW_BASE_BLOCK_AUTO;
+#endif
     if (IsWideFieldUi())
     {
         window.tilemapLeft = DISPLAY_WIDTH / TILE_WIDTH - window.width - 2;
