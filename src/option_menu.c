@@ -36,6 +36,7 @@ enum
 {
     OPTION_PAGE_GENERAL,
     OPTION_PAGE_EXTRA,
+    OPTION_PAGE_SHADER,
     OPTION_PAGE_COUNT,
 };
 
@@ -59,6 +60,18 @@ enum
     MENUITEM_P2_UNITS,
     MENUITEM_P2_CANCEL,
     MENUITEM_P2_COUNT,
+};
+
+enum
+{
+    MENUITEM_P3_LCD_GRID,
+    MENUITEM_P3_BRIGHTNESS,
+    MENUITEM_P3_CONTRAST,
+    MENUITEM_P3_SATURATION,
+    MENUITEM_P3_WARMTH,
+    MENUITEM_P3_RESET,
+    MENUITEM_P3_CANCEL,
+    MENUITEM_P3_COUNT,
 };
 
 enum
@@ -134,8 +147,16 @@ static const u8 sText_ExpBarSpeed[] = _("EXP BAR SPEED");
 static const u8 sText_Units[] = _("UNITS");
 static const u8 sText_HeaderGeneral[] = _("OPTIONS: GENERAL");
 static const u8 sText_HeaderExtra[] = _("OPTIONS: EXTRA");
-static const u8 sText_Page1[] = _("L/R 1/2");
-static const u8 sText_Page2[] = _("L/R 2/2");
+static const u8 sText_HeaderShader[] = _("OPTIONS: SHADER");
+static const u8 sText_Page1[] = _("L/R 1/3");
+static const u8 sText_Page2[] = _("L/R 2/3");
+static const u8 sText_Page3[] = _("L/R 3/3");
+static const u8 sText_LcdGrid[] = _("LCD GRID");
+static const u8 sText_Brightness[] = _("BRIGHTNESS");
+static const u8 sText_Contrast[] = _("CONTRAST");
+static const u8 sText_Saturation[] = _("SATURATION");
+static const u8 sText_Warmth[] = _("WARMTH");
+static const u8 sText_ResetDefault[] = _("RESET DEFAULT");
 static const u8 sText_Instant[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}INSTANT");
 static const u8 sText_BarNormal[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}NORMAL");
 static const u8 sText_BarFast[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
@@ -161,6 +182,114 @@ static const u8 *const sOptionMenuPage2ItemsNames[MENUITEM_P2_COUNT] =
     [MENUITEM_P2_UNITS]   = sText_Units,
     [MENUITEM_P2_CANCEL]  = gText_OptionMenuCancel,
 };
+
+static const u8 *const sOptionMenuPage3ItemsNames[MENUITEM_P3_COUNT] =
+{
+    [MENUITEM_P3_LCD_GRID]   = sText_LcdGrid,
+    [MENUITEM_P3_BRIGHTNESS] = sText_Brightness,
+    [MENUITEM_P3_CONTRAST]   = sText_Contrast,
+    [MENUITEM_P3_SATURATION] = sText_Saturation,
+    [MENUITEM_P3_WARMTH]     = sText_Warmth,
+    [MENUITEM_P3_RESET]      = sText_ResetDefault,
+    [MENUITEM_P3_CANCEL]     = gText_OptionMenuCancel,
+};
+
+EWRAM_DATA static s8 sShaderLcdGrid = 10;    // 0..20 -> 0%..200%
+EWRAM_DATA static s8 sShaderBrightness = 10; // 0..20 -> 0%..200%
+EWRAM_DATA static s8 sShaderContrast = 10;   // 0..20 -> 0%..200%
+EWRAM_DATA static s8 sShaderSaturation = 10; // 0..20 -> 0%..200%
+EWRAM_DATA static s8 sShaderWarmth = 10;     // 0..20 -> 0%..200%
+
+static void ApplyShaderParams(void)
+{
+    LcdShaderParams params;
+    params.lcdStrength = (float)sShaderLcdGrid * 0.1f;
+    params.brightness = (float)sShaderBrightness * 0.1f;
+    params.contrast = (float)sShaderContrast * 0.1f;
+    params.saturation = (float)sShaderSaturation * 0.1f;
+    params.gamma = 1.0f;
+    params.warmth = (float)(sShaderWarmth - 10) * 0.02f;
+    Video_SetShaderParams(&params);
+}
+
+static s8 DecodeShaderPercent(s8 storedOff)
+{
+    if (storedOff >= -10 && storedOff <= 10)
+        return 10 - storedOff;
+    return 10;
+}
+
+void OptionMenu_ApplyShaderParams(void)
+{
+    sShaderLcdGrid = DecodeShaderPercent(gSaveBlock2Ptr->optionsShaderLcdGridOff);
+    sShaderBrightness = DecodeShaderPercent(gSaveBlock2Ptr->optionsShaderBrightness);
+    sShaderContrast = DecodeShaderPercent(gSaveBlock2Ptr->optionsShaderContrast);
+    sShaderSaturation = DecodeShaderPercent(gSaveBlock2Ptr->optionsShaderSaturation);
+    sShaderWarmth = DecodeShaderPercent(gSaveBlock2Ptr->optionsShaderWarmth);
+    ApplyShaderParams();
+}
+
+static void Shader_DrawValue(s8 value, bool8 isPercent, u8 y)
+{
+    u8 buf[16];
+    u8 i = 0;
+    s32 v = isPercent ? (value * 10) : value;
+
+    buf[i++] = EXT_CTRL_CODE_BEGIN;
+    buf[i++] = EXT_CTRL_CODE_COLOR;
+    buf[i++] = TEXT_COLOR_RED;
+    buf[i++] = EXT_CTRL_CODE_BEGIN;
+    buf[i++] = EXT_CTRL_CODE_SHADOW;
+    buf[i++] = TEXT_COLOR_LIGHT_RED;
+
+    if (v < 0)
+    {
+        buf[i++] = CHAR_HYPHEN;
+        v = -v;
+    }
+    else if (!isPercent && v > 0)
+    {
+        buf[i++] = CHAR_PLUS;
+    }
+
+    if (v >= 100)
+        buf[i++] = (v / 100) + CHAR_0;
+    if (v >= 10)
+        buf[i++] = ((v / 10) % 10) + CHAR_0;
+    buf[i++] = (v % 10) + CHAR_0;
+
+    if (isPercent)
+        buf[i++] = CHAR_PERCENT;
+    buf[i] = EOS;
+
+    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, buf, OPTION_MENU_CHOICE_LEFT, y, TEXT_SKIP_DRAW, NULL);
+}
+
+static void Shader_DrawAllChoices(void)
+{
+    Shader_DrawValue(sShaderLcdGrid, TRUE, MENUITEM_P3_LCD_GRID * 16);
+    Shader_DrawValue(sShaderBrightness, TRUE, MENUITEM_P3_BRIGHTNESS * 16);
+    Shader_DrawValue(sShaderContrast, TRUE, MENUITEM_P3_CONTRAST * 16);
+    Shader_DrawValue(sShaderSaturation, TRUE, MENUITEM_P3_SATURATION * 16);
+    Shader_DrawValue(sShaderWarmth, TRUE, MENUITEM_P3_WARMTH * 16);
+}
+
+static s8 Shader_ProcessRangeInput(s8 value, s8 minVal, s8 maxVal)
+{
+    if (JOY_NEW(DPAD_RIGHT))
+    {
+        if (value < maxVal)
+            value++;
+        sArrowPressed = TRUE;
+    }
+    else if (JOY_NEW(DPAD_LEFT))
+    {
+        if (value > minVal)
+            value--;
+        sArrowPressed = TRUE;
+    }
+    return value;
+}
 
 static const struct WindowTemplate sOptionMenuWinTemplates[] =
 {
@@ -316,6 +445,8 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tUnitSystem = gSaveBlock2Ptr->optionsUnitSystem;
         gTasks[taskId].tCurrentPage = OPTION_PAGE_GENERAL;
 
+        OptionMenu_ApplyShaderParams();
+
         DrawPageChoices(taskId);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
 
@@ -340,11 +471,24 @@ static void Task_OptionMenuFadeIn(u8 taskId)
 static void Task_OptionMenuProcessInput(u8 taskId)
 {
     u8 page = gTasks[taskId].tCurrentPage;
-    u8 cancelItem = (page == OPTION_PAGE_GENERAL) ? MENUITEM_CANCEL : MENUITEM_P2_CANCEL;
+    u8 cancelItem = (page == OPTION_PAGE_GENERAL) ? MENUITEM_CANCEL
+                  : (page == OPTION_PAGE_EXTRA)   ? MENUITEM_P2_CANCEL
+                                                  : MENUITEM_P3_CANCEL;
 
-    if (JOY_NEW(L_BUTTON | R_BUTTON))
+    if (JOY_NEW(L_BUTTON))
     {
-        page ^= 1;
+        page = (page == 0) ? (OPTION_PAGE_COUNT - 1) : (page - 1);
+        gTasks[taskId].tCurrentPage = page;
+        gTasks[taskId].tMenuSelection = 0;
+        DrawHeaderText(page);
+        DrawOptionMenuTexts(page);
+        DrawPageChoices(taskId);
+        CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
+        HighlightOptionMenuItem(0);
+    }
+    else if (JOY_NEW(R_BUTTON))
+    {
+        page = (page + 1) % OPTION_PAGE_COUNT;
         gTasks[taskId].tCurrentPage = page;
         gTasks[taskId].tMenuSelection = 0;
         DrawHeaderText(page);
@@ -355,8 +499,22 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     }
     else if (JOY_NEW(A_BUTTON))
     {
-        if (gTasks[taskId].tMenuSelection == cancelItem)
+        if (page == OPTION_PAGE_SHADER && gTasks[taskId].tMenuSelection == MENUITEM_P3_RESET)
+        {
+            sShaderLcdGrid = 10;
+            sShaderBrightness = 10;
+            sShaderContrast = 10;
+            sShaderSaturation = 10;
+            sShaderWarmth = 10;
+            ApplyShaderParams();
+            DrawOptionMenuTexts(page);
+            Shader_DrawAllChoices();
+            CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
+        }
+        else if (gTasks[taskId].tMenuSelection == cancelItem)
+        {
             gTasks[taskId].func = Task_OptionMenuSave;
+        }
     }
     else if (JOY_NEW(B_BUTTON))
     {
@@ -432,7 +590,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
                 return;
             }
         }
-        else
+        else if (page == OPTION_PAGE_EXTRA)
         {
             switch (gTasks[taskId].tMenuSelection)
             {
@@ -468,6 +626,65 @@ static void Task_OptionMenuProcessInput(u8 taskId)
                 return;
             }
         }
+        else
+        {
+            s8 prevVal;
+            switch (gTasks[taskId].tMenuSelection)
+            {
+            case MENUITEM_P3_LCD_GRID:
+                prevVal = sShaderLcdGrid;
+                sShaderLcdGrid = Shader_ProcessRangeInput(sShaderLcdGrid, 0, 20);
+                if (prevVal != sShaderLcdGrid)
+                {
+                    ApplyShaderParams();
+                    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), OPTION_MENU_CHOICE_LEFT, MENUITEM_P3_LCD_GRID * 16, 64, 16);
+                    Shader_DrawValue(sShaderLcdGrid, TRUE, MENUITEM_P3_LCD_GRID * 16);
+                }
+                break;
+            case MENUITEM_P3_BRIGHTNESS:
+                prevVal = sShaderBrightness;
+                sShaderBrightness = Shader_ProcessRangeInput(sShaderBrightness, 0, 20);
+                if (prevVal != sShaderBrightness)
+                {
+                    ApplyShaderParams();
+                    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), OPTION_MENU_CHOICE_LEFT, MENUITEM_P3_BRIGHTNESS * 16, 64, 16);
+                    Shader_DrawValue(sShaderBrightness, TRUE, MENUITEM_P3_BRIGHTNESS * 16);
+                }
+                break;
+            case MENUITEM_P3_CONTRAST:
+                prevVal = sShaderContrast;
+                sShaderContrast = Shader_ProcessRangeInput(sShaderContrast, 0, 20);
+                if (prevVal != sShaderContrast)
+                {
+                    ApplyShaderParams();
+                    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), OPTION_MENU_CHOICE_LEFT, MENUITEM_P3_CONTRAST * 16, 64, 16);
+                    Shader_DrawValue(sShaderContrast, TRUE, MENUITEM_P3_CONTRAST * 16);
+                }
+                break;
+            case MENUITEM_P3_SATURATION:
+                prevVal = sShaderSaturation;
+                sShaderSaturation = Shader_ProcessRangeInput(sShaderSaturation, 0, 20);
+                if (prevVal != sShaderSaturation)
+                {
+                    ApplyShaderParams();
+                    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), OPTION_MENU_CHOICE_LEFT, MENUITEM_P3_SATURATION * 16, 64, 16);
+                    Shader_DrawValue(sShaderSaturation, TRUE, MENUITEM_P3_SATURATION * 16);
+                }
+                break;
+            case MENUITEM_P3_WARMTH:
+                prevVal = sShaderWarmth;
+                sShaderWarmth = Shader_ProcessRangeInput(sShaderWarmth, 0, 20);
+                if (prevVal != sShaderWarmth)
+                {
+                    ApplyShaderParams();
+                    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), OPTION_MENU_CHOICE_LEFT, MENUITEM_P3_WARMTH * 16, 64, 16);
+                    Shader_DrawValue(sShaderWarmth, TRUE, MENUITEM_P3_WARMTH * 16);
+                }
+                break;
+            default:
+                return;
+            }
+        }
 
         if (sArrowPressed)
         {
@@ -489,6 +706,11 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsHpBarSpeed = gTasks[taskId].tHpBarSpeed;
     gSaveBlock2Ptr->optionsExpBarSpeed = gTasks[taskId].tExpBarSpeed;
     gSaveBlock2Ptr->optionsUnitSystem = gTasks[taskId].tUnitSystem;
+    gSaveBlock2Ptr->optionsShaderLcdGridOff = 10 - sShaderLcdGrid;
+    gSaveBlock2Ptr->optionsShaderBrightness = 10 - sShaderBrightness;
+    gSaveBlock2Ptr->optionsShaderContrast = 10 - sShaderContrast;
+    gSaveBlock2Ptr->optionsShaderSaturation = 10 - sShaderSaturation;
+    gSaveBlock2Ptr->optionsShaderWarmth = 10 - sShaderWarmth;
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -797,12 +1019,16 @@ static void DrawPageChoices(u8 taskId)
         ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
         FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
     }
-    else
+    else if (gTasks[taskId].tCurrentPage == OPTION_PAGE_EXTRA)
     {
         Autorun_DrawChoices(gTasks[taskId].tAutorun);
         HpBarSpeed_DrawChoices(gTasks[taskId].tHpBarSpeed);
         ExpBarSpeed_DrawChoices(gTasks[taskId].tExpBarSpeed);
         UnitSystem_DrawChoices(gTasks[taskId].tUnitSystem);
+    }
+    else
+    {
+        Shader_DrawAllChoices();
     }
 }
 
@@ -888,8 +1114,12 @@ static void UnitSystem_DrawChoices(u8 selection)
 
 static void DrawHeaderText(u8 page)
 {
-    const u8 *headerText = (page == OPTION_PAGE_GENERAL) ? sText_HeaderGeneral : sText_HeaderExtra;
-    const u8 *pageText = (page == OPTION_PAGE_GENERAL) ? sText_Page1 : sText_Page2;
+    const u8 *headerText = (page == OPTION_PAGE_GENERAL) ? sText_HeaderGeneral
+                         : (page == OPTION_PAGE_EXTRA)   ? sText_HeaderExtra
+                                                         : sText_HeaderShader;
+    const u8 *pageText = (page == OPTION_PAGE_GENERAL) ? sText_Page1
+                       : (page == OPTION_PAGE_EXTRA)   ? sText_Page2
+                                                       : sText_Page3;
 
     FillWindowPixelBuffer(WIN_HEADER, PIXEL_FILL(1));
     AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, headerText, 8, 0, TEXT_SKIP_DRAW, NULL);
@@ -911,10 +1141,15 @@ static void DrawOptionMenuTexts(u8 page)
         for (i = 0; i < MENUITEM_COUNT; i++)
             AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
-    else
+    else if (page == OPTION_PAGE_EXTRA)
     {
         for (i = 0; i < MENUITEM_P2_COUNT; i++)
             AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage2ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
+    }
+    else
+    {
+        for (i = 0; i < MENUITEM_P3_COUNT; i++)
+            AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuPage3ItemsNames[i], 8, i * 16, TEXT_SKIP_DRAW, NULL);
     }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }

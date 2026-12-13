@@ -6,6 +6,7 @@ static u8 sSaveScratchBuf[0x2000];
 #include "gba/flash_internal.h"
 #include "fieldmap.h"
 #include "save.h"
+#include "option_menu.h"
 #include "task.h"
 #include "decompress.h"
 #include "load_save.h"
@@ -867,6 +868,8 @@ u8 LoadGameSave(u8 saveType)
         CopyPartyAndObjectsFromSave();
         gSaveFileStatus = status;
         gGameContinueCallback = NULL;
+        if (status == SAVE_STATUS_OK)
+            OptionMenu_ApplyShaderParams();
         break;
     case SAVE_HALL_OF_FAME:
         status = TryLoadSaveSector(SECTOR_ID_HOF_1, sSaveScratchBuf, SECTOR_DATA_SIZE);

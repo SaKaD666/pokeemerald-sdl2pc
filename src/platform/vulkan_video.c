@@ -23,6 +23,37 @@
 #include "main.h"
 #include "platform/dma.h"
 #include "platform/framedraw.h"
+
+static LcdShaderParams sLcdShaderParams = {
+    .lcdStrength = 1.0f,
+    .brightness = 1.0f,
+    .contrast = 1.0f,
+    .saturation = 1.0f,
+    .gamma = 1.0f,
+    .warmth = 0.0f,
+};
+
+void Video_SetShaderParams(const LcdShaderParams *params)
+{
+    if (params != NULL)
+        sLcdShaderParams = *params;
+}
+
+void Video_GetShaderParams(LcdShaderParams *outParams)
+{
+    if (outParams != NULL)
+        *outParams = sLcdShaderParams;
+}
+
+void Video_ResetShaderParams(void)
+{
+    sLcdShaderParams.lcdStrength = 1.0f;
+    sLcdShaderParams.brightness = 1.0f;
+    sLcdShaderParams.contrast = 1.0f;
+    sLcdShaderParams.saturation = 1.0f;
+    sLcdShaderParams.gamma = 1.0f;
+    sLcdShaderParams.warmth = 0.0f;
+}
 #include "platform/debug_tools.h"
 #include "sprite.h"
 extern uint8_t gFieldUiUpperTiles[0x4000];
@@ -1067,12 +1098,17 @@ static bool CreateLcdPerfectPipeline(void)
     };
     vkUpdateDescriptorSets(sVulkan.device, 1, &write, 0, NULL);
 
+    VkPushConstantRange pushRange = {
+        .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
+        .offset = 0,
+        .size = sizeof(LcdShaderParams),
+    };
     VkPipelineLayoutCreateInfo plInfo = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .setLayoutCount = 1,
         .pSetLayouts = &sVulkan.lcdDescLayout,
-        .pushConstantRangeCount = 0,
-        .pPushConstantRanges = NULL,
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &pushRange,
     };
     if (vkCreatePipelineLayout(sVulkan.device, &plInfo, NULL, &sVulkan.lcdPipelineLayout) != VK_SUCCESS)
         return false;
@@ -1954,6 +1990,8 @@ bool PlatformVulkan_RenderFrame(const uint16_t *pixels)
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipeline);
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, sVulkan.lcdPipelineLayout,
                                     0, 1, &sVulkan.lcdDescSet, 0, NULL);
+            vkCmdPushConstants(cmd, sVulkan.lcdPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
+                               0, sizeof(LcdShaderParams), &sLcdShaderParams);
             vkCmdSetViewport(cmd, 0, 1, &viewport);
             vkCmdSetScissor(cmd, 0, 1, &scissor);
             vkCmdDraw(cmd, 3, 1, 0, 0);

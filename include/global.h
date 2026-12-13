@@ -569,7 +569,12 @@ struct SaveBlock2
              u16 optionsExpBarSpeed:2; // OPTIONS_BAR_SPEED_[NORMAL/FAST/INSTANT]
              u16 padding2:14;
     /*0x18*/ struct Pokedex pokedex;
-    /*0x90*/ u8 filler_90[0x8];
+    /*0x90*/ s8 optionsShaderLcdGridOff; // 0 = 100% (default), 10 = 0%, -10 = 200%
+    /*0x91*/ s8 optionsShaderBrightness;
+    /*0x92*/ s8 optionsShaderContrast;
+    /*0x93*/ s8 optionsShaderSaturation;
+    /*0x94*/ s8 optionsShaderWarmth;
+    /*0x95*/ u8 filler_95[0x3];
     /*0x98*/ struct Time localTimeOffset;
     /*0xA0*/ struct Time lastBerryTreeUpdate;
     /*0xA8*/ u32 gcnLinkFlags; // Read by Pokémon Colosseum/XD
