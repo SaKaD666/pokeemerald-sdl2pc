@@ -5,6 +5,7 @@
 #include "menu.h"
 #include "sound.h"
 #include "main.h"
+#include "malloc.h"
 #include "save.h"
 #include "palette.h"
 #include "gpu_regs.h"
@@ -155,15 +156,32 @@ static bool8 SetupClearSaveDataScreen(void)
         gPlttBufferFaded[0] = RGB_WHITE;
         gPlttBufferUnfaded[1] = RGB(5, 10, 14);
         gPlttBufferFaded[1] = RGB(5, 10, 14);
-        for (i = 0; i < 0x10; i++)
-            ((u16 *)(Gfx_GetBgCharPtr(0) + 0x20))[i] = 0x1111;
-
-        for (i = 0; i < 0x800; i++)
-            Gfx_GetBgTilemapPtr(28)[i] = 0x0001;
         ResetTasks();
         ResetSpriteData();
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sClearSaveBgTemplates, ARRAY_COUNT(sClearSaveBgTemplates));
+        {
+            u16 *tileBuf = Alloc(0x20);
+            u16 *mapBuf = Alloc(0x1000);
+            if (tileBuf != NULL)
+            {
+                for (i = 0; i < 0x10; i++)
+                    tileBuf[i] = 0x1111;
+                LoadBgTiles(3, tileBuf, 0x20, 0x20);
+            }
+            if (mapBuf != NULL)
+            {
+                for (i = 0; i < 0x800; i++)
+                    mapBuf[i] = 0x0001;
+                LoadBgTilemap(3, mapBuf, 0x1000, 0);
+            }
+            ProcessDma3Requests();
+            if (tileBuf != NULL)
+                Free(tileBuf);
+            if (mapBuf != NULL)
+                Free(mapBuf);
+        }
+        Bg_SetModernEnabled(TRUE);
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
         ShowBg(0);
         ShowBg(3);

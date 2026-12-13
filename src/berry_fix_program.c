@@ -4,6 +4,7 @@
 #include "multiboot.h"
 #include "malloc.h"
 #include "bg.h"
+#include "decompress.h"
 #include "graphics.h"
 #include "main.h"
 #include "sprite.h"
@@ -369,8 +370,28 @@ static void BerryFix_SetScene(int scene)
         break;
     }
     CopyBgTilemapBufferToVram(0);
-    Gfx_LoadBgTilesCompressed(1, sBerryFixGraphics[scene].gfx);
-    Gfx_LoadBgTilemapCompressed(31, sBerryFixGraphics[scene].tilemap);
+    {
+        u32 tileSize = GetDecompressedDataSize(sBerryFixGraphics[scene].gfx);
+        u32 mapSize = GetDecompressedDataSize(sBerryFixGraphics[scene].tilemap);
+        void *tileTmp = (tileSize > 0) ? Alloc(tileSize) : NULL;
+        void *mapTmp = (mapSize > 0) ? Alloc(mapSize) : NULL;
+        if (tileTmp != NULL)
+        {
+            LZ77UnCompWram(sBerryFixGraphics[scene].gfx, tileTmp);
+            LoadBgTiles(1, tileTmp, tileSize, 0);
+        }
+        if (mapTmp != NULL)
+        {
+            LZ77UnCompWram(sBerryFixGraphics[scene].tilemap, mapTmp);
+            LoadBgTilemap(1, mapTmp, mapSize, 0);
+        }
+        ProcessDma3Requests();
+        if (tileTmp != NULL)
+            Free(tileTmp);
+        if (mapTmp != NULL)
+            Free(mapTmp);
+        Bg_SetModernEnabled(TRUE);
+    }
     // These palettes range in size from 32-48 colors, so the below is interpreting whatever
     // follows the palette (by default, the corresponding tiles) as the remaining 80-96.
     CpuCopy32(sBerryFixGraphics[scene].palette, (void *)BG_PLTT, PLTT_SIZEOF(128));

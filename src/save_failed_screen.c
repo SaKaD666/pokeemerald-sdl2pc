@@ -225,9 +225,6 @@ static void CB2_SaveFailedScreen(void)
         Gfx_ClearLegacyVram();
         DmaFill32(3, 0, OAM, OAM_SIZE);
         DmaFill16(3, 0, PLTT, PLTT_SIZE);
-        Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
-        LoadCenteredBirchTilemap(gBirchBagTilemap, Gfx_GetBgTilemapPtr(12), 0x0010, 20);
-        LoadCenteredBirchTilemap(gBirchGrassTilemap, Gfx_GetBgTilemapPtr(14), 0x1070, 22);
 #ifdef PLATFORM_SDL2
         {
             u32 size = GetDecompressedDataSize(sSaveFailedClockGfx);
@@ -258,6 +255,38 @@ static void CB2_SaveFailedScreen(void)
 #endif
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+        {
+            u32 size = GetDecompressedDataSize(gBirchBagGrass_Gfx);
+            void *tmp = Alloc(size);
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(gBirchBagGrass_Gfx, tmp);
+                LoadBgTiles(2, tmp, size, 0);
+                ProcessDma3Requests();
+                Free(tmp);
+            }
+        }
+        {
+            u16 *mapBuf = AllocZeroed(0x1000);
+            if (mapBuf != NULL)
+            {
+                LoadCenteredBirchTilemap(gBirchBagTilemap, mapBuf, 0x0010, 20);
+                LoadBgTilemap(2, mapBuf, 0x1000, 0);
+                ProcessDma3Requests();
+                Free(mapBuf);
+            }
+        }
+        {
+            u16 *mapBuf = AllocZeroed(0x1000);
+            if (mapBuf != NULL)
+            {
+                LoadCenteredBirchTilemap(gBirchGrassTilemap, mapBuf, 0x1070, 22);
+                LoadBgTilemap(3, mapBuf, 0x1000, 0);
+                ProcessDma3Requests();
+                Free(mapBuf);
+            }
+        }
+        Bg_SetModernEnabled(TRUE);
         SetBgTilemapBuffer(0, sSaveFailedBg0Tilemap);
         CpuFill32(0, sSaveFailedBg0Tilemap, sizeof(sSaveFailedBg0Tilemap));
         LoadBgTiles(0, gTextWindowFrame1_Gfx, 0x120, 0x214);

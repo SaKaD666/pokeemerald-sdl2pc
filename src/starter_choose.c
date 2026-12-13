@@ -8,6 +8,7 @@
 #include "gpu_regs.h"
 #include "international_string_util.h"
 #include "main.h"
+#include "malloc.h"
 #include "menu.h"
 #include "palette.h"
 #include "pokedex.h"
@@ -442,14 +443,44 @@ void CB2_ChooseStarter(void)
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
 
-    Gfx_LoadBgTilesCompressed(0, gBirchBagGrass_Gfx);
-    Gfx_LoadBgTilemapCompressed(6, gBirchBagTilemap);
-    ExpandBirchBagTilemap(Gfx_GetBgTilemapPtr(6));
-    Gfx_LoadBgTilemapCompressed(14, gBirchGrassTilemap);
-    ExpandBirchGrassTilemap(Gfx_GetBgTilemapPtr(14));
+
 
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+    {
+        u32 size = GetDecompressedDataSize(gBirchBagGrass_Gfx);
+        void *tmp = Alloc(size);
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(gBirchBagGrass_Gfx, tmp);
+            LoadBgTiles(3, tmp, size, 0);
+            ProcessDma3Requests();
+            Free(tmp);
+        }
+    }
+    {
+        u16 *mapBuf = AllocZeroed(0x1000);
+        if (mapBuf != NULL)
+        {
+            LZ77UnCompWram(gBirchBagTilemap, mapBuf);
+            ExpandBirchBagTilemap(mapBuf);
+            LoadBgTilemap(3, mapBuf, 0x1000, 0);
+            ProcessDma3Requests();
+            Free(mapBuf);
+        }
+    }
+    {
+        u16 *mapBuf = AllocZeroed(0x1000);
+        if (mapBuf != NULL)
+        {
+            LZ77UnCompWram(gBirchGrassTilemap, mapBuf);
+            ExpandBirchGrassTilemap(mapBuf);
+            LoadBgTilemap(2, mapBuf, 0x1000, 0);
+            ProcessDma3Requests();
+            Free(mapBuf);
+        }
+    }
+    Bg_SetModernEnabled(TRUE);
     InitWindows(sWindowTemplates);
 
     DeactivateAllTextPrinters();

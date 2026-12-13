@@ -7,6 +7,7 @@
 #include "gpu_regs.h"
 #include "graphics.h"
 #include "main.h"
+#include "malloc.h"
 #include "menu.h"
 #include "palette.h"
 #include "rtc.h"
@@ -670,7 +671,6 @@ static void LoadWallClockGraphics(void)
     Gfx_ClearLegacyVram();
     DmaClear32(3, (void *)OAM, OAM_SIZE);
     DmaClear16(3, (void *)PLTT, PLTT_SIZE);
-    Gfx_LoadBgTilesCompressed(0, gWallClock_Gfx);
 
     if (gSpecialVar_0x8004 == MALE)
         LoadPalette(gWallClockMale_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
@@ -681,6 +681,18 @@ static void LoadWallClockGraphics(void)
     LoadPalette(sTextPrompt_Pal, BG_PLTT_ID(12), PLTT_SIZEOF(4));
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBgTemplates, ARRAY_COUNT(sBgTemplates));
+    {
+        u32 size = GetDecompressedDataSize(gWallClock_Gfx);
+        void *tmp = Alloc(size);
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(gWallClock_Gfx, tmp);
+            LoadBgTiles(3, tmp, size, 0);
+            ProcessDma3Requests();
+            Free(tmp);
+        }
+    }
+    Bg_SetModernEnabled(TRUE);
     InitWindows(sWindowTemplates);
     DeactivateAllTextPrinters();
     LoadUserWindowBorderGfx(0, 0x250, BG_PLTT_ID(13));
@@ -743,8 +755,17 @@ void CB2_StartWallClock(void)
     u8 taskId;
 
     LoadWallClockGraphics();
-    Gfx_LoadBgTilemapCompressed(6, gWallClockStart_Tilemap);
-    ExpandWallClockBgTilemap(Gfx_GetBgTilemapPtr(6));
+    {
+        u16 *mapBuf = AllocZeroed(0x1000);
+        if (mapBuf != NULL)
+        {
+            LZ77UnCompWram(gWallClockStart_Tilemap, mapBuf);
+            ExpandWallClockBgTilemap(mapBuf);
+            LoadBgTilemap(3, mapBuf, 0x1000, 0);
+            ProcessDma3Requests();
+            Free(mapBuf);
+        }
+    }
 
     taskId = CreateTask(Task_SetClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);
@@ -769,8 +790,17 @@ void CB2_ViewWallClock(void)
     u8 angle2;
 
     LoadWallClockGraphics();
-    Gfx_LoadBgTilemapCompressed(6, gWallClockView_Tilemap);
-    ExpandWallClockBgTilemap(Gfx_GetBgTilemapPtr(6));
+    {
+        u16 *mapBuf = AllocZeroed(0x1000);
+        if (mapBuf != NULL)
+        {
+            LZ77UnCompWram(gWallClockView_Tilemap, mapBuf);
+            ExpandWallClockBgTilemap(mapBuf);
+            LoadBgTilemap(3, mapBuf, 0x1000, 0);
+            ProcessDma3Requests();
+            Free(mapBuf);
+        }
+    }
 
     taskId = CreateTask(Task_ViewClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);
