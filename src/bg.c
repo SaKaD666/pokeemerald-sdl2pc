@@ -1120,7 +1120,6 @@ static GfxHandle sBgCharSheet[4];
 static u32 sBgCharSheetBytes[4];
 static GfxHandle sBgLayerTilemap[4];
 static u32 sBgLayerTilemapBytes[4];
-static bool8 sBgModernEnabled = TRUE;
 #endif
 
 void Bg_ResetDynamicResources(void)
@@ -1154,7 +1153,6 @@ void ResetBgsAndClearDma3BusyFlags(u32 leftoverFireRedLeafGreenVariable)
     ResetBgs();
 #ifdef PLATFORM_SDL2
     Bg_ResetDynamicResources();
-    sBgModernEnabled = TRUE;
     Gfx_ResetLayers();
 #endif
 
@@ -1399,7 +1397,7 @@ static void UpdateBgGfxLayer(u8 bg)
         return;
     if (sBgCharSheet[cb] == GFX_HANDLE_INVALID || sBgLayerTilemap[bg] == GFX_HANDLE_INVALID)
     {
-        if (sBgModernEnabled && sGpuBgConfigs.configs[bg].visible)
+        if (sGpuBgConfigs.configs[bg].visible)
         {
             u32 metric;
             if (Gfx_IsLayerModern(bg))
@@ -1422,19 +1420,10 @@ static void UpdateBgGfxLayer(u8 bg)
     desc.priority = (u8)GetBgControlAttribute(bg, BG_CTRL_ATTR_PRIORITY);
     desc.colorMode = (GetBgControlAttribute(bg, BG_CTRL_ATTR_PALETTEMODE) == 0) ? 0u : 1u;
     desc.enabled = TRUE;
-    desc.isLegacy = !sBgModernEnabled;
     Gfx_SetLayer(bg, &desc);
 }
 
 #ifdef PLATFORM_SDL2
-void Bg_SetModernEnabled(bool8 enabled)
-{
-    u8 bg;
-    sBgModernEnabled = enabled;
-    for (bg = 0; bg < 4; bg++)
-        UpdateBgGfxLayer(bg);
-}
-
 u8 *Bg_GetCharSheetPtr(u8 charBase, u32 minBytes)
 {
     GfxHandle prevSheet;

@@ -181,7 +181,6 @@ static bool8 SetupClearSaveDataScreen(void)
             if (mapBuf != NULL)
                 Free(mapBuf);
         }
-        Bg_SetModernEnabled(TRUE);
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
         ShowBg(0);
         ShowBg(3);

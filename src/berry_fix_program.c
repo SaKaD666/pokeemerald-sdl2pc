@@ -390,7 +390,6 @@ static void BerryFix_SetScene(int scene)
             Free(tileTmp);
         if (mapTmp != NULL)
             Free(mapTmp);
-        Bg_SetModernEnabled(TRUE);
     }
     // These palettes range in size from 32-48 colors, so the below is interpreting whatever
     // follows the palette (by default, the corresponding tiles) as the remaining 80-96.

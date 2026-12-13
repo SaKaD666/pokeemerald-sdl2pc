@@ -1340,9 +1340,7 @@ static void LoadBirchSpeechBg3Layer(void)
     desc.priority = 3;
     desc.colorMode = 0;
     desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(1, &desc);
-    Bg_SetModernEnabled(TRUE);
 }
 #else
 static void LoadCenteredBirchSpeechBgMap(void)

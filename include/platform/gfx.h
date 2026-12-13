@@ -22,7 +22,6 @@ struct GfxLayerDesc
     u8 priority;
     u8 colorMode; // 0 = 4bpp, 1 = 8bpp
     bool8 enabled;
-    bool8 isLegacy;
 };
 
 struct GfxSpriteInstance
@@ -88,6 +87,7 @@ const void *Gfx_GetSpriteBuffer(u32 *outCount, u32 *outByteSize);
 const void *Gfx_GetLayerBuffer(u32 *outByteSize);
 
 void Bg_ResetDynamicResources(void);
+u8 *Bg_GetCharSheetPtr(u8 charBase, u32 minBytes);
 void Gfx_ResetLayers(void);
 bool8 Gfx_IsLayerModern(u8 bg);
 

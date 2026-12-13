@@ -299,7 +299,6 @@ static void SetupLinkTestModernLayer(u8 bgNum, u16 baseChar)
     }
     desc.tileset = sLinkTestTiles;
     desc.tilemap = sLinkTestMap;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(bgNum, &desc);
 }
 

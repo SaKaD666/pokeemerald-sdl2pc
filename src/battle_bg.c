@@ -751,7 +751,6 @@ void BattleInitBgsAndWindows(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, gBattleBgTemplates, ARRAY_COUNT(gBattleBgTemplates));
-    Bg_SetModernEnabled(TRUE);
 
     if (gBattleTypeFlags & BATTLE_TYPE_ARENA)
     {

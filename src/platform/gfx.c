@@ -74,8 +74,7 @@ struct GfxFreeBlock
 static u32 sAtlasPersistentEnd = 0;
 static struct GfxFreeBlock sFreeBlocks[GFX_MAX_SHEETS + GFX_MAX_TILEMAPS + 32u];
 static u32 sFreeBlockCount = 0;
-static GfxHandle sCharBaseSheets[4];
-static GfxHandle sMapBaseTilemaps[32];
+
 
 static u16 NextGen(u16 gen)
 {
@@ -626,11 +625,9 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
             sLayers[bg].vofs = GetGpuReg(REG_OFFSET_BG0VOFS + bg * 4);
             sLayers[bg].enabled = ((dispcnt & (DISPCNT_BG0_ON << bg)) != 0);
         }
-        modern = (!sLayers[bg].isLegacy
-                  && Gfx_GetTilemapPtr(sLayers[bg].tilemap) != NULL
-                  && Gfx_GetSheetPtr(sLayers[bg].tileset) != NULL);
+        modern = (Gfx_GetTilemapPtr(sLayers[bg].tilemap) != NULL
+               && Gfx_GetSheetPtr(sLayers[bg].tileset) != NULL);
 #ifdef BOTIS_DEBUG_TOOLS
-        if (!sLayers[bg].isLegacy && !modern)
         {
             static GfxHandle sLoggedStaleTs[4];
             static GfxHandle sLoggedStaleTm[4];
@@ -660,13 +657,11 @@ void Gfx_ResetLayers(void)
     for (i = 0; i < 4; i++)
     {
         memset(&sLayers[i], 0, sizeof(sLayers[i]));
-        sLayers[i].isLegacy = TRUE;
     }
 }
 
 bool8 Gfx_IsLayerModern(u8 bg)
 {
-    if (bg >= 4 || sLayers[bg].isLegacy)
         return FALSE;
     return (Gfx_GetTilemapPtr(sLayers[bg].tilemap) != NULL
          && Gfx_GetSheetPtr(sLayers[bg].tileset) != NULL);

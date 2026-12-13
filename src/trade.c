@@ -3243,7 +3243,6 @@ static void TradeSetModernBgLayer(u8 bg, const void *tiles, u32 tileBytes, bool8
     }
     desc.tileset = sTradeBgTiles[bg];
     desc.tilemap = sTradeBgMaps[bg];
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(bg, &desc);
 }
 

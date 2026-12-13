@@ -95,7 +95,6 @@ static void UNUSED LoadBerryFixGraphics(u32 idx)
         }
         desc.tileset = sBerryFixGfxTiles;
         desc.tilemap = sBerryFixGfxMap;
-        desc.isLegacy = FALSE;
         Gfx_SetLayer(0, &desc);
     }
     CpuCopy16(sBerryFixGraphics[idx].pltt, (void *)BG_PLTT, BG_PLTT_SIZE);

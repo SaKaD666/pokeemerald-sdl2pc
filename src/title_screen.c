@@ -621,7 +621,6 @@ static void SetTitleScreenBgLayer(u8 bg, GfxHandle tileset, GfxHandle tilemap, u
     desc.priority = priority;
     desc.colorMode = colorMode;
     desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(bg, &desc);
 }
 #endif

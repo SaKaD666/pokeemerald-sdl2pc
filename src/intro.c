@@ -1160,7 +1160,6 @@ static void IntroSetBgLayer(u8 bg, GfxHandle tileset, const u32 *tilemapGfx, u32
     desc.priority = priority;
     desc.colorMode = colorMode;
     desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(bg, &desc);
 }
 #endif

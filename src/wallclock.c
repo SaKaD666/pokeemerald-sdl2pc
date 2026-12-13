@@ -692,7 +692,6 @@ static void LoadWallClockGraphics(void)
             Free(tmp);
         }
     }
-    Bg_SetModernEnabled(TRUE);
     InitWindows(sWindowTemplates);
     DeactivateAllTextPrinters();
     LoadUserWindowBorderGfx(0, 0x250, BG_PLTT_ID(13));

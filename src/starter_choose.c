@@ -480,7 +480,6 @@ void CB2_ChooseStarter(void)
             Free(mapBuf);
         }
     }
-    Bg_SetModernEnabled(TRUE);
     InitWindows(sWindowTemplates);
 
     DeactivateAllTextPrinters();

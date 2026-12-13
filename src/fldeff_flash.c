@@ -281,7 +281,6 @@ static void LoadCaveTransitionBg(void)
     }
     desc.tileset = sCaveTransitionTilesHandle;
     desc.tilemap = sCaveTransitionMapHandle;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(0, &desc);
     InvalidateBgTilemapVramRange(tilemap, 2 * BG_SCREEN_SIZE);
     SetGpuReg(REG_OFFSET_BG0VOFS, (GBA_DISPLAY_HEIGHT - DISPLAY_HEIGHT) / 2);

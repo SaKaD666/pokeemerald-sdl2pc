@@ -539,7 +539,6 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
 
     desc.tileset = sContestPaintingBgTiles;
     desc.tilemap = sContestPaintingBgMap;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(0, &desc);
 }
 

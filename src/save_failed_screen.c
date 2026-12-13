@@ -286,7 +286,6 @@ static void CB2_SaveFailedScreen(void)
                 Free(mapBuf);
             }
         }
-        Bg_SetModernEnabled(TRUE);
         SetBgTilemapBuffer(0, sSaveFailedBg0Tilemap);
         CpuFill32(0, sSaveFailedBg0Tilemap, sizeof(sSaveFailedBg0Tilemap));
         LoadBgTiles(0, gTextWindowFrame1_Gfx, 0x120, 0x214);

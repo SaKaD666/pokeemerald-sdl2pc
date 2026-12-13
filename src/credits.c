@@ -610,7 +610,6 @@ static void Task_LoadShowMons(u8 taskId)
             desc.priority = 3;
             desc.colorMode = 0;
             desc.enabled = TRUE;
-            desc.isLegacy = FALSE;
             Gfx_SetLayer(3, &desc);
         }
 #else
@@ -1401,7 +1400,6 @@ static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOff
         desc.priority = 0;
         desc.colorMode = 0;
         desc.enabled = TRUE;
-        desc.isLegacy = FALSE;
         Gfx_SetLayer(0, &desc);
     }
 #else

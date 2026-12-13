@@ -140,28 +140,11 @@ uint ReadPackedBank(int bg, uint tileIdx)
     return (word >> ((tileIdx & 15u) * 2u)) & 3u;
 }
 
-uint ReadVramU8(uint addr)
-{
-    uint word = gfxAtlas[addr >> 2];
-    return (word >> ((addr & 3u) * 8u)) & 0xFFu;
-}
-
-uint ReadVramU16(uint addr)
-{
-    uint word = gfxAtlas[addr >> 2];
-    return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
-}
-
 uint ReadPlttU16(uint addr)
 {
     uint word = sPltt[addr >> 2];
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
 }
-
-uint ReadBgMapU8(uint addr)   { return ReadVramU8(addr); }
-uint ReadBgMapU16(uint addr)  { return ReadVramU16(addr); }
-uint ReadBgTileU8(uint addr)  { return ReadVramU8(addr); }
-uint ReadObjTileU8(uint addr) { return ReadVramU8(addr); }
 
 uint ReadAtlasU8(uint addr)
 {
@@ -173,11 +156,6 @@ uint ReadAtlasU16(uint addr)
 {
     uint word = gfxAtlas[addr >> 2];
     return (word >> ((addr & 2u) * 8u)) & 0xFFFFu;
-}
-
-bool IsGfxLayerModern(int bg)
-{
-    return (gfxLayers[bg].flags & 1u) != 0u;
 }
 
 uint ReadGfxLayerTilemapU16(int bg, uint entryIdx)
@@ -247,15 +225,14 @@ bool SampleBgText(int bg, int sy, int x, int y, uint cnt, out uint outColor)
     uint blockY = (mapH == 64u) ? (yy >> 8) : 0u;
     uint tileIdx = blockY * (mapW >> 5) * 0x400u + blockX * 0x400u + ((yy & 0xFFu) >> 3) * 32u + ((xx & 0xFFu) >> 3);
 
-    bool modern = IsGfxLayerModern(bg);
-    uint entry = modern ? ReadGfxLayerTilemapU16(bg, tileIdx) : ReadVramU16(screenBase + tileIdx * 2u);
+    uint entry = ReadGfxLayerTilemapU16(bg, tileIdx);
     uint banks = ReadPackedBank(bg, tileIdx);
     uint tileNum = entry & 0x3FFu;
     bool hFlip = (entry & (1u << 10)) != 0u;
     bool vFlip = (entry & (1u << 11)) != 0u;
     uint palNum = (entry >> 12) & 0xFu;
     uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
-    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : (modern ? gfxLayers[bg].tileset : charBase);
+    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : gfxLayers[bg].tileset;
 
     uint tx = hFlip ? (7u - (xx & 7u)) : (xx & 7u);
     uint ty = vFlip ? (7u - (yy & 7u)) : (yy & 7u);
@@ -340,10 +317,9 @@ bool SampleBgAffine(int bg, int sy, int x, int y, uint cnt, out uint outColor)
 
     int yshift = int(sizeMode) + 4;
     uint entry = uint((px >> 3) + ((py >> 3) << yshift));
-    bool modern = IsGfxLayerModern(bg);
-    uint tileNum = modern ? ReadAtlasU8(gfxLayers[bg].tilemap + entry) : ReadVramU8(screenBase + entry);
+    uint tileNum = ReadAtlasU8(gfxLayers[bg].tilemap + entry);
     uint banks = (entry < 4096u) ? ReadPackedBank(bg, entry) : 0u;
-    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : (modern ? gfxLayers[bg].tileset : charBase);
+    uint tileBase = ((banks & 1u) != 0u) ? (pc.bgVramExtBase + charBase) : gfxLayers[bg].tileset;
     uint palBase = ((banks & 2u) != 0u) ? 0x200u : 0u;
     uint tileOff = tileNum * 64u + uint(py & 7) * 8u + uint(px & 7);
     uint pix = ReadAtlasU8(tileBase + tileOff);

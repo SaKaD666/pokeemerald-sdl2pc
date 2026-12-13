@@ -817,7 +817,6 @@ static void SetIntroCreditsBgLayerSlice(u8 bg, GfxHandle tileset, const u32 *til
     desc.priority = priority;
     desc.colorMode = 0;
     desc.enabled = TRUE;
-    desc.isLegacy = FALSE;
     Gfx_SetLayer(bg, &desc);
 }
 
