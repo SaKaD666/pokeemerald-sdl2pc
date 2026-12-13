@@ -295,7 +295,11 @@ void FadeOutBGM(u8 speed)
 
 bool8 IsBGMStopped(void)
 {
-    return !agbplay_mplay_is_playing(0);
+    if (agbplay_is_initialized())
+        return !agbplay_mplay_is_playing(0);
+    if (!(gMPlayInfo_BGM.status & MUSICPLAYER_STATUS_TRACK))
+        return TRUE;
+    return FALSE;
 }
 
 void PlayCry_Normal(u16 species, s8 pan)
