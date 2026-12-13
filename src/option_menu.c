@@ -705,8 +705,6 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
-            if (sArrowPressed)
-                return;
         }
         else if (page == OPTION_PAGE_EXTRA)
         {
@@ -743,8 +741,6 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
-            if (sArrowPressed)
-                return;
         }
         else if (page == OPTION_PAGE_SHADER)
         {
@@ -804,8 +800,6 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             default:
                 return;
             }
-            if (sArrowPressed)
-                return;
         }
         if (page == OPTION_PAGE_AUDIO && JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
         {
@@ -838,7 +832,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             Audio_DrawAllChoices();
         }
 
-        if (sArrowPressed)
+        if (sArrowPressed || JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
         {
             sArrowPressed = FALSE;
             CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
