@@ -1035,8 +1035,20 @@ void LoadContestBgAfterMoveAnim(void)
 {
     s32 i;
 
-    Gfx_LoadBgTilesCompressed(0, gContestInterfaceGfx);
-    Gfx_LoadBgTilemapCompressed(4, gContestAudienceGfx);
+    {
+        u32 size = GetDecompressedDataSize(gContestInterfaceGfx);
+        void *tmp = (size > 0) ? Alloc(size) : NULL;
+        if (tmp != NULL)
+        {
+            LZ77UnCompWram(gContestInterfaceGfx, tmp);
+            LoadBgTiles(2, tmp, size, 0);
+            ProcessDma3Requests();
+            PreserveDma3CopySources(tmp, size);
+            Free(tmp);
+        }
+    }
+    LZ77UnCompWram(gContestAudienceGfx, eUnzippedContestAudience_Gfx);
+    LoadBgTilemap(3, eUnzippedContestAudience_Gfx, 0x1000, 0);
     CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
     CopyBgTilemapBufferToVram(3);
     // Move backgrounds can replace the audience graphics and BG3 configuration.
@@ -1321,11 +1333,22 @@ static bool8 SetupContestGraphics(u8 *stateVar)
         Gfx_ClearLegacyVram();
         break;
     case 1:
-        Gfx_LoadBgTilesCompressed(0, gContestInterfaceGfx);
+        {
+            u32 size = GetDecompressedDataSize(gContestInterfaceGfx);
+            void *tmp = (size > 0) ? Alloc(size) : NULL;
+            if (tmp != NULL)
+            {
+                LZ77UnCompWram(gContestInterfaceGfx, tmp);
+                LoadBgTiles(2, tmp, size, 0);
+                ProcessDma3Requests();
+                PreserveDma3CopySources(tmp, size);
+                Free(tmp);
+            }
+        }
         break;
     case 2:
-        Gfx_LoadBgTilemapCompressed(4, gContestAudienceGfx);
-        DmaCopyLarge32(3, Gfx_GetBgTilemapPtr(4), eUnzippedContestAudience_Gfx, 0x2000, 0x1000);
+        LZ77UnCompWram(gContestAudienceGfx, eUnzippedContestAudience_Gfx);
+        LoadBgTilemap(3, eUnzippedContestAudience_Gfx, 0x1000, 0);
         break;
     case 3:
         CopyToBgTilemapBuffer(3, gContestAudienceTilemap, 0, 0);
@@ -4140,16 +4163,24 @@ static u8 CreateContestantBoxBlinkSprites(u8 contestant)
     spriteId2 = CreateSprite(&sSpriteTemplates_ContestantsTurnBlinkEffect[contestant], 248, x, 29);
     SetSpriteSheetTileOffset(&gSprites[spriteId2], 64);
 
-    CopySpriteTiles(0,
-                    3,
-                    Gfx_GetBgCharPtr(0),
-                    (u16 *)((u8 *)Gfx_GetBgTilemapPtr(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x26),
-                    gContestResources->boxBlinkTiles1);
+    {
+        u8 *charPtr = Bg_GetCharSheetPtr(0, 0x4000);
+        u8 *mapPtr = Bg_GetLayerTilemapPtr(2, 0x800);
+        if (charPtr != NULL && mapPtr != NULL)
+        {
+            CopySpriteTiles(0,
+                            3,
+                            charPtr,
+                            (u16 *)(mapPtr + gContestantTurnOrder[contestant] * 5 * 64 + 0x26),
+                            gContestResources->boxBlinkTiles1);
 
-    CopySpriteTiles(0,
-                    3, Gfx_GetBgCharPtr(0),
-                    (u16 *)((u8 *)Gfx_GetBgTilemapPtr(28) + gContestantTurnOrder[contestant] * 5 * 64 + 0x36),
-                    gContestResources->boxBlinkTiles2);
+            CopySpriteTiles(0,
+                            3,
+                            charPtr,
+                            (u16 *)(mapPtr + gContestantTurnOrder[contestant] * 5 * 64 + 0x36),
+                            gContestResources->boxBlinkTiles2);
+        }
+    }
 
     CpuFill32(0, gContestResources->boxBlinkTiles1 + 0x500, 0x300);
     CpuFill32(0, gContestResources->boxBlinkTiles2 + 0x500, 0x300);
@@ -4919,11 +4950,11 @@ static void Task_AnimateAudience(u8 taskId)
         gTasks[taskId].tDelay = 0;
         if (gTasks[taskId].tFrame == 0)
         {
-            RequestDma3Copy(eContestAudienceFrame2_Gfx, Gfx_GetBgTilemapPtr(4), 0x1000, 1);
+            LoadBgTilemap(3, eContestAudienceFrame2_Gfx, 0x1000, 0);
         }
         else
         {
-            RequestDma3Copy(eUnzippedContestAudience_Gfx, Gfx_GetBgTilemapPtr(4), 0x1000, 1);
+            LoadBgTilemap(3, eUnzippedContestAudience_Gfx, 0x1000, 0);
             gTasks[taskId].tCycles++;
         }
 
@@ -5127,7 +5158,16 @@ static void UpdateContestantBoxOrder(void)
     s32 i;
     u16 bg1Cnt;
 
-    RequestDma3Fill(0, Gfx_GetBgCharPtr(2), 0x2000, 1);
+    {
+        void *zeroBuf = AllocZeroed(0x2000);
+        if (zeroBuf != NULL)
+        {
+            LoadBgTiles(1, zeroBuf, 0x2000, 0);
+            ProcessDma3Requests();
+            PreserveDma3CopySources(zeroBuf, 0x2000);
+            Free(zeroBuf);
+        }
+    }
     CpuFill32(0, gContestResources->contestBgTilemaps[1], 0x1000);
     Contest_SetBgCopyFlags(1);
     bg1Cnt = GetGpuReg(REG_OFFSET_BG1CNT);

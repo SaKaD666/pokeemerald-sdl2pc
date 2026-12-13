@@ -3188,6 +3188,65 @@ static void CB2_InGameTrade(void)
     UpdatePaletteFade();
 }
 
+static GfxHandle sTradeBgTiles[4] = { GFX_HANDLE_INVALID, GFX_HANDLE_INVALID, GFX_HANDLE_INVALID, GFX_HANDLE_INVALID };
+static GfxHandle sTradeBgMaps[4] = { GFX_HANDLE_INVALID, GFX_HANDLE_INVALID, GFX_HANDLE_INVALID, GFX_HANDLE_INVALID };
+
+static void TradeSetModernBgLayer(u8 bg, const void *tiles, u32 tileBytes, bool8 tilesCompressed, const void *map, u32 mapBytes, u32 allocMapBytes, bool8 mapCompressed)
+{
+    struct GfxLayerDesc desc = {0};
+
+    if (tiles != NULL)
+    {
+        u32 rawTileBytes = tilesCompressed ? GetDecompressedDataSize(tiles) : tileBytes;
+        u32 tileCount = (rawTileBytes + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP;
+        if (sTradeBgTiles[bg] != GFX_HANDLE_INVALID)
+        {
+            Gfx_DestroyTileSheet(sTradeBgTiles[bg]);
+            sTradeBgTiles[bg] = GFX_HANDLE_INVALID;
+        }
+        sTradeBgTiles[bg] = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+        if (sTradeBgTiles[bg] != GFX_HANDLE_INVALID && rawTileBytes > 0)
+        {
+            u8 *dst = Gfx_GetSheetPtr(sTradeBgTiles[bg]);
+            if (dst != NULL)
+            {
+                memset(dst, 0, tileCount * TILE_SIZE_4BPP);
+                if (tilesCompressed)
+                    LZ77UnCompWram(tiles, dst);
+                else
+                    memcpy(dst, tiles, rawTileBytes);
+            }
+        }
+    }
+    if (map != NULL)
+    {
+        u32 rawMapBytes = mapCompressed ? GetDecompressedDataSize(map) : mapBytes;
+        u32 finalMapBytes = (rawMapBytes > allocMapBytes) ? rawMapBytes : allocMapBytes;
+        if (sTradeBgMaps[bg] != GFX_HANDLE_INVALID)
+        {
+            Gfx_DestroyTilemap(sTradeBgMaps[bg]);
+            sTradeBgMaps[bg] = GFX_HANDLE_INVALID;
+        }
+        sTradeBgMaps[bg] = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, finalMapBytes);
+        if (sTradeBgMaps[bg] != GFX_HANDLE_INVALID)
+        {
+            u8 *dst = Gfx_GetTilemapPtr(sTradeBgMaps[bg]);
+            if (dst != NULL)
+            {
+                memset(dst, 0, finalMapBytes);
+                if (mapCompressed)
+                    LZ77UnCompWram(map, dst);
+                else
+                    memcpy(dst, map, rawMapBytes);
+            }
+        }
+    }
+    desc.tileset = sTradeBgTiles[bg];
+    desc.tilemap = sTradeBgMaps[bg];
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(bg, &desc);
+}
+
 static void SetTradeSequenceBgGpuRegs(u8 state)
 {
     switch (state)
@@ -3206,8 +3265,7 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
                                      BGCNT_SCREENBASE(18) |
                                      BGCNT_TXT512x256);
         LoadPalette(gTradeGba2_Pal, BG_PLTT_ID(1), 3 * PLTT_SIZE_4BPP);
-        DmaCopyLarge16(3, gTradeGba_Gfx, Gfx_GetBgCharPtr(1), 0x1420, 0x1000);
-        DmaCopy16Defvars(3, gTradePlatform_Tilemap, Gfx_GetBgTilemapPtr(18), 0x1000);
+        TradeSetModernBgLayer(2, gTradeGba_Gfx, 0x1420, FALSE, gTradePlatform_Tilemap, 0x1000, 0x1000, FALSE);
         break;
     case 1:
         sTradeAnim->bg1hofs = 0;
@@ -3225,15 +3283,9 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
                                      BGCNT_TXT256x512);
 
         if (sTradeAnim->isCableTrade)
-        {
-            DmaCopy16Defvars(3, sGbaMapCable, Gfx_GetBgTilemapPtr(5), 0x1000);
-        }
+            TradeSetModernBgLayer(1, gTradeGba_Gfx, 0x1420, FALSE, sGbaMapCable, 0x1000, 0x1000, FALSE);
         else
-        {
-            DmaCopy16Defvars(3, sGbaMapWireless, Gfx_GetBgTilemapPtr(5), 0x1000);
-        }
-
-        DmaCopyLarge16(3, gTradeGba_Gfx, Gfx_GetBgCharPtr(0), 0x1420, 0x1000);
+            TradeSetModernBgLayer(1, gTradeGba_Gfx, 0x1420, FALSE, sGbaMapWireless, 0x1000, 0x1000, FALSE);
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0 |
                                       DISPCNT_OBJ_1D_MAP |
                                       DISPCNT_BG1_ON |
@@ -3248,7 +3300,7 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
                                           DISPCNT_OBJ_1D_MAP |
                                           DISPCNT_BG1_ON |
                                           DISPCNT_OBJ_ON);
-            Gfx_LoadBgTilemapCompressed(5, sWirelessCloseup_Map);
+            TradeSetModernBgLayer(1, NULL, 0, FALSE, sWirelessCloseup_Map, 0, 0x800, TRUE);
             BlendPalettes(0x8, 16, RGB_BLACK);
         }
         else
@@ -3257,14 +3309,13 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
                                           DISPCNT_OBJ_1D_MAP |
                                           DISPCNT_BG1_ON |
                                           DISPCNT_OBJ_ON);
-            DmaCopy16Defvars(3, sCableCloseup_Map, Gfx_GetBgTilemapPtr(5), 0x800);
+            TradeSetModernBgLayer(1, NULL, 0, FALSE, sCableCloseup_Map, 0x800, 0x800, FALSE);
             BlendPalettes(0x1, 16, RGB_BLACK);
         }
         break;
     case 3:
         LoadPalette(sWirelessSignalNone_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP);
-        Gfx_LoadBgTilesCompressed(1, sWirelessSignal_Gfx);
-        Gfx_LoadBgTilemapCompressed(18, sWirelessSignal_Tilemap);
+        TradeSetModernBgLayer(2, sWirelessSignal_Gfx, 0, TRUE, sWirelessSignal_Tilemap, 0, 0x800, TRUE);
         sTradeAnim->bg2vofs = 80;
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_0 |
                                       DISPCNT_OBJ_1D_MAP |
@@ -3288,16 +3339,10 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
         sTradeAnim->gbaScale = 1024;
         sTradeAnim->alpha = 0;
 
-        DmaCopyLarge16(3, sGbaAffine_Gfx, Gfx_GetBgCharPtr(1), 0x2840, 0x1000);
-
         if (sTradeAnim->isCableTrade)
-        {
-            DmaCopy16Defvars(3, sGbaAffineMapCable, Gfx_GetBgTilemapPtr(18), 0x100);
-        }
+            TradeSetModernBgLayer(2, sGbaAffine_Gfx, 0x2840, FALSE, sGbaAffineMapCable, 0x100, 0x100, FALSE);
         else
-        {
-            DmaCopy16Defvars(3, sGbaAffineMapWireless, Gfx_GetBgTilemapPtr(18), 0x100);
-        }
+            TradeSetModernBgLayer(2, sGbaAffine_Gfx, 0x2840, FALSE, sGbaAffineMapWireless, 0x100, 0x100, FALSE);
         break;
     case 5:
         sTradeAnim->bg1vofs = 0;
@@ -3321,16 +3366,10 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
         sTradeAnim->scrY = 80;
         sTradeAnim->alpha = 0;
 
-        DmaCopyLarge16(3, sGbaAffine_Gfx, Gfx_GetBgCharPtr(1), 0x2840, 0x1000);
-
         if (sTradeAnim->isCableTrade)
-        {
-            DmaCopy16Defvars(3, sGbaAffineMapCable, Gfx_GetBgTilemapPtr(18), 0x100);
-        }
+            TradeSetModernBgLayer(2, sGbaAffine_Gfx, 0x2840, FALSE, sGbaAffineMapCable, 0x100, 0x100, FALSE);
         else
-        {
-            DmaCopy16Defvars(3, sGbaAffineMapWireless, Gfx_GetBgTilemapPtr(18), 0x100);
-        }
+            TradeSetModernBgLayer(2, sGbaAffine_Gfx, 0x2840, FALSE, sGbaAffineMapWireless, 0x100, 0x100, FALSE);
         break;
     case 7:
         sTradeAnim->bg2vofs = 0;
@@ -3342,8 +3381,7 @@ static void SetTradeSequenceBgGpuRegs(u8 state)
                                      BGCNT_SCREENBASE(18) |
                                      BGCNT_TXT512x256);
         LoadPalette(gTradeGba2_Pal, BG_PLTT_ID(1), 3 * PLTT_SIZE_4BPP);
-        DmaCopyLarge16(3, gTradeGba_Gfx, Gfx_GetBgCharPtr(1), 0x1420, 0x1000);
-        DmaCopy16Defvars(3, gTradePlatform_Tilemap, Gfx_GetBgTilemapPtr(18), 0x1000);
+        TradeSetModernBgLayer(2, gTradeGba_Gfx, 0x1420, FALSE, gTradePlatform_Tilemap, 0x1000, 0x1000, FALSE);
         break;
     }
 }

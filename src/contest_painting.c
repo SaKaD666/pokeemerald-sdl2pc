@@ -428,92 +428,119 @@ static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 (*destPixels)
     }
 }
 
-#define VRAM_PICTURE_DATA(x, y) (Gfx_GetBgTilemapPtr(12)[(y) * 32 + (x)])
+static GfxHandle sContestPaintingBgTiles = GFX_HANDLE_INVALID;
+static GfxHandle sContestPaintingBgMap = GFX_HANDLE_INVALID;
+
+#define VRAM_PICTURE_DATA(x, y) (((u16 *)Gfx_GetTilemapPtr(sContestPaintingBgMap))[(y) * 32 + (x)])
 
 static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
 {
     u8 x, y;
+    const u32 *frameTiles = NULL;
+    const u32 *frameMap = NULL;
+    u32 tileSize = 0;
+    u32 tileCount = 0;
+    struct GfxLayerDesc desc = {0};
 
     LoadPalette(sPictureFramePalettes, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
-    if (isForArtist == TRUE)
+    if (sContestPaintingBgTiles != GFX_HANDLE_INVALID)
     {
-        // Load Artist's frame
+        Gfx_DestroyTileSheet(sContestPaintingBgTiles);
+        sContestPaintingBgTiles = GFX_HANDLE_INVALID;
+    }
+    if (sContestPaintingBgMap != GFX_HANDLE_INVALID)
+    {
+        Gfx_DestroyTilemap(sContestPaintingBgMap);
+        sContestPaintingBgMap = GFX_HANDLE_INVALID;
+    }
+
+    if (isForArtist == TRUE || contestWinnerId >= MUSEUM_CONTEST_WINNERS_START)
+    {
         switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
         {
         case CONTEST_CATEGORY_COOL:
-            RLUnCompVram(sPictureFrameTiles_Cool, Gfx_GetBgCharPtr(0));
-            RLUnCompWram(sPictureFrameTilemap_Cool, gContestMonPixels);
+            frameTiles = sPictureFrameTiles_Cool;
+            frameMap = sPictureFrameTilemap_Cool;
             break;
         case CONTEST_CATEGORY_BEAUTY:
-            RLUnCompVram(sPictureFrameTiles_Beauty, Gfx_GetBgCharPtr(0));
-            RLUnCompWram(sPictureFrameTilemap_Beauty, gContestMonPixels);
+            frameTiles = sPictureFrameTiles_Beauty;
+            frameMap = sPictureFrameTilemap_Beauty;
             break;
         case CONTEST_CATEGORY_CUTE:
-            RLUnCompVram(sPictureFrameTiles_Cute, Gfx_GetBgCharPtr(0));
-            RLUnCompWram(sPictureFrameTilemap_Cute, gContestMonPixels);
+            frameTiles = sPictureFrameTiles_Cute;
+            frameMap = sPictureFrameTilemap_Cute;
             break;
         case CONTEST_CATEGORY_SMART:
-            RLUnCompVram(sPictureFrameTiles_Smart, Gfx_GetBgCharPtr(0));
-            RLUnCompWram(sPictureFrameTilemap_Smart, gContestMonPixels);
+            frameTiles = sPictureFrameTiles_Smart;
+            frameMap = sPictureFrameTilemap_Smart;
             break;
         case CONTEST_CATEGORY_TOUGH:
-            RLUnCompVram(sPictureFrameTiles_Tough, Gfx_GetBgCharPtr(0));
-            RLUnCompWram(sPictureFrameTilemap_Tough, gContestMonPixels);
+            frameTiles = sPictureFrameTiles_Tough;
+            frameMap = sPictureFrameTilemap_Tough;
             break;
         }
-
-        // Set the background
-        for (y = 0; y < 20; y++)
-        {
-            for (x = 0; x < 32; x++)
-                VRAM_PICTURE_DATA(x, y) = 0x1015;
-        }
-
-        // Copy the image frame
-        for (y = 0; y < 10; y++)
-        {
-            for (x = 0; x < 18; x++)
-                VRAM_PICTURE_DATA(x + 6, y + 2) = (*gContestMonPixels)[y + 2][x + 6];
-        }
-
-        // Re-set the entire top row to the first top frame part
-        for (x = 0; x < 16; x++)
-            VRAM_PICTURE_DATA(x + 7, 2) = (*gContestMonPixels)[2][7];
-        InvalidateBgTilemapVramRange(&VRAM_PICTURE_DATA(0, 0), 20 * 32 * sizeof(u16));
-    }
-    else if (contestWinnerId < MUSEUM_CONTEST_WINNERS_START)
-    {
-        // Load Contest Hall lobby frame
-        RLUnCompVram(sPictureFrameTiles_HallLobby, Gfx_GetBgCharPtr(0));
-        RLUnCompVram(sPictureFrameTilemap_HallLobby, Gfx_GetBgTilemapPtr(12));
     }
     else
     {
-        // Load Museum frame
-        switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
+        frameTiles = sPictureFrameTiles_HallLobby;
+        frameMap = sPictureFrameTilemap_HallLobby;
+    }
+
+    if (frameTiles != NULL)
+    {
+        tileSize = GetDecompressedDataSize(frameTiles);
+        tileCount = (tileSize + TILE_SIZE_4BPP - 1u) / TILE_SIZE_4BPP;
+        sContestPaintingBgTiles = Gfx_CreateTileSheet(GFX_ARENA_SCENE, tileCount, 4u, NULL);
+        if (sContestPaintingBgTiles != GFX_HANDLE_INVALID)
         {
-        case CONTEST_CATEGORY_COOL:
-            RLUnCompVram(sPictureFrameTiles_Cool, Gfx_GetBgCharPtr(0));
-            RLUnCompVram(sPictureFrameTilemap_Cool, Gfx_GetBgTilemapPtr(12));
-            break;
-        case CONTEST_CATEGORY_BEAUTY:
-            RLUnCompVram(sPictureFrameTiles_Beauty, Gfx_GetBgCharPtr(0));
-            RLUnCompVram(sPictureFrameTilemap_Beauty, Gfx_GetBgTilemapPtr(12));
-            break;
-        case CONTEST_CATEGORY_CUTE:
-            RLUnCompVram(sPictureFrameTiles_Cute, Gfx_GetBgCharPtr(0));
-            RLUnCompVram(sPictureFrameTilemap_Cute, Gfx_GetBgTilemapPtr(12));
-            break;
-        case CONTEST_CATEGORY_SMART:
-            RLUnCompVram(sPictureFrameTiles_Smart, Gfx_GetBgCharPtr(0));
-            RLUnCompVram(sPictureFrameTilemap_Smart, Gfx_GetBgTilemapPtr(12));
-            break;
-        case CONTEST_CATEGORY_TOUGH:
-            RLUnCompVram(sPictureFrameTiles_Tough, Gfx_GetBgCharPtr(0));
-            RLUnCompVram(sPictureFrameTilemap_Tough, Gfx_GetBgTilemapPtr(12));
-            break;
+            u8 *dst = Gfx_GetSheetPtr(sContestPaintingBgTiles);
+            if (dst != NULL)
+            {
+                memset(dst, 0, tileCount * TILE_SIZE_4BPP);
+                RLUnCompWram(frameTiles, dst);
+            }
         }
     }
+    sContestPaintingBgMap = Gfx_CreateTilemapBytes(GFX_ARENA_SCENE, BG_SCREEN_SIZE);
+    if (sContestPaintingBgMap != GFX_HANDLE_INVALID)
+    {
+        u8 *mapDst = Gfx_GetTilemapPtr(sContestPaintingBgMap);
+        if (mapDst != NULL)
+            memset(mapDst, 0, BG_SCREEN_SIZE);
+    }
+
+    if (isForArtist == TRUE)
+    {
+        if (frameMap != NULL)
+            RLUnCompWram(frameMap, gContestMonPixels);
+
+        if (sContestPaintingBgMap != GFX_HANDLE_INVALID && Gfx_GetTilemapPtr(sContestPaintingBgMap) != NULL)
+        {
+            for (y = 0; y < 20; y++)
+            {
+                for (x = 0; x < 32; x++)
+                    VRAM_PICTURE_DATA(x, y) = 0x1015;
+            }
+            for (y = 0; y < 10; y++)
+            {
+                for (x = 0; x < 18; x++)
+                    VRAM_PICTURE_DATA(x + 6, y + 2) = (*gContestMonPixels)[y + 2][x + 6];
+            }
+            for (x = 0; x < 16; x++)
+                VRAM_PICTURE_DATA(x + 7, 2) = (*gContestMonPixels)[2][7];
+        }
+    }
+    else if (frameMap != NULL && sContestPaintingBgMap != GFX_HANDLE_INVALID)
+    {
+        u8 *mapDst = Gfx_GetTilemapPtr(sContestPaintingBgMap);
+        if (mapDst != NULL)
+            RLUnCompWram(frameMap, mapDst);
+    }
+
+    desc.tileset = sContestPaintingBgTiles;
+    desc.tilemap = sContestPaintingBgMap;
+    desc.isLegacy = FALSE;
+    Gfx_SetLayer(0, &desc);
 }
 
 #undef VRAM_PICTURE_DATA
