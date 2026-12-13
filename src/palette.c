@@ -1,4 +1,7 @@
 #include "global.h"
+#ifdef PLATFORM_SDL2
+#include "platform/gfx.h"
+#endif
 #include "palette.h"
 #include "util.h"
 #include "decompress.h"
@@ -910,7 +913,13 @@ void BlendPalettes(PaletteMask selectedPalettes, u8 coeff, u16 color)
     for (bank = 0; selectedPalettes; bank++)
     {
         if (selectedPalettes & 1)
+        {
             BlendPalette(PaletteBankOffset(bank), 16, coeff, color);
+#ifdef PLATFORM_SDL2
+            if (bank < 64)
+                Gfx_SetPaletteFade(Gfx_GetLegacyPalette(bank), coeff, color);
+#endif
+        }
         selectedPalettes >>= 1;
     }
 }

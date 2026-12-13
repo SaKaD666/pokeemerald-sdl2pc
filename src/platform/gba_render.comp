@@ -177,6 +177,23 @@ vec4 UnpackRgb555(uint color)
     );
 }
 
+uint ApplyGfxPaletteFade(uint color, uint paletteId)
+{
+    GfxPaletteFade f = gfxPaletteFades[paletteId];
+    if (f.coeff == 0u)
+        return color;
+    uint r = color & 0x1Fu;
+    uint g = (color >> 5) & 0x1Fu;
+    uint b = (color >> 10) & 0x1Fu;
+    uint tr = f.blendColor & 0x1Fu;
+    uint tg = (f.blendColor >> 5) & 0x1Fu;
+    uint tb = (f.blendColor >> 10) & 0x1Fu;
+    r = r + (((tr - r) * f.coeff) >> 4);
+    g = g + (((tg - g) * f.coeff) >> 4);
+    b = b + (((tb - b) * f.coeff) >> 4);
+    return (r & 0x1Fu) | ((g & 0x1Fu) << 5) | ((b & 0x1Fu) << 10);
+}
+
 void GetSpriteSize(uint shape, uint sizeBits, out int w, out int h)
 {
     uint shift = (shape * 4u + sizeBits) * 2u;
