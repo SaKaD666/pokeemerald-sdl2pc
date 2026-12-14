@@ -64,6 +64,21 @@ void InitMapMusic(void)
 
 void MapMusicMain(void)
 {
+    static u16 sFadeOutTimeout = 0;
+
+    if (sMapMusicState >= 5 && sMapMusicState <= 7)
+    {
+        if (++sFadeOutTimeout >= 60)
+        {
+            m4aMPlayStop(&gMPlayInfo_BGM);
+            sFadeOutTimeout = 0;
+        }
+    }
+    else
+    {
+        sFadeOutTimeout = 0;
+    }
+
     switch (sMapMusicState)
     {
     case 0:
