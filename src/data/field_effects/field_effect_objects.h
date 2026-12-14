@@ -1,5 +1,5 @@
-const struct SpritePalette gSpritePalette_GeneralFieldEffect0 = {gFieldEffectObjectPalette0, FLDEFF_PAL_TAG_GENERAL_0};
-const struct SpritePalette gSpritePalette_GeneralFieldEffect1 = {gFieldEffectObjectPalette1, FLDEFF_PAL_TAG_GENERAL_1};
+struct SpritePalette gSpritePalette_GeneralFieldEffect0 = {NULL, FLDEFF_PAL_TAG_GENERAL_0};
+struct SpritePalette gSpritePalette_GeneralFieldEffect1 = {NULL, FLDEFF_PAL_TAG_GENERAL_1};
 
 static const union AnimCmd sAnim_Shadow[] =
 {
@@ -12,20 +12,20 @@ static const union AnimCmd *const sAnimTable_Shadow[] =
     sAnim_Shadow,
 };
 
-static const struct SpriteFrameImage sPicTable_ShadowSmall[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_ShadowSmall),
+static struct SpriteFrameImage sPicTable_ShadowSmall[] = {
+    {NULL, 32},
 };
 
-static const struct SpriteFrameImage sPicTable_ShadowMedium[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_ShadowMedium),
+static struct SpriteFrameImage sPicTable_ShadowMedium[] = {
+    {NULL, 64},
 };
 
-static const struct SpriteFrameImage sPicTable_ShadowLarge[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_ShadowLarge),
+static struct SpriteFrameImage sPicTable_ShadowLarge[] = {
+    {NULL, 128},
 };
 
-static const struct SpriteFrameImage sPicTable_ShadowExtraLarge[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_ShadowExtraLarge),
+static struct SpriteFrameImage sPicTable_ShadowExtraLarge[] = {
+    {NULL, 1024},
 };
 
 const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowSmall = {
@@ -68,12 +68,12 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowExtraLarge = {
     .callback = UpdateShadowFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_TallGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 4),
+static struct SpriteFrameImage sPicTable_TallGrass[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_TallGrass[] =
@@ -101,12 +101,12 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_TallGrass = {
     .callback = UpdateTallGrassFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_Ripple[] = {
-    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 4),
+static struct SpriteFrameImage sPicTable_Ripple[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_Ripple[] =
@@ -137,12 +137,12 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Ripple = {
     .callback = WaitFieldEffectSpriteAnim,
 };
 
-static const struct SpriteFrameImage sPicTable_Ash[] = {
-    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 4),
+static struct SpriteFrameImage sPicTable_Ash[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_Ash[] =
@@ -170,10 +170,10 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Ash = {
     .callback = UpdateAshFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_SurfBlob[] = {
-    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 0),
-    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 1),
-    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 2),
+static struct SpriteFrameImage sPicTable_SurfBlob[] = {
+    {NULL, 512},
+    {NULL, 512},
+    {NULL, 512},
 };
 
 static const union AnimCmd sSurfBlobAnim_FaceSouth[] =
@@ -218,15 +218,15 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SurfBlob = {
     .callback = UpdateSurfBlobFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_Arrow[] = {
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 4),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 5),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 6),
-    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 7),
+static struct SpriteFrameImage sPicTable_Arrow[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sArrowAnim_South[] =
@@ -275,10 +275,10 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Arrow = {
     .callback = SpriteCallbackDummy,
 };
 
-static const struct SpriteFrameImage sPicTable_GroundImpactDust[] = {
-    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 0),
-    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 1),
-    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 2),
+static struct SpriteFrameImage sPicTable_GroundImpactDust[] = {
+    {NULL, 64},
+    {NULL, 64},
+    {NULL, 64},
 };
 
 static const union AnimCmd sAnim_GroundImpactDust[] =
@@ -304,11 +304,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_GroundImpactDust = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_JumpTallGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 0),
-    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 1),
-    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 2),
-    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 3),
+static struct SpriteFrameImage sPicTable_JumpTallGrass[] = {
+    {NULL, 64},
+    {NULL, 64},
+    {NULL, 64},
+    {NULL, 64},
 };
 
 static const union AnimCmd sAnim_JumpTallGrass[] =
@@ -335,9 +335,9 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_JumpTallGrass = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_SandFootprints[] = {
-    overworld_frame(gFieldEffectObjectPic_SandFootprints, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_SandFootprints, 2, 2, 1),
+static struct SpriteFrameImage sPicTable_SandFootprints[] = {
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sSandFootprintsAnim_South[] =
@@ -383,9 +383,9 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SandFootprints = {
     .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_DeepSandFootprints[] = {
-    overworld_frame(gFieldEffectObjectPic_DeepSandFootprints, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_DeepSandFootprints, 2, 2, 1),
+static struct SpriteFrameImage sPicTable_DeepSandFootprints[] = {
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sDeepSandFootprintsAnim_South[] =
@@ -431,11 +431,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_DeepSandFootprints = {
     .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_BikeTireTracks[] = {
-    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_BikeTireTracks[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sBikeTireTracksAnim_South[] =
@@ -509,11 +509,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_BikeTireTracks = {
     .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_JumpBigSplash[] = {
-    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_JumpBigSplash[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_JumpBigSplash[] =
@@ -540,9 +540,9 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_JumpBigSplash = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_Splash[] = {
-    overworld_frame(gFieldEffectObjectPic_Splash, 2, 1, 0),
-    overworld_frame(gFieldEffectObjectPic_Splash, 2, 1, 1),
+static struct SpriteFrameImage sPicTable_Splash[] = {
+    {NULL, 64},
+    {NULL, 64},
 };
 
 static const union AnimCmd sAnim_Splash_0[] =
@@ -581,10 +581,10 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Splash = {
     .callback = UpdateSplashFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_JumpSmallSplash[] = {
-    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 0),
-    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 1),
-    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 2),
+static struct SpriteFrameImage sPicTable_JumpSmallSplash[] = {
+    {NULL, 64},
+    {NULL, 64},
+    {NULL, 64},
 };
 
 static const union AnimCmd sAnim_JumpSmallSplash[] =
@@ -610,11 +610,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_JumpSmallSplash = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_LongGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_LongGrass[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_LongGrass[] =
@@ -644,13 +644,13 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_LongGrass = {
     .callback = UpdateLongGrassFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_JumpLongGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 4),
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 6),
+static struct SpriteFrameImage sPicTable_JumpLongGrass[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_JumpLongGrass[] =
@@ -679,16 +679,16 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_JumpLongGrass = {
     .callback = UpdateJumpImpactEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_UnusedGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 6),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 4),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 5),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 6),
-    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 7),
+static struct SpriteFrameImage sPicTable_UnusedGrass[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_UnusedGrass[] =
@@ -720,11 +720,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedGrass = {
     .callback = WaitFieldEffectSpriteAnim,
 };
 
-static const struct SpriteFrameImage sPicTable_UnusedGrass2[] = {
-    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_UnusedGrass2[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_UnusedGrass2[] =
@@ -753,11 +753,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedGrass2 = {
     .callback = WaitFieldEffectSpriteAnim,
 };
 
-static const struct SpriteFrameImage sPicTable_UnusedSand[] = {
-    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_UnusedSand[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_UnusedSand[] =
@@ -784,10 +784,10 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedSand = {
     .callback = WaitFieldEffectSpriteAnim,
 };
 
-static const struct SpriteFrameImage sPicTable_SandPile[] = {
-    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 0),
-    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 1),
-    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 2),
+static struct SpriteFrameImage sPicTable_SandPile[] = {
+    {NULL, 64},
+    {NULL, 64},
+    {NULL, 64},
 };
 
 static const union AnimCmd sAnim_SandPile[] =
@@ -813,11 +813,11 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SandPile = {
     .callback = UpdateSandPileFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_WaterSurfacing[] = {
-    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 3),
+static struct SpriteFrameImage sPicTable_WaterSurfacing[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_WaterSurfacing[] =
@@ -890,13 +890,13 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_ReflectionDistortion = {
     .callback = SpriteCallbackDummy,
 };
 
-static const struct SpriteFrameImage sPicTable_Sparkle[] = {
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 4),
-    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 5),
+static struct SpriteFrameImage sPicTable_Sparkle[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_Sparkle[] =
@@ -939,14 +939,14 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Sparkle = {
     .callback = WaitFieldEffectSpriteAnim,
 };
 
-static const struct SpriteFrameImage sPicTable_TreeDisguise[] = {
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 0),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 1),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 2),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 3),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 4),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 5),
-    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 6),
+static struct SpriteFrameImage sPicTable_TreeDisguise[] = {
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
 };
 
 static const union AnimCmd sAnim_TreeDisguise[] =
@@ -983,14 +983,14 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_TreeDisguise = {
     .callback = UpdateDisguiseFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_MountainDisguise[] = {
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 0),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 1),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 2),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 3),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 4),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 5),
-    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 6),
+static struct SpriteFrameImage sPicTable_MountainDisguise[] = {
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
 };
 
 static const union AnimCmd sAnim_MountainDisguise[] =
@@ -1027,14 +1027,14 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_MountainDisguise = {
     .callback = UpdateDisguiseFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_SandDisguisePlaceholder[] = {
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 0),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 1),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 2),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 3),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 4),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 5),
-    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 6),
+static struct SpriteFrameImage sPicTable_SandDisguisePlaceholder[] = {
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
 };
 
 const struct SpriteTemplate gFieldEffectObjectTemplate_SandDisguisePlaceholder = {
@@ -1047,8 +1047,8 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SandDisguisePlaceholder =
     .callback = UpdateDisguiseFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_Bird[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_Bird),
+static struct SpriteFrameImage sPicTable_Bird[] = {
+    {NULL, 512},
 };
 
 static const union AnimCmd sAnim_Bird[] =
@@ -1072,9 +1072,9 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Bird = {
     .callback = SpriteCallbackDummy,
 };
 
-static const struct SpriteFrameImage sPicTable_ShortGrass[] = {
-    overworld_frame(gFieldEffectObjectPic_ShortGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_ShortGrass, 2, 2, 1),
+static struct SpriteFrameImage sPicTable_ShortGrass[] = {
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_ShortGrass[] =
@@ -1099,8 +1099,8 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_ShortGrass = {
     .callback = UpdateShortGrassFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_HotSpringsWater[] = {
-    obj_frame_tiles(gFieldEffectObjectPic_HotSpringsWater),
+static struct SpriteFrameImage sPicTable_HotSpringsWater[] = {
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_HotSpringsWater[] =
@@ -1124,12 +1124,12 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_HotSpringsWater = {
     .callback = UpdateHotSpringsWaterFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_AshPuff[] = {
-    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 4),
+static struct SpriteFrameImage sPicTable_AshPuff[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_AshPuff[] =
@@ -1158,14 +1158,14 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_AshPuff =
     .callback = SpriteCB_AshPuff
 };
 
-const struct SpritePalette gSpritePalette_Ash = {gFieldEffectPal_Ash, FLDEFF_PAL_TAG_ASH};
+struct SpritePalette gSpritePalette_Ash = {NULL, FLDEFF_PAL_TAG_ASH};
 
-static const struct SpriteFrameImage sPicTable_AshLaunch[] = {
-    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 1),
-    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 2),
-    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 3),
-    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 4),
+static struct SpriteFrameImage sPicTable_AshLaunch[] = {
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_AshLaunch[] =
@@ -1194,15 +1194,15 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_AshLaunch =
     .callback = SpriteCB_AshLaunch
 };
 
-static const struct SpriteFrameImage sPicTable_Bubbles[] = {
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 0),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 1),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 2),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 3),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 4),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 5),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 6),
-    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 7),
+static struct SpriteFrameImage sPicTable_Bubbles[] = {
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
 };
 
 static const union AnimCmd sAnim_Bubbles[] =
@@ -1233,9 +1233,9 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Bubbles = {
     .callback = UpdateBubblesFieldEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_SmallSparkle[] = {
-    overworld_frame(gFieldEffectObjectPic_SmallSparkle, 2, 2, 0),
-    overworld_frame(gFieldEffectObjectPic_SmallSparkle, 2, 2, 1),
+static struct SpriteFrameImage sPicTable_SmallSparkle[] = {
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const union AnimCmd sAnim_SmallSparkle[] =
@@ -1261,7 +1261,7 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_SmallSparkle = {
     .callback = UpdateSparkleFieldEffect,
 };
 
-const struct SpritePalette gSpritePalette_SmallSparkle = {gFieldEffectPal_SmallSparkle, FLDEFF_PAL_TAG_SMALL_SPARKLE};
+struct SpritePalette gSpritePalette_SmallSparkle = {NULL, FLDEFF_PAL_TAG_SMALL_SPARKLE};
 
 static const union AnimCmd sAnim_RayquazaSpotlightEffect[] = {
     ANIMCMD_FRAME(0, 1),
@@ -1272,7 +1272,7 @@ static const union AnimCmd *const sAnimTable_RayquazaSpotlightEffect[] = {
     sAnim_RayquazaSpotlightEffect,
 };
 
-static const struct SpriteFrameImage sPicTable_RayquazaSpotlightEffect[] = {
+static struct SpriteFrameImage sPicTable_RayquazaSpotlightEffect[] = {
     overworld_frame(gObjectEventPic_Rayquaza, 4, 4, 0),
 };
 
@@ -1287,3 +1287,150 @@ const struct SpriteTemplate gFieldEffectObjectTemplate_Rayquaza = {
 };
 
 static const struct SpritePalette sSpritePalette_Unused = {gObjectEventPal_Npc3, FLDEFF_PAL_TAG_UNKNOWN};
+
+void FieldEffectObjects_InitRomGraphics(const u8 *rom)
+{
+    gSpritePalette_GeneralFieldEffect0.data = (const u16 *)(rom + 0x4F77B8);
+    gSpritePalette_GeneralFieldEffect1.data = (const u16 *)(rom + 0x4F77D8);
+    sPicTable_ShadowSmall[0].data = rom + 0x4F6858;
+    sPicTable_ShadowMedium[0].data = rom + 0x4F6878;
+    sPicTable_ShadowLarge[0].data = rom + 0x4F68B8;
+    sPicTable_ShadowExtraLarge[0].data = rom + 0x4F6938;
+    sPicTable_TallGrass[0].data = rom + 0x4F8738 + 0;
+    sPicTable_TallGrass[1].data = rom + 0x4F8738 + 128;
+    sPicTable_TallGrass[2].data = rom + 0x4F8738 + 256;
+    sPicTable_TallGrass[3].data = rom + 0x4F8738 + 384;
+    sPicTable_TallGrass[4].data = rom + 0x4F8738 + 512;
+    sPicTable_Ripple[0].data = rom + 0x4F6EB8 + 0;
+    sPicTable_Ripple[1].data = rom + 0x4F6EB8 + 128;
+    sPicTable_Ripple[2].data = rom + 0x4F6EB8 + 256;
+    sPicTable_Ripple[3].data = rom + 0x4F6EB8 + 384;
+    sPicTable_Ripple[4].data = rom + 0x4F6EB8 + 512;
+    sPicTable_Ash[0].data = rom + 0x4F7138 + 0;
+    sPicTable_Ash[1].data = rom + 0x4F7138 + 128;
+    sPicTable_Ash[2].data = rom + 0x4F7138 + 256;
+    sPicTable_Ash[3].data = rom + 0x4F7138 + 384;
+    sPicTable_Ash[4].data = rom + 0x4F7138 + 512;
+    sPicTable_SurfBlob[0].data = rom + 0x4F5418 + 0;
+    sPicTable_SurfBlob[1].data = rom + 0x4F5418 + 512;
+    sPicTable_SurfBlob[2].data = rom + 0x4F5418 + 1024;
+    sPicTable_Arrow[0].data = rom + 0x4F73B8 + 0;
+    sPicTable_Arrow[1].data = rom + 0x4F73B8 + 128;
+    sPicTable_Arrow[2].data = rom + 0x4F73B8 + 256;
+    sPicTable_Arrow[3].data = rom + 0x4F73B8 + 384;
+    sPicTable_Arrow[4].data = rom + 0x4F73B8 + 512;
+    sPicTable_Arrow[5].data = rom + 0x4F73B8 + 640;
+    sPicTable_Arrow[6].data = rom + 0x4F73B8 + 768;
+    sPicTable_Arrow[7].data = rom + 0x4F73B8 + 896;
+    sPicTable_GroundImpactDust[0].data = rom + 0x4F77F8 + 0;
+    sPicTable_GroundImpactDust[1].data = rom + 0x4F77F8 + 64;
+    sPicTable_GroundImpactDust[2].data = rom + 0x4F77F8 + 128;
+    sPicTable_JumpTallGrass[0].data = rom + 0x4F78B8 + 0;
+    sPicTable_JumpTallGrass[1].data = rom + 0x4F78B8 + 64;
+    sPicTable_JumpTallGrass[2].data = rom + 0x4F78B8 + 128;
+    sPicTable_JumpTallGrass[3].data = rom + 0x4F78B8 + 192;
+    sPicTable_SandFootprints[0].data = rom + 0x4F8AB8 + 0;
+    sPicTable_SandFootprints[1].data = rom + 0x4F8AB8 + 128;
+    sPicTable_DeepSandFootprints[0].data = rom + 0x4F8BB8 + 0;
+    sPicTable_DeepSandFootprints[1].data = rom + 0x4F8BB8 + 128;
+    sPicTable_BikeTireTracks[0].data = rom + 0x4F8CB8 + 0;
+    sPicTable_BikeTireTracks[1].data = rom + 0x4F8CB8 + 128;
+    sPicTable_BikeTireTracks[2].data = rom + 0x4F8CB8 + 256;
+    sPicTable_BikeTireTracks[3].data = rom + 0x4F8CB8 + 384;
+    sPicTable_JumpBigSplash[0].data = rom + 0x4F9178 + 0;
+    sPicTable_JumpBigSplash[1].data = rom + 0x4F9178 + 128;
+    sPicTable_JumpBigSplash[2].data = rom + 0x4F9178 + 256;
+    sPicTable_JumpBigSplash[3].data = rom + 0x4F9178 + 384;
+    sPicTable_Splash[0].data = rom + 0x4F9378 + 0;
+    sPicTable_Splash[1].data = rom + 0x4F9378 + 64;
+    sPicTable_JumpSmallSplash[0].data = rom + 0x4F93F8 + 0;
+    sPicTable_JumpSmallSplash[1].data = rom + 0x4F93F8 + 64;
+    sPicTable_JumpSmallSplash[2].data = rom + 0x4F93F8 + 128;
+    sPicTable_LongGrass[0].data = rom + 0x4F8538 + 0;
+    sPicTable_LongGrass[1].data = rom + 0x4F8538 + 128;
+    sPicTable_LongGrass[2].data = rom + 0x4F8538 + 256;
+    sPicTable_LongGrass[3].data = rom + 0x4F8538 + 384;
+    sPicTable_JumpLongGrass[0].data = rom + 0x4F7BB8 + 0;
+    sPicTable_JumpLongGrass[1].data = rom + 0x4F7BB8 + 128;
+    sPicTable_JumpLongGrass[2].data = rom + 0x4F7BB8 + 256;
+    sPicTable_JumpLongGrass[3].data = rom + 0x4F7BB8 + 384;
+    sPicTable_JumpLongGrass[4].data = rom + 0x4F7BB8 + 512;
+    sPicTable_JumpLongGrass[5].data = rom + 0x4F7BB8 + 768;
+    sPicTable_UnusedGrass[0].data = rom + 0x4F7BB8 + 768;
+    sPicTable_UnusedGrass[1].data = rom + 0x4F7F38 + 0;
+    sPicTable_UnusedGrass[2].data = rom + 0x4F7F38 + 128;
+    sPicTable_UnusedGrass[3].data = rom + 0x4F7F38 + 256;
+    sPicTable_UnusedGrass[4].data = rom + 0x4F7F38 + 384;
+    sPicTable_UnusedGrass[5].data = rom + 0x4F7F38 + 512;
+    sPicTable_UnusedGrass[6].data = rom + 0x4F7F38 + 640;
+    sPicTable_UnusedGrass[7].data = rom + 0x4F7F38 + 768;
+    sPicTable_UnusedGrass[8].data = rom + 0x4F7F38 + 896;
+    sPicTable_UnusedGrass2[0].data = rom + 0x4F8338 + 0;
+    sPicTable_UnusedGrass2[1].data = rom + 0x4F8338 + 128;
+    sPicTable_UnusedGrass2[2].data = rom + 0x4F8338 + 256;
+    sPicTable_UnusedGrass2[3].data = rom + 0x4F8338 + 384;
+    sPicTable_UnusedSand[0].data = rom + 0x4F8EB8 + 0;
+    sPicTable_UnusedSand[1].data = rom + 0x4F8EB8 + 128;
+    sPicTable_UnusedSand[2].data = rom + 0x4F8EB8 + 256;
+    sPicTable_UnusedSand[3].data = rom + 0x4F8EB8 + 384;
+    sPicTable_SandPile[0].data = rom + 0x4F90B8 + 0;
+    sPicTable_SandPile[1].data = rom + 0x4F90B8 + 64;
+    sPicTable_SandPile[2].data = rom + 0x4F90B8 + 128;
+    sPicTable_WaterSurfacing[0].data = rom + 0x4F94B8 + 0;
+    sPicTable_WaterSurfacing[1].data = rom + 0x4F94B8 + 128;
+    sPicTable_WaterSurfacing[2].data = rom + 0x4F94B8 + 256;
+    sPicTable_WaterSurfacing[3].data = rom + 0x4F94B8 + 384;
+    sPicTable_Sparkle[0].data = rom + 0x4E9B98 + 0;
+    sPicTable_Sparkle[1].data = rom + 0x4E9B98 + 128;
+    sPicTable_Sparkle[2].data = rom + 0x4E9B98 + 256;
+    sPicTable_Sparkle[3].data = rom + 0x4E9B98 + 384;
+    sPicTable_Sparkle[4].data = rom + 0x4E9B98 + 512;
+    sPicTable_Sparkle[5].data = rom + 0x4E9B98 + 640;
+    sPicTable_TreeDisguise[0].data = rom + 0x4F9738 + 0;
+    sPicTable_TreeDisguise[1].data = rom + 0x4F9738 + 256;
+    sPicTable_TreeDisguise[2].data = rom + 0x4F9738 + 512;
+    sPicTable_TreeDisguise[3].data = rom + 0x4F9738 + 768;
+    sPicTable_TreeDisguise[4].data = rom + 0x4F9738 + 1024;
+    sPicTable_TreeDisguise[5].data = rom + 0x4F9738 + 1280;
+    sPicTable_TreeDisguise[6].data = rom + 0x4F9738 + 1536;
+    sPicTable_MountainDisguise[0].data = rom + 0x4F9E38 + 0;
+    sPicTable_MountainDisguise[1].data = rom + 0x4F9E38 + 256;
+    sPicTable_MountainDisguise[2].data = rom + 0x4F9E38 + 512;
+    sPicTable_MountainDisguise[3].data = rom + 0x4F9E38 + 768;
+    sPicTable_MountainDisguise[4].data = rom + 0x4F9E38 + 1024;
+    sPicTable_MountainDisguise[5].data = rom + 0x4F9E38 + 1280;
+    sPicTable_MountainDisguise[6].data = rom + 0x4F9E38 + 1536;
+    sPicTable_SandDisguisePlaceholder[0].data = rom + 0x4FA538 + 0;
+    sPicTable_SandDisguisePlaceholder[1].data = rom + 0x4FA538 + 256;
+    sPicTable_SandDisguisePlaceholder[2].data = rom + 0x4FA538 + 512;
+    sPicTable_SandDisguisePlaceholder[3].data = rom + 0x4FA538 + 768;
+    sPicTable_SandDisguisePlaceholder[4].data = rom + 0x4FA538 + 1024;
+    sPicTable_SandDisguisePlaceholder[5].data = rom + 0x4FA538 + 1280;
+    sPicTable_SandDisguisePlaceholder[6].data = rom + 0x4FA538 + 1536;
+    sPicTable_Bird[0].data = rom + 0x4FBAF8;
+    sPicTable_ShortGrass[0].data = rom + 0x4F89B8 + 0;
+    sPicTable_ShortGrass[1].data = rom + 0x4F89B8 + 128;
+    sPicTable_HotSpringsWater[0].data = rom + 0x4FAC38;
+    sPicTable_AshPuff[0].data = rom + 0x4FACD8 + 0;
+    sPicTable_AshPuff[1].data = rom + 0x4FACD8 + 128;
+    sPicTable_AshPuff[2].data = rom + 0x4FACD8 + 256;
+    sPicTable_AshPuff[3].data = rom + 0x4FACD8 + 384;
+    sPicTable_AshPuff[4].data = rom + 0x4FACD8 + 512;
+    gSpritePalette_Ash.data = (const u16 *)(rom + 0x4FACB8);
+    sPicTable_AshLaunch[0].data = rom + 0x4FAF58 + 0;
+    sPicTable_AshLaunch[1].data = rom + 0x4FAF58 + 128;
+    sPicTable_AshLaunch[2].data = rom + 0x4FAF58 + 256;
+    sPicTable_AshLaunch[3].data = rom + 0x4FAF58 + 384;
+    sPicTable_AshLaunch[4].data = rom + 0x4FAF58 + 512;
+    sPicTable_Bubbles[0].data = rom + 0x4FB1D8 + 0;
+    sPicTable_Bubbles[1].data = rom + 0x4FB1D8 + 256;
+    sPicTable_Bubbles[2].data = rom + 0x4FB1D8 + 512;
+    sPicTable_Bubbles[3].data = rom + 0x4FB1D8 + 768;
+    sPicTable_Bubbles[4].data = rom + 0x4FB1D8 + 1024;
+    sPicTable_Bubbles[5].data = rom + 0x4FB1D8 + 1280;
+    sPicTable_Bubbles[6].data = rom + 0x4FB1D8 + 1536;
+    sPicTable_Bubbles[7].data = rom + 0x4FB1D8 + 1792;
+    sPicTable_SmallSparkle[0].data = rom + 0x4FB9D8 + 0;
+    sPicTable_SmallSparkle[1].data = rom + 0x4FB9D8 + 128;
+    gSpritePalette_SmallSparkle.data = (const u16 *)(rom + 0x4FBAD8);
+}

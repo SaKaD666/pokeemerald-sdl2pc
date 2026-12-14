@@ -255,30 +255,19 @@ static const u32 sNewGameBirch_Gfx[] = INCGFX_U32("graphics/birch_speech/birch.p
 static const u32 sUnusedBirchBeauty[] = INCGFX_U32("graphics/birch_speech/unused_beauty.png", ".4bpp", "-num_tiles 822 -Wnum_tiles");
 static const u16 sNewGameBirch_Pal[16] = INCGFX_U16("graphics/birch_speech/birch.png", ".gbapal");
 
-static const u32 sPokeballGlow_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokeball_glow.png", ".4bpp");
-static const u16 sPokeballGlow_Pal[16] = INCGFX_U16("graphics/field_effects/palettes/pokeball_glow.pal", ".gbapal");
-static const u32 sPokecenterMonitor0_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokecenter_monitor/0.png", ".4bpp");
-static const u32 sPokecenterMonitor1_Gfx[] = INCGFX_U32("graphics/field_effects/pics/pokecenter_monitor/1.png", ".4bpp");
-static const u32 sHofMonitorBig_Gfx[] = INCGFX_U32("graphics/field_effects/pics/hof_monitor_big.png", ".4bpp");
-static const u8 sHofMonitorSmall_Gfx[] = INCGFX_U8("graphics/field_effects/pics/hof_monitor_small.png", ".4bpp");
-static const u16 sHofMonitor_Pal[16] = INCGFX_U16("graphics/field_effects/palettes/hof_monitor.pal", ".gbapal");
-
 // Graphics for the lights streaking past your Pokémon when it uses a field move.
-static const u32 sFieldMoveStreaksOutdoors_Gfx[] = INCGFX_U32("graphics/field_effects/pics/field_move_streaks.png", ".4bpp");
-static const u16 sFieldMoveStreaksOutdoors_Pal[16] = INCGFX_U16("graphics/field_effects/pics/field_move_streaks.png", ".gbapal");
-static const u16 sFieldMoveStreaksOutdoors_Tilemap[320] = INCBIN_U16("graphics/field_effects/pics/field_move_streaks.bin");
+static const u32 *sFieldMoveStreaksOutdoors_Gfx = NULL;
+static const u16 *sFieldMoveStreaksOutdoors_Pal = NULL;
+static const u16 *sFieldMoveStreaksOutdoors_Tilemap = NULL;
 
 // The following light streaks effect is used when the map is indoors
-static const u32 sFieldMoveStreaksIndoors_Gfx[] = INCGFX_U32("graphics/field_effects/pics/field_move_streaks_indoors.png", ".4bpp");
-static const u16 sFieldMoveStreaksIndoors_Pal[16] = INCGFX_U16("graphics/field_effects/pics/field_move_streaks_indoors.png", ".gbapal");
-static const u16 sFieldMoveStreaksIndoors_Tilemap[320] = INCBIN_U16("graphics/field_effects/pics/field_move_streaks_indoors.bin");
+static const u32 *sFieldMoveStreaksIndoors_Gfx = NULL;
+static const u16 *sFieldMoveStreaksIndoors_Pal = NULL;
+static const u16 *sFieldMoveStreaksIndoors_Tilemap = NULL;
 
-static const u16 sSpotlight_Pal[16] = INCGFX_U16("graphics/field_effects/pics/spotlight.png", ".gbapal");
-static const u8 sSpotlight_Gfx[] = INCGFX_U8("graphics/field_effects/pics/spotlight.png", ".4bpp");
-static const u8 sRockFragment_TopLeft[] = INCGFX_U8("graphics/field_effects/pics/deoxys_rock_fragment_top_left.png", ".4bpp");
-static const u8 sRockFragment_TopRight[] = INCGFX_U8("graphics/field_effects/pics/deoxys_rock_fragment_top_right.png", ".4bpp");
-static const u8 sRockFragment_BottomLeft[] = INCGFX_U8("graphics/field_effects/pics/deoxys_rock_fragment_bottom_left.png", ".4bpp");
-static const u8 sRockFragment_BottomRight[] = INCGFX_U8("graphics/field_effects/pics/deoxys_rock_fragment_bottom_right.png", ".4bpp");
+static const u16 *sSpotlight_Pal = NULL;
+static const u8 *sSpotlight_Gfx = NULL;
+#define SPOTLIGHT_GFX_SIZE 2880
 
 bool8 (*const gFieldEffectScriptFuncs[])(u8 **, u32 *) =
 {
@@ -367,15 +356,15 @@ static const struct SpriteTemplate sSpriteTemplate_NewGameBirch =
     .callback = SpriteCallbackDummy
 };
 
-const struct SpritePalette gSpritePalette_PokeballGlow =
+struct SpritePalette gSpritePalette_PokeballGlow =
 {
-    .data = sPokeballGlow_Pal,
+    .data = NULL,
     .tag = FLDEFF_PAL_TAG_POKEBALL_GLOW
 };
 
-const struct SpritePalette gSpritePalette_HofMonitor =
+struct SpritePalette gSpritePalette_HofMonitor =
 {
-    .data = sHofMonitor_Pal,
+    .data = NULL,
     .tag = FLDEFF_PAL_TAG_HOF_MONITOR
 };
 
@@ -393,25 +382,25 @@ static const struct OamData sOam_32x16 =
     .paletteNum = 0,
 };
 
-static const struct SpriteFrameImage sPicTable_PokeballGlow[] =
+static struct SpriteFrameImage sPicTable_PokeballGlow[] =
 {
-    obj_frame_tiles(sPokeballGlow_Gfx)
+    {NULL, 32}
 };
 
-static const struct SpriteFrameImage sPicTable_PokecenterMonitor[] =
+static struct SpriteFrameImage sPicTable_PokecenterMonitor[] =
 {
-    obj_frame_tiles(sPokecenterMonitor0_Gfx),
-    obj_frame_tiles(sPokecenterMonitor1_Gfx)
+    {NULL, 192},
+    {NULL, 192}
 };
 
-static const struct SpriteFrameImage sPicTable_HofMonitorBig[] =
+static struct SpriteFrameImage sPicTable_HofMonitorBig[] =
 {
-    obj_frame_tiles(sHofMonitorBig_Gfx)
+    {NULL, 512}
 };
 
-static const struct SpriteFrameImage sPicTable_HofMonitorSmall[] =
+static struct SpriteFrameImage sPicTable_HofMonitorSmall[] =
 {
-    {.data = sHofMonitorSmall_Gfx, .size = 0x200} // the macro breaks down here
+    {.data = NULL, .size = 0x200} // the macro breaks down here
 };
 
 /*
@@ -2817,7 +2806,7 @@ static void FieldMoveShowMonOutdoorsEffect_LoadGfx(struct Task *task)
     u16 delta = ((REG_BG0CNT >> 8) << 11);
     Bg_WriteCharSheet(charBase, 0, sFieldMoveStreaksOutdoors_Gfx, 0x200);
     ClearFieldMoveBg0Tilemap(delta);
-    LoadPalette(sFieldMoveStreaksOutdoors_Pal, BG_PLTT_ID(15), sizeof(sFieldMoveStreaksOutdoors_Pal));
+    LoadPalette(sFieldMoveStreaksOutdoors_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     LoadFieldMoveOutdoorStreaksTilemap(delta);
     MirrorFieldMoveBg0Tilemap(delta);
     task->tState++;
@@ -2925,11 +2914,11 @@ static void LoadFieldMoveOutdoorStreaksTilemap(u16 offs)
 {
     u16 i;
     u16 *map = (u16 *)Bg_GetLayerTilemapPtr(0, 0x800u);
-    u16 baseIndex = ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap) / 2;
+    u16 baseIndex = 320 / 2;
     (void)offs;
     if (map != NULL)
     {
-        for (i = 0; i < ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap); i++)
+        for (i = 0; i < 320; i++)
             map[baseIndex + i] = sFieldMoveStreaksOutdoors_Tilemap[i] | 0xF000;
     }
 }
@@ -2985,7 +2974,7 @@ static void FieldMoveShowMonIndoorsEffect_LoadGfx(struct Task *task)
     task->data[12] = delta;
     Bg_WriteCharSheet(charBase, 0, sFieldMoveStreaksIndoors_Gfx, 0x80);
     ClearFieldMoveBg0Tilemap(delta);
-    LoadPalette(sFieldMoveStreaksIndoors_Pal, BG_PLTT_ID(15), sizeof(sFieldMoveStreaksIndoors_Pal));
+    LoadPalette(sFieldMoveStreaksIndoors_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     task->tState++;
 }
 
@@ -3296,7 +3285,7 @@ enum
 static struct
 {
     u16 map[SPOTLIGHT_HEIGHT][SPOTLIGHT_WIDTH];
-    u8 tiles[sizeof(sSpotlight_Gfx)];
+    u8 tiles[SPOTLIGHT_GFX_SIZE];
     u16 palette[16];
     u16 hofs, vofs, blend, alpha, winIn;
 } sSpotlightBg0;
@@ -3308,7 +3297,7 @@ static u16 *GetSpotlightTilemap(void)
 
 static u8 *GetSpotlightTiles(void)
 {
-    u8 *ptr = Bg_GetCharSheetPtr(GetBgAttribute(0, BG_ATTR_CHARBASEINDEX), TILE_SIZE_4BPP + sizeof(sSpotlight_Gfx));
+    u8 *ptr = Bg_GetCharSheetPtr(GetBgAttribute(0, BG_ATTR_CHARBASEINDEX), TILE_SIZE_4BPP + SPOTLIGHT_GFX_SIZE);
     return (ptr != NULL) ? (ptr + TILE_SIZE_4BPP) : NULL;
 }
 
@@ -3379,10 +3368,10 @@ u8 FldEff_RayquazaSpotlight(void)
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD);
     SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(14, 14));
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR);
-    LoadPalette(sSpotlight_Pal, BG_PLTT_ID(SPOTLIGHT_PALETTE), sizeof(sSpotlight_Pal));
+    LoadPalette(sSpotlight_Pal, BG_PLTT_ID(SPOTLIGHT_PALETTE), PLTT_SIZE_4BPP);
     SetGpuReg(REG_OFFSET_BG0VOFS, GBA_DISPLAY_WIDTH / 2);
     DrawRayquazaSpotlightRows(3, SPOTLIGHT_HEIGHT);
-    memcpy(GetSpotlightTiles(), sSpotlight_Gfx, sizeof(sSpotlight_Gfx));
+    memcpy(GetSpotlightTiles(), sSpotlight_Gfx, SPOTLIGHT_GFX_SIZE);
     return spriteId;
 }
 
@@ -4097,12 +4086,35 @@ static void DestroyDeoxysRockEffect_WaitAndEnd(s16 *data, u8 taskId)
 #undef tMapNum
 #undef tMapGroup
 
-static const struct SpriteFrameImage sImages_DeoxysRockFragment[] = {
-    obj_frame_tiles(sRockFragment_TopLeft),
-    obj_frame_tiles(sRockFragment_TopRight),
-    obj_frame_tiles(sRockFragment_BottomLeft),
-    obj_frame_tiles(sRockFragment_BottomRight),
+static struct SpriteFrameImage sImages_DeoxysRockFragment[] = {
+    {NULL, 32},
+    {NULL, 32},
+    {NULL, 32},
+    {NULL, 32},
 };
+
+void FieldEffect_InitRomGraphics(const u8 *rom)
+{
+    gSpritePalette_PokeballGlow.data = (const u16 *)(rom + 0x55A990);
+    gSpritePalette_HofMonitor.data = (const u16 *)(rom + 0x55AE30);
+    sPicTable_PokeballGlow[0].data = rom + 0x55A970;
+    sPicTable_PokecenterMonitor[0].data = rom + 0x55A9B0;
+    sPicTable_PokecenterMonitor[1].data = rom + 0x55AA70;
+    sPicTable_HofMonitorBig[0].data = rom + 0x55AB30;
+    sPicTable_HofMonitorSmall[0].data = rom + 0x55AD30;
+    sFieldMoveStreaksOutdoors_Gfx = (const u32 *)(rom + 0x55AE50);
+    sFieldMoveStreaksOutdoors_Pal = (const u16 *)(rom + 0x55B050);
+    sFieldMoveStreaksOutdoors_Tilemap = (const u16 *)(rom + 0x55B070);
+    sFieldMoveStreaksIndoors_Gfx = (const u32 *)(rom + 0x55B2F0);
+    sFieldMoveStreaksIndoors_Pal = (const u16 *)(rom + 0x55B370);
+    sFieldMoveStreaksIndoors_Tilemap = (const u16 *)(rom + 0x55B390);
+    sSpotlight_Pal = (const u16 *)(rom + 0x55B610);
+    sSpotlight_Gfx = rom + 0x55B630;
+    sImages_DeoxysRockFragment[0].data = rom + 0x55C170;
+    sImages_DeoxysRockFragment[1].data = rom + 0x55C190;
+    sImages_DeoxysRockFragment[2].data = rom + 0x55C1B0;
+    sImages_DeoxysRockFragment[3].data = rom + 0x55C1D0;
+}
 
 static const union AnimCmd sAnim_RockFragment_TopLeft[] = {
     ANIMCMD_FRAME(.imageValue = 0),

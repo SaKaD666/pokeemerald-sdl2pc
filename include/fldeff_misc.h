@@ -29,8 +29,8 @@ void DoWateringBerryTreeAnim(void);
 u8 CreateRecordMixingLights(void);
 void DestroyRecordMixingLights(void);
 
-extern const struct SpritePalette gSpritePalette_SecretPower_Cave;
-extern const struct SpritePalette gSpritePalette_SecretPower_Plant;
+extern struct SpritePalette gSpritePalette_SecretPower_Cave;
+extern struct SpritePalette gSpritePalette_SecretPower_Plant;
 extern const struct SpritePalette gFieldEffectObjectPaletteInfo9;
 extern const u16 gTilesetPalettes_SecretBase[][16];
 

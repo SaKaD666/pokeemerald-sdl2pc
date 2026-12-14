@@ -307,4 +307,21 @@ void RomGraphics_Init(void)
     PatchMapLayouts(0x481DD4, MAP_LAYOUT_COUNT);
     PatchWallpapers(0x5775B8, 16);
     PatchPokenav();
+    {
+        const u8 *rom = Platform_GetRomData(NULL);
+        extern struct SpritePalette gSpritePalette_Pokeball;
+        extern void TrainerSee_InitRomGraphics(const u8 *rom);
+        extern void FieldSpecials_InitRomGraphics(const u8 *rom);
+        extern void FldeffMisc_InitRomGraphics(const u8 *rom);
+        extern void FieldEffect_InitRomGraphics(const u8 *rom);
+        extern void FieldEffectObjects_InitRomGraphics(const u8 *rom);
+        extern void FldeffCut_InitRomGraphics(const u8 *rom);
+        gSpritePalette_Pokeball.data = (const u16 *)(rom + 0x5C8ED4);
+        TrainerSee_InitRomGraphics(rom);
+        FieldSpecials_InitRomGraphics(rom);
+        FldeffMisc_InitRomGraphics(rom);
+        FieldEffect_InitRomGraphics(rom);
+        FieldEffectObjects_InitRomGraphics(rom);
+        FldeffCut_InitRomGraphics(rom);
+    }
 }

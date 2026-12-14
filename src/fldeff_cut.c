@@ -26,7 +26,7 @@ extern struct MapPosition gPlayerFacingPosition;
 
 extern const u8 FarawayIsland_Interior_EventScript_HideMewWhenGrassCut[];
 
-extern const u8 gFieldEffectPic_CutGrass[];
+extern const u8 *gFieldEffectPic_CutGrass;
 extern const u16 gFieldEffectPal_CutGrass[];
 
 // cut 'square' defines
@@ -117,12 +117,18 @@ static const union AnimCmd *const sSpriteAnimTable_CutGrass[] =
     sSpriteAnim_CutGrass,
 };
 
-static const struct SpriteFrameImage sSpriteImageTable_CutGrass[] =
+static struct SpriteFrameImage sSpriteImageTable_CutGrass[] =
 {
-    {gFieldEffectPic_CutGrass, 0x20},
+    {NULL, 0x20},
 };
 
-const struct SpritePalette gSpritePalette_CutGrass = {gFieldEffectPal_CutGrass, FLDEFF_PAL_TAG_CUT_GRASS};
+struct SpritePalette gSpritePalette_CutGrass = {NULL, FLDEFF_PAL_TAG_CUT_GRASS};
+
+void FldeffCut_InitRomGraphics(const u8 *rom)
+{
+    sSpriteImageTable_CutGrass[0].data = rom + 0x4F6E58;
+    gSpritePalette_CutGrass.data = (const u16 *)(rom + 0x4F6E98);
+}
 
 static const struct SpriteTemplate sSpriteTemplate_CutGrass =
 {

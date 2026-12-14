@@ -972,9 +972,7 @@ static const struct SpriteTemplate sSpriteTemplate_UnusedLass =
     .callback = SpriteCB_MugshotTrainerPic
 };
 
-static const u16 sFieldEffectPal_Pokeball[] = INCGFX_U16("graphics/field_effects/palettes/pokeball.pal", ".gbapal");
-
-const struct SpritePalette gSpritePalette_Pokeball = {sFieldEffectPal_Pokeball, FLDEFF_PAL_TAG_POKEBALL_TRAIL};
+struct SpritePalette gSpritePalette_Pokeball = {NULL, FLDEFF_PAL_TAG_POKEBALL_TRAIL};
 
 static const u16 sMugshotPal_Sidney[] = INCGFX_U16("graphics/battle_transitions/sidney_bg.pal", ".gbapal");
 static const u16 sMugshotPal_Phoebe[] = INCGFX_U16("graphics/battle_transitions/phoebe_bg.pal", ".gbapal");
@@ -1579,7 +1577,7 @@ static bool8 BigPokeball_Init(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     CpuFill16(0, tilemap, GetTransitionBg0MapBytes());
     CpuCopy16(sBigPokeball_Tileset, tileset, sizeof(sBigPokeball_Tileset));
-    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
+    LoadPalette(gSpritePalette_Pokeball.data, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 
     task->tState++;
     return FALSE;
@@ -1943,7 +1941,7 @@ static bool8 PokeballsTrail_Init(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     CpuSet(sPokeballTrail_Tileset, tileset, 0x20);
     CpuFill32(0, tilemap, GetTransitionBg0MapBytes());
-    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
+    LoadPalette(gSpritePalette_Pokeball.data, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 
     task->tState++;
     return FALSE;
@@ -3416,7 +3414,7 @@ static bool8 RectangularSpiral_Init(struct Task *task)
     CpuCopy16(sShrinkingBoxTileset, tileset, 0x20);
     CpuCopy16(&sShrinkingBoxTileset[0x70], &tileset[0x20], 0x20);
     CpuFill16(0xF0 << 8, tilemap, GetTransitionBg0MapBytes());
-    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
+    LoadPalette(gSpritePalette_Pokeball.data, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 
     task->data[3] = 1;
     task->tState++;
@@ -4059,7 +4057,7 @@ static bool8 GridSquares_Init(struct Task *task)
     GetBg0TilesDst(&tilemap, &tileset);
     CpuSet(sShrinkingBoxTileset, tileset, 16);
     CpuFill16(0xF0 << 8, tilemap, GetTransitionBg0MapBytes());
-    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
+    LoadPalette(gSpritePalette_Pokeball.data, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 
     task->tState++;
     return FALSE;

@@ -60,9 +60,6 @@ COMMON_DATA bool8 gTrainerApproachedPlayer = 0;
 EWRAM_DATA u8 gApproachingTrainerId = 0;
 
 // const rom data
-static const u8 sEmotion_ExclamationMarkGfx[] = INCGFX_U8("graphics/field_effects/pics/emotion_exclamation.png", ".4bpp");
-static const u8 sEmotion_QuestionMarkGfx[] = INCGFX_U8("graphics/field_effects/pics/emotion_question.png", ".4bpp");
-static const u8 sEmotion_HeartGfx[] = INCGFX_U8("graphics/field_effects/pics/emotion_heart.png", ".4bpp");
 
 static u8 (*const sDirectionalApproachDistanceFuncs[])(struct ObjectEvent *trainerObj, s16 range, s16 x, s16 y) =
 {
@@ -128,25 +125,32 @@ static const struct OamData sOamData_Icons =
     .affineParam = 0,
 };
 
-static const struct SpriteFrameImage sSpriteImageTable_ExclamationQuestionMark[] =
+static struct SpriteFrameImage sSpriteImageTable_ExclamationQuestionMark[] =
 {
     {
-        .data = sEmotion_ExclamationMarkGfx,
-        .size = sizeof(sEmotion_ExclamationMarkGfx)
+        .data = NULL,
+        .size = 128
     },
     {
-        .data = sEmotion_QuestionMarkGfx,
-        .size = sizeof(sEmotion_QuestionMarkGfx)
+        .data = NULL,
+        .size = 128
     }
 };
 
-static const struct SpriteFrameImage sSpriteImageTable_HeartIcon[] =
+static struct SpriteFrameImage sSpriteImageTable_HeartIcon[] =
 {
     {
-        .data = sEmotion_HeartGfx,
-        .size = sizeof(sEmotion_HeartGfx)
+        .data = NULL,
+        .size = 128
     }
 };
+
+void TrainerSee_InitRomGraphics(const u8 *rom)
+{
+    sSpriteImageTable_ExclamationQuestionMark[0].data = rom + 0x5505AC;
+    sSpriteImageTable_ExclamationQuestionMark[1].data = rom + 0x55062C;
+    sSpriteImageTable_HeartIcon[0].data = rom + 0x5506AC;
+}
 
 static const union AnimCmd sSpriteAnim_Icons1[] =
 {

@@ -61,17 +61,7 @@ static void SpriteCB_SandPillar_BreakTop(struct Sprite *);
 static void SpriteCB_SandPillar_BreakBase(struct Sprite *);
 static void SpriteCB_SandPillar_End(struct Sprite *);
 
-static const u8 sSecretPowerCave_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_cave.png", ".4bpp", "-mwidth 2 -mheight 2");
 static const u8 sFiller[32] = {0};
-static const u16 sSecretPowerCave_Pal[] = INCGFX_U16("graphics/field_effects/palettes/secret_power_cave.pal", ".gbapal");
-static const u8 sSecretPowerShrub_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_shrub.png", ".4bpp", "-mwidth 2 -mheight 2");
-static const u8 sSecretPowerTree_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_tree.png", ".4bpp", "-mwidth 2 -mheight 2");
-static const u16 sSecretPowerPlant_Pal[] = INCGFX_U16("graphics/field_effects/palettes/secret_power_plant.pal", ".gbapal");
-
-// TODO: These should also be combined into a single image, not matching for some reason
-static const u8 sSandPillar0_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/0.png", ".4bpp");
-static const u8 sSandPillar1_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/1.png", ".4bpp");
-static const u8 sSandPillar2_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/2.png", ".4bpp");
 
 static const struct OamData sOam_SecretPower =
 {
@@ -163,32 +153,32 @@ static const union AnimCmd *const sAnimTable_SecretPowerShrub[] =
     sAnim_SecretPowerShrub,
 };
 
-static const struct SpriteFrameImage sPicTable_SecretPowerCave[] =
+static struct SpriteFrameImage sPicTable_SecretPowerCave[] =
 {
-    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 0),
-    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 1),
-    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 2),
-    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 3),
-    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 4),
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
-static const struct SpriteFrameImage sPicTable_SecretPowerTree[] =
+static struct SpriteFrameImage sPicTable_SecretPowerTree[] =
 {
-    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 0),
-    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 1),
-    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 2),
-    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 3),
-    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 4),
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
     // 6th frame exists but isnt accessed, the tree vine metatile is used instead
 };
 
-static const struct SpriteFrameImage sPicTable_SecretPowerShrub[] =
+static struct SpriteFrameImage sPicTable_SecretPowerShrub[] =
 {
-    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 0),
-    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 1),
-    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 2),
-    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 3),
-    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 4),
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
 static const struct SpriteTemplate sSpriteTemplate_SecretPowerCave =
@@ -224,8 +214,8 @@ static const struct SpriteTemplate sSpriteTemplate_SecretPowerShrub =
     .callback = SpriteCB_ShrubEntranceInit,
 };
 
-const struct SpritePalette gSpritePalette_SecretPower_Cave = {sSecretPowerCave_Pal, FLDEFF_PAL_TAG_SECRET_POWER_TREE};
-const struct SpritePalette gSpritePalette_SecretPower_Plant = {sSecretPowerPlant_Pal, FLDEFF_PAL_TAG_SECRET_POWER_PLANT};
+struct SpritePalette gSpritePalette_SecretPower_Cave = {NULL, FLDEFF_PAL_TAG_SECRET_POWER_TREE};
+struct SpritePalette gSpritePalette_SecretPower_Plant = {NULL, FLDEFF_PAL_TAG_SECRET_POWER_PLANT};
 
 static const struct OamData sOam_SandPillar =
 {
@@ -252,11 +242,11 @@ static const union AnimCmd *const sAnimTable_SandPillar[] =
     sAnim_SandPillar,
 };
 
-static const struct SpriteFrameImage sPicTable_SandPillar[] =
+static struct SpriteFrameImage sPicTable_SandPillar[] =
 {
-    {sSandPillar0_Gfx, sizeof(sSandPillar0_Gfx)},
-    {sSandPillar1_Gfx, sizeof(sSandPillar1_Gfx)},
-    {sSandPillar2_Gfx, sizeof(sSandPillar2_Gfx)},
+    {NULL, 256},
+    {NULL, 256},
+    {NULL, 256},
 };
 
 static const struct SpriteTemplate sSpriteTemplate_SandPillar =
@@ -272,17 +262,33 @@ static const struct SpriteTemplate sSpriteTemplate_SandPillar =
 
 const struct SpritePalette gSpritePalette_SandPillar = {gTilesetPalettes_SecretBase[5], FLDEFF_PAL_TAG_SAND_PILLAR};
 
-static const u8 sRecordMixLights_Gfx[] = INCGFX_U8("graphics/field_effects/pics/record_mix_lights.png", ".4bpp", "-mwidth 4 -mheight 1");
-static const u16 sRecordMixLights_Pal[] = INCGFX_U16("graphics/field_effects/palettes/record_mix_lights.pal", ".gbapal");
-
-static const struct SpriteFrameImage sPicTable_RecordMixLights[] =
+static struct SpriteFrameImage sPicTable_RecordMixLights[] =
 {
-    overworld_frame(sRecordMixLights_Gfx, 4, 1, 0),
-    overworld_frame(sRecordMixLights_Gfx, 4, 1, 1),
-    overworld_frame(sRecordMixLights_Gfx, 4, 1, 2),
+    {NULL, 128},
+    {NULL, 128},
+    {NULL, 128},
 };
 
-static const struct SpritePalette sSpritePalette_RecordMixLights = {sRecordMixLights_Pal, 0x1000};
+static struct SpritePalette sSpritePalette_RecordMixLights = {NULL, 0x1000};
+
+void FldeffMisc_InitRomGraphics(const u8 *rom)
+{
+    u32 i;
+    for (i = 0; i < 5; i++)
+    {
+        sPicTable_SecretPowerCave[i].data = rom + 0x58D978 + i * 128;
+        sPicTable_SecretPowerTree[i].data = rom + 0x58DEB8 + i * 128;
+        sPicTable_SecretPowerShrub[i].data = rom + 0x58DC38 + i * 128;
+    }
+    gSpritePalette_SecretPower_Cave.data = (const u16 *)(rom + 0x58DC18);
+    gSpritePalette_SecretPower_Plant.data = (const u16 *)(rom + 0x58E1B8);
+    sPicTable_SandPillar[0].data = rom + 0x58E1D8;
+    sPicTable_SandPillar[1].data = rom + 0x58E2D8;
+    sPicTable_SandPillar[2].data = rom + 0x58E3D8;
+    for (i = 0; i < 3; i++)
+        sPicTable_RecordMixLights[i].data = rom + 0x58E6AC + i * 128;
+    sSpritePalette_RecordMixLights.data = (const u16 *)(rom + 0x58E82C);
+}
 
 static const union AnimCmd sAnim_RecordMixLights[] =
 {

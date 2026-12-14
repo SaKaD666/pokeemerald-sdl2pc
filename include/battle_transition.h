@@ -8,7 +8,7 @@ bool8 FldEff_PokeballTrail(void);
 void Task_BattleTransition_Intro(u8 taskId);
 void GetBg0TilesDst(u16 **tilemap, u16 **tileset);
 
-extern const struct SpritePalette gSpritePalette_Pokeball;
+extern struct SpritePalette gSpritePalette_Pokeball;
 
 enum {
     MUGSHOT_SIDNEY,
