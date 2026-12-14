@@ -2552,7 +2552,9 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 move
                 {
                     gBattleWeather = B_WEATHER_SNOW_TEMPORARY;
                     gWishFutureKnock.weatherDuration = 5;
+                    BattleScriptPushCursorAndCallback(BattleScript_SnowWarningActivates);
                     gBattleScripting.battler = battler;
+                    effect++;
                 }
                 break;
             case ABILITY_ELECTRIC_SURGE:
@@ -2560,6 +2562,9 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 move
                 {
                     gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_ELECTRIC_TERRAIN;
                     gBattleStruct->fieldTimers.terrainTimer = 5;
+                    BattleScriptPushCursorAndCallback(BattleScript_TerrainSurgeActivates);
+                    gBattleScripting.battler = battler;
+                    effect++;
                 }
                 break;
             case ABILITY_GRASSY_SURGE:
@@ -2567,6 +2572,9 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 move
                 {
                     gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_GRASSY_TERRAIN;
                     gBattleStruct->fieldTimers.terrainTimer = 5;
+                    BattleScriptPushCursorAndCallback(BattleScript_TerrainSurgeActivates);
+                    gBattleScripting.battler = battler;
+                    effect++;
                 }
                 break;
             case ABILITY_MISTY_SURGE:
@@ -2574,6 +2582,9 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 move
                 {
                     gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_MISTY_TERRAIN;
                     gBattleStruct->fieldTimers.terrainTimer = 5;
+                    BattleScriptPushCursorAndCallback(BattleScript_TerrainSurgeActivates);
+                    gBattleScripting.battler = battler;
+                    effect++;
                 }
                 break;
             case ABILITY_PSYCHIC_SURGE:
@@ -2581,6 +2592,9 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 move
                 {
                     gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_PSYCHIC_TERRAIN;
                     gBattleStruct->fieldTimers.terrainTimer = 5;
+                    BattleScriptPushCursorAndCallback(BattleScript_TerrainSurgeActivates);
+                    gBattleScripting.battler = battler;
+                    effect++;
                 }
                 break;
             case ABILITY_DROUGHT:
