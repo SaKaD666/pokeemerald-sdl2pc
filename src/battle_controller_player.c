@@ -1,4 +1,5 @@
 #include "global.h"
+#include "decompress.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
@@ -1548,6 +1549,12 @@ static void MoveSelectionDisplayPPNumber(void)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+#define TAG_CATEGORY_ICONS 30010
+extern const struct CompressedSpriteSheet gSpriteSheet_CategoryIcons;
+extern const struct SpritePalette gSpritePal_CategoryIcons;
+extern const struct SpriteTemplate gSpriteTemplate_CategoryIcons;
+static EWRAM_DATA u8 sCategoryIconSpriteId = SPRITE_NONE;
+
 static void MoveSelectionDisplayMoveType(void)
 {
     u8 *txtPtr;
@@ -1558,8 +1565,22 @@ static void MoveSelectionDisplayMoveType(void)
     *(txtPtr)++ = EXT_CTRL_CODE_FONT;
     *(txtPtr)++ = FONT_NORMAL;
 
-    StringCopy(txtPtr, gTypeNames[gBattleMoves[moveInfo->moves[gMoveSelectionCursor[gActiveBattler]]].type]);
+    u16 move = moveInfo->moves[gMoveSelectionCursor[gActiveBattler]];
+    StringCopy(txtPtr, gTypeNames[gBattleMoves[move].type]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+
+    if (GetSpriteTileStartByTag(TAG_CATEGORY_ICONS) == 0xFFFF)
+    {
+        LoadCompressedSpriteSheet(&gSpriteSheet_CategoryIcons);
+        LoadSpritePalette(&gSpritePal_CategoryIcons);
+    }
+    if (sCategoryIconSpriteId == SPRITE_NONE)
+        sCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 270, 148, 0);
+    if (sCategoryIconSpriteId != SPRITE_NONE)
+    {
+        gSprites[sCategoryIconSpriteId].invisible = FALSE;
+        StartSpriteAnim(&gSprites[sCategoryIconSpriteId], gBattleMoves[move].category);
+    }
 }
 
 static void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
@@ -1577,6 +1598,12 @@ static void MoveSelectionDestroyCursorAt(u8 cursorPosition)
     u16 src[2];
     src[0] = 0x1016;
     src[1] = 0x1016;
+
+    if (sCategoryIconSpriteId != SPRITE_NONE)
+    {
+        DestroySprite(&gSprites[sCategoryIconSpriteId]);
+        sCategoryIconSpriteId = SPRITE_NONE;
+    }
 
     CopyToBgTilemapBufferRect_ChangePalette(0, src, BATTLE_MOVE_CURSOR_COLUMN_STEP * (cursorPosition & 1) + BATTLE_MOVE_CURSOR_LEFT, BATTLE_MOVE_WINDOW_TOP + (cursorPosition & 2), 1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
