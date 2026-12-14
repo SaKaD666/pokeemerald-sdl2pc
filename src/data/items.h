@@ -4537,4 +4537,1138 @@ const struct Item gItems[] =
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
     },
+    [ITEM_DEVON_PARTS] =
+    {
+        .name = _("DEVON PARTS"),
+        .itemId = ITEM_DEVON_PARTS,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_KEY_TO_ROOM_1] =
+    {
+        .name = _("KEY TO ROOM 1"),
+        .itemId = ITEM_KEY_TO_ROOM_1,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RM_1_KEY] =
+    {
+        .name = _("RM 1 KEY"),
+        .itemId = ITEM_RM_1_KEY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_KEY_TO_ROOM_2] =
+    {
+        .name = _("KEY TO ROOM 2"),
+        .itemId = ITEM_KEY_TO_ROOM_2,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RM_2_KEY] =
+    {
+        .name = _("RM 2 KEY"),
+        .itemId = ITEM_RM_2_KEY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_KEY_TO_ROOM_4] =
+    {
+        .name = _("KEY TO ROOM 4"),
+        .itemId = ITEM_KEY_TO_ROOM_4,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RM_4_KEY] =
+    {
+        .name = _("RM 4 KEY"),
+        .itemId = ITEM_RM_4_KEY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_KEY_TO_ROOM_6] =
+    {
+        .name = _("KEY TO ROOM 6"),
+        .itemId = ITEM_KEY_TO_ROOM_6,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RM_6_KEY] =
+    {
+        .name = _("RM 6 KEY"),
+        .itemId = ITEM_RM_6_KEY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_PARCEL] =
+    {
+        .name = _("PARCEL"),
+        .itemId = ITEM_PARCEL,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ABILITY_SHIELD] =
+    {
+        .name = _("ABILITY SHIELD"),
+        .itemId = ITEM_ABILITY_SHIELD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CLEAR_AMULET] =
+    {
+        .name = _("CLEAR AMULET"),
+        .itemId = ITEM_CLEAR_AMULET,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_PUNCHING_GLOVE] =
+    {
+        .name = _("PUNCHING GLOVE"),
+        .itemId = ITEM_PUNCHING_GLOVE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_COVERT_CLOAK] =
+    {
+        .name = _("COVERT CLOAK"),
+        .itemId = ITEM_COVERT_CLOAK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_LOADED_DICE] =
+    {
+        .name = _("LOADED DICE"),
+        .itemId = ITEM_LOADED_DICE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_AUSPICIOUS_ARMOR] =
+    {
+        .name = _("AUSPICIOUS ARM"),
+        .itemId = ITEM_AUSPICIOUS_ARMOR,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BOOSTER_ENERGY] =
+    {
+        .name = _("BOOSTER ENERGY"),
+        .itemId = ITEM_BOOSTER_ENERGY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BIG_BAMBOO_SHOOT] =
+    {
+        .name = _("BIG BAMBOO SHO"),
+        .itemId = ITEM_BIG_BAMBOO_SHOOT,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GIMMIGHOUL_COIN] =
+    {
+        .name = _("GIMMIGHOUL COI"),
+        .itemId = ITEM_GIMMIGHOUL_COIN,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_LEADERS_CREST] =
+    {
+        .name = _("LEADERS CREST"),
+        .itemId = ITEM_LEADERS_CREST,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MALICIOUS_ARMOR] =
+    {
+        .name = _("MALICIOUS ARMO"),
+        .itemId = ITEM_MALICIOUS_ARMOR,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MIRROR_HERB] =
+    {
+        .name = _("MIRROR HERB"),
+        .itemId = ITEM_MIRROR_HERB,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SCROLL_OF_DARKNESS] =
+    {
+        .name = _("SCROLL OF DARK"),
+        .itemId = ITEM_SCROLL_OF_DARKNESS,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SCROLL_OF_WATERS] =
+    {
+        .name = _("SCROLL OF WATE"),
+        .itemId = ITEM_SCROLL_OF_WATERS,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_TERA_ORB] =
+    {
+        .name = _("TERA ORB"),
+        .itemId = ITEM_TERA_ORB,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_TINY_BAMBOO_SHOOT] =
+    {
+        .name = _("TINY BAMBOO SH"),
+        .itemId = ITEM_TINY_BAMBOO_SHOOT,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BUG_TERA_SHARD] =
+    {
+        .name = _("BUG TERA SHARD"),
+        .itemId = ITEM_BUG_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DARK_TERA_SHARD] =
+    {
+        .name = _("DARK TERA SHAR"),
+        .itemId = ITEM_DARK_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DRAGON_TERA_SHARD] =
+    {
+        .name = _("DRAGON TERA SH"),
+        .itemId = ITEM_DRAGON_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ELECTRIC_TERA_SHARD] =
+    {
+        .name = _("ELECTRIC TERA "),
+        .itemId = ITEM_ELECTRIC_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FAIRY_TERA_SHARD] =
+    {
+        .name = _("FAIRY TERA SHA"),
+        .itemId = ITEM_FAIRY_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FIGHTING_TERA_SHARD] =
+    {
+        .name = _("FIGHTING TERA "),
+        .itemId = ITEM_FIGHTING_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FIRE_TERA_SHARD] =
+    {
+        .name = _("FIRE TERA SHAR"),
+        .itemId = ITEM_FIRE_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FLYING_TERA_SHARD] =
+    {
+        .name = _("FLYING TERA SH"),
+        .itemId = ITEM_FLYING_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GHOST_TERA_SHARD] =
+    {
+        .name = _("GHOST TERA SHA"),
+        .itemId = ITEM_GHOST_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GRASS_TERA_SHARD] =
+    {
+        .name = _("GRASS TERA SHA"),
+        .itemId = ITEM_GRASS_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GROUND_TERA_SHARD] =
+    {
+        .name = _("GROUND TERA SH"),
+        .itemId = ITEM_GROUND_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ICE_TERA_SHARD] =
+    {
+        .name = _("ICE TERA SHARD"),
+        .itemId = ITEM_ICE_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_NORMAL_TERA_SHARD] =
+    {
+        .name = _("NORMAL TERA SH"),
+        .itemId = ITEM_NORMAL_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_POISON_TERA_SHARD] =
+    {
+        .name = _("POISON TERA SH"),
+        .itemId = ITEM_POISON_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_PSYCHIC_TERA_SHARD] =
+    {
+        .name = _("PSYCHIC TERA S"),
+        .itemId = ITEM_PSYCHIC_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ROCK_TERA_SHARD] =
+    {
+        .name = _("ROCK TERA SHAR"),
+        .itemId = ITEM_ROCK_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_STEEL_TERA_SHARD] =
+    {
+        .name = _("STEEL TERA SHA"),
+        .itemId = ITEM_STEEL_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_WATER_TERA_SHARD] =
+    {
+        .name = _("WATER TERA SHA"),
+        .itemId = ITEM_WATER_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ADAMANT_CRYSTAL] =
+    {
+        .name = _("ADAMANT CRYSTA"),
+        .itemId = ITEM_ADAMANT_CRYSTAL,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GRISEOUS_CORE] =
+    {
+        .name = _("GRISEOUS CORE"),
+        .itemId = ITEM_GRISEOUS_CORE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_LUSTROUS_GLOBE] =
+    {
+        .name = _("LUSTROUS GLOBE"),
+        .itemId = ITEM_LUSTROUS_GLOBE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BLACK_AUGURITE] =
+    {
+        .name = _("BLACK AUGURITE"),
+        .itemId = ITEM_BLACK_AUGURITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_LINKING_CORD] =
+    {
+        .name = _("LINKING CORD"),
+        .itemId = ITEM_LINKING_CORD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_PEAT_BLOCK] =
+    {
+        .name = _("PEAT BLOCK"),
+        .itemId = ITEM_PEAT_BLOCK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BERSERK_GENE] =
+    {
+        .name = _("BERSERK GENE"),
+        .itemId = ITEM_BERSERK_GENE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FAIRY_FEATHER] =
+    {
+        .name = _("FAIRY FEATHER"),
+        .itemId = ITEM_FAIRY_FEATHER,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SYRUPY_APPLE] =
+    {
+        .name = _("SYRUPY APPLE"),
+        .itemId = ITEM_SYRUPY_APPLE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_UNREMARKABLE_TEACUP] =
+    {
+        .name = _("UNREMARKABLE T"),
+        .itemId = ITEM_UNREMARKABLE_TEACUP,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MASTERPIECE_TEACUP] =
+    {
+        .name = _("MASTERPIECE TE"),
+        .itemId = ITEM_MASTERPIECE_TEACUP,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CORNERSTONE_MASK] =
+    {
+        .name = _("CORNERSTONE MA"),
+        .itemId = ITEM_CORNERSTONE_MASK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_WELLSPRING_MASK] =
+    {
+        .name = _("WELLSPRING MAS"),
+        .itemId = ITEM_WELLSPRING_MASK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_HEARTHFLAME_MASK] =
+    {
+        .name = _("HEARTHFLAME MA"),
+        .itemId = ITEM_HEARTHFLAME_MASK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_HEALTH_MOCHI] =
+    {
+        .name = _("HEALTH MOCHI"),
+        .itemId = ITEM_HEALTH_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MUSCLE_MOCHI] =
+    {
+        .name = _("MUSCLE MOCHI"),
+        .itemId = ITEM_MUSCLE_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RESIST_MOCHI] =
+    {
+        .name = _("RESIST MOCHI"),
+        .itemId = ITEM_RESIST_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GENIUS_MOCHI] =
+    {
+        .name = _("GENIUS MOCHI"),
+        .itemId = ITEM_GENIUS_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CLEVER_MOCHI] =
+    {
+        .name = _("CLEVER MOCHI"),
+        .itemId = ITEM_CLEVER_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SWIFT_MOCHI] =
+    {
+        .name = _("SWIFT MOCHI"),
+        .itemId = ITEM_SWIFT_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FRESH_START_MOCHI] =
+    {
+        .name = _("FRESH START MO"),
+        .itemId = ITEM_FRESH_START_MOCHI,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GLIMMERING_CHARM] =
+    {
+        .name = _("GLIMMERING CHA"),
+        .itemId = ITEM_GLIMMERING_CHARM,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_METAL_ALLOY] =
+    {
+        .name = _("METAL ALLOY"),
+        .itemId = ITEM_METAL_ALLOY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_STELLAR_TERA_SHARD] =
+    {
+        .name = _("STELLAR TERA S"),
+        .itemId = ITEM_STELLAR_TERA_SHARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_JUBILIFE_MUFFIN] =
+    {
+        .name = _("JUBILIFE MUFFI"),
+        .itemId = ITEM_JUBILIFE_MUFFIN,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_REMEDY] =
+    {
+        .name = _("REMEDY"),
+        .itemId = ITEM_REMEDY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FINE_REMEDY] =
+    {
+        .name = _("FINE REMEDY"),
+        .itemId = ITEM_FINE_REMEDY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SUPERB_REMEDY] =
+    {
+        .name = _("SUPERB REMEDY"),
+        .itemId = ITEM_SUPERB_REMEDY,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_AUX_EVASION] =
+    {
+        .name = _("AUX EVASION"),
+        .itemId = ITEM_AUX_EVASION,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_AUX_GUARD] =
+    {
+        .name = _("AUX GUARD"),
+        .itemId = ITEM_AUX_GUARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_AUX_POWER] =
+    {
+        .name = _("AUX POWER"),
+        .itemId = ITEM_AUX_POWER,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_AUX_POWERGUARD] =
+    {
+        .name = _("AUX POWERGUARD"),
+        .itemId = ITEM_AUX_POWERGUARD,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CHOICE_DUMPLING] =
+    {
+        .name = _("CHOICE DUMPLIN"),
+        .itemId = ITEM_CHOICE_DUMPLING,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SWAP_SNACK] =
+    {
+        .name = _("SWAP SNACK"),
+        .itemId = ITEM_SWAP_SNACK,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_TWICE_SPICED_RADISH] =
+    {
+        .name = _("TWICE SPICED R"),
+        .itemId = ITEM_TWICE_SPICED_RADISH,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_POKESHI_DOLL] =
+    {
+        .name = _("POKESHI DOLL"),
+        .itemId = ITEM_POKESHI_DOLL,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_STRANGE_BALL] =
+    {
+        .name = _("STRANGE BALL"),
+        .itemId = ITEM_STRANGE_BALL,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CLEFABLITE] =
+    {
+        .name = _("CLEFABLITE"),
+        .itemId = ITEM_CLEFABLITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_VICTREEBELITE] =
+    {
+        .name = _("VICTREEBELITE"),
+        .itemId = ITEM_VICTREEBELITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_STARMINITE] =
+    {
+        .name = _("STARMINITE"),
+        .itemId = ITEM_STARMINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DRAGONINITE] =
+    {
+        .name = _("DRAGONINITE"),
+        .itemId = ITEM_DRAGONINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MEGANIUMITE] =
+    {
+        .name = _("MEGANIUMITE"),
+        .itemId = ITEM_MEGANIUMITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FERALIGITE] =
+    {
+        .name = _("FERALIGITE"),
+        .itemId = ITEM_FERALIGITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SKARMORITE] =
+    {
+        .name = _("SKARMORITE"),
+        .itemId = ITEM_SKARMORITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FROSLASSITE] =
+    {
+        .name = _("FROSLASSITE"),
+        .itemId = ITEM_FROSLASSITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_EMBOARITE] =
+    {
+        .name = _("EMBOARITE"),
+        .itemId = ITEM_EMBOARITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_EXCADRITE] =
+    {
+        .name = _("EXCADRITE"),
+        .itemId = ITEM_EXCADRITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SCOLIPITE] =
+    {
+        .name = _("SCOLIPITE"),
+        .itemId = ITEM_SCOLIPITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SCRAFTINITE] =
+    {
+        .name = _("SCRAFTINITE"),
+        .itemId = ITEM_SCRAFTINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_EELEKTROSSITE] =
+    {
+        .name = _("EELEKTROSSITE"),
+        .itemId = ITEM_EELEKTROSSITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CHANDELURITE] =
+    {
+        .name = _("CHANDELURITE"),
+        .itemId = ITEM_CHANDELURITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CHESNAUGHTITE] =
+    {
+        .name = _("CHESNAUGHTITE"),
+        .itemId = ITEM_CHESNAUGHTITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DELPHOXITE] =
+    {
+        .name = _("DELPHOXITE"),
+        .itemId = ITEM_DELPHOXITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GRENINJITE] =
+    {
+        .name = _("GRENINJITE"),
+        .itemId = ITEM_GRENINJITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_PYROARITE] =
+    {
+        .name = _("PYROARITE"),
+        .itemId = ITEM_PYROARITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FLOETTITE] =
+    {
+        .name = _("FLOETTITE"),
+        .itemId = ITEM_FLOETTITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MALAMARITE] =
+    {
+        .name = _("MALAMARITE"),
+        .itemId = ITEM_MALAMARITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BARBARACITE] =
+    {
+        .name = _("BARBARACITE"),
+        .itemId = ITEM_BARBARACITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DRAGALGITE] =
+    {
+        .name = _("DRAGALGITE"),
+        .itemId = ITEM_DRAGALGITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_HAWLUCHANITE] =
+    {
+        .name = _("HAWLUCHANITE"),
+        .itemId = ITEM_HAWLUCHANITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ZYGARDITE] =
+    {
+        .name = _("ZYGARDITE"),
+        .itemId = ITEM_ZYGARDITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DRAMPANITE] =
+    {
+        .name = _("DRAMPANITE"),
+        .itemId = ITEM_DRAMPANITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_FALINKSITE] =
+    {
+        .name = _("FALINKSITE"),
+        .itemId = ITEM_FALINKSITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_HEATRANITE] =
+    {
+        .name = _("HEATRANITE"),
+        .itemId = ITEM_HEATRANITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_DARKRANITE] =
+    {
+        .name = _("DARKRANITE"),
+        .itemId = ITEM_DARKRANITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ZERAORITE] =
+    {
+        .name = _("ZERAORITE"),
+        .itemId = ITEM_ZERAORITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RAICHUNITE_X] =
+    {
+        .name = _("RAICHUNITE X"),
+        .itemId = ITEM_RAICHUNITE_X,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_RAICHUNITE_Y] =
+    {
+        .name = _("RAICHUNITE Y"),
+        .itemId = ITEM_RAICHUNITE_Y,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CHIMECHITE] =
+    {
+        .name = _("CHIMECHITE"),
+        .itemId = ITEM_CHIMECHITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_ABSOLITE_Z] =
+    {
+        .name = _("ABSOLITE Z"),
+        .itemId = ITEM_ABSOLITE_Z,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_STARAPTITE] =
+    {
+        .name = _("STARAPTITE"),
+        .itemId = ITEM_STARAPTITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GARCHOMPITE_Z] =
+    {
+        .name = _("GARCHOMPITE Z"),
+        .itemId = ITEM_GARCHOMPITE_Z,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_LUCARIONITE_Z] =
+    {
+        .name = _("LUCARIONITE Z"),
+        .itemId = ITEM_LUCARIONITE_Z,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GOLURKITE] =
+    {
+        .name = _("GOLURKITE"),
+        .itemId = ITEM_GOLURKITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MEOWSTICITE] =
+    {
+        .name = _("MEOWSTICITE"),
+        .itemId = ITEM_MEOWSTICITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_CRABOMINITE] =
+    {
+        .name = _("CRABOMINITE"),
+        .itemId = ITEM_CRABOMINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GOLISOPITE] =
+    {
+        .name = _("GOLISOPITE"),
+        .itemId = ITEM_GOLISOPITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_MAGEARNITE] =
+    {
+        .name = _("MAGEARNITE"),
+        .itemId = ITEM_MAGEARNITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_SCOVILLAINITE] =
+    {
+        .name = _("SCOVILLAINITE"),
+        .itemId = ITEM_SCOVILLAINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_BAXCALIBRITE] =
+    {
+        .name = _("BAXCALIBRITE"),
+        .itemId = ITEM_BAXCALIBRITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_TATSUGIRINITE] =
+    {
+        .name = _("TATSUGIRINITE"),
+        .itemId = ITEM_TATSUGIRINITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
+    [ITEM_GLIMMORANITE] =
+    {
+        .name = _("GLIMMORANITE"),
+        .itemId = ITEM_GLIMMORANITE,
+        .price = 1000,
+        .description = _("A held item."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+    },
 };
