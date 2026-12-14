@@ -4662,6 +4662,12 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
         // Gen 4-9 ability damage modifiers
         if (attacker->ability == ABILITY_TECHNICIAN && gBattleMoves[move].power > 0 && gBattleMoves[move].power <= 60)
             damage = (damage * 15) / 10;
+        if (attacker->ability == ABILITY_TOUGH_CLAWS && (gBattleMoves[move].flags & FLAG_MAKES_CONTACT))
+            damage = (damage * 13) / 10;
+        if (attacker->ability == ABILITY_SHEER_FORCE && gBattleMoves[move].secondaryEffectChance > 0)
+            damage = (damage * 13) / 10;
+        if (attacker->ability == ABILITY_ADAPTABILITY && (type == attacker->types[0] || type == attacker->types[1]))
+            damage = (damage * 4) / 3;
         if (defender->ability == ABILITY_FUR_COAT && gBattleMoves[move].category == CATEGORY_PHYSICAL)
             damage /= 2;
         if (defender->ability == ABILITY_MULTISCALE && defender->hp == defender->maxHP)
