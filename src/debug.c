@@ -11,6 +11,7 @@
 #include "menu.h"
 #include "money.h"
 #include "overworld.h"
+#include "pokedex.h"
 #include "pokemon.h"
 #include "script.h"
 #include "script_pokemon_util.h"
@@ -35,6 +36,7 @@ static void DebugAction_HealParty(u8 taskId);
 static void DebugAction_MaxMoney(u8 taskId);
 static void DebugAction_GiveTestItems(u8 taskId);
 static void DebugAction_UnlockBadgesAndShoes(u8 taskId);
+static void DebugAction_FillPokedex(u8 taskId);
 static void DebugAction_QuickWarp(u8 taskId);
 static void DebugAction_Cancel(u8 taskId);
 
@@ -44,6 +46,7 @@ enum
     DEBUG_MENU_ITEM_MAX_MONEY,
     DEBUG_MENU_ITEM_GIVE_ITEMS,
     DEBUG_MENU_ITEM_BADGES_SHOES,
+    DEBUG_MENU_ITEM_FILL_POKEDEX,
     DEBUG_MENU_ITEM_QUICK_WARP,
     DEBUG_MENU_ITEM_CANCEL,
 };
@@ -74,6 +77,7 @@ static const u8 sDebugText_HealParty[] = _("Heal Party");
 static const u8 sDebugText_MaxMoney[] = _("Max Money");
 static const u8 sDebugText_GiveItems[] = _("Give Test Items");
 static const u8 sDebugText_BadgesShoes[] = _("Badges & Shoes");
+static const u8 sDebugText_FillPokedex[] = _("Fill Pokedex");
 static const u8 sDebugText_QuickWarp[] = _("Quick Warp");
 static const u8 sDebugText_Cancel[] = _("Cancel");
 
@@ -102,6 +106,7 @@ static const struct ListMenuItem sDebugMenuItems[] =
     [DEBUG_MENU_ITEM_MAX_MONEY] = {sDebugText_MaxMoney, DEBUG_MENU_ITEM_MAX_MONEY},
     [DEBUG_MENU_ITEM_GIVE_ITEMS] = {sDebugText_GiveItems, DEBUG_MENU_ITEM_GIVE_ITEMS},
     [DEBUG_MENU_ITEM_BADGES_SHOES] = {sDebugText_BadgesShoes, DEBUG_MENU_ITEM_BADGES_SHOES},
+    [DEBUG_MENU_ITEM_FILL_POKEDEX] = {sDebugText_FillPokedex, DEBUG_MENU_ITEM_FILL_POKEDEX},
     [DEBUG_MENU_ITEM_QUICK_WARP] = {sDebugText_QuickWarp, DEBUG_MENU_ITEM_QUICK_WARP},
     [DEBUG_MENU_ITEM_CANCEL] = {sDebugText_Cancel, DEBUG_MENU_ITEM_CANCEL},
 };
@@ -134,6 +139,7 @@ static void (*const sDebugMenuActions[])(u8) =
     [DEBUG_MENU_ITEM_MAX_MONEY] = DebugAction_MaxMoney,
     [DEBUG_MENU_ITEM_GIVE_ITEMS] = DebugAction_GiveTestItems,
     [DEBUG_MENU_ITEM_BADGES_SHOES] = DebugAction_UnlockBadgesAndShoes,
+    [DEBUG_MENU_ITEM_FILL_POKEDEX] = DebugAction_FillPokedex,
     [DEBUG_MENU_ITEM_QUICK_WARP] = DebugAction_QuickWarp,
     [DEBUG_MENU_ITEM_CANCEL] = DebugAction_Cancel,
 };
@@ -288,6 +294,23 @@ static void DebugAction_HealParty(u8 taskId)
 {
     HealPlayerParty();
     PlaySE(SE_USE_ITEM);
+    Debug_DestroyMenu(taskId);
+    UnfreezeObjectEvents();
+    ScriptContext_Enable();
+}
+
+static void DebugAction_FillPokedex(u8 taskId)
+{
+    u16 i;
+
+    FlagSet(FLAG_SYS_POKEDEX_GET);
+    EnableNationalPokedex();
+    for (i = 1; i <= NATIONAL_DEX_COUNT; i++)
+    {
+        GetSetPokedexFlag(i, FLAG_SET_SEEN);
+        GetSetPokedexFlag(i, FLAG_SET_CAUGHT);
+    }
+    PlaySE(SE_SUCCESS);
     Debug_DestroyMenu(taskId);
     UnfreezeObjectEvents();
     ScriptContext_Enable();

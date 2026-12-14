@@ -13,7 +13,7 @@ void *malloc(size_t size);
 
 extern const u32 *gItemIconTable[ITEMS_COUNT + 1][2];
 
-#define MON_SPRITE_TABLE_COUNT 440
+#define MON_SPRITE_TABLE_COUNT 412
 #define TRAINER_FRONT_COUNT    93
 #define TRAINER_BACK_COUNT     8
 #define ITEM_ICON_COUNT        (ITEMS_COUNT + 1)
