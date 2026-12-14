@@ -200,8 +200,15 @@ void SetControllerToPlayer(void)
     gPlayerDpadHoldFrames = 0;
 }
 
+static u8 sCategoryIconSpriteId;
+
 static void PlayerBufferExecCompleted(void)
 {
+    if (sCategoryIconSpriteId != SPRITE_NONE)
+    {
+        DestroySprite(&gSprites[sCategoryIconSpriteId]);
+        sCategoryIconSpriteId = SPRITE_NONE;
+    }
     gBattlerControllerFuncs[gActiveBattler] = PlayerBufferRunCommand;
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
     {
