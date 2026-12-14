@@ -326,6 +326,8 @@ static void Cmd_removeattackerstatus1(void);
 static void Cmd_finishaction(void);
 static void Cmd_finishturn(void);
 static void Cmd_trainerslideout(void);
+static void Cmd_callnative(void);
+static void Cmd_jumpifterrain(void);
 
 void (*const gBattleScriptingCommandsTable[])(void) =
 {
@@ -577,7 +579,9 @@ void (*const gBattleScriptingCommandsTable[])(void) =
     [B_SCR_OP_REMOVEATTACKERSTATUS1]           = Cmd_removeattackerstatus1,                   //0xF5
     [B_SCR_OP_FINISHACTION]                    = Cmd_finishaction,                            //0xF6
     [B_SCR_OP_FINISHTURN]                      = Cmd_finishturn,                              //0xF7
-    [B_SCR_OP_TRAINERSLIDEOUT]                 = Cmd_trainerslideout                          //0xF8
+    [B_SCR_OP_TRAINERSLIDEOUT]                 = Cmd_trainerslideout,                         //0xF8
+    [0xF9]                                     = Cmd_callnative,                              //0xF9
+    [0xFA]                                     = Cmd_jumpifterrain                            //0xFA
 };
 
 struct StatFractions
@@ -10341,4 +10345,20 @@ static void Cmd_trainerslideout(void)
     MarkBattlerForControllerExec(gActiveBattler);
 
     gBattlescriptCurrInstr += 2;
+}
+
+static void Cmd_callnative(void)
+{
+    void (*func)(void) = (void (*)(void))T1_READ_PTR(gBattlescriptCurrInstr + 1);
+    gBattlescriptCurrInstr += 5;
+    func();
+}
+
+static void Cmd_jumpifterrain(void)
+{
+    u32 terrain = T1_READ_32(gBattlescriptCurrInstr + 1);
+    if (gBattleStruct->fieldStatuses & terrain)
+        gBattlescriptCurrInstr = T1_READ_PTR(gBattlescriptCurrInstr + 5);
+    else
+        gBattlescriptCurrInstr += 9;
 }

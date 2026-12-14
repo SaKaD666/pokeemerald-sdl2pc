@@ -1438,3 +1438,14 @@
 	.macro jumpifnotbattletype flags:req, jumpptr:req
 	jumpifword CMP_NO_COMMON_BITS, gBattleTypeFlags, \flags, \jumpptr
 	.endm
+
+	.macro callnative func:req
+	.byte 0xf9
+	.4byte \func
+	.endm
+
+	.macro jumpifterrain terrain:req, jumpptr:req
+	.byte 0xfa
+	.4byte \terrain
+	.4byte \jumpptr
+	.endm
