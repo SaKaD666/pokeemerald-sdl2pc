@@ -16,4 +16,6 @@ struct AiLogicData
 
 extern struct AiLogicData *gAiLogicData;
 
+u8 AI_ChooseBestMove(u8 battlerAtk, u8 battlerDef);
+
 #endif // GUARD_BATTLE_AI_MAIN_H
