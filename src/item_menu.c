@@ -1538,6 +1538,7 @@ static void DrawPocketIndicatorSquare(u8 x, bool8 isCurrentPocket)
         FillBgTilemapBufferRect_Palette0(2, 0x1017, x + 4 + BAG_POCKET_BANNER_OFFSET_X, 3, 1, 1);
     else
         FillBgTilemapBufferRect_Palette0(2, 0x102B, x + 4 + BAG_POCKET_BANNER_OFFSET_X, 3, 1, 1);
+    FillBgTilemapBufferRect_Palette0(2, ((u16 *)GetBgTilemapBuffer(2))[BAG_TILE_OFFSET(2, 3)], POCKETS_COUNT + 4 + BAG_POCKET_BANNER_OFFSET_X, 3, 1, 1);
     ScheduleBgCopyTilemapToVram(2);
 }
 
