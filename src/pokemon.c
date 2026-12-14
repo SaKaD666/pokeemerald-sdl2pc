@@ -4659,6 +4659,14 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
             }
         }
 
+        // Gen 4-9 ability damage modifiers
+        if (attacker->ability == ABILITY_TECHNICIAN && gBattleMoves[move].power > 0 && gBattleMoves[move].power <= 60)
+            damage = (damage * 15) / 10;
+        if (defender->ability == ABILITY_FUR_COAT && gBattleMoves[move].category == CATEGORY_PHYSICAL)
+            damage /= 2;
+        if (defender->ability == ABILITY_MULTISCALE && defender->hp == defender->maxHP)
+            damage /= 2;
+
         // Flash fire triggered
         if ((gBattleResources->flags->flags[battlerIdAtk] & RESOURCE_FLAG_FLASH_FIRE) && type == TYPE_FIRE)
             damage = (15 * damage) / 10;

@@ -2428,7 +2428,7 @@ u8 CastformDataTypeChange(u8 battler)
     return formChange;
 }
 
-u8 AbilityBattleEffects(u8 caseID, u8 battler, u8 ability, u8 special, u16 moveArg)
+u8 AbilityBattleEffects(u8 caseID, u8 battler, u16 ability, u8 special, u16 moveArg)
 {
     u8 effect = 0;
     struct Pokemon *pokeAtk;
@@ -2545,6 +2545,42 @@ u8 AbilityBattleEffects(u8 caseID, u8 battler, u8 ability, u8 special, u16 moveA
                     BattleScriptPushCursorAndCallback(BattleScript_SandstreamActivates);
                     gBattleScripting.battler = battler;
                     effect++;
+                }
+                break;
+            case ABILITY_SNOW_WARNING:
+                if (!(gBattleWeather & B_WEATHER_SNOW))
+                {
+                    gBattleWeather = B_WEATHER_SNOW_TEMPORARY;
+                    gWishFutureKnock.weatherDuration = 5;
+                    gBattleScripting.battler = battler;
+                }
+                break;
+            case ABILITY_ELECTRIC_SURGE:
+                if (!(gBattleStruct->fieldStatuses & FIELD_STATUS_ELECTRIC_TERRAIN))
+                {
+                    gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_ELECTRIC_TERRAIN;
+                    gBattleStruct->fieldTimers.terrainTimer = 5;
+                }
+                break;
+            case ABILITY_GRASSY_SURGE:
+                if (!(gBattleStruct->fieldStatuses & FIELD_STATUS_GRASSY_TERRAIN))
+                {
+                    gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_GRASSY_TERRAIN;
+                    gBattleStruct->fieldTimers.terrainTimer = 5;
+                }
+                break;
+            case ABILITY_MISTY_SURGE:
+                if (!(gBattleStruct->fieldStatuses & FIELD_STATUS_MISTY_TERRAIN))
+                {
+                    gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_MISTY_TERRAIN;
+                    gBattleStruct->fieldTimers.terrainTimer = 5;
+                }
+                break;
+            case ABILITY_PSYCHIC_SURGE:
+                if (!(gBattleStruct->fieldStatuses & FIELD_STATUS_PSYCHIC_TERRAIN))
+                {
+                    gBattleStruct->fieldStatuses = (gBattleStruct->fieldStatuses & ~FIELD_STATUS_TERRAIN_ANY) | FIELD_STATUS_PSYCHIC_TERRAIN;
+                    gBattleStruct->fieldTimers.terrainTimer = 5;
                 }
                 break;
             case ABILITY_DROUGHT:
