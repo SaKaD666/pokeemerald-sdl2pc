@@ -386,7 +386,7 @@
 // Probably the leftover space from the other Deoxys forms
 static const u8 sEmpty[0x6800] = {0};
 
-const u16 gMonUnusedGarbage[] = INCBIN_U16("graphics/pokemon/unused_garbage.bin");
+const u16 gMonUnusedGarbage[] = {0};
 
 
 
