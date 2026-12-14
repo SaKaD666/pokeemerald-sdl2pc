@@ -1,4 +1,5 @@
 #include "global.h"
+#include "platform/debug_tools.h"
 #include "malloc.h"
 #include "apprentice.h"
 #include "battle.h"
@@ -3170,7 +3171,10 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
         if (attackerHoldEffect == sHoldEffectToType[i][0]
             && type == sHoldEffectToType[i][1])
         {
-            if (gBattleMoves[move].category == CATEGORY_PHYSICAL)
+            DebugLog("[Split] move=%u type=%u cat=%u atk=%d def=%d spAtk=%d spDef=%d",
+             move, type, gBattleMoves[move].category, attack, defense, spAttack, spDefense);
+
+    if (gBattleMoves[move].category == CATEGORY_PHYSICAL)
                 attack = (attack * (attackerHoldEffectParam + 100)) / 100;
             else
                 spAttack = (spAttack * (attackerHoldEffectParam + 100)) / 100;
@@ -3225,6 +3229,9 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
     // Self-destruct / Explosion cut defense in half
     if (gBattleMoves[gCurrentMove].effect == EFFECT_EXPLOSION)
         defense /= 2;
+
+    DebugLog("[Split] move=%u type=%u cat=%u atk=%d def=%d spAtk=%d spDef=%d",
+             move, type, gBattleMoves[move].category, attack, defense, spAttack, spDefense);
 
     if (gBattleMoves[move].category == CATEGORY_PHYSICAL)
     {
@@ -4527,7 +4534,7 @@ u8 GetMonsStateToDoubles_2(void)
     return (aliveCount > 1) ? PLAYER_HAS_TWO_USABLE_MONS : PLAYER_HAS_ONE_USABLE_MON;
 }
 
-u8 GetAbilityBySpecies(u16 species, u8 abilityNum)
+u16 GetAbilityBySpecies(u16 species, u8 abilityNum)
 {
     if (abilityNum)
         gLastUsedAbility = gSpeciesInfo[species].abilities[1];
@@ -4537,7 +4544,7 @@ u8 GetAbilityBySpecies(u16 species, u8 abilityNum)
     return gLastUsedAbility;
 }
 
-u8 GetMonAbility(struct Pokemon *mon)
+u16 GetMonAbility(struct Pokemon *mon)
 {
     u16 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u8 abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
