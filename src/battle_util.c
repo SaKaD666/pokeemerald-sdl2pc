@@ -4097,5 +4097,7 @@ bool8 IsBattlerGrounded(u8 battler)
         return FALSE;
     if (gBattleMons[battler].ability == ABILITY_LEVITATE)
         return FALSE;
+    if (GetItemHoldEffect(gBattleMons[battler].item) == HOLD_EFFECT_AIR_BALLOON)
+        return FALSE;
     return TRUE;
 }

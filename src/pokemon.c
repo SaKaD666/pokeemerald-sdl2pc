@@ -4667,6 +4667,23 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
         if (defender->ability == ABILITY_MULTISCALE && defender->hp == defender->maxHP)
             damage /= 2;
 
+        // Gen 4-9 hold item modifiers
+        {
+            u8 atkHoldEffect = GetItemHoldEffect(attacker->item);
+            u8 defHoldEffect = GetItemHoldEffect(defender->item);
+            if (atkHoldEffect == HOLD_EFFECT_LIFE_ORB)
+                damage = (damage * 13) / 10;
+            else if (atkHoldEffect == HOLD_EFFECT_CHOICE_SPECS && gBattleMoves[move].category == CATEGORY_SPECIAL)
+                damage = (damage * 15) / 10;
+            else if (atkHoldEffect == HOLD_EFFECT_MUSCLE_BAND && gBattleMoves[move].category == CATEGORY_PHYSICAL)
+                damage = (damage * 11) / 10;
+            else if (atkHoldEffect == HOLD_EFFECT_WISE_GLASSES && gBattleMoves[move].category == CATEGORY_SPECIAL)
+                damage = (damage * 11) / 10;
+
+            if (defHoldEffect == HOLD_EFFECT_ASSAULT_VEST && gBattleMoves[move].category == CATEGORY_SPECIAL)
+                damage = (damage * 2) / 3;
+        }
+
         // Flash fire triggered
         if ((gBattleResources->flags->flags[battlerIdAtk] & RESOURCE_FLAG_FLASH_FIRE) && type == TYPE_FIRE)
             damage = (15 * damage) / 10;
