@@ -3106,7 +3106,6 @@ void FillGpuOamHandles(uint32_t *dst)
                 if (!sLoggedMissingHandles[i])
                 {
                     sLoggedMissingHandles[i] = true;
-                    DebugLog("FillGpuOamHandles visible slot without handles slot=%d tile=%u", i, oam[i].tileNum);
                 }
             }
         }

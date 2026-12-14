@@ -480,11 +480,7 @@ int main(int argc, char **argv)
 
     bool isGameStepDrawn = false;
 #ifdef PERF_PROFILE_LOG
-#ifdef __SWITCH__
-    FILE *perfFile = fopen("sdmc:/Botis_perf.log", "w");
-#else
-    FILE *perfFile = fopen("Botis_perf.log", "w");
-#endif
+    FILE *perfFile = NULL;
     const double perfFreqInvMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
     double perfWinStart = 0.0;
     uint32_t perfFrames = 0, perfTicks = 0, perfDraws = 0, perfAudios = 0, perfSlow = 0;

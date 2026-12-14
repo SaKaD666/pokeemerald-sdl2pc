@@ -635,8 +635,6 @@ const void *Gfx_GetLayerBuffer(u32 *outByteSize)
             {
                 sLoggedStaleTs[bg] = sLayers[bg].tileset;
                 sLoggedStaleTm[bg] = sLayers[bg].tilemap;
-                DebugLog("Gfx_GetLayerBuffer stale modern handle bg=%u ts=0x%X tm=0x%X",
-                         bg, sLayers[bg].tileset, sLayers[bg].tilemap);
             }
         }
 #endif

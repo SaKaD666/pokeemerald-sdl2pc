@@ -46,7 +46,7 @@ static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount
         }
         u32 allocated = PpuAlloc_Alloc(pool, tileCount);
 #ifdef BOTIS_DEBUG_TOOLS
-        DebugLog("WindowAllocTilesSdl2: win=%u bg=%u AUTO count=%u -> %u (used=%u)", win, bgLayer, tileCount, allocated, pool->usedTiles);
+        (void)win;
 #endif
         if (allocated == PPU_ALLOC_INVALID)
             return -1;
@@ -56,7 +56,7 @@ static int WindowAllocTilesSdl2(u8 win, u8 bgLayer, u16 baseBlock, u32 tileCount
 
     PpuAlloc_Reserve(pool, baseBlock, tileCount);
 #ifdef BOTIS_DEBUG_TOOLS
-    DebugLog("WindowAllocTilesSdl2: win=%u bg=%u FIXED base=%u count=%u (used=%u)", win, bgLayer, baseBlock, tileCount, pool->usedTiles);
+    (void)win;
 #endif
     sWindowDynAlloc[win] = FALSE;
     return (int)baseBlock;
@@ -342,7 +342,7 @@ void FreeAllWindowBuffers(void)
             struct PpuTilePool *pool = PpuTilePool_GetBg((u8)i);
 #ifdef BOTIS_DEBUG_TOOLS
             if (pool != NULL && pool->usedTiles > 0)
-                DebugLog("FreeAllWindowBuffers: BG%d resetting pool with %u usedTiles", i, pool->usedTiles);
+                (void)pool;
 #endif
             PpuAlloc_Reset(pool);
         }
