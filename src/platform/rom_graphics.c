@@ -254,7 +254,7 @@ static void PatchPokenav(void)
     sMenuLeftHeaderSpriteSheets[4].data = gPokenavLeftHeaderHoennMap_Gfx;
     sMenuLeftHeaderSpriteSheets[5].data = gPokenavLeftHeaderHoennMap_Gfx;
 
-    struct CompressedSpriteSheetNoSize { const u8 *data; u16 tag; };
+    struct CompressedSpriteSheetNoSize { const u32 *data; u32 tag; };
     extern struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[];
     sPokenavSubMenuLeftHeaderSpriteSheets[0].data = gPokenavLeftHeaderMainMenu_Gfx;
     sPokenavSubMenuLeftHeaderSpriteSheets[1].data = gPokenavLeftHeaderCondition_Gfx;
