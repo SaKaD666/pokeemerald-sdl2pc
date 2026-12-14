@@ -5521,7 +5521,8 @@ static void LoadWallpaperGfx(u8 boxId, s8 direction)
             Free(iconGfx);
     }
 
-    LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset * 0x100);
+    if (sStorage->wallpaperTiles != NULL)
+        LoadBgTiles(2, sStorage->wallpaperTiles, tilesSize, sStorage->wallpaperOffset * 0x100);
     ProcessDma3Requests();
     sStorage->wallpaperTransfer.state = DMA3_TRANSFER_COMPLETED;
 }

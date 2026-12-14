@@ -235,5 +235,5 @@ void RomGraphics_Init(void)
     PatchIconTable(gMonFootprintTable, 0x56E694, NUM_SPECIES);
     PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
     PatchMapLayouts(0x481DD4, MAP_LAYOUT_COUNT);
-    PatchWallpapers(0x5775B8, 23);
+    PatchWallpapers(0x5775B8, 16);
 }
