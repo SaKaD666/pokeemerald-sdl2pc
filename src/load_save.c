@@ -31,7 +31,6 @@ struct LoadedSaveData
  /*0x02E8*/ struct Mail mail[MAIL_COUNT];
             struct ItemSlot medicine[BAG_MEDICINE_COUNT];
             struct ItemSlot battleItems[BAG_BATTLEITEMS_COUNT];
-            struct ItemSlot powerUp[BAG_POWERUP_COUNT];
 };
 
 // EWRAM DATA
@@ -267,8 +266,6 @@ void LoadPlayerBag(void)
         gLoadedSaveData.battleItems[i] = gSaveBlock1Ptr->bagPocket_BattleItems[i];
 
     // load player power-up items.
-    for (i = 0; i < BAG_POWERUP_COUNT; i++)
-        gLoadedSaveData.powerUp[i] = gSaveBlock1Ptr->bagPocket_PowerUp[i];
 
     gLastEncryptionKey = gSaveBlock2Ptr->encryptionKey;
 }
@@ -311,8 +308,6 @@ void SavePlayerBag(void)
         gSaveBlock1Ptr->bagPocket_BattleItems[i] = gLoadedSaveData.battleItems[i];
 
     // save player power-up items.
-    for (i = 0; i < BAG_POWERUP_COUNT; i++)
-        gSaveBlock1Ptr->bagPocket_PowerUp[i] = gLoadedSaveData.powerUp[i];
 
     encryptionKeyBackup = gSaveBlock2Ptr->encryptionKey;
     gSaveBlock2Ptr->encryptionKey = gLastEncryptionKey;
