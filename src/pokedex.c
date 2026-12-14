@@ -5123,6 +5123,8 @@ static void DrawFootprint(u8 windowId, u16 dexNum)
 {
     u8 footprint4bpp[TILE_SIZE_4BPP * NUM_FOOTPRINT_TILES];
     const u8 *footprintGfx = gMonFootprintTable[NationalPokedexNumToSpecies(dexNum)];
+    if (footprintGfx == NULL)
+        return;
     u16 tileIdx = 0;
     u16 i, j;
 

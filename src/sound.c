@@ -469,8 +469,11 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     // It creates 4 sets of 128 mini cry tables.
     // If you wish to expand Pokémon, you need to
     // append new cases to the switch.
+    if (species >= 412)
+        return;
+
     species = SpeciesToCryId(species);
-    if (agbplay_is_initialized())
+    if (species < 388 && agbplay_is_initialized())
     {
         agbplay_play_cry(species, pan, volume, priority, reverse ? 1 : 0,
                          length, release, pitch, chorus);
