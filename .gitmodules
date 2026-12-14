@@ -1,0 +1,3 @@
+[submodule "deps/agbplay"]
+	path = deps/agbplay
+	url = https://github.com/SaKaD666/agbplay.git

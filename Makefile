@@ -189,8 +189,8 @@ ifeq ($(PORTABLE),1)
   else
     AGBPLAY_ARCH := $(if $(filter 1,$(IS64BIT)),linux64,linux32)
   endif
-  AGBPLAY_LIB := ../agbplay/build-$(AGBPLAY_ARCH)/src/agbplay/libagbplay.a
-  PLATFORM_INCLUDES += -I../agbplay/src/agbplay
+  AGBPLAY_LIB := deps/agbplay/build-$(AGBPLAY_ARCH)/src/agbplay/libagbplay.a
+  PLATFORM_INCLUDES += -Ideps/agbplay/src/agbplay
 
   ifeq ($(TARGET_OS),SWITCH)
     PLATFORM_LFLAGS += -specs=$(DEVKITPRO_SWITCH)/libnx/switch.specs -L$(DEVKITPRO_SWITCH)/libnx/lib -L$(DEVKITPRO_SWITCH)/portlibs/switch/lib -L$(SWITCH_DEPS_DIR)/vulkan/lib -lSDL2 $(LIBRASHADER_LINK_FLAGS) -Wl,--start-group -lvulkan -lexpat -lzstd -lz -lnx $(AGBPLAY_LIB) -lstdc++ -lm -Wl,--end-group -Wl,-u,vk_icdGetInstanceProcAddr -Wl,-u,vk_icdNegotiateLoaderICDInterfaceVersion -pthread
