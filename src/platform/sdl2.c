@@ -383,7 +383,22 @@ int main(int argc, char **argv)
 #endif
     {
         char *basePath = SDL_GetBasePath();
-        const char *dirPath = basePath ? basePath : ".";
+        const char *searchDirs[4] = {
+            basePath ? basePath : ".",
+#ifdef __SWITCH__
+            ".",
+            "sdmc:/switch/Botis/",
+            "sdmc:/switch/",
+#else
+            NULL,
+            NULL,
+            NULL,
+#endif
+        };
+        int d;
+        for (d = 0; d < 4 && searchDirs[d] != NULL && sAgbplayRomBuf == NULL; d++)
+        {
+        const char *dirPath = searchDirs[d];
         DIR *dir = opendir(dirPath);
         if (dir)
         {
@@ -394,7 +409,11 @@ int main(int argc, char **argv)
                 if (len < 4 || strcmp(ent->d_name + len - 4, ".gba") != 0)
                     continue;
                 char fullPath[1024];
-                snprintf(fullPath, sizeof(fullPath), "%s%s", dirPath, ent->d_name);
+                size_t dlen = strlen(dirPath);
+                if (dlen > 0 && dirPath[dlen - 1] == '/')
+                    snprintf(fullPath, sizeof(fullPath), "%s%s", dirPath, ent->d_name);
+                else
+                    snprintf(fullPath, sizeof(fullPath), "%s/%s", dirPath, ent->d_name);
                 FILE *f = fopen(fullPath, "rb");
                 if (!f)
                     continue;
@@ -434,16 +453,8 @@ int main(int argc, char **argv)
                         cfg.accurate_ch3_volume = 1;
                         cfg.emulate_cgb_sustain_bug = 1;
                         cfg.cgb_polyphony = 0; /* mono_strict */
-                        if (agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg) != 0)
-                        {
-                            free(sAgbplayRomBuf);
-                            sAgbplayRomBuf = NULL;
-                            sAgbplayRomSize = 0;
-                        }
-                        else
-                        {
-                            RomGraphics_Init();
-                        }
+                        agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg);
+                        RomGraphics_Init();
                     }
                     else
                     {
@@ -455,6 +466,7 @@ int main(int argc, char **argv)
                 break;
             }
             closedir(dir);
+        }
         }
         if (basePath)
             SDL_free(basePath);
