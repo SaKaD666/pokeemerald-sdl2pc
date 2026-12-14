@@ -159,6 +159,27 @@ struct SideTimer
     u8 followmeTimer;
     u8 followmeTarget;
     u8 spikesAmount;
+    u8 tailwindTimer;
+    u8 tailwindBattlerId;
+    u8 auroraVeilTimer;
+    u8 auroraVeilBattlerId;
+    u8 luckyChantTimer;
+    u8 luckyChantBattlerId;
+    u8 rainbowTimer;
+    u8 seaOfFireTimer;
+    u8 swampTimer;
+};
+
+struct FieldTimer
+{
+    u8 mudSportTimer;
+    u8 waterSportTimer;
+    u8 wonderRoomTimer;
+    u8 magicRoomTimer;
+    u8 trickRoomTimer;
+    u8 terrainTimer;
+    u8 gravityTimer;
+    u8 fairyLockTimer;
 };
 
 struct WishFutureKnock
@@ -444,6 +465,8 @@ struct BattleStruct
     u8 arenaLostPlayerMons; // Bits for party member, lost as in referee's decision, not by fainting.
     u8 arenaLostOpponentMons;
     u8 alreadyStatusedMoveAttempt; // As bits for battlers; For example when using Thunder Wave on an already paralyzed Pokémon.
+    u32 fieldStatuses;
+    struct FieldTimer fieldTimers;
 };
 
 // The palaceFlags member of struct BattleStruct contains 1 flag per move to indicate which moves the AI should consider,
