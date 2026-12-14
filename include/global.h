@@ -581,7 +581,6 @@ struct SaveBlock2
     /*0x99*/ u8 optionsAudioCh3QuantizeOff;
     /*0x9A*/ u8 optionsAudioCh3VolumeOff;
     /*0x9B*/ u8 optionsAudioCgbSustainOff;
-    /*0x95*/ u8 filler_95[0x3];
     /*0x98*/ struct Time localTimeOffset;
     /*0xA0*/ struct Time lastBerryTreeUpdate;
     /*0xA8*/ u32 gcnLinkFlags; // Read by Pokémon Colosseum/XD
