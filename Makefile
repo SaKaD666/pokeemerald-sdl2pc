@@ -275,7 +275,7 @@ INCLUDE_SCANINC_ARGS := $(INCLUDE_DIRS:%=-I %)
 
 O_LEVEL ?= 2
 CPPFLAGS := $(INCLUDE_CPP_ARGS) -Wno-trigraphs -DMODERN=$(MODERN)
-CPPFLAGS += -std=gnu99 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(ASSETS_DIR_NAME)
+CPPFLAGS += -std=gnu11 -D NONMATCHING -D PORTABLE -D PLATFORM_SDL2 -D UBFIX $(CPPFLAGS64) $(PLATFORM_INCLUDES) -I$(ASSETS_DIR_NAME)
 ifeq ($(PERF_LOG),1)
   CPPFLAGS += -DPERF_PROFILE_LOG
 endif
@@ -292,7 +292,7 @@ else
   PORTABLE_ARCH_CFLAG := -m$(BIT_WIDTH)
 endif
 CC1 	:= $(shell $(PREFIX)gcc --print-prog-name=cc1) -quiet
-override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused $(PORTABLE_ARCH_CFLAG) -std=gnu99 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
+override CFLAGS += -Werror=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-trigraphs -Wimplicit -Wparentheses -Wunused $(PORTABLE_ARCH_CFLAG) -std=gnu11 $(LEADING_UNDERSCORE_FLAG) -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
 
 # Enable debug info if set
 ifeq ($(DINFO),1)
