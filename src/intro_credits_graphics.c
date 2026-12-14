@@ -836,7 +836,7 @@ void LoadIntroPart2Graphics(u8 scenery)
     Gfx_LoadBgTilesCompressed(1, sGrass_Gfx);
     Gfx_LoadBgTilemapCompressed(15, sGrass_Tilemap);
 #endif
-    LoadPalette(&sGrass_Pal, BG_PLTT_ID(15), sizeof(sGrass_Pal));
+    LoadPalette(sGrass_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     switch (scenery)
     {
     case 0:
@@ -849,9 +849,9 @@ void LoadIntroPart2Graphics(u8 scenery)
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
 #endif
-        LoadPalette(&sCloudsBg_Pal, BG_PLTT_ID(0), sizeof(sCloudsBg_Pal));
+        LoadPalette(sCloudsBg_Pal, BG_PLTT_ID(0), 3 * PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
-        LoadPalette(&sClouds_Pal, OBJ_PLTT_ID(0), sizeof(sClouds_Pal));
+        LoadPalette(sClouds_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateCloudSprites();
         break;
     case 1:
@@ -861,9 +861,9 @@ void LoadIntroPart2Graphics(u8 scenery)
         Gfx_LoadBgTilesCompressed(0, sTrees_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sTrees_Tilemap);
 #endif
-        LoadPalette(&sTrees_Pal, BG_PLTT_ID(0), sizeof(sTrees_Pal));
+        LoadPalette(sTrees_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_TreesSmall);
-        LoadPalette(&sTreesSmall_Pal, OBJ_PLTT_ID(0), sizeof(sTreesSmall_Pal));
+        LoadPalette(sTreesSmall_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateTreeSprites();
         break;
     }
@@ -961,62 +961,62 @@ void LoadCreditsSceneGraphics(u8 scene)
     {
     case SCENE_OCEAN_MORNING:
     default:
-        LoadPalette(&sGrass_Pal, BG_PLTT_ID(15), sizeof(sGrass_Pal));
+        LoadPalette(sGrass_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 #ifdef PLATFORM_SDL2
         SetIntroCreditsBg2And3(sCloudsBg_Gfx, sCloudsBg_Tilemap);
 #else
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
 #endif
-        LoadPalette(&sCloudsBg_Pal, BG_PLTT_ID(0), sizeof(sCloudsBg_Pal));
+        LoadPalette(sCloudsBg_Pal, BG_PLTT_ID(0), 3 * PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
 #ifndef PLATFORM_SDL2
         LZ77UnCompVram(sClouds_Gfx, (void *)OBJ_VRAM0);
 #endif
-        LoadPalette(&sClouds_Pal, OBJ_PLTT_ID(0), sizeof(sClouds_Pal));
+        LoadPalette(sClouds_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateCloudSprites();
         break;
     case SCENE_OCEAN_SUNSET:
-        LoadPalette(&sGrassSunset_Pal, BG_PLTT_ID(15), sizeof(sGrassSunset_Pal));
+        LoadPalette(sGrassSunset_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 #ifdef PLATFORM_SDL2
         SetIntroCreditsBg2And3(sCloudsBg_Gfx, sCloudsBg_Tilemap);
 #else
         Gfx_LoadBgTilesCompressed(0, sCloudsBg_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sCloudsBg_Tilemap);
 #endif
-        LoadPalette(&sCloudsBgSunset_Pal, BG_PLTT_ID(0), sizeof(sCloudsBgSunset_Pal));
+        LoadPalette(sCloudsBgSunset_Pal, BG_PLTT_ID(0), 3 * PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_Clouds);
 #ifndef PLATFORM_SDL2
         LZ77UnCompVram(sClouds_Gfx, (void *)OBJ_VRAM0);
 #endif
-        LoadPalette(&sCloudsSunset_Pal, OBJ_PLTT_ID(0), sizeof(sCloudsSunset_Pal));
+        LoadPalette(sCloudsSunset_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateCloudSprites();
         break;
     case SCENE_FOREST_RIVAL_ARRIVE:
     case SCENE_FOREST_CATCH_RIVAL:
-        LoadPalette(&sGrassSunset_Pal, BG_PLTT_ID(15), sizeof(sGrassSunset_Pal));
+        LoadPalette(sGrassSunset_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 #ifdef PLATFORM_SDL2
         SetIntroCreditsBg2And3(sTrees_Gfx, sTrees_Tilemap);
 #else
         Gfx_LoadBgTilesCompressed(0, sTrees_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sTrees_Tilemap);
 #endif
-        LoadPalette(&sTreesSunset_Pal, BG_PLTT_ID(0), sizeof(sTreesSunset_Pal));
+        LoadPalette(sTreesSunset_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_TreesSmall);
-        LoadPalette(&sTreesSunset_Pal, OBJ_PLTT_ID(0), sizeof(sTreesSunset_Pal));
+        LoadPalette(sTreesSunset_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateTreeSprites();
         break;
     case SCENE_CITY_NIGHT:
-        LoadPalette(&sGrassNight_Pal, BG_PLTT_ID(15), sizeof(sGrassNight_Pal));
+        LoadPalette(sGrassNight_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 #ifdef PLATFORM_SDL2
         SetIntroCreditsBg2And3(sHouses_Gfx, sHouses_Tilemap);
 #else
         Gfx_LoadBgTilesCompressed(0, sHouses_Gfx);
         Gfx_LoadBgTilemapCompressed(6, sHouses_Tilemap);
 #endif
-        LoadPalette(&sHouses_Pal, BG_PLTT_ID(0), sizeof(sHouses_Pal));
+        LoadPalette(sHouses_Pal, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
         LoadCompressedSpriteSheet(sSpriteSheet_HouseSilhouette);
-        LoadPalette(&sHouseSilhouette_Pal, OBJ_PLTT_ID(0), sizeof(sHouseSilhouette_Pal));
+        LoadPalette(sHouseSilhouette_Pal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         CreateHouseSprites();
         break;
     }
@@ -1360,9 +1360,9 @@ void IntroCreditsGraphics_InitRomGraphics(const u8 *rom)
     sLatios_Gfx = (const u32 *)(rom + 0x5F4764);
     sLatias_Pal = (const u16 *)(rom + 0x5F4C08);
     sLatias_Gfx = (const u32 *)(rom + 0x5F4C28);
-    sSpriteSheet_Clouds[2].data = sClouds_Gfx;
-    sSpriteSheet_TreesSmall[2].data = sTreesSmall_Gfx;
-    sSpriteSheet_HouseSilhouette[2].data = sHouseSilhouette_Gfx;
+    sSpriteSheet_Clouds[0].data = sClouds_Gfx;
+    sSpriteSheet_TreesSmall[0].data = sTreesSmall_Gfx;
+    sSpriteSheet_HouseSilhouette[0].data = sHouseSilhouette_Gfx;
     gSpriteSheet_IntroBicycle[0].data = sBicycle_Gfx;
     gSpriteSheet_CreditsBrendan[2].data = sBrendanCredits_Gfx;
     gSpriteSheet_CreditsMay[2].data = sMayCredits_Gfx;
