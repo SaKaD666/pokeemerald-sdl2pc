@@ -775,31 +775,31 @@ static const u16 sSpeciesToNationalPokedexNum[NUM_SPECIES - 1] =
     SPECIES_TO_NATIONAL(LUGIA),
     SPECIES_TO_NATIONAL(HO_OH),
     SPECIES_TO_NATIONAL(CELEBI),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_B),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_C),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_D),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_E),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_F),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_G),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_H),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_I),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_J),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_K),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_L),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_M),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_N),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_O),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_P),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_Q),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_R),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_S),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_T),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_U),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_V),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_W),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_X),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_Y),
-    SPECIES_TO_NATIONAL(OLD_UNOWN_Z),
+    [SPECIES_OLD_UNOWN_B - 1] = 0,
+    [SPECIES_OLD_UNOWN_C - 1] = 0,
+    [SPECIES_OLD_UNOWN_D - 1] = 0,
+    [SPECIES_OLD_UNOWN_E - 1] = 0,
+    [SPECIES_OLD_UNOWN_F - 1] = 0,
+    [SPECIES_OLD_UNOWN_G - 1] = 0,
+    [SPECIES_OLD_UNOWN_H - 1] = 0,
+    [SPECIES_OLD_UNOWN_I - 1] = 0,
+    [SPECIES_OLD_UNOWN_J - 1] = 0,
+    [SPECIES_OLD_UNOWN_K - 1] = 0,
+    [SPECIES_OLD_UNOWN_L - 1] = 0,
+    [SPECIES_OLD_UNOWN_M - 1] = 0,
+    [SPECIES_OLD_UNOWN_N - 1] = 0,
+    [SPECIES_OLD_UNOWN_O - 1] = 0,
+    [SPECIES_OLD_UNOWN_P - 1] = 0,
+    [SPECIES_OLD_UNOWN_Q - 1] = 0,
+    [SPECIES_OLD_UNOWN_R - 1] = 0,
+    [SPECIES_OLD_UNOWN_S - 1] = 0,
+    [SPECIES_OLD_UNOWN_T - 1] = 0,
+    [SPECIES_OLD_UNOWN_U - 1] = 0,
+    [SPECIES_OLD_UNOWN_V - 1] = 0,
+    [SPECIES_OLD_UNOWN_W - 1] = 0,
+    [SPECIES_OLD_UNOWN_X - 1] = 0,
+    [SPECIES_OLD_UNOWN_Y - 1] = 0,
+    [SPECIES_OLD_UNOWN_Z - 1] = 0,
     SPECIES_TO_NATIONAL(TREECKO),
     SPECIES_TO_NATIONAL(GROVYLE),
     SPECIES_TO_NATIONAL(SCEPTILE),
@@ -4605,7 +4605,7 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
             }
 
             // Any weather except sun weakens solar beam
-            if ((gBattleWeather & (B_WEATHER_RAIN | B_WEATHER_SANDSTORM | B_WEATHER_HAIL)) && gCurrentMove == MOVE_SOLAR_BEAM)
+            if ((gBattleWeather & (B_WEATHER_RAIN | B_WEATHER_SANDSTORM | B_WEATHER_HAIL | B_WEATHER_SNOW)) && gCurrentMove == MOVE_SOLAR_BEAM)
                 damage /= 2;
 
             // Sun boosts Fire, weakens Water
@@ -4620,6 +4620,42 @@ s32 CalculateBaseDamage(struct BattlePokemon *attacker, struct BattlePokemon *de
                     damage /= 2;
                     break;
                 }
+            }
+
+            // Snow boosts Ice-type Defense by 50% against physical moves
+            if ((gBattleWeather & B_WEATHER_SNOW)
+                && gBattleMoves[move].category == CATEGORY_PHYSICAL
+                && (defender->types[0] == TYPE_ICE || defender->types[1] == TYPE_ICE))
+            {
+                damage = (damage * 2) / 3;
+            }
+        }
+
+        // Terrain damage modifiers
+        if (gBattleStruct->fieldStatuses & FIELD_STATUS_TERRAIN_ANY)
+        {
+            if ((gBattleStruct->fieldStatuses & FIELD_STATUS_ELECTRIC_TERRAIN)
+                && type == TYPE_ELECTRIC && IsBattlerGrounded(battlerIdAtk))
+            {
+                damage = (damage * 13) / 10;
+            }
+            else if (gBattleStruct->fieldStatuses & FIELD_STATUS_GRASSY_TERRAIN)
+            {
+                if (type == TYPE_GRASS && IsBattlerGrounded(battlerIdAtk))
+                    damage = (damage * 13) / 10;
+                if ((move == MOVE_EARTHQUAKE || move == MOVE_MAGNITUDE || move == MOVE_BULLDOZE)
+                    && IsBattlerGrounded(battlerIdDef))
+                    damage /= 2;
+            }
+            else if ((gBattleStruct->fieldStatuses & FIELD_STATUS_PSYCHIC_TERRAIN)
+                && type == TYPE_PSYCHIC && IsBattlerGrounded(battlerIdAtk))
+            {
+                damage = (damage * 13) / 10;
+            }
+            else if ((gBattleStruct->fieldStatuses & FIELD_STATUS_MISTY_TERRAIN)
+                && type == TYPE_DRAGON && IsBattlerGrounded(battlerIdDef))
+            {
+                damage /= 2;
             }
         }
 

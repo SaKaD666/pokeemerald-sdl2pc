@@ -1550,7 +1550,7 @@ u8 DoBattlerEndTurnEffects(void)
             case ENDTURN_BURN:  // burn
                 if ((gBattleMons[gActiveBattler].status1 & STATUS1_BURN) && gBattleMons[gActiveBattler].hp != 0)
                 {
-                    gBattleMoveDamage = gBattleMons[gActiveBattler].maxHP / 8;
+                    gBattleMoveDamage = gBattleMons[gActiveBattler].maxHP / 16;
                     if (gBattleMoveDamage == 0)
                         gBattleMoveDamage = 1;
                     BattleScriptExecute(BattleScript_BurnTurnDmg);
@@ -4035,4 +4035,17 @@ u8 IsMonDisobedient(void)
             return DISOBEDIENCE_IGNORED;
         }
     }
+}
+
+bool8 IsBattlerGrounded(u8 battler)
+{
+    if (gBattleStruct->fieldStatuses & FIELD_STATUS_GRAVITY)
+        return TRUE;
+    if (gStatuses3[battler] & STATUS3_ROOTED)
+        return TRUE;
+    if (gBattleMons[battler].types[0] == TYPE_FLYING || gBattleMons[battler].types[1] == TYPE_FLYING)
+        return FALSE;
+    if (gBattleMons[battler].ability == ABILITY_LEVITATE)
+        return FALSE;
+    return TRUE;
 }
