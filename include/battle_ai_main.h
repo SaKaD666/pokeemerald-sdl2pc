@@ -3,6 +3,13 @@
 
 #include "battle.h"
 
+struct SimulatedDamage
+{
+    s32 minimum;
+    s32 median;
+    s32 maximum;
+};
+
 struct AiLogicData
 {
     u16 abilities[MAX_BATTLERS_COUNT];
@@ -12,6 +19,10 @@ struct AiLogicData
     u16 predictedMoves[MAX_BATTLERS_COUNT];
     u8 hpPercents[MAX_BATTLERS_COUNT];
     u16 speedStats[MAX_BATTLERS_COUNT];
+    u8 shouldSwitch;
+    u8 mostSuitableMonId[MAX_BATTLERS_COUNT];
+    u8 moveLimitations[MAX_BATTLERS_COUNT];
+    struct SimulatedDamage simulatedDmg[MAX_BATTLERS_COUNT][MAX_BATTLERS_COUNT][MAX_MON_MOVES];
 };
 
 extern struct AiLogicData *gAiLogicData;
