@@ -652,11 +652,18 @@ static void InitMapView(void)
     InitTilesetAnimations();
 }
 
+const struct MapLayout *RomGraphics_GetMapLayout(u16 mapLayoutId);
+
 const struct MapLayout *GetMapLayout(void)
 {
     u16 mapLayoutId = gSaveBlock1Ptr->mapLayoutId;
     if (mapLayoutId)
+    {
+        const struct MapLayout *romLayout = RomGraphics_GetMapLayout(mapLayoutId);
+        if (romLayout)
+            return romLayout;
         return gMapLayouts[mapLayoutId - 1];
+    }
     return NULL;
 }
 

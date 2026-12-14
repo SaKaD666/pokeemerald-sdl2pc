@@ -91,7 +91,43 @@ static void PatchItemIconTable(const u32 *dst[][2], u32 romTableOffset, u32 coun
     }
 }
 
+#define MAP_LAYOUT_COUNT 441
+
 static struct ObjectEventGraphicsInfo sOverworldInfos[NUM_OBJ_EVENT_GFX];
+static struct MapLayout sMapLayouts[MAP_LAYOUT_COUNT];
+static bool8 sMapLayoutsPatched = FALSE;
+
+const struct MapLayout *RomGraphics_GetMapLayout(u16 mapLayoutId)
+{
+    if (!sMapLayoutsPatched || mapLayoutId == 0 || mapLayoutId > MAP_LAYOUT_COUNT)
+        return NULL;
+    return &sMapLayouts[mapLayoutId - 1];
+}
+
+static void PatchMapLayouts(u32 romTableOffset, u32 count)
+{
+    extern const struct MapLayout *const gMapLayouts[];
+    if (romTableOffset == 0)
+        return;
+
+    for (u32 i = 0; i < count; i++)
+    {
+        if (!gMapLayouts[i])
+            continue;
+        sMapLayouts[i] = *gMapLayouts[i];
+        u32 layoutGbaPtr = RomReadU32(romTableOffset + i * 4);
+        if (layoutGbaPtr < 0x08000000)
+            continue;
+        u32 layoutOff = layoutGbaPtr - 0x08000000;
+        const void *borderPtr = RomPtr(RomReadU32(layoutOff + 8));
+        const void *mapPtr    = RomPtr(RomReadU32(layoutOff + 12));
+        if (borderPtr)
+            sMapLayouts[i].border = (const u16 *)borderPtr;
+        if (mapPtr)
+            sMapLayouts[i].map = (const u16 *)mapPtr;
+    }
+    sMapLayoutsPatched = TRUE;
+}
 
 static void PatchObjectEventGraphics(u32 romPtrTableOffset, u32 count)
 {
@@ -171,4 +207,5 @@ void RomGraphics_Init(void)
     PatchCompressedSheetTable(gMonStillFrontPicTable, 0x301418, MON_SPRITE_TABLE_COUNT);
     PatchIconTable(gMonFootprintTable, 0x56E694, NUM_SPECIES);
     PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
+    PatchMapLayouts(0x481DD4, MAP_LAYOUT_COUNT);
 }

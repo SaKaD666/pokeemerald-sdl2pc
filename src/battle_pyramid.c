@@ -1527,7 +1527,12 @@ void GenerateBattlePyramidFloorLayout(bool8 setPlayerPosition)
 
     GetPyramidFloorLayoutOffsets(floorLayoutOffsets);
     GetPyramidEntranceAndExitSquareIds(&entranceSquareId, &exitSquareId);
-    firstSquare = gMapLayouts[floorLayoutOffsets[0] + LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR];
+const struct MapLayout *RomGraphics_GetMapLayout(u16 mapLayoutId);
+
+    u16 id0 = floorLayoutOffsets[0] + LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR;
+    firstSquare = RomGraphics_GetMapLayout(id0 + 1);
+    if (!firstSquare)
+        firstSquare = gMapLayouts[id0];
     if (!InitMapGrid(firstSquare->width * PYRAMID_FLOOR_SQUARES_WIDE,
                      firstSquare->height * PYRAMID_FLOOR_SQUARES_HIGH))
     {
@@ -1537,7 +1542,10 @@ void GenerateBattlePyramidFloorLayout(bool8 setPlayerPosition)
 
     for (i = 0; i < NUM_PYRAMID_FLOOR_SQUARES; i++)
     {
-        const struct MapLayout *mapLayout = gMapLayouts[floorLayoutOffsets[i] + LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR];
+        u16 id = floorLayoutOffsets[i] + LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR;
+        const struct MapLayout *mapLayout = RomGraphics_GetMapLayout(id + 1);
+        if (!mapLayout)
+            mapLayout = gMapLayouts[id];
         const u16 *layoutMap = mapLayout->map;
 
         s32 squareX = (i % PYRAMID_FLOOR_SQUARES_WIDE) * mapLayout->width;
