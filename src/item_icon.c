@@ -55,7 +55,7 @@ const struct SpriteTemplate gItemIconSpriteTemplate =
 // code
 bool8 AllocItemIconTemporaryBuffers(void)
 {
-    gItemIconDecompressionBuffer = Alloc(0x120);
+    gItemIconDecompressionBuffer = Alloc(0x800);
     if (gItemIconDecompressionBuffer == NULL)
         return FALSE;
 

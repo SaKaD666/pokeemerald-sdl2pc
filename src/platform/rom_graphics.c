@@ -299,7 +299,7 @@ void RomGraphics_Init(void)
     PatchCompressedPaletteTable(gTrainerFrontPicPaletteTable, 0x30593C, TRAINER_FRONT_COUNT);
     PatchCompressedSheetTable(gTrainerBackPicTable, 0x305D4C, TRAINER_BACK_COUNT);
     PatchCompressedPaletteTable(gTrainerBackPicPaletteTable, 0x305D8C, TRAINER_BACK_COUNT);
-    PatchItemIconTable(gItemIconTable, 0x525D54, ITEM_ICON_COUNT);
+    PatchItemIconTable(gItemIconTable, 0x614410, ITEM_ICON_COUNT);
     extern const u8 *gMonFootprintTable[];
     PatchCompressedSheetTable(gMonStillFrontPicTable, 0x301418, MON_SPRITE_TABLE_COUNT);
     PatchIconTable(gMonFootprintTable, 0x56E694, NUM_SPECIES);
