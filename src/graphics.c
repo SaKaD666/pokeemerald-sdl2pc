@@ -1586,6 +1586,8 @@ const u32 gFrontierPassCancelButtonHighlighted_Tilemap[] = INCBIN_U32("graphics/
 const u16 gBerryCrush_Crusher_Pal[] = INCGFX_U16("graphics/berry_crush/crusher.png", ".gbapal");
 const u32 gBerryCrush_Crusher_Gfx[] = INCGFX_U32("graphics/berry_crush/crusher.png", ".4bpp.lz");
 const u32 gBerryCrush_TextWindows_Tilemap[] = INCGFX_U32("graphics/berry_crush/text_windows.bin", ".lz");
+const u16 gCategoryIcons_Pal[] = INCGFX_U16("graphics/interface/category_icons.png", ".gbapal");
+const u32 gCategoryIcons_Gfx[] = INCGFX_U32("graphics/interface/category_icons.png", ".4bpp.lz");
 
 // random garbage at the end.
 static const u8 sEmpty3[0x54BAC] = {0};

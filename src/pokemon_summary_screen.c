@@ -185,6 +185,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 filler40CA;
     u8 windowIds[8];
     u8 spriteIds[SPRITE_ARR_ID_COUNT];
+    u8 categoryIconSpriteId;
     bool8 handleDeoxys;
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or Pokémon data
     u8 unk_filler4[6];
@@ -768,6 +769,85 @@ static const u8 sMovesPPLayout[] = _("{PP}{DYNAMIC 0}/{DYNAMIC 1}");
 #define TAG_MON_STATUS 30001
 #define TAG_MOVE_TYPES 30002
 #define TAG_MON_MARKINGS 30003
+
+#define TAG_CATEGORY_ICONS 30010
+
+static const struct OamData sOamData_CategoryIcons =
+{
+    .size = SPRITE_SIZE(16x16),
+    .shape = SPRITE_SHAPE(16x16),
+    .priority = 0,
+};
+
+const struct CompressedSpriteSheet gSpriteSheet_CategoryIcons =
+{
+    .data = gCategoryIcons_Gfx,
+    .size = 16 * 16 * 3 / 2,
+    .tag = TAG_CATEGORY_ICONS,
+};
+
+const struct SpritePalette gSpritePal_CategoryIcons =
+{
+    .data = gCategoryIcons_Pal,
+    .tag = TAG_CATEGORY_ICONS,
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon0[] =
+{
+    ANIMCMD_FRAME(0, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon1[] =
+{
+    ANIMCMD_FRAME(4, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_CategoryIcon2[] =
+{
+    ANIMCMD_FRAME(8, 0),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sSpriteAnimTable_CategoryIcons[] =
+{
+    sSpriteAnim_CategoryIcon0,
+    sSpriteAnim_CategoryIcon1,
+    sSpriteAnim_CategoryIcon2,
+};
+
+const struct SpriteTemplate gSpriteTemplate_CategoryIcons =
+{
+    .tileTag = TAG_CATEGORY_ICONS,
+    .paletteTag = TAG_CATEGORY_ICONS,
+    .oam = &sOamData_CategoryIcons,
+    .anims = sSpriteAnimTable_CategoryIcons,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static void ShowCategoryIcon(u8 category)
+{
+    if (sMonSummaryScreen->categoryIconSpriteId == SPRITE_NONE)
+    {
+        s16 x = 52;
+        s16 y = 152;
+        sMonSummaryScreen->categoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, x, y, 0);
+    }
+    if (sMonSummaryScreen->categoryIconSpriteId != SPRITE_NONE)
+    {
+        gSprites[sMonSummaryScreen->categoryIconSpriteId].invisible = FALSE;
+        StartSpriteAnim(&gSprites[sMonSummaryScreen->categoryIconSpriteId], category);
+    }
+}
+
+static void HideCategoryIcon(void)
+{
+    if (sMonSummaryScreen->categoryIconSpriteId != SPRITE_NONE)
+        gSprites[sMonSummaryScreen->categoryIconSpriteId].invisible = TRUE;
+}
 
 static const struct OamData sOamData_MoveTypes =
 {
@@ -1598,6 +1678,9 @@ static bool8 DecompressGraphics(void)
         break;
     case 9:
         LoadCompressedSpriteSheet(&sStatusIconsSpriteSheet);
+        LoadCompressedSpriteSheet(&gSpriteSheet_CategoryIcons);
+        LoadSpritePalette(&gSpritePal_CategoryIcons);
+        sMonSummaryScreen->categoryIconSpriteId = SPRITE_NONE;
         sMonSummaryScreen->switchCounter++;
         break;
     case 10:
@@ -4085,16 +4168,19 @@ static void PrintMoveDetails(u16 move)
         if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
             PrintMovePowerAndAccuracy(move);
+            ShowCategoryIcon(gBattleMoves[move].category);
             PrintTextOnWindow(windowId, gMoveDescriptionPointers[move - 1], 6, 1, 0, 0);
         }
         else
         {
+            HideCategoryIcon();
             PrintTextOnWindow(windowId, gContestEffectDescriptionPointers[gContestMoves[move].effect], 6, 1, 0, 0);
         }
         PutWindowTilemap(windowId);
     }
     else
     {
+        HideCategoryIcon();
         ClearWindowTilemap(windowId);
     }
 
