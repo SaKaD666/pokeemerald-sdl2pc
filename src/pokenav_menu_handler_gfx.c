@@ -151,10 +151,10 @@ static const LoopedTask sMenuHandlerLoopTaskFuncs[] =
     [POKENAV_MENU_FUNC_OPEN_FEATURE]          = LoopedTask_OpenPokenavFeature
 };
 
-static const struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[] =
+struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[] =
 {
     {
-        .data = gPokenavOptions_Gfx,
+        .data = NULL,
         .size = 0x3400,
         .tag = GFXTAG_OPTIONS
     },
@@ -165,13 +165,13 @@ static const struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[] =
     }
 };
 
-static const struct SpritePalette sPokenavOptionsSpritePalettes[] =
+struct SpritePalette sPokenavOptionsSpritePalettes[] =
 {
-    {&gPokenavOptions_Pal[0x00], PALTAG_OPTIONS_DEFAULT},
-    {&gPokenavOptions_Pal[0x10], PALTAG_OPTIONS_BLUE},
-    {&gPokenavOptions_Pal[0x20], PALTAG_OPTIONS_PINK},
-    {&gPokenavOptions_Pal[0x30], PALTAG_OPTIONS_BEIGE},
-    {&gPokenavOptions_Pal[0x40], PALTAG_OPTIONS_RED},
+    {NULL, PALTAG_OPTIONS_DEFAULT},
+    {NULL, PALTAG_OPTIONS_BLUE},
+    {NULL, PALTAG_OPTIONS_PINK},
+    {NULL, PALTAG_OPTIONS_BEIGE},
+    {NULL, PALTAG_OPTIONS_RED},
     {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
     {}
 };

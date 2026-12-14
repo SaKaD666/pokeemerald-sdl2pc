@@ -1008,7 +1008,7 @@ static void PrintNumberOfBattlesLabel(u16 windowId)
 
 static void PrintNumberOfBattles(u16 windowId)
 {
-    u8 str[5];
+    u8 str[8];
     int numTrainerBattles = GetGameStat(GAME_STAT_TRAINER_BATTLES);
     if (numTrainerBattles > 99999)
         numTrainerBattles = 99999;

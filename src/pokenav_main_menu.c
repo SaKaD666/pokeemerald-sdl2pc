@@ -126,75 +126,75 @@ static const struct SpritePalette sSpinningNavgearPalettes[] =
     {}
 };
 
-static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
+struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
 {
-    .data = gPokenavLeftHeaderHoennMap_Gfx, // Hoenn map is the first of the headers listed
+    .data = NULL, // Hoenn map is the first of the headers listed
     .size = 0xC00,
     .tag = 2
 };
 
-static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
+struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
 {
     [POKENAV_GFX_MAIN_MENU] = {
-        .data = gPokenavLeftHeaderMainMenu_Gfx,
+        .data = NULL,
         .size = 0x20,
         .tag = 3
     },
     [POKENAV_GFX_CONDITION_MENU] = {
-        .data = gPokenavLeftHeaderCondition_Gfx,
+        .data = NULL,
         .size = 0x20,
         .tag = 1
     },
     [POKENAV_GFX_RIBBONS_MENU] = {
-        .data = gPokenavLeftHeaderRibbons_Gfx,
+        .data = NULL,
         .size = 0x20,
         .tag = 2
     },
     [POKENAV_GFX_MATCH_CALL_MENU] = {
-        .data = gPokenavLeftHeaderMatchCall_Gfx,
+        .data = NULL,
         .size = 0x20,
         .tag = 4
     },
     [POKENAV_GFX_MAP_MENU_ZOOMED_OUT] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+        .data = NULL,
         .size = 0x20,
         .tag = 0
     },
     [POKENAV_GFX_MAP_MENU_ZOOMED_IN] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+        .data = NULL,
         .size = 0x40,
         .tag = 0
     }
 };
 
-static const struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[] =
+struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[] =
 {
     [POKENAV_GFX_PARTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderParty_Gfx,
+        .data = NULL,
         .tag = 1
     },
     [POKENAV_GFX_SEARCH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSearch_Gfx,
+        .data = NULL,
         .tag = 1
     },
     [POKENAV_GFX_COOL_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCool_Gfx,
+        .data = NULL,
         .tag = 4
     },
     [POKENAV_GFX_BEAUTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderBeauty_Gfx,
+        .data = NULL,
         .tag = 1
     },
     [POKENAV_GFX_CUTE_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCute_Gfx,
+        .data = NULL,
         .tag = 2
     },
     [POKENAV_GFX_SMART_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSmart_Gfx,
+        .data = NULL,
         .tag = 0
     },
     [POKENAV_GFX_TOUGH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderTough_Gfx,
+        .data = NULL,
         .tag = 0
     }
 };
@@ -396,7 +396,7 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         return LT_INC_AND_CONTINUE;
     case 1:
         menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
-        DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
+        DecompressAndCopyTileDataToVram(0, gPokenavHeader_Gfx, 0, 0, 0);
         SetBgTilemapBuffer(0, menu->tilemapBuffer);
         LZDecompressWram(gPokenavHeader_Tilemap, menu->tilemapBuffer);
         ExpandPokenavHeaderTilemap((u16 *)menu->tilemapBuffer);

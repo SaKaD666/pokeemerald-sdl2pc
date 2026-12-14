@@ -1,4 +1,5 @@
 #include "global.h"
+#include "graphics.h"
 #include "data.h"
 #include "pokemon_icon.h"
 #include "constants/species.h"
@@ -205,6 +206,75 @@ static void PatchWallpapers(u32 romTableOffset, u32 count)
     }
 }
 
+static void PatchPokenav(void)
+{
+    static const struct { const void **dst; u32 off; } kPatches[] = {
+        { (const void **)&gPokenavConditionCancel_Gfx, 0xDC9508 },
+        { (const void **)&gPokenavConditionCancel_Pal, 0xDC94C8 },
+        { (const void **)&gPokenavCondition_Gfx, 0xDC6548 },
+        { (const void **)&gPokenavCondition_Pal, 0xDC6528 },
+        { (const void **)&gPokenavCondition_Tilemap, 0xDC6DFC },
+        { (const void **)&gPokenavHeader_Gfx, 0xDC7B80 },
+        { (const void **)&gPokenavHeader_Pal, 0x60EA4C },
+        { (const void **)&gPokenavHeader_Tilemap, 0xDC7D84 },
+        { (const void **)&gPokenavLeftHeaderBeauty_Gfx, 0xDC7FA0 },
+        { (const void **)&gPokenavLeftHeaderCondition_Gfx, 0xDC8208 },
+        { (const void **)&gPokenavLeftHeaderCool_Gfx, 0xDC8E64 },
+        { (const void **)&gPokenavLeftHeaderCute_Gfx, 0xDC838C },
+        { (const void **)&gPokenavLeftHeaderHoennMap_Gfx, 0xDC87F8 },
+        { (const void **)&gPokenavLeftHeaderMainMenu_Gfx, 0xDC84AC },
+        { (const void **)&gPokenavLeftHeaderMatchCall_Gfx, 0xDC84AC },
+        { (const void **)&gPokenavLeftHeaderParty_Gfx, 0xDC8F64 },
+        { (const void **)&gPokenavLeftHeaderRibbons_Gfx, 0xDC8AA4 },
+        { (const void **)&gPokenavLeftHeaderSearch_Gfx, 0xDC8C14 },
+        { (const void **)&gPokenavLeftHeaderSmart_Gfx, 0xDC80DC },
+        { (const void **)&gPokenavLeftHeaderTough_Gfx, 0xDC8D50 },
+        { (const void **)&gPokenavLeftHeader_Pal, 0xDC7AC0 },
+        { (const void **)&gPokenavMessageBox_Gfx, 0xDC90E0 },
+        { (const void **)&gPokenavMessageBox_Pal, 0xDC90C0 },
+        { (const void **)&gPokenavMessageBox_Tilemap, 0xDC9130 },
+        { (const void **)&gPokenavOptions_Gfx, 0xDC70B8 },
+        { (const void **)&gPokenavOptions_Pal, 0xDC7AC0 },
+        { (const void **)&gPokenavOptions_Tilemap, 0xDC7070 },
+        { (const void **)&gPokenavRibbonsSummaryBg_Gfx, 0xDDE030 },
+        { (const void **)&gPokenavRibbonsSummaryBg_Pal, 0xDDE010 },
+        { (const void **)&gPokenavRibbonsSummaryBg_Tilemap, 0xDDE12C },
+    };
+    for (u32 i = 0; i < ARRAY_COUNT(kPatches); i++)
+        *kPatches[i].dst = sRomData + kPatches[i].off;
+
+    extern struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet;
+    sMenuLeftHeaderSpriteSheet.data = gPokenavLeftHeaderHoennMap_Gfx;
+
+    extern struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[];
+    sMenuLeftHeaderSpriteSheets[0].data = gPokenavLeftHeaderMainMenu_Gfx;
+    sMenuLeftHeaderSpriteSheets[1].data = gPokenavLeftHeaderCondition_Gfx;
+    sMenuLeftHeaderSpriteSheets[2].data = gPokenavLeftHeaderRibbons_Gfx;
+    sMenuLeftHeaderSpriteSheets[3].data = gPokenavLeftHeaderMatchCall_Gfx;
+    sMenuLeftHeaderSpriteSheets[4].data = gPokenavLeftHeaderHoennMap_Gfx;
+    sMenuLeftHeaderSpriteSheets[5].data = gPokenavLeftHeaderHoennMap_Gfx;
+
+    struct CompressedSpriteSheetNoSize { const u8 *data; u16 tag; };
+    extern struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[];
+    sPokenavSubMenuLeftHeaderSpriteSheets[0].data = gPokenavLeftHeaderMainMenu_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[1].data = gPokenavLeftHeaderCondition_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[2].data = gPokenavLeftHeaderCool_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[3].data = gPokenavLeftHeaderBeauty_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[4].data = gPokenavLeftHeaderCute_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[5].data = gPokenavLeftHeaderSmart_Gfx;
+    sPokenavSubMenuLeftHeaderSpriteSheets[6].data = gPokenavLeftHeaderTough_Gfx;
+
+    extern struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[];
+    sPokenavOptionsSpriteSheets[0].data = gPokenavOptions_Gfx;
+
+    extern struct SpritePalette sPokenavOptionsSpritePalettes[];
+    sPokenavOptionsSpritePalettes[0].data = &gPokenavOptions_Pal[0x00];
+    sPokenavOptionsSpritePalettes[1].data = &gPokenavOptions_Pal[0x10];
+    sPokenavOptionsSpritePalettes[2].data = &gPokenavOptions_Pal[0x20];
+    sPokenavOptionsSpritePalettes[3].data = &gPokenavOptions_Pal[0x30];
+    sPokenavOptionsSpritePalettes[4].data = &gPokenavOptions_Pal[0x40];
+}
+
 void RomGraphics_Init(void)
 {
     sRomData = Platform_GetRomData(&sRomSize);
@@ -236,4 +306,5 @@ void RomGraphics_Init(void)
     PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
     PatchMapLayouts(0x481DD4, MAP_LAYOUT_COUNT);
     PatchWallpapers(0x5775B8, 16);
+    PatchPokenav();
 }
