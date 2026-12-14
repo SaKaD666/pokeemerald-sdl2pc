@@ -178,6 +178,33 @@ static void PatchObjectEventGraphics(u32 romPtrTableOffset, u32 count)
     }
 }
 
+struct Wallpaper
+{
+    const u32 *tiles;
+    const u32 *tilemap;
+    const u16 *palettes;
+};
+
+static void PatchWallpapers(u32 romTableOffset, u32 count)
+{
+    extern struct Wallpaper sWallpapers[];
+    if (romTableOffset == 0)
+        return;
+
+    for (u32 i = 0; i < count; i++)
+    {
+        const void *tiles   = RomPtr(RomReadU32(romTableOffset + i * 12));
+        const void *tilemap = RomPtr(RomReadU32(romTableOffset + i * 12 + 4));
+        const void *pals    = RomPtr(RomReadU32(romTableOffset + i * 12 + 8));
+        if (tiles)
+            sWallpapers[i].tiles = (const u32 *)tiles;
+        if (tilemap)
+            sWallpapers[i].tilemap = (const u32 *)tilemap;
+        if (pals)
+            sWallpapers[i].palettes = (const u16 *)pals;
+    }
+}
+
 void RomGraphics_Init(void)
 {
     sRomData = Platform_GetRomData(&sRomSize);
@@ -208,4 +235,5 @@ void RomGraphics_Init(void)
     PatchIconTable(gMonFootprintTable, 0x56E694, NUM_SPECIES);
     PatchObjectEventGraphics(0x505620, NUM_OBJ_EVENT_GFX);
     PatchMapLayouts(0x481DD4, MAP_LAYOUT_COUNT);
+    PatchWallpapers(0x5775B8, 23);
 }
