@@ -316,6 +316,10 @@ void RomGraphics_Init(void)
         extern void FieldEffect_InitRomGraphics(const u8 *rom);
         extern void FieldEffectObjects_InitRomGraphics(const u8 *rom);
         extern void FldeffCut_InitRomGraphics(const u8 *rom);
+        extern void Intro_InitRomGraphics(const u8 *rom);
+        extern void Intro_InitSpriteTables(void);
+        extern void IntroScene_InitRomGraphics(const u8 *rom);
+        extern void IntroCreditsGraphics_InitRomGraphics(const u8 *rom);
         gSpritePalette_Pokeball.data = (const u16 *)(rom + 0x5C8ED4);
         TrainerSee_InitRomGraphics(rom);
         FieldSpecials_InitRomGraphics(rom);
@@ -323,5 +327,12 @@ void RomGraphics_Init(void)
         FieldEffect_InitRomGraphics(rom);
         FieldEffectObjects_InitRomGraphics(rom);
         FldeffCut_InitRomGraphics(rom);
+        gIntroCopyright_Pal = (const u16 *)(rom + 0xDC3D54);
+        gIntroCopyright_Gfx = (const u32 *)(rom + 0xDC3D74);
+        gIntroCopyright_Tilemap = (const u32 *)(rom + 0xDC3FD4);
+        Intro_InitRomGraphics(rom);
+        IntroScene_InitRomGraphics(rom);
+        IntroCreditsGraphics_InitRomGraphics(rom);
+        Intro_InitSpriteTables();
     }
 }

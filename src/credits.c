@@ -1384,7 +1384,7 @@ static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOff
         }
         if (tilesBuf != NULL)
             Free(tilesBuf);
-        LoadPalette(gIntroCopyright_Pal, palOffset, sizeof(gIntroCopyright_Pal));
+        LoadPalette(gIntroCopyright_Pal, palOffset, PLTT_SIZE_4BPP);
         baseTile = (palOffset / 16) << 12;
         if (sCreditsEndMap != GFX_HANDLE_INVALID)
         {
@@ -1404,7 +1404,7 @@ static void LoadTheEndScreen(u16 tileOffsetLoad, u16 tileOffsetWrite, u16 palOff
     }
 #else
     Gfx_LoadBgTilesCompressed(tileOffsetLoad / 0x4000, sCreditsCopyrightEnd_Gfx);
-    LoadPalette(gIntroCopyright_Pal, palOffset, sizeof(gIntroCopyright_Pal));
+    LoadPalette(gIntroCopyright_Pal, palOffset, PLTT_SIZE_4BPP);
 
     baseTile = (palOffset / 16) << 12;
 

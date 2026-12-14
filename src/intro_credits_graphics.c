@@ -40,39 +40,39 @@ struct IntroCreditsSpriteMetadata
     u16 xOff;
 };
 
-static const u16 sGrass_Pal[]             = INCGFX_U16("graphics/intro/scene_2/grass.png", ".gbapal");
-static const u16 sGrassSunset_Pal[]       = INCGFX_U16("graphics/intro/scene_2/grass_sunset.pal", ".gbapal");
-static const u16 sGrassNight_Pal[]        = INCGFX_U16("graphics/intro/scene_2/grass_night.pal", ".gbapal");
-static const u32 sGrass_Gfx[]             = INCGFX_U32("graphics/intro/scene_2/grass.png", ".4bpp.lz");
-static const u32 sGrass_Tilemap[]         = INCGFX_U32("graphics/intro/scene_2/grass_map.bin", ".lz");
-static const u16 sCloudsBg_Pal[]          = INCGFX_U16("graphics/intro/scene_2/clouds_bg.pal", ".gbapal");
-static const u16 sCloudsBgSunset_Pal[]    = INCGFX_U16("graphics/intro/scene_2/clouds_bg_sunset.pal", ".gbapal");
-static const u32 sCloudsBg_Gfx[]          = INCGFX_U32("graphics/intro/scene_2/clouds_bg.png", ".4bpp.lz");
-static const u32 sCloudsBg_Tilemap[]      = INCGFX_U32("graphics/intro/scene_2/clouds_bg_map.bin", ".lz");
-static const u16 sClouds_Pal[]            = INCGFX_U16("graphics/intro/scene_2/clouds.png", ".gbapal");
-static const u16 sCloudsSunset_Pal[]      = INCGFX_U16("graphics/intro/scene_2/clouds_sunset.pal", ".gbapal");
-static const u32 sClouds_Gfx[]            = INCGFX_U32("graphics/intro/scene_2/clouds.png", ".4bpp.lz");
-static const u16 sTrees_Pal[]             = INCGFX_U16("graphics/intro/scene_2/trees.png", ".gbapal");
-static const u16 sTreesSunset_Pal[]       = INCGFX_U16("graphics/intro/scene_2/trees_sunset.pal", ".gbapal");
-static const u32 sTrees_Gfx[]             = INCGFX_U32("graphics/intro/scene_2/trees.png", ".4bpp.lz");
-static const u32 sTrees_Tilemap[]         = INCGFX_U32("graphics/intro/scene_2/trees_map.bin", ".lz");
-static const u16 sTreesSmall_Pal[]        = INCGFX_U16("graphics/intro/scene_2/trees_small.png", ".gbapal");
-static const u32 sTreesSmall_Gfx[]        = INCGFX_U32("graphics/intro/scene_2/trees_small.png", ".4bpp.lz");
-static const u16 sHouses_Pal[]            = INCGFX_U16("graphics/intro/scene_2/houses.pal", ".gbapal");
-static const u32 sHouses_Gfx[]            = INCGFX_U32("graphics/intro/scene_2/houses.png", ".4bpp.lz");
-static const u16 sHouseSilhouette_Pal[]   = INCGFX_U16("graphics/intro/scene_2/house_silhouette.png", ".gbapal");
-static const u32 sHouses_Tilemap[]        = INCGFX_U32("graphics/intro/scene_2/houses_map.bin", ".lz");
-static const u32 sHouseSilhouette_Gfx[]   = INCGFX_U32("graphics/intro/scene_2/house_silhouette.png", ".4bpp.lz");
-static const u16 sBrendanCredits_Pal[]    = INCGFX_U16("graphics/intro/scene_2/brendan_credits.png", ".gbapal");
-static const u32 sBrendanCredits_Gfx[]    = INCGFX_U32("graphics/intro/scene_2/brendan_credits.png", ".4bpp.lz");
-static const u16 sMayCredits_Pal[]        = INCGFX_U16("graphics/intro/scene_2/may_credits.png", ".gbapal");
+static const u16 *sGrass_Pal = NULL;
+static const u16 *sGrassSunset_Pal = NULL;
+static const u16 *sGrassNight_Pal = NULL;
+static const u32 *sGrass_Gfx = NULL;
+static const u32 *sGrass_Tilemap = NULL;
+static const u16 *sCloudsBg_Pal = NULL;
+static const u16 *sCloudsBgSunset_Pal = NULL;
+static const u32 *sCloudsBg_Gfx = NULL;
+static const u32 *sCloudsBg_Tilemap = NULL;
+static const u16 *sClouds_Pal = NULL;
+static const u16 *sCloudsSunset_Pal = NULL;
+static const u32 *sClouds_Gfx = NULL;
+static const u16 *sTrees_Pal = NULL;
+static const u16 *sTreesSunset_Pal = NULL;
+static const u32 *sTrees_Gfx = NULL;
+static const u32 *sTrees_Tilemap = NULL;
+static const u16 *sTreesSmall_Pal = NULL;
+static const u32 *sTreesSmall_Gfx = NULL;
+static const u16 *sHouses_Pal = NULL;
+static const u32 *sHouses_Gfx = NULL;
+static const u16 *sHouseSilhouette_Pal = NULL;
+static const u32 *sHouses_Tilemap = NULL;
+static const u32 *sHouseSilhouette_Gfx = NULL;
+static const u16 *sBrendanCredits_Pal = NULL;
+static const u32 *sBrendanCredits_Gfx = NULL;
+static const u16 *sMayCredits_Pal = NULL;
 static const u16 sUnused[0xF0]            = {0};
-static const u32 sMayCredits_Gfx[]        = INCGFX_U32("graphics/intro/scene_2/may_credits.png", ".4bpp.lz");
-static const u32 sBicycle_Gfx[]           = INCGFX_U32("graphics/intro/scene_2/bicycle.png", ".4bpp.lz");
-static const u16 sLatios_Pal[]            = INCGFX_U16("graphics/intro/scene_2/latios.png", ".gbapal");
-static const u32 sLatios_Gfx[]            = INCGFX_U32("graphics/intro/scene_2/latios.png", ".4bpp.lz");
-static const u16 sLatias_Pal[]            = INCGFX_U16("graphics/intro/scene_2/latias.png", ".gbapal");
-static const u32 sLatias_Gfx[]            = INCGFX_U32("graphics/intro/scene_2/latias.png", ".4bpp.lz");
+static const u32 *sMayCredits_Gfx = NULL;
+static const u32 *sBicycle_Gfx = NULL;
+static const u16 *sLatios_Pal = NULL;
+static const u32 *sLatios_Gfx = NULL;
+static const u16 *sLatias_Pal = NULL;
+static const u32 *sLatias_Gfx = NULL;
 
 static void SpriteCB_MovingScenery(struct Sprite *sprite);
 static void SpriteCB_Player(struct Sprite *sprite);
@@ -90,10 +90,10 @@ static const struct SpriteTemplate sSpriteTemplate_MovingScenery =
     .callback = SpriteCB_MovingScenery
 };
 
-static const struct CompressedSpriteSheet sSpriteSheet_Clouds[] =
+static struct CompressedSpriteSheet sSpriteSheet_Clouds[] =
 {
     {
-        .data = sClouds_Gfx,
+        .data = NULL,
         .size = 0x400,
         .tag = TAG_MOVING_SCENERY
     },
@@ -217,10 +217,10 @@ static const struct IntroCreditsSpriteMetadata sSpriteMetadata_Clouds[] =
     },
 };
 
-static const struct CompressedSpriteSheet sSpriteSheet_TreesSmall[] =
+static struct CompressedSpriteSheet sSpriteSheet_TreesSmall[] =
 {
     {
-        .data = sTreesSmall_Gfx,
+        .data = NULL,
         .size = 0x400,
         .tag = TAG_MOVING_SCENERY
     },
@@ -364,10 +364,10 @@ static const struct IntroCreditsSpriteMetadata sSpriteMetadata_Trees[] =
     }
 };
 
-static const struct CompressedSpriteSheet sSpriteSheet_HouseSilhouette[] =
+static struct CompressedSpriteSheet sSpriteSheet_HouseSilhouette[] =
 {
     {
-        .data = sHouseSilhouette_Gfx,
+        .data = NULL,
         .size = 0x400,
         .tag = TAG_MOVING_SCENERY
     },
@@ -579,30 +579,30 @@ static const struct SpriteTemplate sSpriteTemplate_FlygonLatias =
     .callback = SpriteCB_FlygonLeftHalf
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_IntroBrendan[] =
+struct CompressedSpriteSheet gSpriteSheet_IntroBrendan[] =
 {
     {
-        .data = gIntroBrendan_Gfx,
+        .data = NULL,
         .size = 0x2000,
         .tag = TAG_BRENDAN
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_IntroMay[] =
+struct CompressedSpriteSheet gSpriteSheet_IntroMay[] =
 {
     {
-        .data = gIntroMay_Gfx,
+        .data = NULL,
         .size = 0x2000,
         .tag = TAG_MAY
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_IntroBicycle[] =
+struct CompressedSpriteSheet gSpriteSheet_IntroBicycle[] =
 {
     {
-        .data = sBicycle_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_BICYCLE
     },
@@ -610,59 +610,59 @@ const struct CompressedSpriteSheet gSpriteSheet_IntroBicycle[] =
 };
 
 // In RS these were Latios/Latias. In Emerald both are replaced with Flygon and now only 1 is used
-static const struct CompressedSpriteSheet sSpriteSheet_IntroFlygon_Unused[] =
+static struct CompressedSpriteSheet sSpriteSheet_IntroFlygon_Unused[] =
 {
     {
-        .data = gIntroFlygon_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_FLYGON_LATIOS
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_IntroFlygon[] =
+struct CompressedSpriteSheet gSpriteSheet_IntroFlygon[] =
 {
     {
-        .data = gIntroFlygon_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_FLYGON_LATIAS
     },
     {}
 };
 
-const struct SpritePalette gSpritePalettes_IntroPlayerFlygon[] =
+struct SpritePalette gSpritePalettes_IntroPlayerFlygon[] =
 {
-    { .data = gIntroPlayer_Pal, .tag = TAG_BRENDAN },
-    { .data = gIntroPlayer_Pal, .tag = TAG_MAY },
-    { .data = gIntroFlygon_Pal, .tag = TAG_FLYGON_LATIOS },
-    { .data = gIntroFlygon_Pal, .tag = TAG_FLYGON_LATIAS },
+    { .data = NULL, .tag = TAG_BRENDAN },
+    { .data = NULL, .tag = TAG_MAY },
+    { .data = NULL, .tag = TAG_FLYGON_LATIOS },
+    { .data = NULL, .tag = TAG_FLYGON_LATIAS },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_CreditsBrendan[] =
+struct CompressedSpriteSheet gSpriteSheet_CreditsBrendan[] =
 {
     {
-        .data = sBrendanCredits_Gfx,
+        .data = NULL,
         .size = 0x3800,
         .tag = TAG_BRENDAN
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_CreditsMay[] =
+struct CompressedSpriteSheet gSpriteSheet_CreditsMay[] =
 {
     {
-        .data = sMayCredits_Gfx,
+        .data = NULL,
         .size = 0x3800,
         .tag = TAG_MAY
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_CreditsBicycle[] =
+struct CompressedSpriteSheet gSpriteSheet_CreditsBicycle[] =
 {
     {
-        .data = sBicycle_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_BICYCLE
     },
@@ -670,10 +670,10 @@ const struct CompressedSpriteSheet gSpriteSheet_CreditsBicycle[] =
 };
 
 // Unused
-static const struct CompressedSpriteSheet sSpriteSheet_Latios[] =
+static struct CompressedSpriteSheet sSpriteSheet_Latios[] =
 {
     {
-        .data = sLatios_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_FLYGON_LATIOS
     },
@@ -681,39 +681,39 @@ static const struct CompressedSpriteSheet sSpriteSheet_Latios[] =
 };
 
 // Unused
-static const struct CompressedSpriteSheet sSpriteSheet_Latias[] =
+static struct CompressedSpriteSheet sSpriteSheet_Latias[] =
 {
     {
-        .data = sLatias_Gfx,
+        .data = NULL,
         .size = 0x1000,
         .tag = TAG_FLYGON_LATIAS
     },
     {}
 };
 
-const struct SpritePalette gSpritePalettes_Credits[] =
+struct SpritePalette gSpritePalettes_Credits[] =
 {
-    { .data = sBrendanCredits_Pal, .tag = TAG_BRENDAN },
-    { .data = sMayCredits_Pal,     .tag = TAG_MAY },
-    { .data = sLatios_Pal,         .tag = TAG_FLYGON_LATIOS },
-    { .data = sLatias_Pal,         .tag = TAG_FLYGON_LATIAS },
+    { .data = NULL, .tag = TAG_BRENDAN },
+    { .data = NULL,     .tag = TAG_MAY },
+    { .data = NULL,         .tag = TAG_FLYGON_LATIOS },
+    { .data = NULL,         .tag = TAG_FLYGON_LATIAS },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_CreditsRivalBrendan[] =
+struct CompressedSpriteSheet gSpriteSheet_CreditsRivalBrendan[] =
 {
     {
-        .data = sBrendanCredits_Gfx,
+        .data = NULL,
         .size = 0x2000,
         .tag = TAG_BRENDAN
     },
     {}
 };
 
-const struct CompressedSpriteSheet gSpriteSheet_CreditsRivalMay[] =
+struct CompressedSpriteSheet gSpriteSheet_CreditsRivalMay[] =
 {
     {
-        .data = sMayCredits_Gfx,
+        .data = NULL,
         .size = 0x2000,
         .tag = TAG_MAY
     },
@@ -1317,3 +1317,62 @@ u8 CreateIntroFlygonSprite(s16 x, s16 y)
 }
 
 #undef sLeftSpriteId
+
+void IntroCreditsGraphics_InitRomGraphics(const u8 *rom)
+{
+    gSpriteSheet_IntroBrendan[0].data = gIntroBrendan_Gfx;
+    gSpriteSheet_IntroMay[0].data = gIntroMay_Gfx;
+    sSpriteSheet_IntroFlygon_Unused[0].data = gIntroFlygon_Gfx;
+    gSpriteSheet_IntroFlygon[0].data = gIntroFlygon_Gfx;
+    gSpritePalettes_IntroPlayerFlygon[0].data = gIntroPlayer_Pal;
+    gSpritePalettes_IntroPlayerFlygon[1].data = gIntroPlayer_Pal;
+    gSpritePalettes_IntroPlayerFlygon[2].data = gIntroFlygon_Pal;
+    gSpritePalettes_IntroPlayerFlygon[3].data = gIntroFlygon_Pal;
+    sGrass_Pal = (const u16 *)(rom + 0x5F06E0);
+    sGrassSunset_Pal = (const u16 *)(rom + 0x5F0700);
+    sGrassNight_Pal = (const u16 *)(rom + 0x5F0720);
+    sGrass_Gfx = (const u32 *)(rom + 0x5F0740);
+    sGrass_Tilemap = (const u32 *)(rom + 0x5F0BC0);
+    sCloudsBg_Pal = (const u16 *)(rom + 0x5F0CFC);
+    sCloudsBgSunset_Pal = (const u16 *)(rom + 0x5F0D5C);
+    sCloudsBg_Gfx = (const u32 *)(rom + 0x5F0DBC);
+    sCloudsBg_Tilemap = (const u32 *)(rom + 0x5F1398);
+    sClouds_Pal = (const u16 *)(rom + 0x5F1668);
+    sCloudsSunset_Pal = (const u16 *)(rom + 0x5F1688);
+    sClouds_Gfx = (const u32 *)(rom + 0x5F16A8);
+    sTrees_Pal = (const u16 *)(rom + 0x5F17E4);
+    sTreesSunset_Pal = (const u16 *)(rom + 0x5F1804);
+    sTrees_Gfx = (const u32 *)(rom + 0x5F1824);
+    sTrees_Tilemap = (const u32 *)(rom + 0x5F1EAC);
+    sTreesSmall_Pal = (const u16 *)(rom + 0x5F21B0);
+    sTreesSmall_Gfx = (const u32 *)(rom + 0x5F21D0);
+    sHouses_Pal = (const u16 *)(rom + 0x5F231C);
+    sHouses_Gfx = (const u32 *)(rom + 0x5F235C);
+    sHouseSilhouette_Pal = (const u16 *)(rom + 0x5F2548);
+    sHouses_Tilemap = (const u32 *)(rom + 0x5F2568);
+    sHouseSilhouette_Gfx = (const u32 *)(rom + 0x5F2814);
+    sBrendanCredits_Pal = (const u16 *)(rom + 0x5F2898);
+    sBrendanCredits_Gfx = (const u32 *)(rom + 0x5F28B8);
+    sMayCredits_Pal = (const u16 *)(rom + 0x5F3470);
+    sMayCredits_Gfx = (const u32 *)(rom + 0x5F3670);
+    sBicycle_Gfx = (const u32 *)(rom + 0x5F4318);
+    sLatios_Pal = (const u16 *)(rom + 0x5F4744);
+    sLatios_Gfx = (const u32 *)(rom + 0x5F4764);
+    sLatias_Pal = (const u16 *)(rom + 0x5F4C08);
+    sLatias_Gfx = (const u32 *)(rom + 0x5F4C28);
+    sSpriteSheet_Clouds[2].data = sClouds_Gfx;
+    sSpriteSheet_TreesSmall[2].data = sTreesSmall_Gfx;
+    sSpriteSheet_HouseSilhouette[2].data = sHouseSilhouette_Gfx;
+    gSpriteSheet_IntroBicycle[0].data = sBicycle_Gfx;
+    gSpriteSheet_CreditsBrendan[2].data = sBrendanCredits_Gfx;
+    gSpriteSheet_CreditsMay[2].data = sMayCredits_Gfx;
+    gSpriteSheet_CreditsBicycle[2].data = sBicycle_Gfx;
+    sSpriteSheet_Latios[2].data = sLatios_Gfx;
+    sSpriteSheet_Latias[2].data = sLatias_Gfx;
+    gSpritePalettes_Credits[1].data = sBrendanCredits_Pal;
+    gSpritePalettes_Credits[2].data = sMayCredits_Pal;
+    gSpritePalettes_Credits[3].data = sLatios_Pal;
+    gSpritePalettes_Credits[4].data = sLatias_Pal;
+    gSpriteSheet_CreditsRivalBrendan[2].data = sBrendanCredits_Gfx;
+    gSpriteSheet_CreditsRivalMay[2].data = sMayCredits_Gfx;
+}

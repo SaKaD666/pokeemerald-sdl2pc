@@ -185,41 +185,63 @@ static EWRAM_DATA u16 sFlygonYOffset = 0;
 COMMON_DATA u32 gIntroFrameCounter = 0;
 COMMON_DATA struct GcmbStruct gMultibootProgramStruct = {0};
 
-static const u16 sIntroDrops_Pal[]            = INCGFX_U16("graphics/intro/scene_1/drops.pal", ".gbapal");
-static const u16 sIntroLogo_Pal[]             = INCGFX_U16("graphics/intro/scene_1/logo.pal", ".gbapal");
-static const u32 sIntroDropsLogo_Gfx[]        = INCGFX_U32("graphics/intro/scene_1/drops_logo.png", ".4bpp.lz");
-static const u16 sIntro1Bg_Pal[]              = INCGFX_U16("graphics/intro/scene_1/bg.png", ".gbapal"); // 16 x 16
-static const u32 sIntro1Bg0_Tilemap[]         = INCGFX_U32("graphics/intro/scene_1/bg0_map.bin", ".lz");
-static const u32 sIntro1Bg1_Tilemap[]         = INCGFX_U32("graphics/intro/scene_1/bg1_map.bin", ".lz");
-static const u32 sIntro1Bg2_Tilemap[]         = INCGFX_U32("graphics/intro/scene_1/bg2_map.bin", ".lz");
-static const u32 sIntro1Bg3_Tilemap[]         = INCGFX_U32("graphics/intro/scene_1/bg3_map.bin", ".lz");
-static const u32 sIntro1Bg_Gfx[]              = INCGFX_U32("graphics/intro/scene_1/bg.png", ".4bpp.lz");
-static const u16 sIntroPokeball_Pal[]         = INCGFX_U16("graphics/intro/scene_3/pokeball.png", ".gbapal");
-static const u32 sIntroPokeball_Tilemap[]     = INCGFX_U32("graphics/intro/scene_3/pokeball_map.bin", ".lz");
-static const u32 sIntroPokeball_Gfx[]         = INCGFX_U32("graphics/intro/scene_3/pokeball.png", ".8bpp.lz");
-static const u16 sIntroStreaks_Pal[]          = INCGFX_U16("graphics/intro/scene_3/streaks.png", ".gbapal"); // Unused
-static const u32 sIntroStreaks_Gfx[]          = INCGFX_U32("graphics/intro/scene_3/streaks.png", ".4bpp.lz"); // Unused
-static const u32 sIntroStreaks_Tilemap[]      = INCGFX_U32("graphics/intro/scene_3/streaks_map.bin", ".lz"); // Unused
-static const u16 sIntroRayquzaOrb_Pal[]       = INCGFX_U16("graphics/intro/scene_3/rayquaza_orb.pal", ".gbapal");
-static const u16 sIntroMisc_Pal[]             = INCGFX_U16("graphics/intro/scene_3/misc.pal", ".gbapal"); // Unused
-static const u32 sIntroMisc_Gfx[]             = INCGFX_U32("graphics/intro/scene_3/misc.png", ".4bpp.lz"); // Rayquza orb, and misc unused gfx
-static const u16 sIntroFlygonSilhouette_Pal[] = INCGFX_U16("graphics/intro/scene_1/flygon.png", ".gbapal");
-static const u32 sIntroLati_Gfx[]             = INCGFX_U32("graphics/intro/scene_1/lati.png", ".4bpp.lz"); // Unused
+static const u16 *sIntroDrops_Pal = NULL;
+static const u16 *sIntroLogo_Pal = NULL;
+static const u32 *sIntroDropsLogo_Gfx = NULL;
+static const u16 *sIntro1Bg_Pal = NULL; // 16 x 16
+static const u32 *sIntro1Bg0_Tilemap = NULL;
+static const u32 *sIntro1Bg1_Tilemap = NULL;
+static const u32 *sIntro1Bg2_Tilemap = NULL;
+static const u32 *sIntro1Bg3_Tilemap = NULL;
+static const u32 *sIntro1Bg_Gfx = NULL;
+static const u16 *sIntroPokeball_Pal = NULL;
+static const u32 *sIntroPokeball_Tilemap = NULL;
+static const u32 *sIntroPokeball_Gfx = NULL;
+static const u16 *sIntroStreaks_Pal = NULL; // Unused
+static const u32 *sIntroStreaks_Gfx = NULL; // Unused
+static const u32 *sIntroStreaks_Tilemap = NULL; // Unused
+static const u16 *sIntroRayquzaOrb_Pal = NULL;
+static const u16 *sIntroMisc_Pal = NULL; // Unused
+static const u32 *sIntroMisc_Gfx = NULL; // Rayquza orb, and misc unused gfx
+static const u16 *sIntroFlygonSilhouette_Pal = NULL;
+static const u32 *sIntroLati_Gfx = NULL; // Unused
+
+void Intro_InitRomGraphics(const u8 *rom)
+{
+    sIntroDrops_Pal = (const u16 *)(rom + 0x5DFF90);
+    sIntroLogo_Pal = (const u16 *)(rom + 0x5DFFB0);
+    sIntroDropsLogo_Gfx = (const u32 *)(rom + 0x5DFFD0);
+    sIntro1Bg_Pal = (const u16 *)(rom + 0x5E05C4);
+    sIntro1Bg0_Tilemap = (const u32 *)(rom + 0x5E07C4);
+    sIntro1Bg1_Tilemap = (const u32 *)(rom + 0x5E0B78);
+    sIntro1Bg2_Tilemap = (const u32 *)(rom + 0x5E0EAC);
+    sIntro1Bg3_Tilemap = (const u32 *)(rom + 0x5E119C);
+    sIntro1Bg_Gfx = (const u32 *)(rom + 0x5E13B4);
+    sIntroPokeball_Pal = (const u16 *)(rom + 0x5E3524);
+    sIntroPokeball_Tilemap = (const u32 *)(rom + 0x5E3724);
+    sIntroPokeball_Gfx = (const u32 *)(rom + 0x5E3854);
+    sIntroStreaks_Pal = (const u16 *)(rom + 0x5E43A8);
+    sIntroStreaks_Gfx = (const u32 *)(rom + 0x5E43C8);
+    sIntroStreaks_Tilemap = (const u32 *)(rom + 0x5E4434);
+    sIntroRayquzaOrb_Pal = (const u16 *)(rom + 0x5E4570);
+    sIntroMisc_Pal = (const u16 *)(rom + 0x5E4590);
+    sIntroMisc_Gfx = (const u32 *)(rom + 0x5E45B0);
+    sIntroFlygonSilhouette_Pal = (const u16 *)(rom + 0x5E492C);
+    sIntroLati_Gfx = (const u32 *)(rom + 0x5E494C);
+}
 static const u8 sUnusedData[] = {
     0x02, 0x03, 0x04, 0x05, 0x01, 0x01, 0x01, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x02, 0x0D,
     0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x02, 0x0D, 0x0E, 0x0F,
     0x10, 0x11, 0x12, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x02, 0x0D, 0x0E, 0x0F, 0x10,
     0x11, 0x12, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x00
 };
-static const struct CompressedSpriteSheet sSpriteSheet_Sparkle[] =
+static struct CompressedSpriteSheet sSpriteSheet_Sparkle[] =
 {
-    {gIntroSparkle_Gfx, 0x400, TAG_SPARKLE},
-    {},
+    {NULL, 0x400, TAG_SPARKLE},    {},
 };
-static const struct SpritePalette sSpritePalette_Sparkle[] =
+static struct SpritePalette sSpritePalette_Sparkle[] =
 {
-    {gIntroLightning_Pal, TAG_SPARKLE}, // Lightning palette re-used
-    {},
+    {NULL, TAG_SPARKLE}, // Lightning palette re-used    {},
 };
 static const struct OamData sOamData_Sparkle =
 {
@@ -275,19 +297,13 @@ static const u8 sSparkleCoords[][2] =
     {208, 38},
     {},
 };
-static const struct CompressedSpriteSheet sSpriteSheet_RunningPokemon[] =
+static struct CompressedSpriteSheet sSpriteSheet_RunningPokemon[] =
 {
-    {gIntroVolbeat_Gfx, 0x400, TAG_VOLBEAT},
-    {gIntroTorchic_Gfx, 0xC00, TAG_TORCHIC},
-    {gIntroManectric_Gfx, 0x2000, TAG_MANECTRIC},
-    {},
+    {NULL, 0x400, TAG_VOLBEAT},    {NULL, 0xC00, TAG_TORCHIC},    {NULL, 0x2000, TAG_MANECTRIC},    {},
 };
-static const struct SpritePalette sSpritePalettes_RunningPokemon[] =
+static struct SpritePalette sSpritePalettes_RunningPokemon[] =
 {
-    {gIntroVolbeat_Pal, TAG_VOLBEAT},
-    {gIntroTorchic_Pal, TAG_TORCHIC},
-    {gIntroManectric_Pal, TAG_MANECTRIC},
-    {},
+    {NULL, TAG_VOLBEAT},    {NULL, TAG_TORCHIC},    {NULL, TAG_MANECTRIC},    {},
 };
 static const struct OamData sOamData_Volbeat =
 {
@@ -423,15 +439,13 @@ static const struct SpriteTemplate sSpriteTemplate_Manectric =
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_Manectric,
 };
-static const struct CompressedSpriteSheet sSpriteSheet_Lightning[] =
+static struct CompressedSpriteSheet sSpriteSheet_Lightning[] =
 {
-    {gIntroLightning_Gfx, 0xC00, TAG_LIGHTNING},
-    {},
+    {NULL, 0xC00, TAG_LIGHTNING},    {},
 };
-static const struct SpritePalette sSpritePalette_Lightning[] =
+static struct SpritePalette sSpritePalette_Lightning[] =
 {
-    {gIntroLightning_Pal, TAG_LIGHTNING},
-    {},
+    {NULL, TAG_LIGHTNING},    {},
 };
 static const struct OamData sOamData_Lightning =
 {
@@ -494,15 +508,13 @@ static const s16 sGroudonRockData[][3] =
     { 56, 2, 0x200},
     {174, 1, 0x100},
 };
-static const struct CompressedSpriteSheet sSpriteSheet_Bubbles[] =
+static struct CompressedSpriteSheet sSpriteSheet_Bubbles[] =
 {
-    {gIntroBubbles_Gfx, 0x600, TAG_BUBBLES},
-    {},
+    {NULL, 0x600, TAG_BUBBLES},    {},
 };
-static const struct SpritePalette sSpritePalette_Bubbles[] =
+static struct SpritePalette sSpritePalette_Bubbles[] =
 {
-    {gIntroBubbles_Pal, TAG_BUBBLES},
-    {},
+    {NULL, TAG_BUBBLES},    {},
 };
 #define NUM_BUBBLES_IN_SET 6
 // x coord, y coord, delay before animation
@@ -969,21 +981,20 @@ static const struct SpriteTemplate sSpriteTemplate_FlygonSilhouette =
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_FlygonSilhouette,
 };
-static const struct CompressedSpriteSheet sSpriteSheet_WaterDropsAndLogo[] =
+static struct CompressedSpriteSheet sSpriteSheet_WaterDropsAndLogo[] =
 {
-    {sIntroDropsLogo_Gfx, 0x1400, GFXTAG_DROPS_LOGO},
+    {NULL, 0x1400, GFXTAG_DROPS_LOGO},
     {},
 };
-static const struct CompressedSpriteSheet sSpriteSheet_FlygonSilhouette[] =
+static struct CompressedSpriteSheet sSpriteSheet_FlygonSilhouette[] =
 {
-    {gIntroFlygonSilhouette_Gfx, 0x400, TAG_FLYGON_SILHOUETTE},
-    {},
+    {NULL, 0x400, TAG_FLYGON_SILHOUETTE},    {},
 };
-static const struct SpritePalette sSpritePalettes_Intro1[] =
+static struct SpritePalette sSpritePalettes_Intro1[] =
 {
-    {sIntroDrops_Pal, PALTAG_DROPS},
-    {sIntroLogo_Pal, PALTAG_LOGO},
-    {sIntroFlygonSilhouette_Pal, TAG_FLYGON_SILHOUETTE},
+    {NULL, PALTAG_DROPS},
+    {NULL, PALTAG_LOGO},
+    {NULL, TAG_FLYGON_SILHOUETTE},
     {},
 };
 static const struct OamData sOamData_RayquazaOrb =
@@ -1021,16 +1032,39 @@ static const struct SpriteTemplate sSpriteTemplate_RayquazaOrb =
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_RayquazaOrb,
 };
-static const struct CompressedSpriteSheet sSpriteSheet_RayquazaOrb[] =
+static struct CompressedSpriteSheet sSpriteSheet_RayquazaOrb[] =
 {
-    {sIntroMisc_Gfx, 0xA00, TAG_RAYQUAZA_ORB},
+    {NULL, 0xA00, TAG_RAYQUAZA_ORB},
     {},
 };
-static const struct SpritePalette sSpritePalette_RayquazaOrb[] =
+static struct SpritePalette sSpritePalette_RayquazaOrb[] =
 {
-    {sIntroRayquzaOrb_Pal, TAG_RAYQUAZA_ORB},
+    {NULL, TAG_RAYQUAZA_ORB},
     {},
 };
+
+void Intro_InitSpriteTables(void)
+{
+    sSpriteSheet_Sparkle[0].data = gIntroSparkle_Gfx;
+    sSpritePalette_Sparkle[0].data = gIntroLightning_Pal;
+    sSpriteSheet_RunningPokemon[0].data = gIntroVolbeat_Gfx;
+    sSpriteSheet_RunningPokemon[1].data = gIntroTorchic_Gfx;
+    sSpriteSheet_RunningPokemon[2].data = gIntroManectric_Gfx;
+    sSpritePalettes_RunningPokemon[0].data = gIntroVolbeat_Pal;
+    sSpritePalettes_RunningPokemon[1].data = gIntroTorchic_Pal;
+    sSpritePalettes_RunningPokemon[2].data = gIntroManectric_Pal;
+    sSpriteSheet_Lightning[0].data = gIntroLightning_Gfx;
+    sSpritePalette_Lightning[0].data = gIntroLightning_Pal;
+    sSpriteSheet_Bubbles[0].data = gIntroBubbles_Gfx;
+    sSpritePalette_Bubbles[0].data = gIntroBubbles_Pal;
+    sSpriteSheet_FlygonSilhouette[0].data = gIntroFlygonSilhouette_Gfx;
+    sSpriteSheet_WaterDropsAndLogo[0].data = sIntroDropsLogo_Gfx;
+    sSpritePalettes_Intro1[0].data = sIntroDrops_Pal;
+    sSpritePalettes_Intro1[1].data = sIntroLogo_Pal;
+    sSpritePalettes_Intro1[2].data = sIntroFlygonSilhouette_Pal;
+    sSpriteSheet_RayquazaOrb[0].data = sIntroMisc_Gfx;
+    sSpritePalette_RayquazaOrb[0].data = sIntroRayquzaOrb_Pal;
+}
 
 
 static void VBlankCB_Intro(void)
@@ -1302,7 +1336,7 @@ static void Task_Scene1_Load(u8 taskId)
     Gfx_LoadBgTilemapCompressed(22, sIntro1Bg3_Tilemap);
     Gfx_ClearBgTilemap(23);
 #endif
-    LoadPalette(sIntro1Bg_Pal, BG_PLTT_ID(0), sizeof(sIntro1Bg_Pal));
+    LoadPalette(sIntro1Bg_Pal, BG_PLTT_ID(0), PLTT_SIZE);
     SetGpuReg(REG_OFFSET_BG3CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(22) | BGCNT_16COLOR | BGCNT_TXT256x512);
     SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(20) | BGCNT_16COLOR | BGCNT_TXT256x512);
     SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(18) | BGCNT_16COLOR | BGCNT_TXT256x512);
@@ -1847,7 +1881,7 @@ static void Task_Scene3_Load(u8 taskId)
     Gfx_LoadBgTilesCompressed(0, sIntroPokeball_Gfx);
     Gfx_LoadBgTilemapCompressed(8, sIntroPokeball_Tilemap);
 #endif
-    LoadPalette(sIntroPokeball_Pal, BG_PLTT_ID(0), sizeof(sIntroPokeball_Pal));
+    LoadPalette(sIntroPokeball_Pal, BG_PLTT_ID(0), PLTT_SIZE);
     gTasks[taskId].tAlpha = 0;
     gTasks[taskId].tZoomDiv = 0;
     gTasks[taskId].tZoomDivSpeed = 0;
@@ -1912,7 +1946,7 @@ static void Task_Scene3_LoadGroudon(u8 taskId)
 #endif
         LoadCompressedSpriteSheetUsingHeap(&gBattleAnimPicTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
         LoadCompressedSpritePaletteUsingHeap(&gBattleAnimPaletteTable[GET_TRUE_SPRITE_INDEX(ANIM_TAG_ROCKS)]);
-        CpuCopy16(gIntro3Bg_Pal, gPlttBufferUnfaded, sizeof(gIntro3Bg_Pal));
+        CpuCopy16(gIntro3Bg_Pal, gPlttBufferUnfaded, PLTT_SIZE);
         gTasks[taskId].func = Task_Scene3_InitGroudonBg;
     }
 }
@@ -2005,7 +2039,7 @@ static void Task_Scene3_StartGroudon(u8 taskId)
 #define tPalIdx  data[7]
 
 // Treats gIntro3Bg_Pal as u8* and iterates by 1
-#define INTRO3_RAW_PTR(palId)(((void *) &gIntro3Bg_Pal) + palId)
+#define INTRO3_RAW_PTR(palId)(((void *) gIntro3Bg_Pal) + palId)
 
 static void Task_Scene3_Groudon(u8 taskId)
 {
