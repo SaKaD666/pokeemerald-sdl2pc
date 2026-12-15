@@ -2,6 +2,8 @@
 
 | Sévérité | Fichier:ligne | Symbole | Description factuelle | Fiche |
 | :--- | :--- | :--- | :--- | :--- |
+| Faible | `include/multiboot_pokemon_colosseum.h:4`, `data/multiboot_pokemon_colosseum.s:3-4` | `gMultiBootProgram_PokemonColosseum_Start` | L'image de 163 840 octets est déclarée et embarquée, mais le symbole n'a aucun consommateur dans les sources; `src/intro.c` inclut le header sans l'utiliser. | [multiboot_pokemon_colosseum.h](../codebase/moteur-coeur/multiboot_pokemon_colosseum.h.md) |
+| Faible | `Makefile:380-389`, `src/stub.c:16-21` | `GameCubeMultiBoot_*` | En mode `PORTABLE=1`, l'assembleur JOY Bus est exclu et remplacé par des stubs vides; la boucle SDL2 ne déclenche pas non plus les callbacks série (`src/main.c:348-351,411-418`), donc l'envoi/exécution d'image GameCube est indisponible sur PC. | [libgcnmultiboot.s](../codebase/moteur-coeur/libgcnmultiboot.s.md), [libgcnmultiboot.h](../codebase/moteur-coeur/libgcnmultiboot.h.md) |
 | Faible | `Makefile:148-183` | `LIBRASHADER_*` | Variables résiduelles de `librashader` inutilisées (`LIBRASHADER_LINK_FLAGS` vide) après passage au pipeline Vulkan natif. | [Makefile](../codebase/build-et-outils/Makefile.md) |
 | Faible | `Makefile:445-447` | `generated` | Cible sans dépendance explicite sur les outils (`FIXME` dans le commentaire). | [Makefile](../codebase/build-et-outils/Makefile.md) |
 | Faible | `audio_rules.mk:14-19` | `SONG_BUILDDIR` | Règles `SONG_BUILDDIR`/`MID_BUILDDIR` orphelines (`SONG_*` non défini, `MID_OBJS` vide depuis `agbplay`). | [audio_rules.mk](../codebase/build-et-outils/audio_rules.mk.md) |
@@ -26,6 +28,7 @@
 | Faible | `src/gpu_regs.c:196-208` | `SetGpuReg_ForcedBlank` | N'appelle pas `Gfx_SyncBgLayerFromCnt()` lors de l'écriture dans `BG0CNT..BG3CNT`, contrairement à `SetGpuReg()`. | [gpu_regs.c](../codebase/moteur-coeur/gpu_regs.c.md) |
 | Faible | `src/bg.c:1113-1116` | `BgTileAllocOp` | Stub vide hérité de FRLG, appelé dans `LoadBgTiles` si `gWindowTileAutoAllocEnabled == TRUE`. | [bg.c](../codebase/moteur-coeur/bg.c.md) |
 | Faible | `src/task.c:20,38` | `ResetTasks`, `CreateTask` | `memset(gTasks[i].data, ...)` ne réinitialise ni `gTasks[i].ptr` ni `gTasks[i].followupFunc`. | [task.c](../codebase/moteur-coeur/task.c.md) |
+| Faible | `src/scrcmd.c:1415-1423, 1445-1464, 2189-2195` | `ScrCmd_drawbox`, `ScrCmd_erasebox`, `ScrCmd_drawboxtext`, `ScrCmd_showelevmenu` | Commandes inactives : les trois premières ne dessinent/effacent rien en Emerald; `ScrCmd_showelevmenu` reste un no-op pour les ascenseurs de RS absents d'Emerald. | [scrcmd.c](../codebase/overworld-et-scripts/scrcmd.c.md) |
 | Faible | `src/sprite.c:593-598, 1163` | `CancelObjCopiesToTileRange` | No-op sous `#ifdef PLATFORM_SDL2` ; appelé par `AllocSpriteTiles(0, ...)` sans effet. | [sprite.c](../codebase/moteur-coeur/sprite.c.md) |
 | Faible | `src/palette.c:288,461,468,1067,1080` | `PaletteStruct_Run`, `PaletteStruct_SetUnusedFlag`, `PaletteStruct_ClearUnusedFlag`, `IsBlendPalettesGraduallyTaskActive`, `DestroyBlendPalettesGraduallyTask` | Fonctions marquées `UNUSED` et jamais appelées. | [palette.c](../codebase/moteur-coeur/palette.c.md) |
 | Faible | `src/decompress.c:115,120` | `Unused_LZDecompressWramIndirect`, `StitchObjectsOn8x8Canvas` | Fonctions inutilisées. | [decompress.c](../codebase/moteur-coeur/decompress.c.md) |

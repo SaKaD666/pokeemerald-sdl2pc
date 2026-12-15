@@ -2,14 +2,14 @@
 
 Boucle principale, tâches, sprites, fenêtres, textes, sauvegarde, RNG, maths et constantes globales.
 
-Total : **106 audités**, **8 restants**, **1 hors périmètre** (115 entrées).
+Total : **111 audités**, **3 restants**, **1 hors périmètre** (115 entrées).
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
-| `constants/constants.inc` | Modifié (fork) | Non audité | — | — |
-| `constants/gba_constants.inc` | Modifié (fork) | Non audité | — | — |
-| `constants/global.inc` | Modifié (fork) | Non audité | — | — |
-| `constants/tms_hms.inc` | Ajouté (fork) | Non audité | — | — |
+| `constants/constants.inc` | Modifié (fork) | Audité | — | [constants.inc](constants.inc.md) |
+| `constants/gba_constants.inc` | Non (identique à la base) | Audité | — | [gba_constants.inc](gba_constants.inc.md) |
+| `constants/global.inc` | Non (identique à la base) | Audité | Faible | [global.inc](global.inc.md) |
+| `constants/tms_hms.inc` | Non (pret) | Audité | Faible | [tms_hms.inc](tms_hms.inc.md) |
 | `include/AgbRfu_LinkManager.h` + `src/AgbRfu_LinkManager.c` | Modifié (fork) | Audité | Moyenne | [AgbRfu_LinkManager.c](AgbRfu_LinkManager.c.md) |
 | `include/agb_flash.h` + `src/agb_flash.c` | Modifié (fork) | Audité | — | [agb_flash.c](agb_flash.c.md) |
 | `include/battle.h` | Modifié (fork) + battle | Audité | — | [battle.h](battle.h.md) |
@@ -26,7 +26,7 @@ Total : **106 audités**, **8 restants**, **1 hors périmètre** (115 entrées).
 | `include/constants/game_stat.h` | Modifié (fork) | Audité | — | [game_stat.h](game_stat.h.md) |
 | `include/constants/global.h` | Modifié (fork) + battle | Audité | — | [constants/global.h](constants_global.h.md) |
 | `include/constants/maps.h` | Modifié (fork) | Audité | — | [maps.h](maps.h.md) |
-| `include/constants/opponents.h` | Modifié (fork) | Non audité | — | — |
+| `include/constants/opponents.h` | Non (identique à la base) | Audité | Faible | [opponents.h](opponents.h.md) |
 | `include/constants/rematches.h` | Ajouté (fork) | Audité | — | [rematches.h](rematches.h.md) |
 | `include/constants/rgb.h` | Modifié (fork) | Audité | — | [rgb.h](rgb.h.md) |
 | `include/constants/songs.h` | Modifié (fork) | Audité | — | [songs.h](songs.h.md) |
@@ -59,7 +59,7 @@ Total : **106 audités**, **8 restants**, **1 hors périmètre** (115 entrées).
 | `include/international_string_util.h` + `src/international_string_util.c` | Modifié (fork) | Audité | — | [international_string_util.c](international_string_util.c.md) |
 | `include/io_reg.h` + `src/io_reg.c` | Modifié (fork) | Audité | — | [io_reg.c](io_reg.c.md) |
 | `include/landmark.h` + `src/landmark.c` | Modifié (fork) | Audité | — | [landmark.c](landmark.c.md) |
-| `include/libgcnmultiboot.h` | Modifié (fork) | Non audité | — | — |
+| `include/libgcnmultiboot.h` | Modifié (fork) | Audité | Faible | [libgcnmultiboot.h](libgcnmultiboot.h.md) |
 | `include/librfu.h` | Modifié (fork) | Audité | Moyenne | [librfu.h](librfu.h.md) |
 | `include/link.h` + `src/link.c` | Modifié (fork) | Audité | Moyenne | [link.c](link.c.md) |
 | `include/load_save.h` + `src/load_save.c` | Modifié (fork) + battle | Audité | — | [load_save.c](load_save.c.md) |
@@ -71,7 +71,7 @@ Total : **106 audités**, **8 restants**, **1 hors périmètre** (115 entrées).
 | `include/mon_markings.h` + `src/mon_markings.c` | Modifié (fork) | Audité | Faible | [mon_markings.c](mon_markings.c.md) |
 | `include/mp2k_common.h` | Ajouté (fork) | Audité | — | [mp2k_common.h](mp2k_common.h.md) |
 | `include/multiboot.h` + `src/multiboot.c` | Modifié (fork) | Audité | Faible | [multiboot.c](multiboot.c.md) |
-| `include/multiboot_pokemon_colosseum.h` | Modifié (fork) | Non audité | — | — |
+| `include/multiboot_pokemon_colosseum.h` | Modifié (fork) | Audité | Faible | [multiboot_pokemon_colosseum.h](multiboot_pokemon_colosseum.h.md) |
 | `include/new_game.h` + `src/new_game.c` | Modifié (fork) | Audité | Haute | [new_game.c](new_game.c.md) |
 | `include/palette.h` + `src/palette.c` | Modifié (fork) | Audité | Moyenne | [palette.c](palette.c.md) |
 | `include/palette_util.h` + `src/palette_util.c` | Modifié (fork) | Audité | Moyenne | [palette_util.c](palette_util.c.md) |
@@ -111,7 +111,7 @@ Total : **106 audités**, **8 restants**, **1 hors périmètre** (115 entrées).
 | `src/crt0.s` | Modifié (fork) | Audité | — | [crt0.s](crt0.s.md) |
 | `src/dma3_manager.c` | Ajouté (fork) | Audité | Faible | [dma3_manager.c](dma3_manager.c.md) |
 | `src/hof_pc.c` | Modifié (fork) | Audité | — | [hof_pc.c](hof_pc.c.md) |
-| `src/libgcnmultiboot.s` | Modifié (fork) | Non audité | — | — |
+| `src/libgcnmultiboot.s` | Modifié (fork) | Audité | Faible | [libgcnmultiboot.s](libgcnmultiboot.s.md) |
 | `src/libisagbprn.c` | Modifié (fork) | Audité | Moyenne | [libisagbprn.c](libisagbprn.c.md) |
 | `src/librfu_intr.c` | Modifié (fork) | Audité | Faible | [librfu_intr.c](librfu_intr.c.md) |
 | `src/librfu_rfu.c` | Modifié (fork) | Audité | — | [librfu_rfu.c](librfu_rfu.c.md) |

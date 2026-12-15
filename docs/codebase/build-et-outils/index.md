@@ -2,7 +2,7 @@
 
 Makefile, scripts de build, dépendances et outillage (`tools/`, `deps/`).
 
-Total : **94 audités**, **1 restants**, **28 hors périmètre** (123 entrées).
+Total : **95 audités**, **0 restants**, **28 hors périmètre** (123 entrées).
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
@@ -19,7 +19,7 @@ Total : **94 audités**, **1 restants**, **28 hors périmètre** (123 entrées).
 | `build-switch.sh` | Ajouté (fork) | Audité | Faible | [build-switch.sh](build-switch.sh.md) |
 | `build-windows.sh` | Ajouté (fork) | Audité | Faible | [build-windows.sh](build-windows.sh.md) |
 | `charmap.txt` | Modifié (fork) | Audité | — | [charmap.txt](charmap.txt.md) |
-| `deps/agbplay` | Ajouté (fork) + battle | Non audité | — | — |
+| `deps/agbplay` | Ajouté (fork) + battle | Audité | — | [CMakeLists.txt](agbplay_CMakeLists.md) |
 | `deps/switch-vulkan/` (37 fichiers) | Ajouté (fork) | Hors périmètre | — | — |
 | `graphics_file_rules.mk` | Modifié (fork) | Audité | — | [graphics_file_rules.mk](graphics_file_rules.mk.md) |
 | `icon.jpg` | Ajouté (fork) | Hors périmètre | — | — |
