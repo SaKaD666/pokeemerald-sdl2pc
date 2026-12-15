@@ -52,3 +52,5 @@ debug_dump/
 /pokeemerald_modern-*.png
 *.nro
 *.nacp
+site/
+.cache/
