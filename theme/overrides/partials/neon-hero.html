@@ -18,7 +18,7 @@
 {% set hero = page.meta.hero if page.meta.hero is mapping else {} %}
 {% set attractor = hero.attractor | default("aizawa") %}
 {% if attractor is not string %}{% set attractor = attractor | join(",") %}{% endif %}
-<section class="neon-hero" data-svg="{{ '/assets/Untitled.svg' | url }}">
+<section class="neon-hero" data-svg="{{ 'assets/Untitled.svg' | url }}">
   <canvas class="neon-hero__canvas" aria-hidden="true"></canvas>
   <div class="neon-hero__backdrop" aria-hidden="true"></div>
   <div class="neon-hero__inner md-grid">
