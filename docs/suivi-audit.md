@@ -1,18 +1,18 @@
 # Suivi global de l'audit
 
-Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **268 audités**, **410 restants** dans le périmètre (39.5%), et **61 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
+Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **332 audités**, **346 restants** dans le périmètre (40.2%), et **61 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
 
 ## Tableau de bord
 
 <div style="padding:1rem 1.2rem;border:1px solid rgba(128,128,128,0.28);border-radius:10px;background:rgba(128,128,128,0.06);margin-bottom:1.2rem;">
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>268 / 678 (39.5%) — 410 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:39.5%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>332 / 678 (48.97%) — 346 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:48.97%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Build et outils</strong></span><span>95 / 95 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Couche SDL2 et plateforme</strong></span><span>53 / 53 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Moteur cœur</strong></span><span>114 / 114 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Overworld et scripts</strong></span><span>6 / 88 (6.8%) — 82 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:6.8%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Overworld et scripts</strong></span><span>62 / 88 (70.5%) — 26 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:70.5%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Combat et Pokémon</strong></span><span>0 / 137 (0.0%) — 137 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Interfaces et menus</strong></span><span>0 / 89 (0.0%) — 89 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>0 / 8 (0.0%) — 8 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>8 / 8 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Données et assets</strong></span><span>0 / 94 (0.0%) — 94 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 </div>
 
@@ -20,8 +20,8 @@ Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) :
 %%{init: {'theme': 'base', 'themeVariables': {'pie1': '#43a047', 'pie2': '#78909c', 'pieStrokeColor': 'transparent', 'pieSectionTextColor': '#ffffff'}}}%%
 pie showData
     title Avancement global de l'audit (périmètre actif)
-    "Audités" : 268
-    "Restants" : 410
+    "Audités" : 332
+    "Restants" : 346
 ```
 
 ## Répartition par module
@@ -31,10 +31,10 @@ pie showData
 | Build et outils | 95 | 0 | 28 | [`codebase/build-et-outils/`](codebase/build-et-outils/index.md) |
 | Couche SDL2 et plateforme | 53 | 0 | 0 | [`codebase/couche-sdl2/`](codebase/couche-sdl2/index.md) |
 | Moteur cœur | 114 | 0 | 1 | [`codebase/moteur-coeur/`](codebase/moteur-coeur/index.md) |
-| Overworld et scripts | 6 | 82 | 0 | [`codebase/overworld-et-scripts/`](codebase/overworld-et-scripts/index.md) |
+| Overworld et scripts | 62 | 26 | 0 | [`codebase/overworld-et-scripts/`](codebase/overworld-et-scripts/index.md) |
 | Combat et Pokémon | 0 | 137 | 0 | [`codebase/combat-et-pokemon/`](codebase/combat-et-pokemon/index.md) |
 | Interfaces et menus | 0 | 89 | 0 | [`codebase/interfaces-menus/`](codebase/interfaces-menus/index.md) |
-| Audio | 0 | 8 | 0 | [`codebase/audio/`](codebase/audio/index.md) |
+| Audio | 8 | 0 | 0 | [`codebase/audio/`](codebase/audio/index.md) |
 | Données et assets | 0 | 94 | 32 | [`codebase/donnees-et-assets/`](codebase/donnees-et-assets/index.md) |
 
 ## Build et outils
@@ -359,18 +359,18 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
 | `include/bard_music.h` + `src/bard_music.c` | Modifié (fork) | Audité | Faible | [bard_music.c](codebase/overworld-et-scripts/bard_music.c.md) |
-| `include/bike.h` + `src/bike.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/braille_puzzles.h` + `src/braille_puzzles.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/cable_club.h` + `src/cable_club.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/clock.h` + `src/clock.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/cable_club.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/decorations.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/event_bg.h` | Non | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/event_object_movement.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/event_objects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/field_effects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/field_poison.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/field_specials.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/bike.h` + `src/bike.c` | Modifié (fork) | Audité | Faible | [bike.c](codebase/overworld-et-scripts/bike.c.md) |
+| `include/braille_puzzles.h` + `src/braille_puzzles.c` | Modifié (fork) | Audité | Faible | [braille_puzzles.c](codebase/overworld-et-scripts/braille_puzzles.c.md) |
+| `include/cable_club.h` + `src/cable_club.c` | Modifié (fork) | Audité | Faible | [cable_club.c](codebase/overworld-et-scripts/cable_club.c.md) |
+| `include/clock.h` + `src/clock.c` | Modifié (fork) | Audité | Faible | [clock.c](codebase/overworld-et-scripts/clock.c.md) |
+| `include/constants/cable_club.h` | Modifié (fork) | Audité | — | [cable_club_constants.h](codebase/overworld-et-scripts/cable_club_constants.h.md) |
+| `include/constants/decorations.h` | Modifié (fork) | Audité | Faible | [decorations_constants.h](codebase/overworld-et-scripts/decorations_constants.h.md) |
+| `include/constants/event_bg.h` | Non | Audité | Faible | [event_bg_constants.h](codebase/overworld-et-scripts/event_bg_constants.h.md) |
+| `include/constants/event_object_movement.h` | Modifié (fork) | Audité | Faible | [event_object_movement_constants.h](codebase/overworld-et-scripts/event_object_movement_constants.h.md) |
+| `include/constants/event_objects.h` | Modifié (fork) | Audité | Faible | [event_objects_constants.h](codebase/overworld-et-scripts/event_objects_constants.h.md) |
+| `include/constants/field_effects.h` | Modifié (fork) | Audité | Faible | [field_effects_constants.h](codebase/overworld-et-scripts/field_effects_constants.h.md) |
+| `include/constants/field_poison.h` | Modifié (fork) | Audité | — | [field_poison_constants.h](codebase/overworld-et-scripts/field_poison_constants.h.md) |
+| `include/constants/field_specials.h` | Modifié (fork) | Audité | — | [field_specials_constants.h](codebase/overworld-et-scripts/field_specials_constants.h.md) |
 | `include/constants/field_tasks.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/constants/field_weather.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/constants/lilycove_lady.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
@@ -383,45 +383,45 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `include/constants/secret_bases.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/constants/tv.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/constants/weather.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/coord_event_weather.h` + `src/coord_event_weather.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/decoration.h` + `src/decoration.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/decoration_inventory.h` + `src/decoration_inventory.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/dynamic_placeholder_text_util.h` + `src/dynamic_placeholder_text_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/event_data.h` + `src/event_data.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/event_object_lock.h` + `src/event_object_lock.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/event_object_movement.h` + `src/event_object_movement.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/coord_event_weather.h` + `src/coord_event_weather.c` | Modifié (fork) | Audité | — | [coord_event_weather.c](codebase/overworld-et-scripts/coord_event_weather.c.md) |
+| `include/decoration.h` + `src/decoration.c` | Modifié (fork) | Audité | Faible | [decoration.c](codebase/overworld-et-scripts/decoration.c.md) |
+| `include/decoration_inventory.h` + `src/decoration_inventory.c` | Modifié (fork) | Audité | Faible | [decoration_inventory.c](codebase/overworld-et-scripts/decoration_inventory.c.md) |
+| `include/dynamic_placeholder_text_util.h` + `src/dynamic_placeholder_text_util.c` | Modifié (fork) | Audité | Moyenne | [dynamic_placeholder_text_util.c](codebase/overworld-et-scripts/dynamic_placeholder_text_util.c.md) |
+| `include/event_data.h` + `src/event_data.c` | Modifié (fork) | Audité | Moyenne | [event_data.c](codebase/overworld-et-scripts/event_data.c.md) |
+| `include/event_object_lock.h` + `src/event_object_lock.c` | Modifié (fork) | Audité | Moyenne | [event_object_lock.c](codebase/overworld-et-scripts/event_object_lock.c.md) |
+| `include/event_object_movement.h` + `src/event_object_movement.c` | Modifié (fork) | Audité | Moyenne | [event_object_movement.c](codebase/overworld-et-scripts/event_object_movement.c.md) |
 | `include/event_scripts.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/faraway_island.h` + `src/faraway_island.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_camera.h` + `src/field_camera.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/faraway_island.h` + `src/faraway_island.c` | Modifié (fork) | Audité | Moyenne | [faraway_island.c](codebase/overworld-et-scripts/faraway_island.c.md) |
+| `include/field_camera.h` + `src/field_camera.c` | Modifié (fork) | Audité | Faible | [field_camera.c](codebase/overworld-et-scripts/field_camera.c.md) |
 | `include/field_control_avatar.h` + `src/field_control_avatar.c` | Modifié (fork) | Audité | Faible | [field_control_avatar.c](codebase/overworld-et-scripts/field_control_avatar.c.md) |
-| `include/field_door.h` + `src/field_door.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_effect.h` + `src/field_effect.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_effect_helpers.h` + `src/field_effect_helpers.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_message_box.h` + `src/field_message_box.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/field_door.h` + `src/field_door.c` | Modifié (fork) | Audité | Faible | [field_door.c](codebase/overworld-et-scripts/field_door.c.md) |
+| `include/field_effect.h` + `src/field_effect.c` | Modifié (fork) + battle | Audité | Moyenne | [field_effect.c](codebase/overworld-et-scripts/field_effect.c.md) |
+| `include/field_effect_helpers.h` + `src/field_effect_helpers.c` | Modifié (fork) | Audité | Moyenne | [field_effect.c](codebase/overworld-et-scripts/field_effect.c.md) |
+| `include/field_message_box.h` + `src/field_message_box.c` | Modifié (fork) | Audité | Faible | [field_message_box.c](codebase/overworld-et-scripts/field_message_box.c.md) |
 | `include/field_player_avatar.h` + `src/field_player_avatar.c` | Modifié (fork) | Audité | Faible | [field_player_avatar.c](codebase/overworld-et-scripts/field_player_avatar.c.md) |
-| `include/field_poison.h` + `src/field_poison.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_screen_effect.h` + `src/field_screen_effect.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_special_scene.h` + `src/field_special_scene.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_specials.h` + `src/field_specials.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_tasks.h` + `src/field_tasks.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/field_weather.h` + `src/field_weather.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/fldeff_misc.h` + `src/fldeff_misc.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/follower_helper.h` + `src/follower_helper.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/lilycove_lady.h` + `src/lilycove_lady.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/link_rfu.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/map_name_popup.h` + `src/map_name_popup.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/mauville_old_man.h` + `src/mauville_old_man.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/metatile_behavior.h` + `src/metatile_behavior.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/mirage_tower.h` + `src/mirage_tower.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/mystery_event_menu.h` + `src/mystery_event_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/mystery_event_msg.h` + `src/mystery_event_msg.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/mystery_event_script.h` + `src/mystery_event_script.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/field_poison.h` + `src/field_poison.c` | Modifié (fork) | Audité | Faible | [field_poison.c](codebase/overworld-et-scripts/field_poison.c.md) |
+| `include/field_screen_effect.h` + `src/field_screen_effect.c` | Modifié (fork) | Audité | Faible | [field_screen_effect.c](codebase/overworld-et-scripts/field_screen_effect.c.md) |
+| `include/field_special_scene.h` + `src/field_special_scene.c` | Modifié (fork) | Audité | — | [field_special_scene.c](codebase/overworld-et-scripts/field_special_scene.c.md) |
+| `include/field_specials.h` + `src/field_specials.c` | Modifié (fork) + battle | Audité | Moyenne | [field_specials.c](codebase/overworld-et-scripts/field_specials.c.md) |
+| `include/field_tasks.h` + `src/field_tasks.c` | Non | Audité | Faible | [field_tasks.c](codebase/overworld-et-scripts/field_tasks.c.md) |
+| `include/field_weather.h` + `src/field_weather.c` | Modifié (fork) | Audité | — | [field_weather.c](codebase/overworld-et-scripts/field_weather.c.md) |
+| `include/fldeff_misc.h` + `src/fldeff_misc.c` | Modifié (fork) + battle | Audité | Moyenne | [fldeff_misc.c](codebase/overworld-et-scripts/fldeff_misc.c.md) |
+| `include/follower_helper.h` + `src/follower_helper.c` | Ajouté (fork) | Audité | Moyenne | [follower_helper.c](codebase/overworld-et-scripts/follower_helper.c.md) |
+| `include/lilycove_lady.h` + `src/lilycove_lady.c` | Modifié (fork) | Audité | Moyenne | [lilycove_lady.c](codebase/overworld-et-scripts/lilycove_lady.c.md) |
+| `include/link_rfu.h` | Modifié (fork) | Audité | Critique | [link_rfu.h](codebase/overworld-et-scripts/link_rfu.h.md) |
+| `include/map_name_popup.h` + `src/map_name_popup.c` | Modifié (fork) | Audité | Faible | [map_name_popup.c](codebase/overworld-et-scripts/map_name_popup.c.md) |
+| `include/mauville_old_man.h` + `src/mauville_old_man.c` | Modifié (fork) | Audité | Moyenne | [mauville_old_man.c](codebase/overworld-et-scripts/mauville_old_man.c.md) |
+| `include/metatile_behavior.h` + `src/metatile_behavior.c` | Modifié (fork) | Audité | Moyenne | [metatile_behavior.c](codebase/overworld-et-scripts/metatile_behavior.c.md) |
+| `include/mirage_tower.h` + `src/mirage_tower.c` | Modifié (fork) | Audité | Moyenne | [mirage_tower.c](codebase/overworld-et-scripts/mirage_tower.c.md) |
+| `include/mystery_event_menu.h` + `src/mystery_event_menu.c` | Modifié (fork) | Audité | À revoir | [mystery_event_menu.c](codebase/overworld-et-scripts/mystery_event_menu.c.md) |
+| `include/mystery_event_msg.h` + `src/mystery_event_msg.c` | Non | Audité | Faible | [mystery_event_msg.c](codebase/overworld-et-scripts/mystery_event_msg.c.md) |
+| `include/mystery_event_script.h` + `src/mystery_event_script.c` | Modifié (fork) | Audité | À revoir | [mystery_event_script.c](codebase/overworld-et-scripts/mystery_event_script.c.md) |
 | `include/overworld.h` + `src/overworld.c` | Modifié (fork) + battle | Audité | Faible | [overworld.c](codebase/overworld-et-scripts/overworld.c.md) |
-| `include/record_mixing.h` + `src/record_mixing.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/roamer.h` + `src/roamer.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/rotating_tile_puzzle.h` + `src/rotating_tile_puzzle.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/record_mixing.h` + `src/record_mixing.c` | Modifié (fork) | Audité | À revoir | [record_mixing.c](codebase/overworld-et-scripts/record_mixing.c.md) |
+| `include/roamer.h` + `src/roamer.c` | Modifié (fork) | Audité | À revoir | [roamer.c](codebase/overworld-et-scripts/roamer.c.md) |
+| `include/rotating_tile_puzzle.h` + `src/rotating_tile_puzzle.c` | Non | Audité | À revoir | [rotating_tile_puzzle.c](codebase/overworld-et-scripts/rotating_tile_puzzle.c.md) |
 | `include/script.h` + `src/script.c` | Modifié (fork) | Audité | Faible | [script.c](codebase/overworld-et-scripts/script.c.md) |
-| `include/script_menu.h` + `src/script_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/script_menu.h` + `src/script_menu.c` | Modifié (fork) | Audité | À revoir | [script_menu.c](codebase/overworld-et-scripts/script_menu.c.md) |
 | `include/script_movement.h` + `src/script_movement.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/script_pokemon_util.h` + `src/script_pokemon_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/secret_base.h` + `src/secret_base.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
@@ -432,17 +432,17 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `include/tv.h` + `src/tv.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/walda_phrase.h` + `src/walda_phrase.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `include/wild_encounter.h` + `src/wild_encounter.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/field_region_map.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/field_weather_effect.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_cut.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_dig.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_escalator.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_flash.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_rocksmash.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `src/field_region_map.c` | Modifié (fork) | Audité | Faible | [field_region_map.c](codebase/overworld-et-scripts/field_region_map.c.md) |
+| `src/field_weather_effect.c` | Modifié (fork) | Audité | Faible | [field_weather_effect.c](codebase/overworld-et-scripts/field_weather_effect.c.md) |
+| `src/fldeff_cut.c` | Modifié (fork) + battle | Audité | Moyenne | [fldeff_cut.c](codebase/overworld-et-scripts/fldeff_cut.c.md) |
+| `src/fldeff_dig.c` | Modifié (fork) | Audité | — | [fldeff_dig.c](codebase/overworld-et-scripts/fldeff_dig.c.md) |
+| `src/fldeff_escalator.c` | Modifié (fork) | Audité | Faible | [fldeff_escalator.c](codebase/overworld-et-scripts/fldeff_escalator.c.md) |
+| `src/fldeff_flash.c` | Modifié (fork) | Audité | Moyenne | [fldeff_flash.c](codebase/overworld-et-scripts/fldeff_flash.c.md) |
+| `src/fldeff_rocksmash.c` | Modifié (fork) | Audité | Moyenne | [fldeff_rocksmash.c](codebase/overworld-et-scripts/fldeff_rocksmash.c.md) |
 | `src/fldeff_softboiled.c` | Non | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_strength.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_sweetscent.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/fldeff_teleport.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `src/fldeff_strength.c` | Modifié (fork) | Audité | Faible | [fldeff_strength.c](codebase/overworld-et-scripts/fldeff_strength.c.md) |
+| `src/fldeff_sweetscent.c` | Modifié (fork) | Audité | Faible | [fldeff_sweetscent.c](codebase/overworld-et-scripts/fldeff_sweetscent.c.md) |
+| `src/fldeff_teleport.c` | Modifié (fork) | Audité | — | [fldeff_teleport.c](codebase/overworld-et-scripts/fldeff_teleport.c.md) |
 | `src/link_rfu_2.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `src/link_rfu_3.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
 | `src/scrcmd.c` | Modifié (fork) | Audité | Faible | [scrcmd.c](codebase/overworld-et-scripts/scrcmd.c.md) |
@@ -696,14 +696,14 @@ Moteur sonore, lecture des musiques, cris et effets sonores.
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
-| `constants/m4a_constants.inc` | Modifié (fork) | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `include/constants/sound.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `include/m4a.h` + `src/m4a.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `include/music_player.h` + `src/music_player.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `include/sound.h` + `src/sound.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `include/sound_mixer.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `src/m4a_1.s` | Modifié (fork) | Non audité | — | [Fiche](codebase/audio/index.md) |
-| `src/m4a_tables.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/audio/index.md) |
+| `constants/m4a_constants.inc` | Modifié (fork) | Audité | — | [m4a_constants.inc](codebase/audio/m4a_constants.inc.md) |
+| `include/constants/sound.h` | Ajouté (fork) | Audité | — | [sound.h](codebase/audio/sound.h.md) |
+| `include/m4a.h` + `src/m4a.c` | Modifié (fork) + battle | Audité | Faible | [m4a.c](codebase/audio/m4a.c.md) |
+| `include/music_player.h` + `src/music_player.c` | Ajouté (fork) + battle | Audité | — | [music_player.c](codebase/audio/music_player.c.md) |
+| `include/sound.h` + `src/sound.c` | Modifié (fork) + battle | Audité | Moyenne | [sound.c](codebase/audio/sound.c.md) |
+| `include/sound_mixer.h` | Ajouté (fork) | Audité | Faible | [sound_mixer.h](codebase/audio/sound_mixer.h.md) |
+| `src/m4a_1.s` | Modifié (fork) | Audité | Moyenne | [m4a_1.s](codebase/audio/m4a_1.s.md) |
+| `src/m4a_tables.c` | Modifié (fork) + battle | Audité | — | [m4a_tables.c](codebase/audio/m4a_tables.c.md) |
 
 
 ## Données et assets
