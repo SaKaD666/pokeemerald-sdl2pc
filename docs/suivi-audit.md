@@ -1,27 +1,27 @@
 # Suivi global de l'audit
 
-Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **332 audités**, **346 restants** dans le périmètre (40.2%), et **61 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
+Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **462 audités**, **217 restants** dans le périmètre (68.0%), et **61 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
 
 ## Tableau de bord
 
 <div style="padding:1rem 1.2rem;border:1px solid rgba(128,128,128,0.28);border-radius:10px;background:rgba(128,128,128,0.06);margin-bottom:1.2rem;">
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>332 / 678 (48.97%) — 346 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:48.97%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Build et outils</strong></span><span>95 / 95 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Couche SDL2 et plateforme</strong></span><span>53 / 53 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Moteur cœur</strong></span><span>114 / 114 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Overworld et scripts</strong></span><span>62 / 88 (70.5%) — 26 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:70.5%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Combat et Pokémon</strong></span><span>0 / 137 (0.0%) — 137 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Interfaces et menus</strong></span><span>0 / 89 (0.0%) — 89 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>8 / 8 (100.0%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Données et assets</strong></span><span>0 / 94 (0.0%) — 94 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>462 / 679 (68.04%) — 217 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:68.04%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Build et outils</strong></span><span>95 / 95 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Couche SDL2 et plateforme</strong></span><span>53 / 53 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Moteur cœur</strong></span><span>114 / 114 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Overworld et scripts</strong></span><span>89 / 89 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Combat et Pokémon</strong></span><span>97 / 137 (70.80%) — 40 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:70.80%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Interfaces et menus</strong></span><span>0 / 89 (0.00%) — 89 restants</span></div><div style="width:0.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>8 / 8 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Données et assets</strong></span><span>6 / 94 (6.38%) — 88 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:6.38%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 </div>
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'pie1': '#43a047', 'pie2': '#78909c', 'pieStrokeColor': 'transparent', 'pieSectionTextColor': '#ffffff'}}}%%
 pie showData
     title Avancement global de l'audit (périmètre actif)
-    "Audités" : 332
-    "Restants" : 346
+    "Audités" : 462
+    "Restants" : 217
 ```
 
 ## Répartition par module
@@ -31,11 +31,11 @@ pie showData
 | Build et outils | 95 | 0 | 28 | [`codebase/build-et-outils/`](codebase/build-et-outils/index.md) |
 | Couche SDL2 et plateforme | 53 | 0 | 0 | [`codebase/couche-sdl2/`](codebase/couche-sdl2/index.md) |
 | Moteur cœur | 114 | 0 | 1 | [`codebase/moteur-coeur/`](codebase/moteur-coeur/index.md) |
-| Overworld et scripts | 62 | 26 | 0 | [`codebase/overworld-et-scripts/`](codebase/overworld-et-scripts/index.md) |
-| Combat et Pokémon | 0 | 137 | 0 | [`codebase/combat-et-pokemon/`](codebase/combat-et-pokemon/index.md) |
+| Overworld et scripts | 89 | 0 | 0 | [`codebase/overworld-et-scripts/`](codebase/overworld-et-scripts/index.md) |
+| Combat et Pokémon | 97 | 40 | 0 | [`codebase/combat-et-pokemon/`](codebase/combat-et-pokemon/index.md) |
 | Interfaces et menus | 0 | 89 | 0 | [`codebase/interfaces-menus/`](codebase/interfaces-menus/index.md) |
 | Audio | 8 | 0 | 0 | [`codebase/audio/`](codebase/audio/index.md) |
-| Données et assets | 0 | 94 | 32 | [`codebase/donnees-et-assets/`](codebase/donnees-et-assets/index.md) |
+| Données et assets | 6 | 88 | 32 | [`codebase/donnees-et-assets/`](codebase/donnees-et-assets/index.md) |
 
 ## Build et outils
 
@@ -371,18 +371,18 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `include/constants/field_effects.h` | Modifié (fork) | Audité | Faible | [field_effects_constants.h](codebase/overworld-et-scripts/field_effects_constants.h.md) |
 | `include/constants/field_poison.h` | Modifié (fork) | Audité | — | [field_poison_constants.h](codebase/overworld-et-scripts/field_poison_constants.h.md) |
 | `include/constants/field_specials.h` | Modifié (fork) | Audité | — | [field_specials_constants.h](codebase/overworld-et-scripts/field_specials_constants.h.md) |
-| `include/constants/field_tasks.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/field_weather.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/lilycove_lady.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/map_scripts.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/map_types.h` | Non | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/mauville_old_man.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/metatile_behaviors.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/metatile_labels.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/script_menu.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/secret_bases.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/tv.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/constants/weather.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/constants/field_tasks.h` | Modifié (fork) | Audité | — | [field_tasks_constants.h](codebase/overworld-et-scripts/field_tasks_constants.h.md) |
+| `include/constants/field_weather.h` | Modifié (fork) | Audité | — | [field_weather_constants.h](codebase/overworld-et-scripts/field_weather_constants.h.md) |
+| `include/constants/lilycove_lady.h` | Modifié (fork) | Audité | Faible | [lilycove_lady_constants.h](codebase/overworld-et-scripts/lilycove_lady_constants.h.md) |
+| `include/constants/map_scripts.h` | Modifié (fork) | Audité | Faible | [map_scripts_constants.h](codebase/overworld-et-scripts/map_scripts_constants.h.md) |
+| `include/constants/map_types.h` | Non | Audité | — | [map_types_constants.h](codebase/overworld-et-scripts/map_types_constants.h.md) |
+| `include/constants/mauville_old_man.h` | Modifié (fork) | Audité | Faible | [mauville_old_man_constants.h](codebase/overworld-et-scripts/mauville_old_man_constants.h.md) |
+| `include/constants/metatile_behaviors.h` | Modifié (fork) | Audité | Moyenne | [metatile_behaviors_constants.h](codebase/overworld-et-scripts/metatile_behaviors_constants.h.md) |
+| `include/constants/metatile_labels.h` | Modifié (fork) | Audité | — | [metatile_labels_constants.h](codebase/overworld-et-scripts/metatile_labels_constants.h.md) |
+| `include/constants/script_menu.h` | Modifié (fork) | Audité | Moyenne | [script_menu_constants.h](codebase/overworld-et-scripts/script_menu_constants.h.md) |
+| `include/constants/secret_bases.h` | Modifié (fork) | Audité | — | [secret_bases_constants.h](codebase/overworld-et-scripts/secret_bases_constants.h.md) |
+| `include/constants/tv.h` | Modifié (fork) | Audité | Faible | [tv_constants.h](codebase/overworld-et-scripts/tv_constants.h.md) |
+| `include/constants/weather.h` | Modifié (fork) | Audité | Faible | [weather_constants.h](codebase/overworld-et-scripts/weather_constants.h.md) |
 | `include/coord_event_weather.h` + `src/coord_event_weather.c` | Modifié (fork) | Audité | — | [coord_event_weather.c](codebase/overworld-et-scripts/coord_event_weather.c.md) |
 | `include/decoration.h` + `src/decoration.c` | Modifié (fork) | Audité | Faible | [decoration.c](codebase/overworld-et-scripts/decoration.c.md) |
 | `include/decoration_inventory.h` + `src/decoration_inventory.c` | Modifié (fork) | Audité | Faible | [decoration_inventory.c](codebase/overworld-et-scripts/decoration_inventory.c.md) |
@@ -390,7 +390,7 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `include/event_data.h` + `src/event_data.c` | Modifié (fork) | Audité | Moyenne | [event_data.c](codebase/overworld-et-scripts/event_data.c.md) |
 | `include/event_object_lock.h` + `src/event_object_lock.c` | Modifié (fork) | Audité | Moyenne | [event_object_lock.c](codebase/overworld-et-scripts/event_object_lock.c.md) |
 | `include/event_object_movement.h` + `src/event_object_movement.c` | Modifié (fork) | Audité | Moyenne | [event_object_movement.c](codebase/overworld-et-scripts/event_object_movement.c.md) |
-| `include/event_scripts.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/event_scripts.h` | Modifié (fork) | Audité | Faible | [event_scripts.h](codebase/overworld-et-scripts/event_scripts.h.md) |
 | `include/faraway_island.h` + `src/faraway_island.c` | Modifié (fork) | Audité | Moyenne | [faraway_island.c](codebase/overworld-et-scripts/faraway_island.c.md) |
 | `include/field_camera.h` + `src/field_camera.c` | Modifié (fork) | Audité | Faible | [field_camera.c](codebase/overworld-et-scripts/field_camera.c.md) |
 | `include/field_control_avatar.h` + `src/field_control_avatar.c` | Modifié (fork) | Audité | Faible | [field_control_avatar.c](codebase/overworld-et-scripts/field_control_avatar.c.md) |
@@ -422,16 +422,17 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `include/rotating_tile_puzzle.h` + `src/rotating_tile_puzzle.c` | Non | Audité | À revoir | [rotating_tile_puzzle.c](codebase/overworld-et-scripts/rotating_tile_puzzle.c.md) |
 | `include/script.h` + `src/script.c` | Modifié (fork) | Audité | Faible | [script.c](codebase/overworld-et-scripts/script.c.md) |
 | `include/script_menu.h` + `src/script_menu.c` | Modifié (fork) | Audité | À revoir | [script_menu.c](codebase/overworld-et-scripts/script_menu.c.md) |
-| `include/script_movement.h` + `src/script_movement.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/script_pokemon_util.h` + `src/script_pokemon_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/secret_base.h` + `src/secret_base.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/tileset_anims.h` + `src/tileset_anims.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/tilesets.h` + `src/tilesets.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/time_events.h` + `src/time_events.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/trainer_see.h` + `src/trainer_see.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/tv.h` + `src/tv.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/walda_phrase.h` + `src/walda_phrase.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `include/wild_encounter.h` + `src/wild_encounter.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `include/script_movement.h` + `src/script_movement.c` | Modifié (fork) | Audité | — | [script_movement.c](codebase/overworld-et-scripts/script_movement.c.md) |
+| `include/script_pokemon_util.h` + `src/script_pokemon_util.c` | Modifié (fork) | Audité | — | [script_pokemon_util.c](codebase/overworld-et-scripts/script_pokemon_util.c.md) |
+| `include/secret_base.h` + `src/secret_base.c` | Modifié (fork) | Audité | Moyenne | [secret_base.c](codebase/overworld-et-scripts/secret_base.c.md) |
+| `include/tileset_anims.h` + `src/tileset_anims.c` | Modifié (fork) | Audité | Moyenne | [tileset_anims.c](codebase/overworld-et-scripts/tileset_anims.c.md) |
+| `include/tilesets.h` + `src/tilesets.c` | Modifié (fork) | Audité | — | [tilesets.c](codebase/overworld-et-scripts/tilesets.c.md) |
+| `include/time_events.h` + `src/time_events.c` | Modifié (fork) | Audité | — | [time_events.c](codebase/overworld-et-scripts/time_events.c.md) |
+| `include/trainer_see.h` + `src/trainer_see.c` | Modifié (fork) + battle | Audité | Moyenne | [trainer_see.c](codebase/overworld-et-scripts/trainer_see.c.md) |
+| `include/tv.h` + `src/tv.c` | Modifié (fork) | Audité | Moyenne | [tv.c](codebase/overworld-et-scripts/tv.c.md) |
+| `include/walda_phrase.h` + `src/walda_phrase.c` | Modifié (fork) | Audité | — | [walda_phrase.c](codebase/overworld-et-scripts/walda_phrase.c.md) |
+| `include/wild_encounter.h` + `src/wild_encounter.c` | Modifié (fork) | Audité | À revoir | [wild_encounter.c](codebase/overworld-et-scripts/wild_encounter.c.md) |
+| `include/constants/wild_encounter.h` | Modifié (fork) | Audité | — | [wild_encounter_constants.h](codebase/overworld-et-scripts/wild_encounter_constants.h.md) |
 | `src/field_region_map.c` | Modifié (fork) | Audité | Faible | [field_region_map.c](codebase/overworld-et-scripts/field_region_map.c.md) |
 | `src/field_weather_effect.c` | Modifié (fork) | Audité | Faible | [field_weather_effect.c](codebase/overworld-et-scripts/field_weather_effect.c.md) |
 | `src/fldeff_cut.c` | Modifié (fork) + battle | Audité | Moyenne | [fldeff_cut.c](codebase/overworld-et-scripts/fldeff_cut.c.md) |
@@ -439,12 +440,12 @@ Carte, déplacements, événements, scripts de terrain, météo, rencontres sauv
 | `src/fldeff_escalator.c` | Modifié (fork) | Audité | Faible | [fldeff_escalator.c](codebase/overworld-et-scripts/fldeff_escalator.c.md) |
 | `src/fldeff_flash.c` | Modifié (fork) | Audité | Moyenne | [fldeff_flash.c](codebase/overworld-et-scripts/fldeff_flash.c.md) |
 | `src/fldeff_rocksmash.c` | Modifié (fork) | Audité | Moyenne | [fldeff_rocksmash.c](codebase/overworld-et-scripts/fldeff_rocksmash.c.md) |
-| `src/fldeff_softboiled.c` | Non | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `src/fldeff_softboiled.c` | Non | Audité | Moyenne | [fldeff_softboiled.c](codebase/overworld-et-scripts/fldeff_softboiled.c.md) |
 | `src/fldeff_strength.c` | Modifié (fork) | Audité | Faible | [fldeff_strength.c](codebase/overworld-et-scripts/fldeff_strength.c.md) |
 | `src/fldeff_sweetscent.c` | Modifié (fork) | Audité | Faible | [fldeff_sweetscent.c](codebase/overworld-et-scripts/fldeff_sweetscent.c.md) |
 | `src/fldeff_teleport.c` | Modifié (fork) | Audité | — | [fldeff_teleport.c](codebase/overworld-et-scripts/fldeff_teleport.c.md) |
-| `src/link_rfu_2.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
-| `src/link_rfu_3.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/overworld-et-scripts/index.md) |
+| `src/link_rfu_2.c` | Modifié (fork) | Audité | Moyenne | [link_rfu_2.c](codebase/overworld-et-scripts/link_rfu_2.c.md) |
+| `src/link_rfu_3.c` | Modifié (fork) | Audité | Moyenne | [link_rfu_3.c](codebase/overworld-et-scripts/link_rfu_3.c.md) |
 | `src/scrcmd.c` | Modifié (fork) | Audité | Faible | [scrcmd.c](codebase/overworld-et-scripts/scrcmd.c.md) |
 
 
@@ -454,72 +455,72 @@ Moteur de combat, IA de combat, espèces, attaques, talents, objets tenus, Poké
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
-| `include/apprentice.h` + `src/apprentice.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_book.h` + `src/battle_ai_book.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_distill.h` + `src/battle_ai_distill.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_distill_compat.h` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_field_statuses.h` + `src/battle_ai_field_statuses.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_items.h` + `src/battle_ai_items.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_main.h` + `src/battle_ai_main.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_script_commands.h` + `src/battle_ai_script_commands.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_switch.h` + `src/battle_ai_switch.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_switch_items.h` + `src/battle_ai_switch_items.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_ai_util.h` + `src/battle_ai_util.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_anim.h` + `src/battle_anim.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_anim_internal.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_arena.h` + `src/battle_arena.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_bg.h` + `src/battle_bg.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_controllers.h` + `src/battle_controllers.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_dome.h` + `src/battle_dome.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_factory.h` + `src/battle_factory.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_factory_screen.h` + `src/battle_factory_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_gfx_sfx_util.h` + `src/battle_gfx_sfx_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_interface.h` + `src/battle_interface.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_main.h` + `src/battle_main.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_message.h` + `src/battle_message.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_pike.h` + `src/battle_pike.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_pyramid.h` + `src/battle_pyramid.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_pyramid_bag.h` + `src/battle_pyramid_bag.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_records.h` + `src/battle_records.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_script_commands.h` + `src/battle_script_commands.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_scripts.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_setup.h` + `src/battle_setup.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_tent.h` + `src/battle_tent.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_tower.h` + `src/battle_tower.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_transition.h` + `src/battle_transition.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_transition_frontier.h` + `src/battle_transition_frontier.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_tv.h` + `src/battle_tv.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_util.h` + `src/battle_util.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/battle_util2.h` + `src/battle_util2.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/berry.h` + `src/berry.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/berry_fix_program.h` + `src/berry_fix_program.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/berry_powder.h` + `src/berry_powder.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/apprentice.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_ai.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_anim.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_arena.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_dome.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_factory.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_frontier.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_frontier_mons.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_frontier_trainers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_move_effects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_palace.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_pike.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_pyramid.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_script_commands.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_setup.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_string_ids.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_tent.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_tent_mons.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_tent_trainers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/battle_tower.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/berry.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/contest.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/daycare.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/frontier_util.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/hold_effects.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/item.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `include/apprentice.h` + `src/apprentice.c` | Modifié (fork) | Audité | Moyenne | [apprentice.c](codebase/combat-et-pokemon/apprentice.c.md) |
+| `include/battle_ai_book.h` + `src/battle_ai_book.c` | Ajouté (fork) + battle | Audité | Moyenne | [battle_ai_book.c](codebase/combat-et-pokemon/battle_ai_book.c.md) |
+| `include/battle_ai_distill.h` + `src/battle_ai_distill.c` | Ajouté (fork) + battle | Audité | Haute | [battle_ai_distill.c](codebase/combat-et-pokemon/battle_ai_distill.c.md) |
+| `include/battle_ai_distill_compat.h` | Ajouté (fork) + battle | Audité | Critique | [battle_ai_distill_compat.h](codebase/combat-et-pokemon/battle_ai_distill_compat.h.md) |
+| `include/battle_ai_field_statuses.h` + `src/battle_ai_field_statuses.c` | Ajouté (fork) + battle | Audité | Moyenne | [battle_ai_field_statuses.c](codebase/combat-et-pokemon/battle_ai_field_statuses.c.md) |
+| `include/battle_ai_items.h` + `src/battle_ai_items.c` | Ajouté (fork) + battle | Audité | Haute | [battle_ai_items.c](codebase/combat-et-pokemon/battle_ai_items.c.md) |
+| `include/battle_ai_main.h` + `src/battle_ai_main.c` | Ajouté (fork) + battle | Audité | Haute | [battle_ai_main.c](codebase/combat-et-pokemon/battle_ai_main.c.md) |
+| `include/battle_ai_script_commands.h` + `src/battle_ai_script_commands.c` | Modifié (fork) | Audité | Haute | [battle_ai_script_commands.c](codebase/combat-et-pokemon/battle_ai_script_commands.c.md) |
+| `include/battle_ai_switch.h` + `src/battle_ai_switch.c` | Ajouté (fork) + battle | Audité | Haute | [battle_ai_switch.c](codebase/combat-et-pokemon/battle_ai_switch.c.md) |
+| `include/battle_ai_switch_items.h` + `src/battle_ai_switch_items.c` | Modifié (fork) | Audité | Moyenne | [battle_ai_switch_items.c](codebase/combat-et-pokemon/battle_ai_switch_items.c.md) |
+| `include/battle_ai_util.h` + `src/battle_ai_util.c` | Ajouté (fork) + battle | Audité | Moyenne | [battle_ai_util.c](codebase/combat-et-pokemon/battle_ai_util.c.md) |
+| `include/battle_anim.h` + `src/battle_anim.c` | Modifié (fork) | Audité | Moyenne | [battle_anim.c](codebase/combat-et-pokemon/battle_anim.c.md) |
+| `include/battle_anim_internal.h` | Ajouté (fork) | Audité | Sain | [battle_anim_internal.h](codebase/combat-et-pokemon/battle_anim_internal.h.md) |
+| `include/battle_arena.h` + `src/battle_arena.c` | Modifié (fork) | Audité | Moyenne | [battle_arena.c](codebase/combat-et-pokemon/battle_arena.c.md) |
+| `include/battle_bg.h` + `src/battle_bg.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_bg.c.md) |
+| `include/battle_controllers.h` + `src/battle_controllers.c` | Modifié (fork) | Audité | Haute | [battle_controllers.c](codebase/combat-et-pokemon/battle_controllers.c.md) |
+| `include/battle_dome.h` + `src/battle_dome.c` | Modifié (fork) | Audité | Haute | [battle_dome.c](codebase/combat-et-pokemon/battle_dome.c.md) |
+| `include/battle_factory.h` + `src/battle_factory.c` | Modifié (fork) | Audité | Haute | [battle_factory.c](codebase/combat-et-pokemon/battle_factory.c.md) |
+| `include/battle_factory_screen.h` + `src/battle_factory_screen.c` | Modifié (fork) | Audité | Critique | [battle_factory_screen.c](codebase/combat-et-pokemon/battle_factory_screen.c.md) |
+| `include/battle_gfx_sfx_util.h` + `src/battle_gfx_sfx_util.c` | Modifié (fork) | Audité | Moyenne | [battle_gfx_sfx_util.c](codebase/combat-et-pokemon/battle_gfx_sfx_util.c.md) |
+| `include/battle_interface.h` + `src/battle_interface.c` | Modifié (fork) | Audité | Moyenne | [battle_interface.c](codebase/combat-et-pokemon/battle_interface.c.md) |
+| `include/battle_main.h` + `src/battle_main.c` | Modifié (fork) + battle | Audité | Moyenne | [battle_main.c](codebase/combat-et-pokemon/battle_main.c.md) |
+| `include/battle_message.h` + `src/battle_message.c` | Modifié (fork) + battle | Audité | Critique | [battle_message.c](codebase/combat-et-pokemon/battle_message.c.md) |
+| `include/battle_pike.h` + `src/battle_pike.c` | Modifié (fork) | Audité | Critique | [battle_pike.c](codebase/combat-et-pokemon/battle_pike.c.md) |
+| `include/battle_pyramid.h` + `src/battle_pyramid.c` | Modifié (fork) + battle | Audité | Haute | [battle_pyramid.c](codebase/combat-et-pokemon/battle_pyramid.c.md) |
+| `include/battle_pyramid_bag.h` + `src/battle_pyramid_bag.c` | Modifié (fork) | Audité | Moyenne | [battle_pyramid_bag.c](codebase/combat-et-pokemon/battle_pyramid_bag.c.md) |
+| `include/battle_records.h` + `src/battle_records.c` | Modifié (fork) | Audité | Haute | [battle_records.c](codebase/combat-et-pokemon/battle_records.c.md) |
+| `include/battle_script_commands.h` + `src/battle_script_commands.c` | Modifié (fork) + battle | Audité | Haute | [battle_script_commands.c](codebase/combat-et-pokemon/battle_script_commands.c.md) |
+| `include/battle_scripts.h` | Modifié (fork) + battle | Audité | — | [battle_scripts.h](codebase/combat-et-pokemon/battle_scripts.h.md) |
+| `include/battle_setup.h` + `src/battle_setup.c` | Modifié (fork) | Audité | Moyenne | [battle_setup.c](codebase/combat-et-pokemon/battle_setup.c.md) |
+| `include/battle_tent.h` + `src/battle_tent.c` | Modifié (fork) | Audité | À revoir | [battle_tent.c](codebase/combat-et-pokemon/battle_tent.c.md) |
+| `include/battle_tower.h` + `src/battle_tower.c` | Modifié (fork) | Audité | À revoir | [battle_tower.c](codebase/combat-et-pokemon/battle_tower.c.md) |
+| `include/battle_transition.h` + `src/battle_transition.c` | Modifié (fork) + battle | Audité | À revoir | [battle_transition.c](codebase/combat-et-pokemon/battle_transition.c.md) |
+| `include/battle_transition_frontier.h` + `src/battle_transition_frontier.c` | Modifié (fork) | Audité | À revoir | [battle_transition_frontier.c](codebase/combat-et-pokemon/battle_transition_frontier.c.md) |
+| `include/battle_tv.h` + `src/battle_tv.c` | Modifié (fork) + battle | Audité | À revoir | [battle_tv.c](codebase/combat-et-pokemon/battle_tv.c.md) |
+| `include/battle_util.h` + `src/battle_util.c` | Modifié (fork) + battle | Audité | À revoir | [battle_util.c](codebase/combat-et-pokemon/battle_util.c.md) |
+| `include/battle_util2.h` + `src/battle_util2.c` | Modifié (fork) | Audité | À revoir | [battle_util2.c](codebase/combat-et-pokemon/battle_util2.c.md) |
+| `include/berry.h` + `src/berry.c` | Modifié (fork) | Audité | À revoir | [berry.c](codebase/combat-et-pokemon/berry.c.md) |
+| `include/berry_fix_program.h` + `src/berry_fix_program.c` | Modifié (fork) | Audité | Critique | [berry_fix_program.c](codebase/combat-et-pokemon/berry_fix_program.c.md) |
+| `include/berry_powder.h` + `src/berry_powder.c` | Modifié (fork) | Audité | À revoir | [berry_powder.c](codebase/combat-et-pokemon/berry_powder.c.md) |
+| `include/constants/apprentice.h` | Modifié (fork) | Audité | À revoir | [constants/apprentice.h](codebase/combat-et-pokemon/constants_apprentice.h.md) |
+| `include/constants/battle_ai.h` | Modifié (fork) + battle | Audité | À revoir | [constants/battle_ai.h](codebase/combat-et-pokemon/constants_battle_ai.h.md) |
+| `include/constants/battle_anim.h` | Modifié (fork) | Audité | À revoir | [constants/battle_anim.h](codebase/combat-et-pokemon/constants_battle_anim.h.md) |
+| `include/constants/battle_arena.h` | Modifié (fork) | Audité | À revoir | [constants/battle_arena.h](codebase/combat-et-pokemon/constants_battle_arena.h.md) |
+| `include/constants/battle_dome.h` | Modifié (fork) | Audité | À revoir | [constants/battle_dome.h](codebase/combat-et-pokemon/constants_battle_dome.h.md) |
+| `include/constants/battle_factory.h` | Modifié (fork) | Audité | À revoir | [constants/battle_factory.h](codebase/combat-et-pokemon/constants_battle_factory.h.md) |
+| `include/constants/battle_frontier.h` | Modifié (fork) | Audité | À revoir | [constants/battle_frontier.h](codebase/combat-et-pokemon/constants_battle_frontier.h.md) |
+| `include/constants/battle_frontier_mons.h` | Modifié (fork) | Audité | À revoir | [constants/battle_frontier_mons.h](codebase/combat-et-pokemon/constants_battle_frontier_mons.h.md) |
+| `include/constants/battle_frontier_trainers.h` | Modifié (fork) | Audité | À revoir | [constants/battle_frontier_trainers.h](codebase/combat-et-pokemon/constants_battle_frontier_trainers.h.md) |
+| `include/constants/battle_move_effects.h` | Modifié (fork) | Audité | À revoir | [constants/battle_move_effects.h](codebase/combat-et-pokemon/constants_battle_move_effects.h.md) |
+| `include/constants/battle_palace.h` | Modifié (fork) | Audité | À revoir | [constants/battle_palace.h](codebase/combat-et-pokemon/constants_battle_palace.h.md) |
+| `include/constants/battle_pike.h` | Modifié (fork) | Audité | À revoir | [constants/battle_pike.h](codebase/combat-et-pokemon/constants_battle_pike.h.md) |
+| `include/constants/battle_pyramid.h` | Modifié (fork) | Audité | À revoir | [constants/battle_pyramid.h](codebase/combat-et-pokemon/constants_battle_pyramid.h.md) |
+| `include/constants/battle_script_commands.h` | Modifié (fork) | Audité | Sain | [constants/battle_script_commands.h](codebase/combat-et-pokemon/constants_battle_script_commands.h.md) |
+| `include/constants/battle_setup.h` | Modifié (fork) | Audité | Sain | [constants_battle_setup.h](codebase/combat-et-pokemon/constants_battle_setup.h.md) |
+| `include/constants/battle_string_ids.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/combat-et-pokemon/constants_battle_string_ids.h.md) |
+| `include/constants/battle_tent.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_battle_tent.h.md) |
+| `include/constants/battle_tent_mons.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/combat-et-pokemon/constants_battle_tent_mons.h.md) |
+| `include/constants/battle_tent_trainers.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/combat-et-pokemon/constants_battle_tent_trainers.h.md) |
+| `include/constants/battle_tower.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_battle_tower.h.md) |
+| `include/constants/berry.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_berry.h.md) |
+| `include/constants/contest.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_contest.h.md) |
+| `include/constants/daycare.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/combat-et-pokemon/constants_daycare.h.md) |
+| `include/constants/frontier_util.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_frontier_util.h.md) |
+| `include/constants/hold_effects.h` | Modifié (fork) + battle | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_hold_effects.h.md) |
+| `include/constants/item.h` | Modifié (fork) + battle | Audité | Moyenne | [constants_item.h](codebase/combat-et-pokemon/constants_item.h.md) |
 | `include/constants/item_effects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/constants/items.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/constants/moves.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
@@ -545,50 +546,50 @@ Moteur de combat, IA de combat, espèces, attaques, talents, objets tenus, Poké
 | `include/move_relearner.h` + `src/move_relearner.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/pokedex.h` + `src/pokedex.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/pokedex_area_region_map.h` + `src/pokedex_area_region_map.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokemon.h` + `src/pokemon.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `include/pokemon.h` + `src/pokemon.c` | Modifié (fork) + battle | Audité | Moyenne | [pokemon.c](codebase/combat-et-pokemon/pokemon.c.md) |
 | `include/pokemon_animation.h` + `src/pokemon_animation.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/pokemon_icon.h` + `src/pokemon_icon.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/pokemon_jump.h` + `src/pokemon_jump.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/pokemon_size_record.h` + `src/pokemon_size_record.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/safari_zone.h` + `src/safari_zone.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `include/trainer_hill.h` + `src/trainer_hill.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_ai_distill_student.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_bug.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_dark.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_dragon.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_effects_1.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_effects_2.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_effects_3.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_electric.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_fight.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_fire.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_flying.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_ghost.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_ground.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_ice.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_ai_distill_student.c` | Ajouté (fork) + battle | Audité | Critique | [battle_ai_distill_student.c](codebase/combat-et-pokemon/battle_ai_distill_student.c.md) |
+| `src/battle_anim_bug.c` | Modifié (fork) | Audité | Sain | [battle_anim_bug.c](codebase/combat-et-pokemon/battle_anim_bug.c.md) |
+| `src/battle_anim_dark.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_dark.c](codebase/combat-et-pokemon/battle_anim_dark.c.md) |
+| `src/battle_anim_dragon.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_dragon.c](codebase/combat-et-pokemon/battle_anim_dragon.c.md) |
+| `src/battle_anim_effects_1.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_effects_1.c](codebase/combat-et-pokemon/battle_anim_effects_1.c.md) |
+| `src/battle_anim_effects_2.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_effects_2.c](codebase/combat-et-pokemon/battle_anim_effects_2.c.md) |
+| `src/battle_anim_effects_3.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_effects_3.c](codebase/combat-et-pokemon/battle_anim_effects_3.c.md) |
+| `src/battle_anim_electric.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_electric.c](codebase/combat-et-pokemon/battle_anim_electric.c.md) |
+| `src/battle_anim_fight.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_fight.c](codebase/combat-et-pokemon/battle_anim_fight.c.md) |
+| `src/battle_anim_fire.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_fire.c](codebase/combat-et-pokemon/battle_anim_fire.c.md) |
+| `src/battle_anim_flying.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_flying.c](codebase/combat-et-pokemon/battle_anim_flying.c.md) |
+| `src/battle_anim_ghost.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ghost.c.md) |
+| `src/battle_anim_ground.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ground.c.md) |
+| `src/battle_anim_ice.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ice.c.md) |
 | `src/battle_anim_mon_movement.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_mons.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_normal.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_poison.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_psychic.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_rock.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_smokescreen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_mons.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_mons.c.md) |
+| `src/battle_anim_normal.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_normal.c](codebase/combat-et-pokemon/battle_anim_normal.c.md) |
+| `src/battle_anim_poison.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_poison.c.md) |
+| `src/battle_anim_psychic.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_psychic.c.md) |
+| `src/battle_anim_rock.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_rock.c.md) |
+| `src/battle_anim_smokescreen.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_smokescreen.c.md) |
 | `src/battle_anim_sound_tasks.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `src/battle_anim_status_effects.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_throw.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_throw.c` | Modifié (fork) | Audité | Critique | [Fiche](codebase/combat-et-pokemon/battle_anim_throw.c.md) |
 | `src/battle_anim_utility_funcs.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_water.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_link_opponent.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_link_partner.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_opponent.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_player.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_water.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_water.c.md) |
+| `src/battle_controller_link_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_link_opponent.c](codebase/combat-et-pokemon/battle_controller_link_opponent.c.md) |
+| `src/battle_controller_link_partner.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_link_partner.c](codebase/combat-et-pokemon/battle_controller_link_partner.c.md) |
+| `src/battle_controller_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_opponent.c](codebase/combat-et-pokemon/battle_controller_opponent.c.md) |
+| `src/battle_controller_player.c` | Modifié (fork) + battle | Audité | Moyenne | [battle_controller_player.c](codebase/combat-et-pokemon/battle_controller_player.c.md) |
 | `src/battle_controller_player_partner.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_recorded_opponent.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_recorded_player.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_controller_safari.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_controller_recorded_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_recorded_opponent.c](codebase/combat-et-pokemon/battle_controller_recorded_opponent.c.md) |
+| `src/battle_controller_recorded_player.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_recorded_player.c](codebase/combat-et-pokemon/battle_controller_recorded_player.c.md) |
+| `src/battle_controller_safari.c` | Modifié (fork) | Audité | À revoir | [battle_controller_safari.c](codebase/combat-et-pokemon/battle_controller_safari.c.md) |
 | `src/battle_controller_wally.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `src/battle_intro.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_palace.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_palace.c` | Modifié (fork) | Audité | À revoir | [battle_palace.c](codebase/combat-et-pokemon/battle_palace.c.md) |
 | `src/berry_fix_graphics.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 | `src/contest_link_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
 
@@ -714,7 +715,7 @@ Tables de données (`src/data/`), scripts/cartes (`data/`) et ressources graphiq
 | :--- | :--- | :--- | :---: | :--- |
 | `src/data/.gitignore` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/ai_book_data.inc` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/ai_distill_model.h` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/ai_distill_model.h` | Ajouté (fork) + battle | Audité | Critique | [ai_distill_model.h](codebase/donnees-et-assets/ai_distill_model.h.md) |
 | `src/data/bard_music/` (15 fichiers) | Non | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/battle_anim.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/battle_frontier/apprentice.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
@@ -824,13 +825,13 @@ Tables de données (`src/data/`), scripts/cartes (`data/`) et ressources graphiq
 | `src/data/trainer_graphics/back_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_graphics/front_pic_anims.h` | Non | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_graphics/front_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/trainer_parties.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/trainer_parties.h` | Non | Audité | — | [trainer_parties.h](codebase/donnees-et-assets/trainer_parties.h.md) |
 | `src/data/trainers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/union_room.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/wallpapers.h` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/wild_encounters.constants.json.txt` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/wild_encounters.json` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/wild_encounters.json.txt` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/wallpapers.h` | Ajouté (fork) + battle | Audité | Moyenne | [wallpapers.h](codebase/donnees-et-assets/wallpapers.h.md) |
+| `src/data/wild_encounters.constants.json.txt` | Ajouté (fork) | Audité | — | [wild_encounters.constants.json.txt](codebase/donnees-et-assets/wild_encounters.constants.json.txt.md) |
+| `src/data/wild_encounters.json` | Modifié (fork) | Audité | — | [wild_encounters.json](codebase/donnees-et-assets/wild_encounters.json.md) |
+| `src/data/wild_encounters.json.txt` | Modifié (fork) | Audité | — | [wild_encounters.json.txt](codebase/donnees-et-assets/wild_encounters.json.txt.md) |
 | `data/` (19 fichiers : `.s` (14), `.gba` (3), `.inc` (2)) | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `data/layouts/` (884 fichiers : `.bin` (882), `<sans ext>` (1), `.json` (1)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `data/maps/` (988 fichiers : `.json` (519), `.inc` (468), `<sans ext>` (1)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |

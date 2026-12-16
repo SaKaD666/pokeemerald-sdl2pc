@@ -2,7 +2,7 @@
 
 Carte, déplacements, événements, scripts de terrain, météo, rencontres sauvages, vélo et followers.
 
-Total : **62 audités**, **26 restants**, **0 hors périmètre** (88 entrées).
+Total : **89 audités**, **0 restants**, **0 hors périmètre** (89 entrées).
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
@@ -19,18 +19,18 @@ Total : **62 audités**, **26 restants**, **0 hors périmètre** (88 entrées).
 | `include/constants/field_effects.h` | Modifié (fork) | Audité | Faible | [field_effects_constants.h](field_effects_constants.h.md) |
 | `include/constants/field_poison.h` | Modifié (fork) | Audité | — | [field_poison_constants.h](field_poison_constants.h.md) |
 | `include/constants/field_specials.h` | Modifié (fork) | Audité | — | [field_specials_constants.h](field_specials_constants.h.md) |
-| `include/constants/field_tasks.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/field_weather.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/lilycove_lady.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/map_scripts.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/map_types.h` | Non | Non audité | — | — |
-| `include/constants/mauville_old_man.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/metatile_behaviors.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/metatile_labels.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/script_menu.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/secret_bases.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/tv.h` | Modifié (fork) | Non audité | — | — |
-| `include/constants/weather.h` | Modifié (fork) | Non audité | — | — |
+| `include/constants/field_tasks.h` | Modifié (fork) | Audité | — | [field_tasks_constants.h](field_tasks_constants.h.md) |
+| `include/constants/field_weather.h` | Modifié (fork) | Audité | — | [field_weather_constants.h](field_weather_constants.h.md) |
+| `include/constants/lilycove_lady.h` | Modifié (fork) | Audité | Faible | [lilycove_lady_constants.h](lilycove_lady_constants.h.md) |
+| `include/constants/map_scripts.h` | Modifié (fork) | Audité | Faible | [map_scripts_constants.h](map_scripts_constants.h.md) |
+| `include/constants/map_types.h` | Non | Audité | — | [map_types_constants.h](map_types_constants.h.md) |
+| `include/constants/mauville_old_man.h` | Modifié (fork) | Audité | Faible | [mauville_old_man_constants.h](mauville_old_man_constants.h.md) |
+| `include/constants/metatile_behaviors.h` | Modifié (fork) | Audité | Moyenne | [metatile_behaviors_constants.h](metatile_behaviors_constants.h.md) |
+| `include/constants/metatile_labels.h` | Modifié (fork) | Audité | — | [metatile_labels_constants.h](metatile_labels_constants.h.md) |
+| `include/constants/script_menu.h` | Modifié (fork) | Audité | Moyenne | [script_menu_constants.h](script_menu_constants.h.md) |
+| `include/constants/secret_bases.h` | Modifié (fork) | Audité | — | [secret_bases_constants.h](secret_bases_constants.h.md) |
+| `include/constants/tv.h` | Modifié (fork) | Audité | Faible | [tv_constants.h](tv_constants.h.md) |
+| `include/constants/weather.h` | Modifié (fork) | Audité | Faible | [weather_constants.h](weather_constants.h.md) |
 | `include/coord_event_weather.h` + `src/coord_event_weather.c` | Modifié (fork) | Audité | — | [coord_event_weather.c](coord_event_weather.c.md) |
 | `include/decoration.h` + `src/decoration.c` | Modifié (fork) | Audité | Faible | [decoration.c](decoration.c.md) |
 | `include/decoration_inventory.h` + `src/decoration_inventory.c` | Modifié (fork) | Audité | Faible | [decoration_inventory.c](decoration_inventory.c.md) |
@@ -38,7 +38,7 @@ Total : **62 audités**, **26 restants**, **0 hors périmètre** (88 entrées).
 | `include/event_data.h` + `src/event_data.c` | Modifié (fork) | Audité | Moyenne | [event_data.c](event_data.c.md) |
 | `include/event_object_lock.h` + `src/event_object_lock.c` | Modifié (fork) | Audité | Moyenne | [event_object_lock.c](event_object_lock.c.md) |
 | `include/event_object_movement.h` + `src/event_object_movement.c` | Modifié (fork) | Audité | Moyenne | [event_object_movement.c](event_object_movement.c.md) |
-| `include/event_scripts.h` | Modifié (fork) | Non audité | — | — |
+| `include/event_scripts.h` | Modifié (fork) | Audité | Faible | [event_scripts.h](event_scripts.h.md) |
 | `include/faraway_island.h` + `src/faraway_island.c` | Modifié (fork) | Audité | À revoir | [faraway_island.c](faraway_island.c.md) |
 | `include/field_camera.h` + `src/field_camera.c` | Modifié (fork) | Audité | Faible | [field_camera.c](field_camera.c.md) |
 | `include/field_control_avatar.h` + `src/field_control_avatar.c` | Modifié (fork) | Audité | Faible | [field_control_avatar.c](field_control_avatar.c.md) |
@@ -70,16 +70,17 @@ Total : **62 audités**, **26 restants**, **0 hors périmètre** (88 entrées).
 | `include/rotating_tile_puzzle.h` + `src/rotating_tile_puzzle.c` | Non | Audité | À revoir | [rotating_tile_puzzle.c](rotating_tile_puzzle.c.md) |
 | `include/script.h` + `src/script.c` | Modifié (fork) | Audité | Faible | [script.c](script.c.md) |
 | `include/script_menu.h` + `src/script_menu.c` | Modifié (fork) | Audité | À revoir | [script_menu.c](script_menu.c.md) |
-| `include/script_movement.h` + `src/script_movement.c` | Modifié (fork) | Non audité | — | — |
-| `include/script_pokemon_util.h` + `src/script_pokemon_util.c` | Modifié (fork) | Non audité | — | — |
-| `include/secret_base.h` + `src/secret_base.c` | Modifié (fork) | Non audité | — | — |
-| `include/tileset_anims.h` + `src/tileset_anims.c` | Modifié (fork) | Non audité | — | — |
-| `include/tilesets.h` + `src/tilesets.c` | Modifié (fork) | Non audité | — | — |
-| `include/time_events.h` + `src/time_events.c` | Modifié (fork) | Non audité | — | — |
-| `include/trainer_see.h` + `src/trainer_see.c` | Modifié (fork) + battle | Non audité | — | — |
-| `include/tv.h` + `src/tv.c` | Modifié (fork) | Non audité | — | — |
-| `include/walda_phrase.h` + `src/walda_phrase.c` | Modifié (fork) | Non audité | — | — |
-| `include/wild_encounter.h` + `src/wild_encounter.c` | Modifié (fork) | Non audité | — | — |
+| `include/script_movement.h` + `src/script_movement.c` | Modifié (fork) | Audité | — | [script_movement.c](script_movement.c.md) |
+| `include/script_pokemon_util.h` + `src/script_pokemon_util.c` | Modifié (fork) | Audité | — | [script_pokemon_util.c](script_pokemon_util.c.md) |
+| `include/secret_base.h` + `src/secret_base.c` | Modifié (fork) | Audité | Moyenne | [secret_base.c](secret_base.c.md) |
+| `include/tileset_anims.h` + `src/tileset_anims.c` | Modifié (fork) | Audité | Moyenne | [tileset_anims.c](tileset_anims.c.md) |
+| `include/tilesets.h` + `src/tilesets.c` | Modifié (fork) | Audité | — | [tilesets.c](tilesets.c.md) |
+| `include/time_events.h` + `src/time_events.c` | Modifié (fork) | Audité | — | [time_events.c](time_events.c.md) |
+| `include/trainer_see.h` + `src/trainer_see.c` | Modifié (fork) + battle | Audité | Moyenne | [trainer_see.c](trainer_see.c.md) |
+| `include/tv.h` + `src/tv.c` | Modifié (fork) | Audité | Moyenne | [tv.c](tv.c.md) |
+| `include/walda_phrase.h` + `src/walda_phrase.c` | Modifié (fork) | Audité | — | [walda_phrase.c](walda_phrase.c.md) |
+| `include/wild_encounter.h` + `src/wild_encounter.c` | Modifié (fork) | Audité | À revoir | [wild_encounter.c](wild_encounter.c.md) |
+| `include/constants/wild_encounter.h` | Modifié (fork) | Audité | — | [wild_encounter_constants.h](wild_encounter_constants.h.md) |
 | `src/field_region_map.c` | Modifié (fork) | Audité | Faible | [field_region_map.c](field_region_map.c.md) |
 | `src/field_weather_effect.c` | Modifié (fork) | Audité | À revoir | [field_weather_effect.c](field_weather_effect.c.md) |
 | `src/fldeff_cut.c` | Modifié (fork) + battle | Audité | À revoir | [fldeff_cut.c](fldeff_cut.c.md) |
@@ -87,10 +88,10 @@ Total : **62 audités**, **26 restants**, **0 hors périmètre** (88 entrées).
 | `src/fldeff_escalator.c` | Modifié (fork) | Audité | À revoir | [fldeff_escalator.c](fldeff_escalator.c.md) |
 | `src/fldeff_flash.c` | Modifié (fork) | Audité | À revoir | [fldeff_flash.c](fldeff_flash.c.md) |
 | `src/fldeff_rocksmash.c` | Modifié (fork) | Audité | À revoir | [fldeff_rocksmash.c](fldeff_rocksmash.c.md) |
-| `src/fldeff_softboiled.c` | Non | Non audité | — | — |
+| `src/fldeff_softboiled.c` | Non | Audité | Moyenne | [fldeff_softboiled.c](fldeff_softboiled.c.md) |
 | `src/fldeff_strength.c` | Modifié (fork) | Audité | À revoir | [fldeff_strength.c](fldeff_strength.c.md) |
 | `src/fldeff_sweetscent.c` | Modifié (fork) | Audité | À revoir | [fldeff_sweetscent.c](fldeff_sweetscent.c.md) |
 | `src/fldeff_teleport.c` | Modifié (fork) | Audité | — | [fldeff_teleport.c](fldeff_teleport.c.md) |
-| `src/link_rfu_2.c` | Modifié (fork) | Non audité | — | — |
-| `src/link_rfu_3.c` | Modifié (fork) | Non audité | — | — |
+| `src/link_rfu_2.c` | Modifié (fork) | Audité | Moyenne | [link_rfu_2.c](link_rfu_2.c.md) |
+| `src/link_rfu_3.c` | Modifié (fork) | Audité | Moyenne | [link_rfu_3.c](link_rfu_3.c.md) |
 | `src/scrcmd.c` | Modifié (fork) | Audité | Faible | [scrcmd.c](scrcmd.c.md) |

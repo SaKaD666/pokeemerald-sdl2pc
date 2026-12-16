@@ -2,7 +2,7 @@
 
 Boucle principale, tâches, sprites, fenêtres, textes, sauvegarde, RNG, maths et constantes globales.
 
-Total : **111 audités**, **3 restants**, **1 hors périmètre** (115 entrées).
+Total : **114 audités**, **0 restants**, **1 hors périmètre** (115 entrées).
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |

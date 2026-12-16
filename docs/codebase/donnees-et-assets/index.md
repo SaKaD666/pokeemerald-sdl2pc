@@ -2,13 +2,13 @@
 
 Tables de données (`src/data/`), scripts/cartes (`data/`) et ressources graphiques (`graphics/`).
 
-Total : **0 audités**, **94 restants**, **32 hors périmètre** (126 entrées).
+Total : **6 audités**, **88 restants**, **32 hors périmètre** (126 entrées).
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
 | `src/data/.gitignore` | Modifié (fork) | Hors périmètre | — | — |
 | `src/data/ai_book_data.inc` | Ajouté (fork) + battle | Non audité | — | — |
-| `src/data/ai_distill_model.h` | Ajouté (fork) + battle | Non audité | — | — |
+| `src/data/ai_distill_model.h` | Ajouté (fork) + battle | Audité | Critique | [ai_distill_model.h](ai_distill_model.h.md) |
 | `src/data/bard_music/` (15 fichiers) | Non | Hors périmètre | — | — |
 | `src/data/battle_anim.h` | Ajouté (fork) | Non audité | — | — |
 | `src/data/battle_frontier/apprentice.h` | Modifié (fork) | Non audité | — | — |
@@ -118,13 +118,13 @@ Total : **0 audités**, **94 restants**, **32 hors périmètre** (126 entrées).
 | `src/data/trainer_graphics/back_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | — |
 | `src/data/trainer_graphics/front_pic_anims.h` | Non | Hors périmètre | — | — |
 | `src/data/trainer_graphics/front_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | — |
-| `src/data/trainer_parties.h` | Non | Non audité | — | — |
+| `src/data/trainer_parties.h` | Non | Audité | — | [trainer_parties.h](trainer_parties.h.md) |
 | `src/data/trainers.h` | Modifié (fork) | Non audité | — | — |
 | `src/data/union_room.h` | Modifié (fork) + battle | Non audité | — | — |
-| `src/data/wallpapers.h` | Ajouté (fork) + battle | Non audité | — | — |
-| `src/data/wild_encounters.constants.json.txt` | Ajouté (fork) | Non audité | — | — |
-| `src/data/wild_encounters.json` | Modifié (fork) | Non audité | — | — |
-| `src/data/wild_encounters.json.txt` | Modifié (fork) | Non audité | — | — |
+| `src/data/wallpapers.h` | Ajouté (fork) + battle | Audité | Moyenne | [wallpapers.h](wallpapers.h.md) |
+| `src/data/wild_encounters.constants.json.txt` | Ajouté (fork) | Audité | — | [wild_encounters.constants.json.txt](wild_encounters.constants.json.txt.md) |
+| `src/data/wild_encounters.json` | Modifié (fork) | Audité | — | [wild_encounters.json](wild_encounters.json.md) |
+| `src/data/wild_encounters.json.txt` | Modifié (fork) | Audité | — | [wild_encounters.json.txt](wild_encounters.json.txt.md) |
 | `data/` (19 fichiers : `.s` (14), `.gba` (3), `.inc` (2)) | Modifié (fork) + battle | Non audité | — | — |
 | `data/layouts/` (884 fichiers : `.bin` (882), `<sans ext>` (1), `.json` (1)) | Modifié (fork) | Non audité | — | — |
 | `data/maps/` (988 fichiers : `.json` (519), `.inc` (468), `<sans ext>` (1)) | Modifié (fork) | Non audité | — | — |
