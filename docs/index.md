@@ -2,7 +2,7 @@
 hero:
   eyebrow: 6.6.6 wip       # optional, small label above the title
   title: Botis                  # default site_name
-  text: A modern emerald  # default site_description
+  text: A modern emerald romhack  # default site_description
   attractor: aizawa             # default aizawa (the sphere); see below
   buttons:                      # optional, the first one is highlighted
     - text: Start

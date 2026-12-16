@@ -1,6 +1,5 @@
 # État d'audit
-
 ## Prochain audit recommandé
-- **Cible exacte :** `include/constants/item_effects.h` (module Combat et Pokémon)
-- **Pourquoi :** après les constantes de poche objets, c'est la prochaine constante objets non audité directement liée à `gItems` et aux effets d'objet.
-- **Premier point à vérifier :** les plages d'effets ITEM_EFFECT_*, les IDs de modification de stat et les usages actifs dans `src/item.c`.
+- **Cible exacte :** Audit actif terminé
+- **Pourquoi :** les 693 entrées du périmètre sont maintenant auditées ou ont été correctement classées hors périmètre
+- **Premier point à vérifier :** reprendre uniquement sur demande un fichier marqué À revoir ou Critique; commencer idéalement par les éléments restants signalés dans `docs/audit/`

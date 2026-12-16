@@ -22,7 +22,7 @@ Total : **53 audités**, **0 restants**, **0 hors périmètre** (53 entrées).
 | `asm/macros/battle_script.inc` | Modifié (fork) + battle | Audité | Haute | [asm_macros_battle_script.inc](asm_macros_battle_script.inc.md) |
 | `asm/macros/battle_tent.inc` | Modifié (fork) | Audité | — | [battle_tent.inc](battle_tent.inc.md) |
 | `asm/macros/bit_width.inc` | Ajouté (fork) | Audité | — | [asm_macros_bit_width.inc](asm_macros_bit_width.inc.md) |
-| `asm/macros/contest_ai_script.inc` | Modifié (fork) | Audité | — | [asm_macros_contest_ai_script.inc](asm_macros_contest_ai_script.inc.md) |
+| `asm/macros/contest_ai_script.inc` | Modifié (fork) | Audité | À revoir | [asm_macros_contest_ai_script.inc](asm_macros_contest_ai_script.inc.md) |
 | `asm/macros/event.inc` | Modifié (fork) | Audité | — | [asm_macros_event.inc](asm_macros_event.inc.md) |
 | `asm/macros/field_effect_script.inc` | Modifié (fork) | Audité | — | [asm_macros_field_effect_script.inc](asm_macros_field_effect_script.inc.md) |
 | `asm/macros/function.inc` | Modifié (fork) | Audité | — | [asm_macros_function.inc](asm_macros_function.inc.md) |

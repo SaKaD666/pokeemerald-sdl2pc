@@ -4,7 +4,7 @@
 - **Fichiers :** `src/pokemon.c`, `include/pokemon.h`
 - **Module :** Combat et Pokémon
 - **Modifié dans le fork :** Oui — large ajout moderne: Pokédex étendue, 32/64 bits, capacités modernisées, séparations physique/spécial, météo/terrain modernes, nouveaux objets/effets, indices National/Hoenn élargis et gestion des sprites PC.
-- **Statut :** `À revoir`
+- **Statut :** `Critique`
 
 ## 2. Rôle exact dans le jeu
 Cœur central des données Pokémon. Initialise les Pokémon en boîte/partie, chiffre/déchiffre les sous-structures enregistrées, calcule les statistiques, exp et évolutions, apprend les attaques, applique les relations de nature et fournit les données utilisées par le combat, les menus, le stockage et les écrans graphiques.
@@ -28,6 +28,9 @@ flowchart TD
 ```
 
 ## 4. Défauts, bugs & risques techniques
+- Critique — `src/pokemon.c:4139-4143`, symbole `CalculateMonStats`: sans `BUGFIX`, `currentHP` peut devenir <=0 après le calcul de Pomeg Berry; il reste stocké dans un champ `u16` au lieu d'être ramené à 1.
+- Moyenne — `src/pokemon.c:7198-7205`, symbole `ModifyStatByNature`: sans `BUGFIX`, le résultat de multiplication est stocké dans un `u16` et peut tronquer les stats étendues modernes comme indiqué dans le commentaire local.
+- Moyenne — `src/pokemon.c:6991-7004`, symboles `SpeciesToNationalPokedexNum/SpeciesToHoennPokedexNum`: les deux getters indexent les tables avec `species - 1` sans vérifier `species < NUM_SPECIES`; une valeur corrompue peut lire hors tableau.
 - Moyenne — `src/pokemon.c:3639-3657` : `CreateMonWithEVSpread()` calcule `MAX_TOTAL_EVS / statCount` sans garde. Si `evSpread == 0`, `statCount` vaut zéro et la division entière provoque une division par zéro sur PC/GBA. Une variante proche utilise `SAFE_DIV` à `src/pokemon.c:3819-3841`.
 - Moyenne — `src/pokemon.c:8338-8347` : `InitMonSpritesGfx_FullParty()` utilise `i * gfx->numSprites + j` pour les `frameImages`, au lieu de `i * gfx->numFrames + j`. Même si les indices ne dépassent pas toujours, les offsets deviennent incorrects dès que le nombre de sprites diffère du nombre de frames, laissant des pointeurs image hors séquence.
 - Faible — `src/pokemon.c:7859-7867` : `GetMonSpritePalStructFromOtIdPersonality()` ne vérifie pas que `species` est inférieur ou égal à `NUM_SPECIES`, contrairement à `GetMonSpritePalFromSpeciesAndPersonality()` à `src/pokemon.c:7859-7867`. Une espèce invalide peut lire hors des tables de palettes structurées.

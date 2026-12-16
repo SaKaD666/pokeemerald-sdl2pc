@@ -1,27 +1,27 @@
 # Suivi global de l'audit
 
-Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **462 audités**, **217 restants** dans le périmètre (68.0%), et **61 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
+Inventaire des **10388 fichiers** versionnés dans le dépôt (`git ls-files`) : **693 audités**, **0 restants** dans le périmètre (100.00%), et **49 entrées hors périmètre** (dépendances tierces, fichiers non-code, assets répétitifs).
 
 ## Tableau de bord
 
 <div style="padding:1rem 1.2rem;border:1px solid rgba(128,128,128,0.28);border-radius:10px;background:rgba(128,128,128,0.06);margin-bottom:1.2rem;">
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>462 / 679 (68.04%) — 217 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:68.04%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Progression globale (hors périmètre exclu)</strong></span><span>693 / 693 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.00%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Build et outils</strong></span><span>95 / 95 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Couche SDL2 et plateforme</strong></span><span>53 / 53 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Moteur cœur</strong></span><span>114 / 114 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 <div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Overworld et scripts</strong></span><span>89 / 89 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Combat et Pokémon</strong></span><span>97 / 137 (70.80%) — 40 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:70.80%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Interfaces et menus</strong></span><span>0 / 89 (0.00%) — 89 restants</span></div><div style="width:0.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:0.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>8 / 8 (100.00%) — 0 restants</span></div><div style="width:100.00%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
-<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Données et assets</strong></span><span>6 / 94 (6.38%) — 88 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:6.38%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Combat et Pokémon</strong></span><span>137 / 137 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Interfaces et menus</strong></span><span>89 / 89 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Audio</strong></span><span>8 / 8 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
+<div style="margin-bottom:0.65rem;"><div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:0.2rem;"><span><strong>Données et assets</strong></span><span>108 / 108 (100.00%) — 0 restants</span></div><div style="width:100%;height:10px;border-radius:999px;background:rgba(128,128,128,0.22);overflow:hidden;"><div style="width:100.00%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2e7d32,#66bb6a);"></div></div></div>
 </div>
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'pie1': '#43a047', 'pie2': '#78909c', 'pieStrokeColor': 'transparent', 'pieSectionTextColor': '#ffffff'}}}%%
 pie showData
     title Avancement global de l'audit (périmètre actif)
-    "Audités" : 462
-    "Restants" : 217
+    "Audités" : 693
+    "Restants" : 0
 ```
 
 ## Répartition par module
@@ -32,10 +32,10 @@ pie showData
 | Couche SDL2 et plateforme | 53 | 0 | 0 | [`codebase/couche-sdl2/`](codebase/couche-sdl2/index.md) |
 | Moteur cœur | 114 | 0 | 1 | [`codebase/moteur-coeur/`](codebase/moteur-coeur/index.md) |
 | Overworld et scripts | 89 | 0 | 0 | [`codebase/overworld-et-scripts/`](codebase/overworld-et-scripts/index.md) |
-| Combat et Pokémon | 97 | 40 | 0 | [`codebase/combat-et-pokemon/`](codebase/combat-et-pokemon/index.md) |
-| Interfaces et menus | 0 | 89 | 0 | [`codebase/interfaces-menus/`](codebase/interfaces-menus/index.md) |
+| Combat et Pokémon | 137 | 0 | 0 | [`codebase/combat-et-pokemon/`](codebase/combat-et-pokemon/index.md) |
+| Interfaces et menus | 89 | 0 | 0 | [`codebase/interfaces-menus/`](codebase/interfaces-menus/index.md) |
 | Audio | 8 | 0 | 0 | [`codebase/audio/`](codebase/audio/index.md) |
-| Données et assets | 6 | 88 | 32 | [`codebase/donnees-et-assets/`](codebase/donnees-et-assets/index.md) |
+| Données et assets | 108 | 0 | 20 | [`codebase/donnees-et-assets/`](codebase/donnees-et-assets/index.md) |
 
 ## Build et outils
 
@@ -190,7 +190,7 @@ Abstraction SDL2, rendu Vulkan, audio plateforme, entrées, fichiers et stubs GB
 | `asm/macros/battle_script.inc` | Modifié (fork) + battle | Audité | Haute | [asm_macros_battle_script.inc](codebase/couche-sdl2/asm_macros_battle_script.inc.md) |
 | `asm/macros/battle_tent.inc` | Modifié (fork) | Audité | — | [battle_tent.inc](codebase/couche-sdl2/battle_tent.inc.md) |
 | `asm/macros/bit_width.inc` | Ajouté (fork) | Audité | — | [asm_macros_bit_width.inc](codebase/couche-sdl2/asm_macros_bit_width.inc.md) |
-| `asm/macros/contest_ai_script.inc` | Modifié (fork) | Audité | — | [asm_macros_contest_ai_script.inc](codebase/couche-sdl2/asm_macros_contest_ai_script.inc.md) |
+| `asm/macros/contest_ai_script.inc` | Modifié (fork) | Audité | À revoir | [asm_macros_contest_ai_script.inc](codebase/couche-sdl2/asm_macros_contest_ai_script.inc.md) |
 | `asm/macros/event.inc` | Modifié (fork) | Audité | — | [asm_macros_event.inc](codebase/couche-sdl2/asm_macros_event.inc.md) |
 | `asm/macros/field_effect_script.inc` | Modifié (fork) | Audité | — | [asm_macros_field_effect_script.inc](codebase/couche-sdl2/asm_macros_field_effect_script.inc.md) |
 | `asm/macros/function.inc` | Modifié (fork) | Audité | — | [asm_macros_function.inc](codebase/couche-sdl2/asm_macros_function.inc.md) |
@@ -521,38 +521,38 @@ Moteur de combat, IA de combat, espèces, attaques, talents, objets tenus, Poké
 | `include/constants/frontier_util.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_frontier_util.h.md) |
 | `include/constants/hold_effects.h` | Modifié (fork) + battle | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/constants_hold_effects.h.md) |
 | `include/constants/item.h` | Modifié (fork) + battle | Audité | Moyenne | [constants_item.h](codebase/combat-et-pokemon/constants_item.h.md) |
-| `include/constants/item_effects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/items.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/moves.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/pokedex.h` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/pokemon.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/pokemon_icon.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/pokemon_size_record.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/species.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/constants/trainer_hill.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/contest.h` + `src/contest.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/contest_ai.h` + `src/contest_ai.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/contest_effect.h` + `src/contest_effect.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/contest_link.h` + `src/contest_link.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/contest_util.h` + `src/contest_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/daycare.h` + `src/daycare.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/egg_hatch.h` + `src/egg_hatch.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/evolution_graphics.h` + `src/evolution_graphics.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/evolution_scene.h` + `src/evolution_scene.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/frontier_pass.h` + `src/frontier_pass.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/frontier_util.h` + `src/frontier_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/item.h` + `src/item.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/item_icon.h` + `src/item_icon.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/move_relearner.h` + `src/move_relearner.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokedex.h` + `src/pokedex.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokedex_area_region_map.h` + `src/pokedex_area_region_map.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokemon.h` + `src/pokemon.c` | Modifié (fork) + battle | Audité | Moyenne | [pokemon.c](codebase/combat-et-pokemon/pokemon.c.md) |
-| `include/pokemon_animation.h` + `src/pokemon_animation.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokemon_icon.h` + `src/pokemon_icon.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokemon_jump.h` + `src/pokemon_jump.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/pokemon_size_record.h` + `src/pokemon_size_record.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/safari_zone.h` + `src/safari_zone.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `include/trainer_hill.h` + `src/trainer_hill.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `include/constants/item_effects.h` | Modifié (fork) | Audité | Sain | [constants_item_effects.h](codebase/combat-et-pokemon/constants_item_effects.h.md) |
+| `include/constants/items.h` | Modifié (fork) + battle | Audité | À revoir | [constants_items.h](codebase/combat-et-pokemon/constants_items.h.md) |
+| `include/constants/moves.h` | Modifié (fork) + battle | Audité | À revoir | [constants_moves.h](codebase/combat-et-pokemon/constants_moves.h.md) |
+| `include/constants/pokedex.h` | Ajouté (fork) + battle | Audité | À revoir | [constants_pokedex.h](codebase/combat-et-pokemon/constants_pokedex.h.md) |
+| `include/constants/pokemon.h` | Modifié (fork) + battle | Audité | À revoir | [constants_pokemon.h](codebase/combat-et-pokemon/constants_pokemon.h.md) |
+| `include/constants/pokemon_icon.h` | Ajouté (fork) | Audité | Sain | [constants/pokemon_icon.h](codebase/combat-et-pokemon/constants_pokemon_icon.h.md) |
+| `include/constants/pokemon_size_record.h` | Ajouté (fork) | Audité | Sain | [constants/pokemon_size_record.h](codebase/combat-et-pokemon/constants_pokemon_size_record.h.md) |
+| `include/constants/species.h` | Modifié (fork) + battle | Audité | À revoir | [constants/species.h](codebase/combat-et-pokemon/constants_species.h.md) |
+| `include/constants/trainer_hill.h` | Modifié (fork) | Audité | — | [constants/trainer_hill.h](codebase/combat-et-pokemon/constants_trainer_hill.h.md) |
+| `include/contest.h` + `src/contest.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/contest.c.md) |
+| `include/contest_ai.h` + `src/contest_ai.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/contest_ai.c.md) |
+| `include/contest_effect.h` + `src/contest_effect.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/contest_effect.c.md) |
+| `include/contest_link.h` + `src/contest_link.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/contest_link.c.md) |
+| `include/contest_util.h` + `src/contest_util.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/combat-et-pokemon/contest_util.c.md) |
+| `include/daycare.h` + `src/daycare.c` | Modifié (fork) | Audité | Moyenne | [daycare.c](codebase/combat-et-pokemon/daycare.md) |
+| `include/egg_hatch.h` + `src/egg_hatch.c` | Modifié (fork) | Audité | Moyenne | [egg_hatch.c](codebase/combat-et-pokemon/egg_hatch.md) |
+| `include/evolution_graphics.h` + `src/evolution_graphics.c` | Modifié (fork) | Audité | À revoir | [evolution_graphics.c](codebase/combat-et-pokemon/evolution_graphics.md) |
+| `include/evolution_scene.h` + `src/evolution_scene.c` | Modifié (fork) | Audité | À revoir | [evolution_scene.c](codebase/combat-et-pokemon/evolution_scene.md) |
+| `include/frontier_pass.h` + `src/frontier_pass.c` | Modifié (fork) | Audité | À revoir | [frontier_pass.c](codebase/combat-et-pokemon/frontier_pass.md) |
+| `include/frontier_util.h` + `src/frontier_util.c` | Modifié (fork) | Audité | À revoir | [frontier_util.c](codebase/combat-et-pokemon/frontier_util.md) |
+| `include/item.h` + `src/item.c` | Modifié (fork) + battle | Audité | À revoir | [item.c](codebase/combat-et-pokemon/item.md) |
+| `include/item_icon.h` + `src/item_icon.c` | Modifié (fork) + battle | Audité | À revoir | [item_icon.c](codebase/combat-et-pokemon/item_icon.md) |
+| `include/move_relearner.h` + `src/move_relearner.c` | Modifié (fork) | Audité | À revoir | [move_relearner.c](codebase/combat-et-pokemon/move_relearner.md) |
+| `include/pokedex.h` + `src/pokedex.c` | Modifié (fork) + battle | Audité | Moyenne | [pokedex.c](codebase/combat-et-pokemon/pokedex.md) |
+| `include/pokedex_area_region_map.h` + `src/pokedex_area_region_map.c` | Modifié (fork) | Audité | — | [pokedex_area_region_map.c](codebase/combat-et-pokemon/pokedex_area_region_map.md) |
+| `include/pokemon.h` + `src/pokemon.c` | Modifié (fork) + battle | Audité | Critique | [pokemon.c](codebase/combat-et-pokemon/pokemon.c.md) |
+| `include/pokemon_animation.h` + `src/pokemon_animation.c` | Modifié (fork) | Audité | Moyenne | [pokemon_animation.c](codebase/combat-et-pokemon/pokemon_animation.md) |
+| `include/pokemon_icon.h` + `src/pokemon_icon.c` | Modifié (fork) + battle | Audité | Moyenne | [pokemon_icon.c](codebase/combat-et-pokemon/pokemon_icon.md) |
+| `include/pokemon_jump.h` + `src/pokemon_jump.c` | Modifié (fork) | Audité | Moyenne | [pokemon_jump.c](codebase/combat-et-pokemon/pokemon_jump.md) |
+| `include/pokemon_size_record.h` + `src/pokemon_size_record.c` | Modifié (fork) | Audité | Moyenne | [pokemon_size_record.c](codebase/combat-et-pokemon/pokemon_size_record.md) |
+| `include/safari_zone.h` + `src/safari_zone.c` | Modifié (fork) | Audité | Moyenne | [safari_zone.c](codebase/combat-et-pokemon/safari_zone.md) |
+| `include/trainer_hill.h` + `src/trainer_hill.c` | Modifié (fork) | Audité | Moyenne | [trainer_hill.c](codebase/combat-et-pokemon/trainer_hill.md) |
 | `src/battle_ai_distill_student.c` | Ajouté (fork) + battle | Audité | Critique | [battle_ai_distill_student.c](codebase/combat-et-pokemon/battle_ai_distill_student.c.md) |
 | `src/battle_anim_bug.c` | Modifié (fork) | Audité | Sain | [battle_anim_bug.c](codebase/combat-et-pokemon/battle_anim_bug.c.md) |
 | `src/battle_anim_dark.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_dark.c](codebase/combat-et-pokemon/battle_anim_dark.c.md) |
@@ -567,31 +567,31 @@ Moteur de combat, IA de combat, espèces, attaques, talents, objets tenus, Poké
 | `src/battle_anim_ghost.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ghost.c.md) |
 | `src/battle_anim_ground.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ground.c.md) |
 | `src/battle_anim_ice.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_ice.c.md) |
-| `src/battle_anim_mon_movement.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_mon_movement.c` | Modifié (fork) | Audité | À revoir | [battle_anim_mon_movement.c](codebase/combat-et-pokemon/battle_anim_mon_movement.c.md) |
 | `src/battle_anim_mons.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_mons.c.md) |
 | `src/battle_anim_normal.c` | Modifié (fork) | Audité | Moyenne | [battle_anim_normal.c](codebase/combat-et-pokemon/battle_anim_normal.c.md) |
 | `src/battle_anim_poison.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_poison.c.md) |
 | `src/battle_anim_psychic.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_psychic.c.md) |
 | `src/battle_anim_rock.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_rock.c.md) |
 | `src/battle_anim_smokescreen.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_smokescreen.c.md) |
-| `src/battle_anim_sound_tasks.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_anim_status_effects.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_sound_tasks.c` | Modifié (fork) | Audité | À revoir | [battle_anim_sound_tasks.c](codebase/combat-et-pokemon/battle_anim_sound_tasks.c.md) |
+| `src/battle_anim_status_effects.c` | Modifié (fork) | Audité | À revoir | [battle_anim_status_effects.c](codebase/combat-et-pokemon/battle_anim_status_effects.c.md) |
 | `src/battle_anim_throw.c` | Modifié (fork) | Audité | Critique | [Fiche](codebase/combat-et-pokemon/battle_anim_throw.c.md) |
-| `src/battle_anim_utility_funcs.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_anim_utility_funcs.c` | Modifié (fork) | Audité | À revoir | [battle_anim_utility_funcs.c](codebase/combat-et-pokemon/battle_anim_utility_funcs.c.md) |
 | `src/battle_anim_water.c` | Modifié (fork) | Audité | Moyenne | [Fiche](codebase/combat-et-pokemon/battle_anim_water.c.md) |
 | `src/battle_controller_link_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_link_opponent.c](codebase/combat-et-pokemon/battle_controller_link_opponent.c.md) |
 | `src/battle_controller_link_partner.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_link_partner.c](codebase/combat-et-pokemon/battle_controller_link_partner.c.md) |
 | `src/battle_controller_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_opponent.c](codebase/combat-et-pokemon/battle_controller_opponent.c.md) |
 | `src/battle_controller_player.c` | Modifié (fork) + battle | Audité | Moyenne | [battle_controller_player.c](codebase/combat-et-pokemon/battle_controller_player.c.md) |
-| `src/battle_controller_player_partner.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_controller_player_partner.c` | Modifié (fork) | Audité | Critique | [battle_controller_player_partner.c](codebase/combat-et-pokemon/battle_controller_player_partner.c.md) |
 | `src/battle_controller_recorded_opponent.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_recorded_opponent.c](codebase/combat-et-pokemon/battle_controller_recorded_opponent.c.md) |
 | `src/battle_controller_recorded_player.c` | Modifié (fork) | Audité | Moyenne | [battle_controller_recorded_player.c](codebase/combat-et-pokemon/battle_controller_recorded_player.c.md) |
 | `src/battle_controller_safari.c` | Modifié (fork) | Audité | À revoir | [battle_controller_safari.c](codebase/combat-et-pokemon/battle_controller_safari.c.md) |
-| `src/battle_controller_wally.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/battle_intro.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/battle_controller_wally.c` | Modifié (fork) | Audité | À revoir | [battle_controller_wally.c](codebase/combat-et-pokemon/battle_controller_wally.c.md) |
+| `src/battle_intro.c` | Modifié (fork) | Audité | À revoir | [battle_intro.c](codebase/combat-et-pokemon/battle_intro.c.md) |
 | `src/battle_palace.c` | Modifié (fork) | Audité | À revoir | [battle_palace.c](codebase/combat-et-pokemon/battle_palace.c.md) |
-| `src/berry_fix_graphics.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
-| `src/contest_link_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/combat-et-pokemon/index.md) |
+| `src/berry_fix_graphics.c` | Modifié (fork) | Audité | Incomplet | [berry_fix_graphics.c](codebase/combat-et-pokemon/berry_fix_graphics.c.md) |
+| `src/contest_link_util.c` | Modifié (fork) | Audité | Faible | [Fiche](codebase/combat-et-pokemon/contest_link_util.c.md) |
 
 
 ## Interfaces et menus
@@ -600,95 +600,95 @@ Menus, sac, PC, PokéNav, écrans de résumé, boutiques, mini-jeux et écrans t
 
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
-| `include/berry_blender.h` + `src/berry_blender.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/berry_crush.h` + `src/berry_crush.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/berry_tag_screen.h` + `src/berry_tag_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/coins.h` + `src/coins.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/confetti_util.h` + `src/confetti_util.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/coins.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/easy_chat.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/mystery_gift.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/party_menu.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/roulette.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/slot_machine.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/trade.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/constants/union_room.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/contest_painting.h` + `src/contest_painting.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/credits.h` + `src/credits.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/diploma.h` + `src/diploma.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/dodrio_berry_picking.h` + `src/dodrio_berry_picking.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/easy_chat.h` + `src/easy_chat.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/ereader_helpers.h` + `src/ereader_helpers.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/ereader_screen.h` + `src/ereader_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/hall_of_fame.h` + `src/hall_of_fame.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/intro.h` + `src/intro.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/intro_credits_graphics.h` + `src/intro_credits_graphics.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/item_menu.h` + `src/item_menu.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/item_menu_icons.h` + `src/item_menu_icons.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/item_use.h` + `src/item_use.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/list_menu.h` + `src/list_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mail.h` + `src/mail.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/main_menu.h` + `src/main_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/match_call.h` + `src/match_call.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/menu.h` + `src/menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/menu_helpers.h` + `src/menu_helpers.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/menu_specialized.h` + `src/menu_specialized.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/minigame_countdown.h` + `src/minigame_countdown.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/money.h` + `src/money.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift.h` + `src/mystery_gift.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift_client.h` + `src/mystery_gift_client.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift_link.h` + `src/mystery_gift_link.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift_menu.h` + `src/mystery_gift_menu.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift_server.h` + `src/mystery_gift_server.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/mystery_gift_view.h` + `src/mystery_gift_view.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/naming_screen.h` + `src/naming_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/option_menu.h` + `src/option_menu.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/party_menu.h` + `src/party_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pc_screen_effect.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/player_pc.h` + `src/player_pc.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokeblock.h` + `src/pokeblock.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokedex_area_screen.h` + `src/pokedex_area_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokedex_cry_screen.h` + `src/pokedex_cry_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokemon_storage_system.h` + `src/pokemon_storage_system.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokemon_summary_screen.h` + `src/pokemon_summary_screen.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/pokenav.h` + `src/pokenav.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/rayquaza_scene.h` + `src/rayquaza_scene.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/region_map.h` + `src/region_map.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/reset_rtc_screen.h` + `src/reset_rtc_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/roulette.h` + `src/roulette.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/shop.h` + `src/shop.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/slot_machine.h` + `src/slot_machine.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/start_menu.h` + `src/start_menu.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/starter_choose.h` + `src/starter_choose.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/title_screen.h` + `src/title_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/trade.h` + `src/trade.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/trader.h` + `src/trader.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/trainer_card.h` + `src/trainer_card.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/union_room.h` + `src/union_room.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/union_room_battle.h` + `src/union_room_battle.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/union_room_chat.h` + `src/union_room_chat.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `include/union_room_player_avatar.h` + `src/union_room_player_avatar.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/birch_pc.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/clear_save_data_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/mail_data.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/mystery_gift_scripts.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokeblock_feed.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_conditions.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_conditions_gfx.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_conditions_search_results.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_list.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_main_menu.c` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_match_call_data.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_match_call_gfx.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_match_call_list.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_menu_handler.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_menu_handler_gfx.c` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_region_map.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_ribbons_list.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/pokenav_ribbons_summary.c` | Ajouté (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/save_failed_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/use_pokeblock.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
-| `src/wireless_communication_status_screen.c` | Modifié (fork) | Non audité | — | [Fiche](codebase/interfaces-menus/index.md) |
+| `include/berry_blender.h` + `src/berry_blender.c` | Modifié (fork) | Audité | À revoir | [berry_blender.c](codebase/interfaces-menus/berry_blender.c.md) |
+| `include/berry_crush.h` + `src/berry_crush.c` | Modifié (fork) | Audité | À revoir | [berry_crush.c](codebase/interfaces-menus/berry_crush.c.md) |
+| `include/berry_tag_screen.h` + `src/berry_tag_screen.c` | Modifié (fork) | Audité | Moyenne | [berry_tag_screen.c](codebase/interfaces-menus/berry_tag_screen.c.md) |
+| `include/coins.h` + `src/coins.c` | Modifié (fork) | Audité | Faible | [coins.c](codebase/interfaces-menus/coins.c.md) |
+| `include/confetti_util.h` + `src/confetti_util.c` | Modifié (fork) | Audité | Faible | [confetti_util.c](codebase/interfaces-menus/confetti_util.c.md) |
+| `include/constants/coins.h` | Modifié (fork) | Audité | Faible | [coins.c](codebase/interfaces-menus/coins.c.md) |
+| `include/constants/easy_chat.h` | Modifié (fork) | Audité | — | [easy_chat.h](codebase/interfaces-menus/easy_chat.h.md) |
+| `include/constants/mystery_gift.h` | Ajouté (fork) | Audité | — | [mystery_gift.h](codebase/interfaces-menus/mystery_gift.h.md) |
+| `include/constants/party_menu.h` | Modifié (fork) | Audité | Faible | [party_menu.h](codebase/interfaces-menus/party_menu.h.md) |
+| `include/constants/roulette.h` | Modifié (fork) | Audité | — | [roulette.h](codebase/interfaces-menus/roulette.h.md) |
+| `include/constants/slot_machine.h` | Modifié (fork) | Audité | — | [slot_machine.h](codebase/interfaces-menus/slot_machine.h.md) |
+| `include/constants/trade.h` | Modifié (fork) | Audité | Faible | [trade.h](codebase/interfaces-menus/trade.h.md) |
+| `include/constants/union_room.h` | Modifié (fork) | Audité | Faible | [union_room.h](codebase/interfaces-menus/union_room.h.md) |
+| `include/contest_painting.h` + `src/contest_painting.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/contest_painting.c.md) |
+| `include/credits.h` + `src/credits.c` | Modifié (fork) + battle | Audité | Élevée | [credits.c](codebase/interfaces-menus/credits.c.md) |
+| `include/diploma.h` + `src/diploma.c` | Modifié (fork) | Audité | Moyenne | [diploma.c](codebase/interfaces-menus/diploma.c.md) |
+| `include/dodrio_berry_picking.h` + `src/dodrio_berry_picking.c` | Modifié (fork) | Audité | Élevée | [dodrio_berry_picking.c](codebase/interfaces-menus/dodrio_berry_picking.c.md) |
+| `include/easy_chat.h` + `src/easy_chat.c` | Modifié (fork) | Audité | À revoir | [easy_chat.c](codebase/interfaces-menus/easy_chat.c.md) |
+| `include/ereader_helpers.h` + `src/ereader_helpers.c` | Modifié (fork) | Audité | À revoir | [ereader_helpers.c](codebase/interfaces-menus/ereader_helpers.c.md) |
+| `include/ereader_screen.h` + `src/ereader_screen.c` | Modifié (fork) | Audité | À revoir | [ereader_screen.c](codebase/interfaces-menus/ereader_screen.c.md) |
+| `include/hall_of_fame.h` + `src/hall_of_fame.c` | Modifié (fork) | Audité | À revoir | [hall_of_fame.c](codebase/interfaces-menus/hall_of_fame.c.md) |
+| `include/intro.h` + `src/intro.c` | Modifié (fork) + battle | Audité | À revoir | [intro.c](codebase/interfaces-menus/intro.c.md) |
+| `include/intro_credits_graphics.h` + `src/intro_credits_graphics.c` | Modifié (fork) + battle | Audité | Critique | [intro_credits_graphics.c](codebase/interfaces-menus/intro_credits_graphics.c.md) |
+| `include/item_menu.h` + `src/item_menu.c` | Modifié (fork) + battle | Audité | À revoir | [item_menu.c](codebase/interfaces-menus/item_menu.c.md) |
+| `include/item_menu_icons.h` + `src/item_menu_icons.c` | Modifié (fork) + battle | Audité | À revoir | [item_menu_icons.c](codebase/interfaces-menus/item_menu_icons.c.md) |
+| `include/item_use.h` + `src/item_use.c` | Modifié (fork) | Audité | À revoir | [item_use.c](codebase/interfaces-menus/item_use.c.md) |
+| `include/list_menu.h` + `src/list_menu.c` | Modifié (fork) | Audité | À revoir | [list_menu.c](codebase/interfaces-menus/list_menu.c.md) |
+| `include/mail.h` + `src/mail.c` | Modifié (fork) | Audité | À revoir | [mail.c](codebase/interfaces-menus/mail.c.md) |
+| `include/main_menu.h` + `src/main_menu.c` | Modifié (fork) | Audité | À revoir | [main_menu.c](codebase/interfaces-menus/main_menu.c.md) |
+| `include/match_call.h` + `src/match_call.c` | Modifié (fork) | Audité | À revoir | [match_call.c](codebase/interfaces-menus/match_call.c.md) |
+| `include/menu.h` + `src/menu.c` | Modifié (fork) | Audité | À revoir | [menu.c](codebase/interfaces-menus/menu.c.md) |
+| `include/menu_helpers.h` + `src/menu_helpers.c` | Modifié (fork) | Audité | À revoir | [menu_helpers.c](codebase/interfaces-menus/menu_helpers.c.md) |
+| `include/menu_specialized.h` + `src/menu_specialized.c` | Modifié (fork) + battle | Audité | À revoir | [menu_specialized.c](codebase/interfaces-menus/menu_specialized.c.md) |
+| `include/minigame_countdown.h` + `src/minigame_countdown.c` | Modifié (fork) | Audité | À revoir | [minigame_countdown.c](codebase/interfaces-menus/minigame_countdown.c.md) |
+| `include/money.h` + `src/money.c` | Modifié (fork) | Audité | À revoir | [money.c](codebase/interfaces-menus/money.c.md) |
+| `include/mystery_gift.h` + `src/mystery_gift.c` | Modifié (fork) | Audité | À revoir | [mystery_gift.c](codebase/interfaces-menus/mystery_gift.c.md) |
+| `include/mystery_gift_client.h` + `src/mystery_gift_client.c` | Ajouté (fork) | Audité | À revoir | [mystery_gift_client.c](codebase/interfaces-menus/mystery_gift_client.c.md) |
+| `include/mystery_gift_link.h` + `src/mystery_gift_link.c` | Ajouté (fork) | Audité | À revoir | [mystery_gift_link.c](codebase/interfaces-menus/mystery_gift_link.c.md) |
+| `include/mystery_gift_menu.h` + `src/mystery_gift_menu.c` | Ajouté (fork) | Audité | À revoir | [mystery_gift_menu.c](codebase/interfaces-menus/mystery_gift_menu.c.md) |
+| `include/mystery_gift_server.h` + `src/mystery_gift_server.c` | Ajouté (fork) | Audité | À revoir | [mystery_gift_server.c](codebase/interfaces-menus/mystery_gift_server.c.md) |
+| `include/mystery_gift_view.h` + `src/mystery_gift_view.c` | Ajouté (fork) | Audité | À revoir | [mystery_gift_view.c](codebase/interfaces-menus/mystery_gift_view.c.md) |
+| `include/naming_screen.h` + `src/naming_screen.c` | Modifié (fork) | Audité | À revoir | [naming_screen.c](codebase/interfaces-menus/naming_screen.c.md) |
+| `include/option_menu.h` + `src/option_menu.c` | Modifié (fork) + battle | Audité | À revoir | [option_menu.c](codebase/interfaces-menus/option_menu.c.md) |
+| `include/party_menu.h` + `src/party_menu.c` | Modifié (fork) | Audité | À revoir | [party_menu.c](codebase/interfaces-menus/party_menu.c.md) |
+| `include/pc_screen_effect.h` | Modifié (fork) | Audité | Incomplet | [Fiche](codebase/interfaces-menus/pc_screen_effect.h.md) |
+| `include/player_pc.h` + `src/player_pc.c` | Modifié (fork) | Audité | À revoir | [player_pc.c](codebase/interfaces-menus/player_pc.c.md) |
+| `include/pokeblock.h` + `src/pokeblock.c` | Modifié (fork) | Audité | À revoir | [pokeblock.c](codebase/interfaces-menus/pokeblock.c.md) |
+| `include/pokedex_area_screen.h` + `src/pokedex_area_screen.c` | Modifié (fork) | Audité | À revoir | [pokedex_area_screen.c](codebase/interfaces-menus/pokedex_area_screen.c.md) |
+| `include/pokedex_cry_screen.h` + `src/pokedex_cry_screen.c` | Modifié (fork) | Audité | À revoir | [pokedex_cry_screen.c](codebase/interfaces-menus/pokedex_cry_screen.c.md) |
+| `include/pokemon_storage_system.h` + `src/pokemon_storage_system.c` | Modifié (fork) + battle | Audité | À revoir | [pokemon_storage_system.c](codebase/interfaces-menus/pokemon_storage_system.c.md) |
+| `include/pokemon_summary_screen.h` + `src/pokemon_summary_screen.c` | Modifié (fork) + battle | Audité | À revoir | [pokemon_summary_screen.c](codebase/interfaces-menus/pokemon_summary_screen.c.md) |
+| `include/pokenav.h` + `src/pokenav.c` | Modifié (fork) | Audité | À revoir | [pokenav.c](codebase/interfaces-menus/pokenav.c.md) |
+| `include/rayquaza_scene.h` + `src/rayquaza_scene.c` | Modifié (fork) | Audité | À revoir | [rayquaza_scene.c](codebase/interfaces-menus/rayquaza_scene.c.md) |
+| `include/region_map.h` + `src/region_map.c` | Modifié (fork) | Audité | À revoir | [region_map.c](codebase/interfaces-menus/region_map.c.md) |
+| `include/reset_rtc_screen.h` + `src/reset_rtc_screen.c` | Modifié (fork) | Audité | À revoir | [reset_rtc_screen.c](codebase/interfaces-menus/reset_rtc_screen.c.md) |
+| `include/roulette.h` + `src/roulette.c` | Modifié (fork) | Audité | À revoir | [roulette.c](codebase/interfaces-menus/roulette.c.md) |
+| `include/shop.h` + `src/shop.c` | Modifié (fork) | Audité | À revoir | [shop.c](codebase/interfaces-menus/shop.c.md) |
+| `include/slot_machine.h` + `src/slot_machine.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/slot_machine.c.md) |
+| `include/start_menu.h` + `src/start_menu.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/start_menu.c.md) |
+| `include/starter_choose.h` + `src/starter_choose.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/starter_choose.c.md) |
+| `include/title_screen.h` + `src/title_screen.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/title_screen.c.md) |
+| `include/trade.h` + `src/trade.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/trade.c.md) |
+| `include/trader.h` + `src/trader.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/trader.c.md) |
+| `include/trainer_card.h` + `src/trainer_card.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/trainer_card.c.md) |
+| `include/union_room.h` + `src/union_room.c` | Modifié (fork) | Audité | Critique | [union_room.c](codebase/interfaces-menus/union_room.c.md) |
+| `include/union_room_battle.h` + `src/union_room_battle.c` | Modifié (fork) | Audité | À revoir | [union_room_battle.c](codebase/interfaces-menus/union_room_battle.c.md) |
+| `include/union_room_chat.h` + `src/union_room_chat.c` | Modifié (fork) | Audité | À revoir | [union_room_chat.c](codebase/interfaces-menus/union_room_chat.c.md) |
+| `include/union_room_player_avatar.h` + `src/union_room_player_avatar.c` | Modifié (fork) | Audité | À revoir | [union_room_player_avatar.c](codebase/interfaces-menus/union_room_player_avatar.c.md) |
+| `src/birch_pc.c` | Modifié (fork) | Audité | Sain | [birch_pc.c](codebase/interfaces-menus/birch_pc.c.md) |
+| `src/clear_save_data_screen.c` | Modifié (fork) | Audité | À revoir | [clear_save_data_screen.c](codebase/interfaces-menus/clear_save_data_screen.c.md) |
+| `src/mail_data.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/mail_data.c.md) |
+| `src/mystery_gift_scripts.c` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/interfaces-menus/mystery_gift_scripts.c.md) |
+| `src/pokeblock_feed.c` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokeblock_feed.c.md) |
+| `src/pokenav_conditions.c` | Ajouté (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokenav_conditions.c.md) |
+| `src/pokenav_conditions_gfx.c` | Ajouté (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokenav_conditions.c.md) |
+| `src/pokenav_conditions_search_results.c` | Ajouté (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokenav_conditions_search_results.c.md) |
+| `src/pokenav_list.c` | Ajouté (fork) | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokenav_list.c.md) |
+| `src/pokenav_main_menu.c` | Modifié (fork) + battle | Audité | À revoir | [Fiche](codebase/interfaces-menus/pokenav_main_menu.c.md) |
+| `src/pokenav_match_call_data.c` | Modifié (fork) | Audité | À revoir | [pokenav_match_call_data.c](codebase/interfaces-menus/pokenav_match_call_data.c.md) |
+| `src/pokenav_match_call_gfx.c` | Ajouté (fork) + battle | Audité | À revoir | [pokenav_match_call_gfx.c](codebase/interfaces-menus/pokenav_match_call_gfx.c.md) |
+| `src/pokenav_match_call_list.c` | Ajouté (fork) | Audité | À revoir | [pokenav_match_call_list.c](codebase/interfaces-menus/pokenav_match_call_list.c.md) |
+| `src/pokenav_menu_handler.c` | Ajouté (fork) | Audité | À revoir | [pokenav_menu_handler.c](codebase/interfaces-menus/pokenav_menu_handler.c.md) |
+| `src/pokenav_menu_handler_gfx.c` | Ajouté (fork) + battle | Audité | À revoir | [pokenav_menu_handler_gfx.c](codebase/interfaces-menus/pokenav_menu_handler_gfx.c.md) |
+| `src/pokenav_region_map.c` | Modifié (fork) | Audité | À revoir | [pokenav_region_map.c](codebase/interfaces-menus/pokenav_region_map.c.md) |
+| `src/pokenav_ribbons_list.c` | Ajouté (fork) | Audité | À revoir | [pokenav_ribbons_list.c](codebase/interfaces-menus/pokenav_ribbons_list.c.md) |
+| `src/pokenav_ribbons_summary.c` | Ajouté (fork) | Audité | À revoir | [pokenav_ribbons_summary.c](codebase/interfaces-menus/pokenav_ribbons_summary.c.md) |
+| `src/save_failed_screen.c` | Modifié (fork) | Audité | À revoir | [save_failed_screen.c](codebase/interfaces-menus/save_failed_screen.c.md) |
+| `src/use_pokeblock.c` | Modifié (fork) | Audité | Critique | [use_pokeblock.c](codebase/interfaces-menus/use_pokeblock.c.md) |
+| `src/wireless_communication_status_screen.c` | Modifié (fork) | Audité | Critique | [wireless_communication_status_screen.c](codebase/interfaces-menus/wireless_communication_status_screen.c.md) |
 
 
 ## Audio
@@ -714,32 +714,33 @@ Tables de données (`src/data/`), scripts/cartes (`data/`) et ressources graphiq
 | Fichiers | Modifié fork | Statut audit | Gravité | Fiche |
 | :--- | :--- | :--- | :---: | :--- |
 | `src/data/.gitignore` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/ai_book_data.inc` | Ajouté (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/ai_book_data.inc` | Ajouté (fork) + battle | Audité | À revoir | [Fiche](codebase/donnees-et-assets/ai_book_data.inc.md) |
 | `src/data/ai_distill_model.h` | Ajouté (fork) + battle | Audité | Critique | [ai_distill_model.h](codebase/donnees-et-assets/ai_distill_model.h.md) |
 | `src/data/bard_music/` (15 fichiers) | Non | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_anim.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/apprentice.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_frontier_exchange_corner.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_frontier_mons.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_frontier_trainer_mons.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_frontier_trainers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_pyramid_level_50_wild_mons.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_pyramid_open_level_wild_mons.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/battle_tent.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_frontier/trainer_hill.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/battle_moves.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/contest_moves.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/contest_opponents.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/contest_text_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/credits.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/decoration/description.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/decoration/header.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/decoration/icon.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/decoration/tilemaps.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/decoration/tiles.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/battle_anim.h` | Ajouté (fork) | Audité | À revoir | [battle_anim.h](codebase/donnees-et-assets/battle_anim.h.md) |
+| `src/data/battle_frontier/apprentice.h` | Modifié (fork) | Audité | — | [battle_frontier/apprentice.h](codebase/donnees-et-assets/battle_frontier_apprentice.h.md) |
+| `src/data/battle_frontier/battle_frontier_exchange_corner.h` | Modifié (fork) | Audité | — | [battle_frontier/battle_frontier_exchange_corner.h](codebase/donnees-et-assets/battle_frontier_exchange_corner.h.md) |
+| `src/data/battle_frontier/battle_frontier_mons.h` | Non | Audité | — | [battle_frontier/battle_frontier_mons.h](codebase/donnees-et-assets/battle_frontier_mons.h.md) |
+| `src/data/battle_frontier/battle_frontier_trainer_mons.h` | Modifié (fork) | Audité | À revoir | [battle_frontier/battle_frontier_trainer_mons.h](codebase/donnees-et-assets/battle_frontier_trainer_mons.h.md) |
+| `src/data/battle_frontier/battle_frontier_trainers.h` | Modifié (fork) | Audité | — | [battle_frontier/battle_frontier_trainers.h](codebase/donnees-et-assets/battle_frontier_trainers.h.md) |
+| `src/data/battle_frontier/battle_pyramid_level_50_wild_mons.h` | Non | Audité | À revoir | [battle_frontier/battle_pyramid_level_50_wild_mons.h](codebase/donnees-et-assets/battle_pyramid_level_50_wild_mons.h.md) |
+| `src/data/battle_frontier/battle_pyramid_open_level_wild_mons.h` | Modifié (fork) | Audité | À revoir | [battle_frontier/battle_pyramid_open_level_wild_mons.h](codebase/donnees-et-assets/battle_pyramid_open_level_wild_mons.h.md) |
+| `src/data/battle_frontier/battle_tent.h` | Modifié (fork) | Audité | — | [battle_frontier/battle_tent.h](codebase/donnees-et-assets/battle_tent.h.md) |
+| `src/data/battle_frontier/trainer_hill.h` | Modifié (fork) | Audité | À revoir | [battle_frontier/trainer_hill.h](codebase/donnees-et-assets/trainer_hill.h.md) |
+| `src/data/battle_moves.h` | Modifié (fork) + battle | Audité | Critique | [battle_moves.h](codebase/donnees-et-assets/battle_moves.h.md) |
+| `src/data/contest_moves.h` | Non | Audité | Critique | [Fiche](codebase/donnees-et-assets/contest_moves.h.md) |
+| `src/data/contest_opponents.h` | Modifié (fork) | Audité | — | [Fiche](codebase/donnees-et-assets/contest_opponents.h.md) |
+| `src/data/contest_text_tables.h` | Modifié (fork) | Audité | Faible | [Fiche](codebase/donnees-et-assets/contest_text_tables.h.md) |
+| `data/contest_ai_scripts.s` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/donnees-et-assets/contest_ai_scripts.s.md) |
+| `src/data/credits.h` | Ajouté (fork) | Audité | — | [credits.h](codebase/donnees-et-assets/credits.h.md) |
+| `src/data/decoration/description.h` | Non | Audité | — | [decoration/description.h](codebase/donnees-et-assets/decoration_description.h.md) |
+| `src/data/decoration/header.h` | Modifié (fork) | Audité | — | [decoration/header.h](codebase/donnees-et-assets/decoration_header.h.md) |
+| `src/data/decoration/icon.h` | Modifié (fork) | Audité | — | [decoration/icon.h](codebase/donnees-et-assets/decoration_icon.h.md) |
+| `src/data/decoration/tilemaps.h` | Modifié (fork) | Audité | — | [decoration/tilemaps.h](codebase/donnees-et-assets/decoration_tilemaps.h.md) |
+| `src/data/decoration/tiles.h` | Modifié (fork) | Audité | — | [decoration/tiles.h](codebase/donnees-et-assets/decoration_tiles.h.md) |
 | `src/data/easy_chat/` (21 fichiers) | Non | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/field_effects/field_effect_object_template_pointers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/field_effects/field_effect_objects.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/field_effects/field_effect_object_template_pointers.h` | Modifié (fork) | Audité | — | [field_effect_object_template_pointers.h](codebase/donnees-et-assets/field_effect_object_template_pointers.h.md) |
+| `src/data/field_effects/field_effect_objects.h` | Modifié (fork) + battle | Audité | À revoir | [field_effect_objects.h](codebase/donnees-et-assets/field_effect_objects.h.md) |
 | `src/data/graphics/battle_environment.h` | Ajouté (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/graphics/berries.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/graphics/berry_fix.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
@@ -752,90 +753,91 @@ Tables de données (`src/data/`), scripts/cartes (`data/`) et ressources graphiq
 | `src/data/graphics/rayquaza_scene.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/graphics/slot_machine.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/graphics/trainers.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/heal_locations.constants.json.txt` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/heal_locations.json` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/heal_locations.json.txt` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/item_icon_table.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/items.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/lilycove_lady.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/base_oam.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/berry_tree_graphics_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/movement_action_func_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/movement_type_func_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_anims.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_graphics.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_graphics_info.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_graphics_info_followers.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_graphics_info_pointers.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_pic_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/object_events/object_event_subsprites.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/party_menu.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pointillism_points.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokedex_area_glow.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/cry_ids.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/egg_moves.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/evolution.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/experience_tables.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/item_effects.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/level_up_learnset_pointers.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/level_up_learnsets.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/pokedex_entries.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/pokedex_orders.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/pokedex_text.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/species_info.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/tmhm_learnsets.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/trainer_class_lookups.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon/tutor_learnsets.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/back_pic_coordinates.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/back_pic_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/enemy_mon_elevation.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/footprint_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/front_pic_anims.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/front_pic_coordinates.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/front_pic_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/palette_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/shiny_palette_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/still_front_pic_table.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/unknown_table.h` | Ajouté (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/pokemon_graphics/unused_anims.h` | Ajouté (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/city_map_entries.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/city_map_tilemaps.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/region_map_layout.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/region_map_sections.constants.json.txt` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/region_map_sections.json` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/region_map/region_map_sections.json.txt` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/script_menu.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/abilities.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/follower_messages.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/gift_ribbon_descriptions.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/item_descriptions.h` | Non | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/match_call_messages.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/move_descriptions.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/move_names.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/nature_names.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/ribbon_descriptions.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/species_names.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/text/trainer_class_names.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/tilesets/graphics.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/tilesets/headers.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/tilesets/metatiles.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/tilesets/seasonal_graphics.h` | Ajouté (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/trade.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/heal_locations.constants.json.txt` | Ajouté (fork) | Audité | — | [heal_locations.constants.json.txt](codebase/donnees-et-assets/heal_locations.constants.json.txt.md) |
+| `src/data/heal_locations.json` | Ajouté (fork) | Audité | — | [heal_locations.json](codebase/donnees-et-assets/heal_locations.json.md) |
+| `src/data/heal_locations.json.txt` | Ajouté (fork) | Audité | À revoir | [heal_locations.json.txt](codebase/donnees-et-assets/heal_locations.json.txt.md) |
+| `src/data/item_icon_table.h` | Modifié (fork) + battle | Audité | — | [item_icon_table.h](codebase/donnees-et-assets/item_icon_table.h.md) |
+| `src/data/items.h` | Modifié (fork) + battle | Audité | À revoir | [items.h](codebase/donnees-et-assets/items.h.md) |
+| `src/data/lilycove_lady.h` | Modifié (fork) | Audité | — | [lilycove_lady.h](codebase/donnees-et-assets/lilycove_lady.h.md) |
+| `src/data/object_events/base_oam.h` | Modifié (fork) | Audité | Sain | [base_oam.h](codebase/donnees-et-assets/base_oam.h.md) |
+| `src/data/object_events/berry_tree_graphics_tables.h` | Modifié (fork) | Audité | Sain | [berry_tree_graphics_tables.h](codebase/donnees-et-assets/berry_tree_graphics_tables.h.md) |
+| `src/data/object_events/movement_action_func_tables.h` | Modifié (fork) | Audité | À revoir | [movement_action_func_tables.h](codebase/donnees-et-assets/movement_action_func_tables.h.md) |
+| `src/data/object_events/movement_type_func_tables.h` | Modifié (fork) | Audité | À revoir | [movement_type_func_tables.h](codebase/donnees-et-assets/movement_type_func_tables.h.md) |
+| `src/data/object_events/object_event_anims.h` | Modifié (fork) | Audité | À revoir | [object_event_anims.h](codebase/donnees-et-assets/object_event_anims.h.md) |
+| `src/data/object_events/object_event_graphics.h` | Modifié (fork) + battle | Audité | À revoir | [object_event_graphics.h](codebase/donnees-et-assets/object_event_graphics.h.md) |
+| `src/data/object_events/object_event_graphics_info.h` | Modifié (fork) | Audité | Sain | [object_event_graphics_info.h](codebase/donnees-et-assets/object_event_graphics_info.h.md) |
+| `src/data/object_events/object_event_graphics_info_followers.h` | Ajouté (fork) | Audité | Critique | [object_event_graphics_info_followers.h](codebase/donnees-et-assets/object_event_graphics_info_followers.h.md) |
+| `src/data/object_events/object_event_graphics_info_pointers.h` | Modifié (fork) + battle | Audité | Sain | [object_event_graphics_info_pointers.h](codebase/donnees-et-assets/object_event_graphics_info_pointers.h.md) |
+| `src/data/object_events/object_event_pic_tables.h` | Modifié (fork) | Audité | À revoir | [object_event_pic_tables.h](codebase/donnees-et-assets/object_event_pic_tables.h.md) |
+| `src/data/object_events/object_event_subsprites.h` | Modifié (fork) | Audité | Sain | [object_event_subsprites.h](codebase/donnees-et-assets/object_event_subsprites.h.md) |
+| `src/data/party_menu.h` | Modifié (fork) | Audité | À revoir | [party_menu.h](codebase/donnees-et-assets/party_menu.h.md) |
+| `src/data/pointillism_points.h` | Ajouté (fork) | Audité | — | [pointillism_points.h](codebase/donnees-et-assets/pointillism_points.h.md) |
+| `src/data/pokedex_area_glow.h` | Ajouté (fork) | Audité | — | [pokedex_area_glow.h](codebase/donnees-et-assets/pokedex_area_glow.h.md) |
+| `src/data/pokemon/cry_ids.h` | Non | Audité | À revoir | [cry_ids.h](codebase/donnees-et-assets/cry_ids.h.md) |
+| `src/data/pokemon/egg_moves.h` | Non | Audité | À revoir | [egg_moves.h](codebase/donnees-et-assets/egg_moves.h.md) |
+| `src/data/pokemon/evolution.h` | Non | Audité | Critique | [evolution.h](codebase/donnees-et-assets/evolution.h.md) |
+| `src/data/pokemon/experience_tables.h` | Modifié (fork) | Audité | À revoir | [experience_tables.h](codebase/donnees-et-assets/experience_tables.h.md) |
+| `src/data/pokemon/item_effects.h` | Modifié (fork) | Audité | Sain | [item_effects.h](codebase/donnees-et-assets/item_effects.h.md) |
+| `src/data/pokemon/level_up_learnset_pointers.h` | Modifié (fork) + battle | Audité | Critique | [level_up_learnset_pointers.h](codebase/donnees-et-assets/level_up_learnset_pointers.h.md) |
+| `src/data/pokemon/level_up_learnsets.h` | Modifié (fork) | Audité | Critique | [level_up_learnsets.h](codebase/donnees-et-assets/level_up_learnsets.h.md) |
+| `src/data/pokemon/pokedex_entries.h` | Modifié (fork) + battle | Audité | Critique | [pokedex_entries.h](codebase/donnees-et-assets/pokedex_entries.h.md) |
+| `src/data/pokemon/pokedex_orders.h` | Modifié (fork) + battle | Audité | À revoir | [pokedex_orders.h](codebase/donnees-et-assets/pokedex_orders.h.md) |
+| `src/data/pokemon/pokedex_text.h` | Modifié (fork) | Audité | Critique | [pokedex_text.h](codebase/donnees-et-assets/pokedex_text.h.md) |
+| `src/data/pokemon/species_info.h` | Ajouté (fork) | Audité | Critique | [species_info.h](codebase/donnees-et-assets/species_info.h.md) |
+| `src/data/pokemon/tmhm_learnsets.h` | Modifié (fork) | Audité | Critique | [tmhm_learnsets.h](codebase/donnees-et-assets/tmhm_learnsets.h.md) |
+| `src/data/pokemon/trainer_class_lookups.h` | Modifié (fork) | Audité | Sain | [trainer_class_lookups.h](codebase/donnees-et-assets/trainer_class_lookups.h.md) |
+| `src/data/pokemon/tutor_learnsets.h` | Non | Audité | Critique | [tutor_learnsets.h](codebase/donnees-et-assets/tutor_learnsets.h.md) |
+| `src/data/pokemon_graphics/back_pic_coordinates.h` | Modifié (fork) | Audité | À revoir | [back_pic_coordinates.h](codebase/donnees-et-assets/back_pic_coordinates.h.md) |
+| `src/data/pokemon_graphics/back_pic_table.h` | Modifié (fork) + battle | Audité | À revoir | [back_pic_table.h](codebase/donnees-et-assets/back_pic_table.h.md) |
+| `src/data/pokemon_graphics/enemy_mon_elevation.h` | Modifié (fork) + battle | Audité | À revoir | [enemy_mon_elevation.h](codebase/donnees-et-assets/enemy_mon_elevation.h.md) |
+| `src/data/pokemon_graphics/footprint_table.h` | Modifié (fork) + battle | Audité | À revoir | [footprint_table.h](codebase/donnees-et-assets/footprint_table.h.md) |
+| `src/data/pokemon_graphics/front_pic_anims.h` | Modifié (fork) | Audité | Critique | [front_pic_anims.h](codebase/donnees-et-assets/front_pic_anims.h.md) |
+| `src/data/pokemon_graphics/front_pic_coordinates.h` | Modifié (fork) | Audité | Critique | [front_pic_coordinates.h](codebase/donnees-et-assets/front_pic_coordinates.h.md) |
+| `src/data/pokemon_graphics/front_pic_table.h` | Modifié (fork) + battle | Audité | À revoir | [front_pic_table.h](codebase/donnees-et-assets/front_pic_table.h.md) |
+| `src/data/pokemon_graphics/palette_table.h` | Modifié (fork) + battle | Audité | À revoir | [palette_table.h](codebase/donnees-et-assets/palette_table.h.md) |
+| `src/data/pokemon_graphics/shiny_palette_table.h` | Modifié (fork) + battle | Audité | À revoir | [shiny_palette_table.h](codebase/donnees-et-assets/shiny_palette_table.h.md) |
+| `src/data/pokemon_graphics/still_front_pic_table.h` | Modifié (fork) + battle | Audité | Critique | [still_front_pic_table.h](codebase/donnees-et-assets/still_front_pic_table.h.md) |
+| `src/data/pokemon_graphics/unknown_table.h` | Ajouté (fork) | Audité | À revoir | [unknown_table.h](codebase/donnees-et-assets/unknown_table.h.md) |
+| `src/data/pokemon_graphics/unused_anims.h` | Ajouté (fork) | Audité | À revoir | [unused_anims.h](codebase/donnees-et-assets/unused_anims.h.md) |
+| `src/data/region_map/city_map_entries.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/city_map_entries.h.md) |
+| `src/data/region_map/city_map_tilemaps.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/city_map_tilemaps.h.md) |
+| `src/data/region_map/region_map_layout.h` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/region_map_layout.h.md) |
+| `src/data/region_map/region_map_entries.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/region_map_entries.h.md) |
+| `src/data/region_map/region_map_sections.constants.json.txt` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/region_map_sections.constants.json.txt.md) |
+| `src/data/region_map/region_map_sections.json` | Ajouté (fork) | Audité | Faible | [Fiche](codebase/donnees-et-assets/region_map_sections.json.md) |
+| `src/data/region_map/region_map_sections.json.txt` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/region_map_sections.json.txt.md) |
+| `src/data/script_menu.h` | Modifié (fork) | Audité | À revoir | [Fiche](codebase/donnees-et-assets/script_menu.h.md) |
+| `src/data/text/abilities.h` | Modifié (fork) + battle | Audité | À revoir | [Fiche](codebase/donnees-et-assets/abilities.h.md) |
+| `src/data/text/follower_messages.h` | Ajouté (fork) | Audité | À revoir | [Fiche](codebase/donnees-et-assets/follower_messages.h.md) |
+| `src/data/text/gift_ribbon_descriptions.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/gift_ribbon_descriptions.h.md) |
+| `src/data/text/item_descriptions.h` | Non | Audité | À revoir | [Fiche](codebase/donnees-et-assets/item_descriptions.h.md) |
+| `src/data/text/match_call_messages.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/match_call_messages.h.md) |
+| `src/data/text/move_descriptions.h` | Modifié (fork) + battle | Audité | Critique | [Fiche](codebase/donnees-et-assets/move_descriptions.h.md) |
+| `src/data/text/move_names.h` | Modifié (fork) + battle | Audité | À revoir | [Fiche](codebase/donnees-et-assets/move_names.h.md) |
+| `src/data/text/nature_names.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/nature_names.h.md) |
+| `src/data/text/ribbon_descriptions.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/ribbon_descriptions.h.md) |
+| `src/data/text/species_names.h` | Modifié (fork) + battle | Audité | Sain | [Fiche](codebase/donnees-et-assets/species_names.h.md) |
+| `src/data/text/trainer_class_names.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/trainer_class_names.h.md) |
+| `src/data/tilesets/graphics.h` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/graphics.h.md) |
+| `src/data/tilesets/headers.h` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/headers.h.md) |
+| `src/data/tilesets/metatiles.h` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/metatiles.h.md) |
+| `src/data/tilesets/seasonal_graphics.h` | Ajouté (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/seasonal_graphics.h.md) |
+| `src/data/trade.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/trade.h.md) |
 | `src/data/trainer_graphics/back_pic_anims.h` | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_graphics/back_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_graphics/front_pic_anims.h` | Non | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_graphics/front_pic_tables.h` | Modifié (fork) + battle | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
 | `src/data/trainer_parties.h` | Non | Audité | — | [trainer_parties.h](codebase/donnees-et-assets/trainer_parties.h.md) |
-| `src/data/trainers.h` | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `src/data/union_room.h` | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `src/data/trainers.h` | Modifié (fork) | Audité | Sain | [Fiche](codebase/donnees-et-assets/trainers.h.md) |
+| `src/data/union_room.h` | Modifié (fork) + battle | Audité | Sain | [Fiche](codebase/donnees-et-assets/union_room.h.md) |
 | `src/data/wallpapers.h` | Ajouté (fork) + battle | Audité | Moyenne | [wallpapers.h](codebase/donnees-et-assets/wallpapers.h.md) |
 | `src/data/wild_encounters.constants.json.txt` | Ajouté (fork) | Audité | — | [wild_encounters.constants.json.txt](codebase/donnees-et-assets/wild_encounters.constants.json.txt.md) |
 | `src/data/wild_encounters.json` | Modifié (fork) | Audité | — | [wild_encounters.json](codebase/donnees-et-assets/wild_encounters.json.md) |
 | `src/data/wild_encounters.json.txt` | Modifié (fork) | Audité | — | [wild_encounters.json.txt](codebase/donnees-et-assets/wild_encounters.json.txt.md) |
-| `data/` (19 fichiers : `.s` (14), `.gba` (3), `.inc` (2)) | Modifié (fork) + battle | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `data/layouts/` (884 fichiers : `.bin` (882), `<sans ext>` (1), `.json` (1)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `data/maps/` (988 fichiers : `.json` (519), `.inc` (468), `<sans ext>` (1)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `data/scripts/` (58 fichiers : `.inc` (58)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `data/text/` (36 fichiers : `.inc` (36)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
-| `data/tilesets/` (1764 fichiers : `.pal` (1398), `.png` (226), `.bin` (140)) | Modifié (fork) | Non audité | — | [Fiche](codebase/donnees-et-assets/index.md) |
+| `data/maps.s` | Modifié (fork) | Audité | Sain | [maps.s](codebase/donnees-et-assets/maps.s.md) |
+| `data/layouts/` (884 fichiers : `.bin` (882), `<sans ext>` (1), `.json` (1)) | Modifié (fork) | Audité | Sain | [layouts.md](codebase/donnees-et-assets/layouts.md) |
+| `data/maps/` (988 fichiers : `.json` (519), `.inc` (468), `<sans ext>` (1)) | Modifié (fork) | Audité | Sain | [maps.md](codebase/donnees-et-assets/maps.md) |
+| `data/scripts/` (58 fichiers : `.inc` (58)) | Modifié (fork) | Audité | À revoir | [scripts.md](codebase/donnees-et-assets/scripts.md) |
+| `data/text/` (36 fichiers : `.inc` (36)) | Modifié (fork) | Audité | Sain | [text.md](codebase/donnees-et-assets/text.md) |
+| `data/tilesets/` (1780 fichiers : `.pal` (1398), `.png` (226), `.bin` (140), `.4bpp` (16)) | Modifié (fork) | Audité | Sain | [tilesets.md](codebase/donnees-et-assets/tilesets.md) |
 | `graphics/*/` (assets graphiques) | Modifié (fork) | Hors périmètre | — | [Fiche](codebase/donnees-et-assets/index.md) |
