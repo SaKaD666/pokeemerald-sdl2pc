@@ -171,6 +171,17 @@ Il couvre actuellement :
 - Résultat notable : seul poly2 augmente fortement la durée/amplitude; mono strict et mono smooth ne permettent pas une accumulation durable.
 - Test Stop/Kill/restart hors jeu : stop puis restart à 800, 8000 ou 40000 frames produit les mêmes métriques que le démarrage unique.
 
+## Différence confirmée — priorité des lecteurs
+
+- `m4aSongNumStart()` historique appelait `MPlayStart()`, qui vérifie le `priority` du player et du header avant redémarrage.
+- Le bridge initialise `PlayerTableInfo playerTable(4)` puis ne fixe jamais `usePriority`; toutes les valeurs restent donc à `0` (`deps/agbplay/src/agbplay/agbplay_c.cpp:116-118`, `Types.hpp:146-150`).
+- `MP2KContext::m4aMPlayStart()` vérifie la priorité uniquement si `player.usePriority != 0` (`MP2KContext.cpp:169-176`).
+- Dans l’état actuel, `SE_SELECT` (priority 5), `SE_WIN_OPEN` (priority 5), `SE_WALL_HIT` (priority 2) et `SE_M_CUT` (priority 4) peuvent tous redémarrer un player sans la logique historique.
+- Si deux SFX sont assignés au même player, le dernier appel peut couper/replacer le précédent même avec une priorité plus basse.
+- Correction appliquée : SE1 (player 1) et SE2 (player 2) ont `usePriority=1`; BGM (player 0) et SE3 (player 3) ont `usePriority=0`, conformément à `gMPlayTable` (`src/m4a_tables.c:12-18`).
+- Les tailles historiques sont aussi restaurées : BGM 10, SE1 3, SE2 9, SE3 1 tracks.
+- Validation restante : vérifier qu’un SFX de priorité inférieure ne coupe pas un SFX actif de même player et qu’une priorité supérieure démarre normalement.
+
 ## Différence confirmée avant/après agbplay
 
 - Avant agbplay, les SFX étaient produits par le mélangeur M4A/MP2K GBA historique, par DMA PCM DirectSound et avec les routines assembleur `src/m4a_1.s`.
