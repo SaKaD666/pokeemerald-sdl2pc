@@ -70,6 +70,16 @@ def main():
     parser.add_argument("--p1-pseudo-echo", action="store_true")
     parser.add_argument("--p1-mod-lfo-active", action="store_true")
     parser.add_argument("--p1-category-matrix", action="store_true")
+    parser.add_argument("--p1-cgb-polyphony", action="store_true")
+    parser.add_argument("--p1-ch3-options", action="store_true")
+    parser.add_argument("--p1-cgb-sustain-release", action="store_true")
+    parser.add_argument("--p1-noise-patterns", action="store_true")
+    parser.add_argument("--p1-square-sweep", action="store_true")
+    parser.add_argument("--p1-fades", action="store_true")
+    parser.add_argument("--p1-reverb-reset", action="store_true")
+    parser.add_argument("--p1-master-volume", action="store_true")
+    parser.add_argument("--p1-bgm-duck", action="store_true")
+    parser.add_argument("--p1-map-fanfare-bgm", action="store_true")
     args = parser.parse_args()
 
     freqs = args.freq or list(PCM_FREQS)
@@ -117,6 +127,116 @@ def main():
             print("FAIL P0 releases test")
             return 1
         print("PASS P0 releases test")
+        return 0
+
+    if args.p1_map_fanfare_bgm:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-map-fanfare-bgm", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 map/fanfare/BGM test")
+            return 1
+        print("PASS P1 map/fanfare/BGM test")
+        return 0
+
+    if args.p1_bgm_duck:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-bgm-duck", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 BGM duck test")
+            return 1
+        print("PASS P1 BGM duck test")
+        return 0
+
+    if args.p1_master_volume:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-master-volume", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 master volume test")
+            return 1
+        print("PASS P1 master volume test")
+        return 0
+
+    if args.p1_reverb_reset:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-reverb-reset", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 reverb reset test")
+            return 1
+        print("PASS P1 reverb reset test")
+        return 0
+
+    if args.p1_fades:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-fades", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 fade test")
+            return 1
+        print("PASS P1 fade test")
+        return 0
+
+    if args.p1_square_sweep:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-square-sweep", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 square sweep test")
+            return 1
+        print("PASS P1 square sweep test")
+        return 0
+
+    if args.p1_noise_patterns:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-noise-patterns", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 noise patterns test")
+            return 1
+        print("PASS P1 noise patterns test")
+        return 0
+
+    if args.p1_cgb_sustain_release:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cgb-sustain-release", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 CGB sustain/release test")
+            return 1
+        print("PASS P1 CGB sustain/release test")
+        return 0
+
+    if args.p1_ch3_options:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-ch3-options", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 CH3 options test")
+            return 1
+        print("PASS P1 CH3 options test")
+        return 0
+
+    if args.p1_cgb_polyphony:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cgb-polyphony", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 CGB polyphony test")
+            return 1
+        print("PASS P1 CGB polyphony test")
         return 0
 
     if args.p1_category_matrix:

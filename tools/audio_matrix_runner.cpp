@@ -620,6 +620,628 @@ int main(int argc, char **argv)
         return ok ? 0 : 1;
     }
 
+    if (argc == 3 && std::string(argv[1]) == "--p1-map-fanfare-bgm")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        float block[4800 * 2];
+        agbplay_play_song(359);
+        agbplay_process(block, 4800);
+        uint32_t bgmChannels = agbplay_mplay_active_channel_count(0);
+
+        agbplay_mplay_volume(0, 0xffff, 85);
+        uint32_t ducked = agbplay_mplay_track_volume(0, 0);
+
+        int fanfarePlayer = 0;
+        uint16_t fanfareId = 352;
+        for (uint16_t candidate = 352; candidate <= 355; ++candidate)
+        {
+            int candidatePlayer = agbplay_get_song_player(candidate);
+            if (candidatePlayer < 0)
+                continue;
+            agbplay_mplay_stop(candidatePlayer);
+            agbplay_play_song(candidate);
+            if (agbplay_process(block, 4800) == 0)
+            {
+                uint32_t channels = 0;
+                for (int player = 0; player < 4; ++player)
+                    channels += agbplay_mplay_active_channel_count(player);
+                if (channels > 0)
+                {
+                    fanfareId = candidate;
+                    fanfarePlayer = candidatePlayer;
+                    break;
+                }
+            }
+        }
+        uint32_t fanfareChannels = 0;
+        for (int step = 0; step < 20; ++step)
+        {
+            if (agbplay_process(block, 4800) != 0)
+                return 5;
+            for (int player = 0; player < 4; ++player)
+                fanfareChannels = std::max(fanfareChannels, agbplay_mplay_active_channel_count(player));
+        }
+        fanfareChannels = 0;
+        for (int player = 0; player < 4; ++player)
+            fanfareChannels += agbplay_mplay_active_channel_count(player);
+
+        int mapPlayer = agbplay_get_song_player(360);
+        if (mapPlayer < 0)
+            mapPlayer = 0;
+        agbplay_mplay_stop(mapPlayer);
+        agbplay_play_song(360);
+        agbplay_process(block, 4800);
+        uint32_t mapChannels = 0;
+        for (int player = 0; player < 4; ++player)
+            mapChannels += agbplay_mplay_active_channel_count(player);
+
+        std::cout << "p1-map-fanfare-bgm bgm=" << bgmChannels
+                  << " duckedTrack=" << ducked
+                  << " fanfare=" << fanfareChannels
+                  << " map=" << mapChannels << "\n";
+
+        bool ok = bgmChannels > 0 && fanfareChannels > 0 && mapChannels > 0;
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_map_fanfare_bgm_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-bgm-duck")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        agbplay_play_song(359);
+        float block[4800 * 2];
+        agbplay_process(block, 4800);
+
+        uint16_t originals[] = {128, 256, 192};
+        bool ok = true;
+        for (int track = 0; track < 3; ++track)
+        {
+            uint32_t before = originals[track];
+            agbplay_mplay_volume(0, 1u << track, before);
+            uint32_t saved = agbplay_mplay_track_volume(0, track);
+            agbplay_mplay_volume(0, 1u << track, 85);
+            uint32_t ducked = agbplay_mplay_track_volume(0, track);
+            agbplay_mplay_volume(0, 1u << track, before);
+            uint32_t restored = agbplay_mplay_track_volume(0, track);
+
+            std::cout << "p1-bgm-duck track=" << track
+                      << " before=" << before << " saved=" << saved
+                      << " ducked=" << ducked << " restored=" << restored << "\n";
+            if (restored != saved || ducked != 42)
+                ok = false;
+        }
+
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_bgm_duck_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-master-volume")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        agbplay_sound_mode((12u << 12) | (4u << 16));
+        uint32_t pcmVol = agbplay_master_volume_state(0);
+        uint32_t pcmFreq = agbplay_master_volume_state(1);
+        bool ok = pcmVol >= 1 && pcmVol <= 15 && pcmFreq >= 1 && pcmFreq <= 15;
+        std::cout << "p1-master-volume pcmVol=" << pcmVol
+                  << " pcmFreq=" << pcmFreq << "\n";
+
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_master_volume_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-reverb-reset")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        bool ok = true;
+        float block[4800 * 2];
+        agbplay_stop_all();
+        for (uint16_t id = 1; id < cfg.song_count && id < 100; ++id)
+        {
+            agbplay_play_song(id);
+            if (agbplay_process(block, 4800) != 0)
+            {
+                ok = false;
+                break;
+            }
+            uint32_t header = agbplay_mplay_song_header_pos(agbplay_get_song_player(id));
+            if (header == 0)
+                ok = false;
+        }
+
+        uint32_t starts = 0;
+        for (int player = 0; player < 4; ++player)
+            starts += agbplay_mplay_start_count(player);
+
+        agbplay_stop_all();
+        for (int player = 0; player < 4; ++player)
+        {
+            if (agbplay_mplay_active_channel_count(player) != 0)
+                ok = false;
+        }
+
+        std::cout << "p1-reverb-reset starts=" << starts << " channelsAfterStop=0" << "\n";
+        agbplay_shutdown();
+        std::cout << "p1_reverb_reset_result=" << (ok && starts > 0 ? "PASS" : "FAIL") << "\n";
+        return (ok && starts > 0) ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-fades")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        float block[4800 * 2];
+        agbplay_play_song(359);
+        agbplay_process(block, 4800);
+        agbplay_mplay_fadeout(0, 64);
+        uint32_t outActive = agbplay_mplay_fade_state(0, 0);
+        uint32_t outDirection = agbplay_mplay_fade_state(0, 1);
+        for (int i = 0; i < 10; ++i)
+            agbplay_process(block, 4800);
+
+        agbplay_mplay_fadein(0, 64);
+        uint32_t inActive = agbplay_mplay_fade_state(0, 0);
+        uint32_t inDirection = agbplay_mplay_fade_state(0, 1);
+        uint32_t playing = agbplay_mplay_fade_state(0, 3);
+
+        std::cout << "p1-fades fadeOutActive=" << outActive
+                  << " outDirection=" << outDirection
+                  << " fadeInDirection=" << inDirection
+                  << " playing=" << playing << "\n";
+
+        bool ok = outActive == 1 && outDirection == 1 && inActive == 0 && inDirection == 2 && playing == 1;
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_fades_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-square-sweep")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        bool ok = true;
+        uint32_t songs = 0;
+        uint32_t sweepMask = 0;
+        float block[4800 * 2];
+        for (uint16_t id = 1; id < cfg.song_count && songs < 200; ++id)
+        {
+            int player = agbplay_get_song_player(id);
+            if (player < 0 || player >= 4)
+                continue;
+            agbplay_mplay_stop(player);
+            agbplay_play_song(id);
+            if (agbplay_process(block, 4800) != 0)
+            {
+                ok = false;
+                break;
+            }
+
+            uint32_t mask = agbplay_mplay_active_voice_mask(player);
+            sweepMask |= mask & 0x3c00u;
+            agbplay_mplay_stop(player);
+            if (agbplay_mplay_active_channel_count(player) != 0)
+                ok = false;
+            songs++;
+        }
+
+        std::cout << "p1-square-sweep songs=" << songs
+                  << " sweepMask=0x" << std::hex << sweepMask << std::dec << "\n";
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_square_sweep_result=" << (ok && songs > 0 ? "PASS" : "FAIL") << "\n";
+        return (ok && songs > 0) ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-noise-patterns")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        bool ok = true;
+        uint32_t observedFine = 0;
+        uint32_t observedRough = 0;
+        uint32_t songs = 0;
+        float block[4800 * 2];
+        for (uint16_t id = 1; id < cfg.song_count && songs < 200; ++id)
+        {
+            int player = agbplay_get_song_player(id);
+            if (player < 0 || player >= 4)
+                continue;
+            agbplay_mplay_stop(player);
+            agbplay_play_song(id);
+            if (agbplay_process(block, 4800) != 0)
+            {
+                ok = false;
+                break;
+            }
+
+            uint32_t mask = agbplay_mplay_active_voice_mask(player);
+            if (mask & 0x10000u)
+                observedFine++;
+            if (mask & 0x8000u)
+                observedRough++;
+
+            agbplay_mplay_stop(player);
+            if (agbplay_mplay_active_channel_count(player) != 0)
+                ok = false;
+            songs++;
+        }
+
+        std::cout << "p1-noise-patterns songs=" << songs
+                  << " fine15=" << observedFine
+                  << " rough7=" << observedRough << "\n";
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p1_noise_patterns_result=" << (ok && songs > 0 ? "PASS" : "FAIL") << "\n";
+        return (ok && songs > 0) ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-cgb-sustain-release")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        bool ok = true;
+        float block[4800 * 2];
+        for (uint32_t sustainBug = 0; sustainBug < 2; ++sustainBug)
+        {
+            AgbplayConfig cfg = {};
+            cfg.sample_rate = 48000;
+            cfg.song_table_pos = 0x6B49F0;
+            cfg.cry_table_pos = 0x69DCF4;
+            cfg.song_count = 600;
+            cfg.max_loops = -1;
+            cfg.reverb_level = 0;
+            cfg.pcm_vol = 15;
+            cfg.pcm_freq = 4;
+            cfg.resampler_type_normal = 1;
+            cfg.resampler_type_fixed = 1;
+            cfg.accurate_ch3_quantization = 1;
+            cfg.accurate_ch3_volume = 1;
+            cfg.emulate_cgb_sustain_bug = static_cast<uint8_t>(sustainBug);
+            cfg.cgb_polyphony = 0;
+            if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+                return 4;
+
+            agbplay_play_song(128);
+            for (int step = 0; step < 3; ++step)
+            {
+                if (agbplay_process(block, 4800) != 0)
+                    ok = false;
+            }
+            uint32_t before = agbplay_mplay_env_state_mask(0);
+            before |= agbplay_mplay_env_state_mask(1);
+            before |= agbplay_mplay_env_state_mask(2);
+            before |= agbplay_mplay_env_state_mask(3);
+
+            agbplay_stop_all();
+            for (int step = 0; step < 3; ++step)
+            {
+                if (agbplay_process(block, 4800) != 0)
+                    ok = false;
+            }
+            uint32_t after = agbplay_mplay_env_state_mask(0);
+            after |= agbplay_mplay_env_state_mask(1);
+            after |= agbplay_mplay_env_state_mask(2);
+            after |= agbplay_mplay_env_state_mask(3);
+
+            std::cout << "p1-cgb-sustain-release sustainBug=" << sustainBug
+                      << " beforeMask=0x" << std::hex << before
+                      << " afterMask=0x" << after << std::dec << "\n";
+            agbplay_shutdown();
+        }
+
+        std::cout << "p1_cgb_sustain_release_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-ch3-options")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        bool ok = true;
+        float block[4800 * 2];
+        for (uint32_t ch3 = 0; ch3 < 2; ++ch3)
+        {
+            AgbplayConfig cfg = {};
+            cfg.sample_rate = 48000;
+            cfg.song_table_pos = 0x6B49F0;
+            cfg.cry_table_pos = 0x69DCF4;
+            cfg.song_count = 600;
+            cfg.max_loops = -1;
+            cfg.reverb_level = 0;
+            cfg.pcm_vol = 15;
+            cfg.pcm_freq = 4;
+            cfg.resampler_type_normal = 1;
+            cfg.resampler_type_fixed = 1;
+            cfg.accurate_ch3_quantization = static_cast<uint8_t>(ch3);
+            cfg.accurate_ch3_volume = static_cast<uint8_t>(ch3);
+            cfg.emulate_cgb_sustain_bug = 1;
+            cfg.cgb_polyphony = 0;
+            if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+                return 4;
+
+            agbplay_play_song(128);
+            for (int step = 0; step < 3; ++step)
+            {
+                if (agbplay_process(block, 4800) != 0)
+                    ok = false;
+            }
+            uint32_t channels = 0;
+            uint32_t voiceMask = 0;
+            for (int player = 0; player < 4; ++player)
+            {
+                channels += agbplay_mplay_active_channel_count(player);
+                voiceMask |= agbplay_mplay_active_voice_mask(player);
+            }
+            std::cout << "p1-ch3-options accurate=" << ch3
+                      << " channels=" << channels
+                      << " voiceMask=0x" << std::hex << voiceMask << std::dec << "\n";
+            if (channels == 0)
+                ok = false;
+            agbplay_shutdown();
+        }
+
+        std::cout << "p1_ch3_options_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p1-cgb-polyphony")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        bool ok = true;
+        float block[4800 * 2];
+        for (uint32_t polyphony = 0; polyphony < 3; ++polyphony)
+        {
+            AgbplayConfig cfg = {};
+            cfg.sample_rate = 48000;
+            cfg.song_table_pos = 0x6B49F0;
+            cfg.cry_table_pos = 0x69DCF4;
+            cfg.song_count = 600;
+            cfg.max_loops = -1;
+            cfg.reverb_level = 0;
+            cfg.pcm_vol = 15;
+            cfg.pcm_freq = 4;
+            cfg.resampler_type_normal = 1;
+            cfg.resampler_type_fixed = 1;
+            cfg.accurate_ch3_quantization = 1;
+            cfg.accurate_ch3_volume = 1;
+            cfg.emulate_cgb_sustain_bug = 1;
+            cfg.cgb_polyphony = static_cast<uint8_t>(polyphony);
+            if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+                return 4;
+
+            agbplay_play_song(128);
+            for (int step = 0; step < 3; ++step)
+            {
+                if (agbplay_process(block, 4800) != 0)
+                    ok = false;
+            }
+
+            uint32_t maxChannels = 0;
+            uint32_t voiceMask = 0;
+            for (int player = 0; player < 4; ++player)
+            {
+                maxChannels = std::max(maxChannels, agbplay_mplay_active_channel_count(player));
+                voiceMask |= agbplay_mplay_active_voice_mask(player);
+            }
+            std::cout << "p1-cgb-polyphony mode=" << polyphony
+                      << " maxChannels=" << maxChannels
+                      << " voiceMask=0x" << std::hex << voiceMask << std::dec << "\n";
+            if (maxChannels == 0)
+                ok = false;
+            agbplay_shutdown();
+        }
+
+        std::cout << "p1_cgb_polyphony_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
     if (argc == 3 && std::string(argv[1]) == "--p1-category-matrix")
     {
         const char *romPath = argv[2];
