@@ -55,7 +55,6 @@ media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 primary = "deep-purple"
 accent = "pink"
-toggle = { icon = "material/brightness-4", name = "Light" }
 
 # [project.theme.font]
 # text = "Inter"

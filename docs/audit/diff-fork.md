@@ -1,14 +1,5 @@
 # Différentiel du fork (Git)
 
-## Remotes et points de référence identifiés
-
-| Référence | Commit / Remote | Description |
-| :--- | :--- | :--- |
-| `HEAD` (branche active) | `battle` (`ee2807ee5`) | Branche courante du fork `SaKaD666/pokeemerald-sdl2pc` |
-| `lunos/gen4_bike` (merge-base) | `13f37cf974e8f227db9ee68b2ca7987cf1f509a8` | Ancêtre commun `pret/pokeemerald` (2020-10-06, PR #1223) |
-| `main` (merge-base) | `4172de75b1051140e63c026afd0b247b1704ee10` | Point de divergence entre `main` et `battle` (2026-12-13) |
-| `merrp/followers` | — | Aucun ancêtre commun partagé avec `HEAD` |
-
 ## 1. Différentiel global du fork (`13f37cf97..HEAD`)
 
 `git diff --name-status 13f37cf974e8f227db9ee68b2ca7987cf1f509a8..HEAD` : **12210 entrées**

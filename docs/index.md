@@ -1,45 +1,41 @@
 ---
 hero:
-  eyebrow: 6.6.6 wip       # optional, small label above the title
-  title: Botis                  # default site_name
-  text: A modern emerald romhack  # default site_description
-  attractor: aizawa             # default aizawa (the sphere); see below
-  buttons:                      # optional, the first one is highlighted
-    - text: Start
-      href: start/              # relative to the site root, or absolute
+  eyebrow: 6.6.6 wip
+  title: Botis
+  text: A modern emerald romhack for modern device
+  attractor: aizawa
+  buttons:
+    - text: Découvrir le projet
+      href: "#le-projet"
+    - text: Explorer le code
+      href: codebase/
 ---
 
-# Botis
+# Bienvenue dans la documentation de Botis
 
-Documentation d'audit technique du dépôt `pokeemerald-sdl2pc`, portage C portable (SDL2 + Vulkan) basé sur la décompilation [pret/pokeemerald](https://github.com/pret/pokeemerald).
+Cette documentation accompagne **Botis**, le projet `pokeemerald-sdl2pc` : un portage de Pokémon Émeraude basé sur la décompilation de [pret/pokeemerald](https://github.com/pret/pokeemerald), avec des cibles modernes utilisant SDL2 et Vulkan.
 
-## Commandes de build (d'après `Makefile` et `README.md`)
+## Le projet
 
-- **Linux 64-bit portable (cible par défaut)** : `make` ou `make linux` (ou `./build-linux.sh`)
-- **Windows MinGW (depuis Linux/WSL)** : `make winwsl` (ou `./build-windows.sh`)
-- **Switch (devkitA64)** : `make switch` (ou `./build-switch.sh`)
-- **Build complet multi-cibles** : `./build-all.sh`
+Le dépôt contient le moteur du jeu, le portage multiplateforme et les données de Pokémon Émeraude. Les pages ci-dessous servent de guide pour comprendre le projet, retrouver ses composants et consulter le résultat de l'audit technique.
+
+## Explorer la documentation
+
+| Espace | Contenu |
+| :--- | :--- |
+| [Cartographie du codebase](codebase/index.md) | Vue d'ensemble des modules et accès aux fiches techniques |
+| [Synthèse de l'audit](audit/index.md) | Défauts confirmés, éléments incomplets, code à revoir et différentiel du fork |
+| [Inventaire de l'audit](audit/inventaire-audit.md) | État final des fichiers examinés et éléments laissés hors périmètre |
+
+## Construire le projet
+
+Les commandes principales sont documentées dans le dépôt et les scripts de build :
+
+- **Linux 64-bit** : `make` ou `make linux` (`./build-linux.sh`)
+- **Windows MinGW depuis Linux/WSL** : `make winwsl` (`./build-windows.sh`)
+- **Nintendo Switch** : `make switch` (`./build-switch.sh`)
+- **Toutes les cibles** : `./build-all.sh`
 - **Build debug** : `./build-debug.sh`
 
 > [!NOTE]
 > Les exécutables natifs chargent les graphismes et l'audio depuis une ROM US Pokémon Émeraude (`pokeemerald.gba`) placée à côté du binaire.
-
-## Légende des statuts d'audit
-
-| Statut | Signification |
-| :--- | :--- |
-| **Non audité** | Fichier inventorié lors de la Phase 0, non encore analysé |
-| **Sain** | Code vérifié, comportement conforme et sans défaut notable |
-| **À revoir** | Code fonctionnel mais fragile, redondant ou peu lisible |
-| **Incomplet** | Stub, `TODO`, fonctionnalité partielle ou non branchée |
-| **Critique** | Bug avéré, fuite mémoire, UB, crash ou corruption possible |
-
-## Navigation rapide
-
-- [Suivi global de l'audit](suivi-audit.md) — Inventaire complet des 878 entrées (10388 fichiers suivis par Git)
-- [Synthèse de l'audit](audit/index.md)
-  - [Défauts et bugs](audit/defauts-et-bugs.md)
-  - [Oublis et incomplets](audit/oublis-et-incomplets.md)
-  - [Code bizarre à revoir](audit/code-bizarre.md)
-  - [Différentiel du fork (Git)](audit/diff-fork.md)
-- [Cartographie du codebase](codebase/index.md)

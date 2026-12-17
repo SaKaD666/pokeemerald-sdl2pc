@@ -3,7 +3,7 @@
 ## 1. Carte d'identité
 - **Fichiers :** `tools/gbagfx/jasc_pal.c`, `tools/gbagfx/jasc_pal.h`
 - **Module :** `build-et-outils`
-- **Modifié dans le fork :** Non (historique `pret/pokeemerald` d'origine ; marqué `Modifié (fork)` dans `suivi-audit.md` par rapport à la référence de l'inventaire)
+- **Modifié dans le fork :** Non (historique `pret/pokeemerald` d'origine ; marqué `Modifié (fork)` dans [l'inventaire de l'audit](../../audit/inventaire-audit.md) par rapport à la référence de l'inventaire)
 - **Statut :** `Sain`
 
 ## 2. Rôle exact dans le jeu

@@ -3,7 +3,7 @@
 ## 1. Carte d'identité
 - **Fichiers :** `tools/gbagfx/gfx.c`, `tools/gbagfx/gfx.h`
 - **Module :** `build-et-outils`
-- **Modifié dans le fork :** Non (historique `pret/pokeemerald` d'origine ; marqué `Modifié (fork)` dans `suivi-audit.md` par rapport à la référence de l'inventaire)
+- **Modifié dans le fork :** Non (historique `pret/pokeemerald` d'origine ; marqué `Modifié (fork)` dans [l'inventaire de l'audit](../../audit/inventaire-audit.md) par rapport à la référence de l'inventaire)
 - **Statut :** `À revoir`
 
 ## 2. Rôle exact dans le jeu

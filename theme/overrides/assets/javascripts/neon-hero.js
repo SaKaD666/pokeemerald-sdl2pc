@@ -735,7 +735,7 @@ function updateLinesAndPulses(
 async function start(section) {
   const canvas = section.querySelector(".neon-hero__canvas");
   const dataUrl = section.dataset.json || section.dataset.svg;
-  if (!canvas || canvas.dataset.started) return;
+  if (!canvas) return null;
   canvas.dataset.started = "1";
 
   let renderer;
@@ -747,7 +747,8 @@ async function start(section) {
     });
   } catch (err) {
     console.error("[neon-hero] WebGLRenderer impossible :", err);
-    return;
+    delete canvas.dataset.started;
+    return null;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.NoToneMapping;
@@ -815,10 +816,11 @@ async function start(section) {
     wave.cooldown = 7.5;
   };
 
-  section.addEventListener("click", (event) => {
+  const onClick = (event) => {
     if (reduced || event.target.closest("a, button")) return;
     triggerWave(1.35);
-  });
+  };
+  section.addEventListener("click", onClick);
 
   const applyScheme = () => {
     const scheme = currentScheme();
@@ -852,7 +854,8 @@ async function start(section) {
     composer.render();
   };
   applyScheme();
-  new MutationObserver(applyScheme).observe(document.body, {
+  const schemeObserver = new MutationObserver(applyScheme);
+  schemeObserver.observe(document.body, {
     attributes: true,
     attributeFilter: ["data-md-color-scheme"],
   });
@@ -893,15 +896,17 @@ async function start(section) {
   resize();
 
   const pointer = { x: 0, y: 0 };
-  section.addEventListener("pointermove", (event) => {
+  const onPointerMove = (event) => {
     const rect = section.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
     pointer.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-  });
-  section.addEventListener("pointerleave", () => {
+  };
+  const onPointerLeave = () => {
     pointer.x = 0;
     pointer.y = 0;
-  });
+  };
+  section.addEventListener("pointermove", onPointerMove);
+  section.addEventListener("pointerleave", onPointerLeave);
 
   let lastTime = performance.now();
   let elapsed = 0;
@@ -966,23 +971,103 @@ async function start(section) {
     composer.render();
   };
 
+  const cleanup = () => {
+    renderer.setAnimationLoop(null);
+    observer.disconnect();
+    schemeObserver.disconnect();
+    section.removeEventListener("click", onClick);
+    section.removeEventListener("pointermove", onPointerMove);
+    section.removeEventListener("pointerleave", onPointerLeave);
+    scene.traverse((object) => {
+      if (!object.isMesh && !object.isLine && !object.isPoints) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material) continue;
+        for (const value of Object.values(material)) {
+          if (value?.isTexture) value.dispose();
+        }
+        material.dispose();
+      }
+    });
+    composer.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    const replacement = canvas.cloneNode(false);
+    delete replacement.dataset.started;
+    canvas.replaceWith(replacement);
+  };
+
   if (reduced) {
     updateLinesAndPulses(stage, 0, 0, introTime, 0, 0, currentScheme());
     composer.render();
-    return;
+    return cleanup;
   }
 
-  new IntersectionObserver(
-    ([entry]) => {
-      if (entry.isIntersecting) lastTime = performance.now();
-      renderer.setAnimationLoop(entry.isIntersecting ? frame : null);
-    },
-    { threshold: 0.05 }
-  ).observe(section);
+  renderer.setAnimationLoop(frame);
+  return cleanup;
 }
 
+const heroLifecycles = new Map();
+
 function init() {
-  document.querySelectorAll(".neon-hero").forEach(start);
+  for (const [section, dispose] of heroLifecycles) {
+    if (!section.isConnected) {
+      dispose();
+      heroLifecycles.delete(section);
+    }
+  }
+
+  document.querySelectorAll(".neon-hero").forEach((section) => {
+    if (heroLifecycles.has(section)) return;
+    section.dataset.lifecycle = "1";
+    let visible = false;
+    let starting = false;
+    let cleanup = null;
+    let generation = 0;
+    let visibilityObserver;
+
+    const activate = async () => {
+      if (!visible || starting || cleanup) return;
+      starting = true;
+      const currentGeneration = generation;
+      let dispose;
+      try {
+        dispose = await start(section);
+      } catch (err) {
+        console.error("[neon-hero] Échec initialisation :", err);
+      } finally {
+        starting = false;
+      }
+      if (currentGeneration !== generation || !visible) {
+        dispose?.();
+        if (visible) activate();
+      } else {
+        cleanup = dispose;
+      }
+    };
+
+    visibilityObserver = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      generation++;
+      if (visible) {
+        activate();
+      } else {
+        cleanup?.();
+        cleanup = null;
+      }
+    }, { threshold: 0.05 });
+    visibilityObserver.observe(section);
+
+    heroLifecycles.set(section, () => {
+      generation++;
+      visible = false;
+      cleanup?.();
+      cleanup = null;
+      visibilityObserver.disconnect();
+      delete section.dataset.lifecycle;
+    });
+  });
 }
 
 if (window.document$ && typeof window.document$.subscribe === "function") {
