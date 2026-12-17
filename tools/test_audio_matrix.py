@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--p0-channel-types", action="store_true")
     parser.add_argument("--p0-releases", action="store_true")
     parser.add_argument("--p0-sfx-reset", action="store_true")
+    parser.add_argument("--p2-repeat-same-se", action="store_true")
+    parser.add_argument("--p2-two-se-player", action="store_true")
     parser.add_argument("--p0-channel-counter", action="store_true")
     parser.add_argument("--p1-volume", action="store_true")
     parser.add_argument("--p1-pitch", action="store_true")
@@ -496,6 +498,28 @@ def main():
         print("PASS P0 channel counter test")
         return 0
 
+    if args.p2_two_se_player:
+        proc = subprocess.run([str(RUNNER_BIN), "--p2-two-se-player", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P2 two SE same player test")
+            return 1
+        print("PASS P2 two SE same player test")
+        return 0
+
+    if args.p2_repeat_same_se:
+        proc = subprocess.run([str(RUNNER_BIN), "--p0-sfx-reset", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P2 repeat same SE test")
+            return 1
+        print("PASS P2 repeat same SE test")
+        return 0
+
     if args.p0_sfx_reset:
         proc = subprocess.run([
             str(RUNNER_BIN), "--p0-sfx-reset", str(rom)
@@ -530,7 +554,7 @@ def main():
                 continue
             wav = WAV_DIR / f"se_select_{resampler}_freq{freq}.wav"
             proc = subprocess.run([
-                str(RUNNER_BIN), str(rom), str(freq), str(resampler_id),
+                str(RUNNER_BIN), str(rom), "5", str(freq), str(resampler_id),
                 "0", "1", "1", "1", "0", "0", "800", str(wav)
             ], text=True, capture_output=True)
             if proc.returncode != 0:
@@ -568,17 +592,19 @@ def main():
                 row = {"resampler": f"stop_restart_{stopInterval}", "freq": 4, "wav": wav.name, **metrics}
                 rows.append(row)
 
-    print("\nresampler freq peak rms activeFrames onsetFrame tailFrame wav")
+    print("\nresampler freq peak rms activeFrames onsetFrame tailFrame activeChannels wav")
     for r in rows:
         print(f"{r['resampler']:7} {r['freq']:4} {r['peak']:0.6f} {r['rms']:0.6f} "
-              f"{r['nonSilentFrames']:12.0f} {r['onsetFrame']:10.0f} {r['tailFrame']:9.0f} {r['wav']}")
+              f"{r['nonSilentFrames']:12.0f} {r['onsetFrame']:10.0f} {r['tailFrame']:9.0f} "
+              f"{r.get('activeChannels', 0):14.0f} {r['wav']}")
 
     report = WAV_DIR / "matrix.txt"
     with report.open("w") as f:
-        f.write("resampler freq peak rms nonSilentFrames onsetFrame tailFrame wav\n")
+        f.write("resampler freq peak rms nonSilentFrames onsetFrame tailFrame activeChannels wav\n")
         for r in rows:
             f.write(f"{r['resampler']} {r['freq']} {r['peak']} {r['rms']} "
-                    f"{r['nonSilentFrames']} {r['onsetFrame']} {r['tailFrame']} {r['wav']}\n")
+                    f"{r['nonSilentFrames']} {r['onsetFrame']} {r['tailFrame']} "
+                    f"{r.get('activeChannels', 0)} {r['wav']}\n")
     print(f"\nWAV: {WAV_DIR}")
     print(f"Report: {report}")
 

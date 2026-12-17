@@ -445,6 +445,70 @@ int main(int argc, char **argv)
         return (ok && activeSongs > 0 && deadRemoved) ? 0 : 1;
     }
 
+    if (argc == 3 && std::string(argv[1]) == "--p2-two-se-player")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        uint16_t first = 0, second = 0;
+        for (uint16_t id = 1; id < cfg.song_count; ++id)
+        {
+            if (agbplay_get_song_player(id) != 1)
+                continue;
+            if (first == 0)
+                first = id;
+            else
+            {
+                second = id;
+                break;
+            }
+        }
+
+        bool ok = first != 0 && second != 0;
+        float block[4800 * 2];
+        agbplay_play_song(first);
+        agbplay_process(block, 4800);
+        uint32_t before = agbplay_mplay_active_channel_count(1);
+
+        agbplay_play_song(second);
+        agbplay_process(block, 4800);
+        uint32_t after = agbplay_mplay_active_channel_count(1);
+
+        std::cout << "p2-two-se first=" << first << " second=" << second
+                  << " before=" << before << " after=" << after << "\n";
+        if (before == 0 || after > 4)
+            ok = false;
+
+        agbplay_stop_all();
+        agbplay_shutdown();
+        std::cout << "p2_two_se_player_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
     if (argc == 3 && std::string(argv[1]) == "--p0-sfx-reset")
     {
         const char *romPath = argv[2];
@@ -2682,6 +2746,7 @@ int main(int argc, char **argv)
     std::vector<float> interleaved(static_cast<size_t>(frames) * 2);
 
     const uint32_t block = processBlock;
+    uint32_t activeChannelsMax = 0;
     for (uint32_t offset = 0; offset < frames; offset += block)
     {
         if (repeatCount > 1 && repeatInterval > 0 && offset / block > 0)
@@ -2703,6 +2768,8 @@ int main(int argc, char **argv)
             agbplay_shutdown();
             return 5;
         }
+        for (int player = 0; player < 4; ++player)
+            activeChannelsMax = std::max(activeChannelsMax, agbplay_mplay_active_channel_count(player));
     }
 
     write_wav(argv[argc - 1], interleaved, 48000);
@@ -2730,10 +2797,13 @@ int main(int argc, char **argv)
     }
 
     const double rms = std::sqrt(sumSquares / frames);
+    const uint32_t activeChannels = activeChannelsMax;
+
     std::cout << "peak=" << peak << " rms=" << rms
               << " nonSilentFrames=" << nonSilent
               << " onsetFrame=" << silentStart
-              << " tailFrame=" << silentEnd << std::endl;
+              << " tailFrame=" << silentEnd
+              << " activeChannels=" << activeChannels << std::endl;
 
     agbplay_shutdown();
     return 0;
