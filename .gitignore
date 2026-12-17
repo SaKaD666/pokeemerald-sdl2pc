@@ -54,3 +54,11 @@ debug_dump/
 *.nacp
 site/
 .cache/
+
+# Documentation : fichiers locaux, non versionnés
+/AUDIT_STATE.md
+/theme/.github/
+/theme/.gitignore
+/theme/README.md
+/theme/example/
+/theme/zensical.toml
