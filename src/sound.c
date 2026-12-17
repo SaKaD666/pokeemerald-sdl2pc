@@ -23,6 +23,8 @@ static u16 sNextMapMusic;
 static u8 sMapMusicState;
 static u8 sMapMusicFadeInSpeed;
 static u16 sFanfareCounter;
+static bool8 sBgmDuckActive;
+static u16 sBgmRestoreVolume[10];
 
 COMMON_DATA bool8 gDisableMusic = 0;
 
@@ -33,6 +35,7 @@ static void Task_Fanfare(u8 taskId);
 static void CreateFanfareTask(void);
 static void Task_DuckBGMForPokemonCry(u8 taskId);
 static void RestoreBGMVolumeAfterPokemonCry(void);
+static void DuckBGMForPokemonCry(void);
 
 // The 1st argument in the table is the length of the fanfare, measured in frames. This is calculated by taking the duration of the midi file, multiplying by 59.72750056960583, and rounding up to the next nearest integer.
 static const struct Fanfare sFanfares[] = {
@@ -319,7 +322,7 @@ bool8 IsBGMStopped(void)
 
 void PlayCry_Normal(u16 species, s8 pan)
 {
-    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+    DuckBGMForPokemonCry();
     PlayCryInternal(species, pan, CRY_VOLUME, CRY_PRIORITY_NORMAL, CRY_MODE_NORMAL);
     gPokemonCryBGMDuckingCounter = 2;
     RestoreBGMVolumeAfterPokemonCry();
@@ -339,7 +342,7 @@ void PlayCry_ByMode(u16 species, s8 pan, u8 mode)
     }
     else
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+        DuckBGMForPokemonCry();
         PlayCryInternal(species, pan, CRY_VOLUME, CRY_PRIORITY_NORMAL, mode);
         gPokemonCryBGMDuckingCounter = 2;
         RestoreBGMVolumeAfterPokemonCry();
@@ -356,7 +359,7 @@ void PlayCry_ReleaseDouble(u16 species, s8 pan, u8 mode)
     else
     {
         if (!(gBattleTypeFlags & BATTLE_TYPE_MULTI))
-            m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+            DuckBGMForPokemonCry();
         PlayCryInternal(species, pan, CRY_VOLUME, CRY_PRIORITY_NORMAL, mode);
     }
 }
@@ -370,7 +373,7 @@ void PlayCry_DuckNoRestore(u16 species, s8 pan, u8 mode)
     }
     else
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+        DuckBGMForPokemonCry();
         PlayCryInternal(species, pan, CRY_VOLUME, CRY_PRIORITY_NORMAL, mode);
         gPokemonCryBGMDuckingCounter = 2;
     }
@@ -378,7 +381,7 @@ void PlayCry_DuckNoRestore(u16 species, s8 pan, u8 mode)
 
 void PlayCry_Script(u16 species, u8 mode)
 {
-    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+    DuckBGMForPokemonCry();
     PlayCryInternal(species, 0, CRY_VOLUME, CRY_PRIORITY_NORMAL, mode);
     gPokemonCryBGMDuckingCounter = 2;
     RestoreBGMVolumeAfterPokemonCry();
@@ -386,6 +389,8 @@ void PlayCry_Script(u16 species, u8 mode)
 
 void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
 {
+    char audioLog[160];
+    u16 originalSpecies = species;
     bool32 reverse;
     u32 release;
     u32 length;
@@ -492,7 +497,18 @@ void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
     {
         agbplay_play_cry(species, pan, volume, priority, reverse ? 1 : 0,
                          length, release, pitch, chorus);
+        snprintf(audioLog, sizeof(audioLog),
+                 "cry:start original=%u mapped=%u pan=%d volume=%d priority=%u mode=%u reverse=%u length=%u release=%u pitch=%u chorus=%u",
+                 originalSpecies, species, pan, volume, priority, mode, reverse ? 1 : 0,
+                 length, release, pitch, chorus);
     }
+    else
+    {
+        snprintf(audioLog, sizeof(audioLog),
+                 "cry:skip original=%u pan=%d volume=%d priority=%u mode=%u speciesGate=%u agbplay=%d",
+                 originalSpecies, pan, volume, priority, mode, species, agbplay_is_initialized());
+    }
+    agbplay_debug_log(audioLog);
 }
 
 bool8 IsCryFinished(void)
@@ -519,6 +535,7 @@ void StopCryAndClearCrySongs(void)
 
 void StopCry(void)
 {
+    agbplay_debug_log("cry:stop");
     agbplay_stop_cry();
     m4aMPlayStop(gMPlay_PokemonCry);
 }
@@ -558,9 +575,34 @@ static void Task_DuckBGMForPokemonCry(u8 taskId)
 
     if (agbplay_is_initialized() ? !agbplay_is_cry_playing() : !IsPokemonCryPlaying(gMPlay_PokemonCry))
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 256);
+        u32 i;
+
+        for (i = 0; i < 10; i++)
+        {
+            u32 trackBit = 1u << i;
+            if (gMPlayInfo_BGM.tracks[i].flags & MPT_FLG_EXIST)
+                m4aMPlayVolumeControl(&gMPlayInfo_BGM, trackBit, sBgmRestoreVolume[i]);
+        }
+
+        sBgmDuckActive = FALSE;
         DestroyTask(taskId);
     }
+}
+
+static void DuckBGMForPokemonCry(void)
+{
+    u32 i;
+
+    if (!sBgmDuckActive)
+    {
+        for (i = 0; i < 10; i++)
+        {
+            sBgmRestoreVolume[i] = gMPlayInfo_BGM.tracks[i].volX << 2;
+        }
+        sBgmDuckActive = TRUE;
+    }
+
+    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
 }
 
 static void RestoreBGMVolumeAfterPokemonCry(void)

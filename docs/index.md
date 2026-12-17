@@ -13,11 +13,11 @@ hero:
 
 # Bienvenue dans la documentation de Botis
 
-Cette documentation accompagne **Botis**, le projet `pokeemerald-sdl2pc` : un portage de Pokémon Émeraude basé sur la décompilation de [pret/pokeemerald](https://github.com/pret/pokeemerald), avec des cibles modernes utilisant SDL2 et Vulkan.
+Cette documentation accompagne **Botis**, le projet `pokeemerald-sdl2pc` : un portage de Émeraude basé sur la décompilation de [pret/pokeemerald](https://github.com/pret/pokeemerald), pour des cibles modernes utilisant SDL2 et Vulkan.
 
 ## Le projet
 
-Le dépôt contient le moteur du jeu, le portage multiplateforme et les données de Pokémon Émeraude. Les pages ci-dessous servent de guide pour comprendre le projet, retrouver ses composants et consulter le résultat de l'audit technique.
+Le dépôt contient le moteur du jeu, le portage multiplateforme et les données de Émeraude. Les pages ci-dessous servent de guide pour comprendre le projet, retrouver ses composants et consulter le résultat de l'audit technique.
 
 ## Explorer la documentation
 
@@ -31,11 +31,11 @@ Le dépôt contient le moteur du jeu, le portage multiplateforme et les données
 
 Les commandes principales sont documentées dans le dépôt et les scripts de build :
 
-- **Linux 64-bit** : `make` ou `make linux` (`./build-linux.sh`)
-- **Windows MinGW depuis Linux/WSL** : `make winwsl` (`./build-windows.sh`)
-- **Nintendo Switch** : `make switch` (`./build-switch.sh`)
+- **Linux 64-bit** : `./build-linux.sh`
+- **Windows MinGW depuis Linux/WSL** : `./build-windows.sh`
+- **Switch** : `./build-switch.sh`
 - **Toutes les cibles** : `./build-all.sh`
 - **Build debug** : `./build-debug.sh`
 
 > [!NOTE]
-> Les exécutables natifs chargent les graphismes et l'audio depuis une ROM US Pokémon Émeraude (`pokeemerald.gba`) placée à côté du binaire.
+> Les exécutables natifs chargent les graphismes et l'audio depuis une ROM US Émeraude (`pokeemerald.gba`) placée à côté du binaire.

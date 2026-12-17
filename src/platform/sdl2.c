@@ -454,6 +454,9 @@ int main(int argc, char **argv)
                         cfg.emulate_cgb_sustain_bug = 1;
                         cfg.cgb_polyphony = 0; /* mono_strict */
                         agbplay_init(sAgbplayRomBuf, (size_t)fsize, &cfg);
+                        const char *audioLogPath = getenv("BOTIS_AUDIO_LOG");
+                        if (audioLogPath)
+                            agbplay_debug_open(audioLogPath);
                         RomGraphics_Init();
                     }
                     else
