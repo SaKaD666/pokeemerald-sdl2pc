@@ -55,6 +55,7 @@ def main():
     parser.add_argument("--p0-channel-types", action="store_true")
     parser.add_argument("--p0-releases", action="store_true")
     parser.add_argument("--p0-sfx-reset", action="store_true")
+    parser.add_argument("--p0-pokedex-bips", action="store_true")
     parser.add_argument("--p2-repeat-same-se", action="store_true")
     parser.add_argument("--p2-two-se-player", action="store_true")
     parser.add_argument("--p0-channel-counter", action="store_true")
@@ -518,6 +519,17 @@ def main():
             print("FAIL P2 repeat same SE test")
             return 1
         print("PASS P2 repeat same SE test")
+        return 0
+
+    if args.p0_pokedex_bips:
+        proc = subprocess.run([str(RUNNER_BIN), "--p0-pokedex-bips", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 Pokédex bips test")
+            return 1
+        print("PASS P0 Pokédex bips test")
         return 0
 
     if args.p0_sfx_reset:

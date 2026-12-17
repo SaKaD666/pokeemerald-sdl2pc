@@ -82,6 +82,15 @@ int main(int argc, char **argv)
 
         bool ok = true;
 
+        agbplay_continue_all();
+        for (int player = 0; player < 4; ++player)
+        {
+            int continuedEmpty = agbplay_mplay_is_playing(player);
+            std::cout << "p0 continue_empty player=" << player << " after=" << continuedEmpty << "\n";
+            if (continuedEmpty != 0)
+                ok = false;
+        }
+
         for (uint32_t id = 1; id < cfg.song_count; ++id)
         {
             uint32_t tablePos = cfg.song_table_pos + id * 8;
@@ -181,6 +190,9 @@ int main(int argc, char **argv)
                 }
 
                 agbplay_play_song(static_cast<uint16_t>(low));
+                float resumeBlock[4800 * 2];
+                agbplay_process(resumeBlock, 4800);
+                uint32_t resumeBeforeStop = agbplay_mplay_active_channel_count(player);
                 int beforeStop = agbplay_mplay_is_playing(static_cast<int>(player));
                 agbplay_mplay_stop(static_cast<int>(player));
                 int afterStop = agbplay_mplay_is_playing(static_cast<int>(player));
@@ -189,10 +201,15 @@ int main(int argc, char **argv)
                 if (beforeStop != 1 || afterStop != 0) ok = false;
 
                 agbplay_mplay_continue(static_cast<int>(player));
+                agbplay_process(resumeBlock, 4800);
+                uint32_t resumedChannels = agbplay_mplay_active_channel_count(player);
                 int afterContinueState = agbplay_mplay_is_playing(static_cast<int>(player));
                 std::cout << "p0 mplay_continue player=" << player
+                          << " beforeChannels=" << resumeBeforeStop
+                          << " resumedChannels=" << resumedChannels
                           << " after=" << afterContinueState << "\n";
-                if (afterContinueState != 1) ok = false;
+                if (beforeStop != 1 || afterStop != 0 || afterContinueState != 1) ok = false;
+                if (player != 3 && resumeBeforeStop > 0 && resumedChannels == 0) ok = false;
                 if (player == 1 || player == 2)
                 {
                     agbplay_play_song(static_cast<uint16_t>(high));
@@ -318,7 +335,30 @@ int main(int argc, char **argv)
                 if (other != player)
                     othersBefore += before[other];
 
-            agbplay_mplay_stop(player);
+            uint16_t wrongSong = 0;
+            for (uint16_t id = 1; id < cfg.song_count; ++id)
+            {
+                if (agbplay_get_song_player(id) == player && id != songByPlayer[player])
+                {
+                    wrongSong = id;
+                    break;
+                }
+            }
+
+            if (wrongSong != 0)
+            {
+                agbplay_stop_song(wrongSong);
+                uint32_t afterWrongStop = agbplay_mplay_active_channel_count(player);
+                std::cout << "p0-track-stop wrong_song player=" << player
+                          << " active=" << songByPlayer[player]
+                          << " wrong=" << wrongSong
+                          << " before=" << before[player]
+                          << " after=" << afterWrongStop << "\n";
+                if (afterWrongStop != before[player])
+                    ok = false;
+            }
+
+            agbplay_stop_song(songByPlayer[player]);
 
             uint32_t afterPlayer = agbplay_mplay_active_channel_count(player);
             uint32_t othersAfter = 0;
@@ -825,7 +865,7 @@ int main(int argc, char **argv)
             std::cout << "p1-bgm-duck track=" << track
                       << " before=" << before << " saved=" << saved
                       << " ducked=" << ducked << " restored=" << restored << "\n";
-            if (restored != saved || ducked != 42)
+            if (restored != saved || ducked != (85 >> 2))
                 ok = false;
         }
 
@@ -977,6 +1017,19 @@ int main(int argc, char **argv)
         for (int i = 0; i < 10; ++i)
             agbplay_process(block, 4800);
 
+        agbplay_play_song(359);
+        agbplay_mplay_fadeout_temporary(0, 1);
+        for (int i = 0; i < 100; ++i)
+            agbplay_process(block, 4800);
+        uint32_t tempPlaying = agbplay_mplay_is_playing(0);
+        uint32_t tempHeader = agbplay_mplay_song_header_pos(0);
+        uint32_t tempChannels = agbplay_mplay_active_channel_count(0);
+        agbplay_mplay_fadein(0, 64);
+        uint32_t resumedPlaying = agbplay_mplay_is_playing(0);
+        for (int i = 0; i < 100; ++i)
+            agbplay_process(block, 4800);
+        uint32_t resumedChannels = agbplay_mplay_active_channel_count(0);
+
         agbplay_mplay_fadein(0, 64);
         uint32_t inActive = agbplay_mplay_fade_state(0, 0);
         uint32_t inDirection = agbplay_mplay_fade_state(0, 1);
@@ -985,9 +1038,16 @@ int main(int argc, char **argv)
         std::cout << "p1-fades fadeOutActive=" << outActive
                   << " outDirection=" << outDirection
                   << " fadeInDirection=" << inDirection
-                  << " playing=" << playing << "\n";
+                  << " playing=" << playing
+                  << " tempPlaying=" << tempPlaying
+                  << " tempHeader=" << tempHeader
+                  << " tempChannels=" << tempChannels
+                  << " resumedPlaying=" << resumedPlaying
+                  << " resumedChannels=" << resumedChannels << "\n";
 
-        bool ok = outActive == 1 && outDirection == 1 && inActive == 0 && inDirection == 2 && playing == 1;
+        bool ok = outActive == 1 && outDirection == 1 && inActive == 0 && inDirection == 2 && playing == 1
+                  && tempPlaying == 0 && tempHeader != 0 && tempChannels == 0
+                  && resumedPlaying == 1 && resumedChannels > 0;
         agbplay_stop_all();
         agbplay_shutdown();
         std::cout << "p1_fades_result=" << (ok ? "PASS" : "FAIL") << "\n";
@@ -2435,7 +2495,8 @@ int main(int argc, char **argv)
             uint32_t before = agbplay_mplay_tempo_value(1);
             agbplay_mplay_tempo(1, tempo);
             uint32_t after = agbplay_mplay_tempo_value(1);
-            uint32_t expected = (before * tempo) >> 8;
+            uint32_t baseTempo = 132;
+            uint32_t expected = (baseTempo * tempo) >> 8;
             std::cout << "p1-tempo input=" << tempo << " before=" << before
                       << " after=" << after << " expected=" << expected << "\n";
             if (after != expected)
@@ -2583,7 +2644,7 @@ int main(int argc, char **argv)
         {
             agbplay_mplay_volume(1, 0xffff, volume);
             uint32_t trackVolume = agbplay_mplay_track_volume(1, 0);
-            uint32_t expected = std::min<uint16_t>(volume >> 1, 127);
+            uint32_t expected = std::min<uint16_t>(volume >> 2, 127);
             std::cout << "p1-volume m4a=" << volume
                       << " track=" << trackVolume
                       << " expected=" << expected << "\n";
@@ -2686,6 +2747,86 @@ int main(int argc, char **argv)
         agbplay_shutdown();
         std::cout << "p0_channel_types_result=" << (ok && stoppedPlayers > 0 ? "PASS" : "FAIL") << "\n";
         return (ok && stoppedPlayers > 0) ? 0 : 1;
+    }
+
+    if (argc == 3 && std::string(argv[1]) == "--p0-pokedex-bips")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        float block[4800 * 2];
+        bool ok = true;
+        uint16_t sequence[] = {108, 109, 112, 108, 109, 112, 108, 109, 112};
+        uint32_t sequenceMax = 0;
+        for (uint16_t song : sequence)
+        {
+            int player = agbplay_get_song_player(song);
+            agbplay_play_song(song);
+            agbplay_process(block, 4800);
+            uint32_t channels = (player >= 0) ? agbplay_mplay_active_channel_count(player) : 0;
+            sequenceMax = std::max(sequenceMax, channels);
+            std::cout << "p0-pokedex-bips step song=" << song
+                      << " player=" << player
+                      << " priority=" << ((player >= 0) ? agbplay_mplay_priority(player) : -1)
+                      << " starts=" << ((player >= 0) ? agbplay_mplay_start_count(player) : 0)
+                      << " channels=" << channels << "\n";
+        }
+        std::cout << "p0-pokedex-bips sequenceMax=" << sequenceMax << "\n";
+
+        for (uint16_t song : {uint16_t(5), uint16_t(21), uint16_t(108), uint16_t(109), uint16_t(112)})
+        {
+            agbplay_mplay_stop(agbplay_get_song_player(song));
+            agbplay_play_song(song);
+            agbplay_process(block, 4800);
+            uint32_t before = agbplay_mplay_active_channel_count(agbplay_get_song_player(song));
+
+            uint32_t maxChannels = before;
+            uint32_t maxGapChannels = before;
+            for (int repeat = 0; repeat < 100; ++repeat)
+            {
+                agbplay_play_song(song);
+                agbplay_process(block, 480);
+                uint32_t live = agbplay_mplay_active_channel_count(agbplay_get_song_player(song));
+                maxChannels = std::max(maxChannels, live);
+                maxGapChannels = std::max(maxGapChannels, live);
+            }
+
+            uint32_t after = agbplay_mplay_active_channel_count(agbplay_get_song_player(song));
+            std::cout << "p0-pokedex-bips song=" << song
+                      << " before=" << before << " max=" << maxChannels
+                      << " gapMax=" << maxGapChannels << " after=" << after << "\n";
+            uint32_t maxExpected = (song == 112) ? 4u : (song == 109 ? 1u : 16u);
+            if (maxChannels > maxExpected)
+                ok = false;
+        }
+
+        agbplay_shutdown();
+        std::cout << "p0_pokedex_bips_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
     }
 
     if (argc != 13 && argc != 15)

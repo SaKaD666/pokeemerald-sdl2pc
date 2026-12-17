@@ -191,7 +191,7 @@ void m4aMPlayFadeOut(struct MusicPlayerInfo *mplayInfo, u16 speed)
 
 void m4aMPlayFadeOutTemporarily(struct MusicPlayerInfo *mplayInfo, u16 speed)
 {
-    agbplay_mplay_fadeout(AgbplayPlayerIdx(mplayInfo), speed);
+    agbplay_mplay_fadeout_temporary(AgbplayPlayerIdx(mplayInfo), speed);
     if (mplayInfo->ident == ID_NUMBER)
     {
         mplayInfo->ident++;
