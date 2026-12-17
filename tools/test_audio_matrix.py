@@ -51,6 +51,11 @@ def main():
     parser.add_argument("--rom")
     parser.add_argument("--cgb-matrix", action="store_true")
     parser.add_argument("--p0-priority", action="store_true")
+    parser.add_argument("--p0-track-stop", action="store_true")
+    parser.add_argument("--p0-channel-types", action="store_true")
+    parser.add_argument("--p0-releases", action="store_true")
+    parser.add_argument("--p0-sfx-reset", action="store_true")
+    parser.add_argument("--p0-channel-counter", action="store_true")
     args = parser.parse_args()
 
     freqs = args.freq or list(PCM_FREQS)
@@ -72,6 +77,71 @@ def main():
             print("FAIL P0 priority/start-or-change test")
             return 1
         print("PASS P0 priority/start-or-change test")
+        return 0
+
+    if args.p0_track_stop:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-track-stop", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 track stop test")
+            return 1
+        print("PASS P0 track stop test")
+        return 0
+
+    if args.p0_releases:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-releases", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 releases test")
+            return 1
+        print("PASS P0 releases test")
+        return 0
+
+    if args.p0_channel_counter:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-channel-counter", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 channel counter test")
+            return 1
+        print("PASS P0 channel counter test")
+        return 0
+
+    if args.p0_sfx_reset:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-sfx-reset", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 SFX reset test")
+            return 1
+        print("PASS P0 SFX reset test")
+        return 0
+
+    if args.p0_channel_types:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-channel-types", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 channel type test")
+            return 1
+        print("PASS P0 channel type test")
         return 0
 
     rows = []
