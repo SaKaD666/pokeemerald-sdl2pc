@@ -64,6 +64,12 @@ def main():
     parser.add_argument("--p1-port-tie", action="store_true")
     parser.add_argument("--p1-active-update", action="store_true")
     parser.add_argument("--p1-inactive-tracks", action="store_true")
+    parser.add_argument("--p1-adsr", action="store_true")
+    parser.add_argument("--p1-modt", action="store_true")
+    parser.add_argument("--p1-lfo", action="store_true")
+    parser.add_argument("--p1-pseudo-echo", action="store_true")
+    parser.add_argument("--p1-mod-lfo-active", action="store_true")
+    parser.add_argument("--p1-category-matrix", action="store_true")
     args = parser.parse_args()
 
     freqs = args.freq or list(PCM_FREQS)
@@ -111,6 +117,72 @@ def main():
             print("FAIL P0 releases test")
             return 1
         print("PASS P0 releases test")
+        return 0
+
+    if args.p1_category_matrix:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-category-matrix", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 category matrix test")
+            return 1
+        print("PASS P1 category matrix test")
+        return 0
+
+    if args.p1_mod_lfo_active:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-mod-lfo-active", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 mod/LFO active test")
+            return 1
+        print("PASS P1 mod/LFO active test")
+        return 0
+
+    if args.p1_pseudo_echo:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-pseudo-echo", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 pseudo echo test")
+            return 1
+        print("PASS P1 pseudo echo test")
+        return 0
+
+    if args.p1_lfo:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-lfo", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 LFO test")
+            return 1
+        print("PASS P1 LFO test")
+        return 0
+
+    if args.p1_modt:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-modt", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 MODT test")
+            return 1
+        print("PASS P1 MODT test")
+        return 0
+
+    if args.p1_adsr:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-adsr", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 ADSR test")
+            return 1
+        print("PASS P1 ADSR test")
         return 0
 
     if args.p1_inactive_tracks:
