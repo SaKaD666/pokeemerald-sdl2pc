@@ -70,9 +70,16 @@ def main():
     parser.add_argument("--p1-pseudo-echo", action="store_true")
     parser.add_argument("--p1-mod-lfo-active", action="store_true")
     parser.add_argument("--p1-category-matrix", action="store_true")
+    parser.add_argument("--p2-leftover", action="store_true")
+    parser.add_argument("--p2-peaks", action="store_true")
     parser.add_argument("--p1-cgb-polyphony", action="store_true")
     parser.add_argument("--p1-ch3-options", action="store_true")
     parser.add_argument("--p1-cgb-sustain-release", action="store_true")
+    parser.add_argument("--p1-cry-state", action="store_true")
+    parser.add_argument("--p1-pokedex-cry", action="store_true")
+    parser.add_argument("--p1-cry-parameters", action="store_true")
+    parser.add_argument("--p1-cry-priority", action="store_true")
+    parser.add_argument("--p1-cry-fallback", action="store_true")
     parser.add_argument("--p1-noise-patterns", action="store_true")
     parser.add_argument("--p1-square-sweep", action="store_true")
     parser.add_argument("--p1-fades", action="store_true")
@@ -206,6 +213,61 @@ def main():
         print("PASS P1 noise patterns test")
         return 0
 
+    if args.p1_cry_fallback:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cry-fallback", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 cry fallback test")
+            return 1
+        print("PASS P1 cry fallback test")
+        return 0
+
+    if args.p1_cry_priority:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cry-priority", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 cry priority test")
+            return 1
+        print("PASS P1 cry priority test")
+        return 0
+
+    if args.p1_cry_parameters:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cry-parameters", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 cry parameters test")
+            return 1
+        print("PASS P1 cry parameters test")
+        return 0
+
+    if args.p1_pokedex_cry:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-pokedex-cry", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 Pokedex cry test")
+            return 1
+        print("PASS P1 Pokedex cry test")
+        return 0
+
+    if args.p1_cry_state:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-cry-state", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 cry state test")
+            return 1
+        print("PASS P1 cry state test")
+        return 0
+
     if args.p1_cgb_sustain_release:
         proc = subprocess.run([str(RUNNER_BIN), "--p1-cgb-sustain-release", str(rom)], text=True, capture_output=True)
         sys.stdout.write(proc.stdout)
@@ -237,6 +299,28 @@ def main():
             print("FAIL P1 CGB polyphony test")
             return 1
         print("PASS P1 CGB polyphony test")
+        return 0
+
+    if args.p2_peaks:
+        proc = subprocess.run([str(RUNNER_BIN), "--p2-peaks", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P2 peak test")
+            return 1
+        print("PASS P2 peak test")
+        return 0
+
+    if args.p2_leftover:
+        proc = subprocess.run([str(RUNNER_BIN), "--p2-leftover", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P2 leftover split test")
+            return 1
+        print("PASS P2 leftover split test")
         return 0
 
     if args.p1_category_matrix:
