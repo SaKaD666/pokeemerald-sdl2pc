@@ -56,6 +56,14 @@ def main():
     parser.add_argument("--p0-releases", action="store_true")
     parser.add_argument("--p0-sfx-reset", action="store_true")
     parser.add_argument("--p0-channel-counter", action="store_true")
+    parser.add_argument("--p1-volume", action="store_true")
+    parser.add_argument("--p1-pitch", action="store_true")
+    parser.add_argument("--p1-pan", action="store_true")
+    parser.add_argument("--p1-tempo", action="store_true")
+    parser.add_argument("--p1-pitch-parts", action="store_true")
+    parser.add_argument("--p1-port-tie", action="store_true")
+    parser.add_argument("--p1-active-update", action="store_true")
+    parser.add_argument("--p1-inactive-tracks", action="store_true")
     args = parser.parse_args()
 
     freqs = args.freq or list(PCM_FREQS)
@@ -103,6 +111,100 @@ def main():
             print("FAIL P0 releases test")
             return 1
         print("PASS P0 releases test")
+        return 0
+
+    if args.p1_inactive_tracks:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-inactive-tracks", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 inactive tracks test")
+            return 1
+        print("PASS P1 inactive tracks test")
+        return 0
+
+    if args.p1_active_update:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-active-update", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 active update test")
+            return 1
+        print("PASS P1 active update test")
+        return 0
+
+    if args.p1_port_tie:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-port-tie", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 portamento/tie test")
+            return 1
+        print("PASS P1 portamento/tie test")
+        return 0
+
+    if args.p1_pitch_parts:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-pitch-parts", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 pitch parts test")
+            return 1
+        print("PASS P1 pitch parts test")
+        return 0
+
+    if args.p1_tempo:
+        proc = subprocess.run([str(RUNNER_BIN), "--p1-tempo", str(rom)], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 tempo test")
+            return 1
+        print("PASS P1 tempo test")
+        return 0
+
+    if args.p1_pan:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p1-pan", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 pan conversion test")
+            return 1
+        print("PASS P1 pan conversion test")
+        return 0
+
+    if args.p1_pitch:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p1-pitch", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 pitch conversion test")
+            return 1
+        print("PASS P1 pitch conversion test")
+        return 0
+
+    if args.p1_volume:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p1-volume", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P1 volume conversion test")
+            return 1
+        print("PASS P1 volume conversion test")
         return 0
 
     if args.p0_channel_counter:
