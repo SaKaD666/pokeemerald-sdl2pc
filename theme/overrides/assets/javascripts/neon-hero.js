@@ -48,19 +48,6 @@ function easeOutCubic(t) {
   return 1 - Math.pow(1 - c, 3);
 }
 
-function parseColorValue(raw) {
-  if (!raw) return null;
-  const val = String(raw).trim().toLowerCase();
-  if (!val || val === "none" || val === "transparent" || val === "rgba(0, 0, 0, 0)") {
-    return null;
-  }
-  try {
-    return new THREE.Color(val);
-  } catch {
-    return null;
-  }
-}
-
 function isNearWhite(c) {
   return c.r > 0.92 && c.g > 0.92 && c.b > 0.92;
 }
@@ -89,203 +76,10 @@ function getColorRenderOrder(baseColor, isWhite, useSchemeColor) {
 }
 
 function getIntroTiming(baseColor, isWhite, useSchemeColor, idx) {
-  if (isRedDominant(baseColor)) {
-    return { start: 0.95, duration: 0.6 };
-  }
-  if (isYellowDominant(baseColor)) {
-    return { start: 0.62, duration: 0.65 };
-  }
-  if (isWhite) {
-    return { start: 0.42, duration: 0.65 };
-  }
+  if (isRedDominant(baseColor)) return { start: 0.95, duration: 0.6 };
+  if (isYellowDominant(baseColor)) return { start: 0.62, duration: 0.65 };
+  if (isWhite) return { start: 0.42, duration: 0.65 };
   return { start: (idx % 6) * 0.04, duration: 1.0 };
-}
-
-function extractElementColor(el) {
-  const computed = window.getComputedStyle(el);
-  if (
-    computed.display === "none" ||
-    computed.visibility === "hidden" ||
-    parseFloat(computed.opacity) === 0
-  ) {
-    return { skip: true };
-  }
-
-  const strokeWidth = parseFloat(computed.strokeWidth);
-  const strokeVisible =
-    (Number.isNaN(strokeWidth) || strokeWidth > 0) &&
-    parseFloat(computed.strokeOpacity) !== 0;
-  const fillVisible = parseFloat(computed.fillOpacity) !== 0;
-
-  const strokeColor = strokeVisible
-    ? parseColorValue(computed.stroke) || parseColorValue(el.getAttribute("stroke"))
-    : null;
-  const fillColor = fillVisible
-    ? parseColorValue(computed.fill) || parseColorValue(el.getAttribute("fill"))
-    : null;
-
-  const color = strokeColor || fillColor;
-  if (!color) return { skip: true };
-
-  return {
-    skip: false,
-    color,
-    isWhite: isNearWhite(color),
-    useSchemeColor: isNearBlack(color),
-  };
-}
-
-function applyMatrix(pt, matrix) {
-  if (!matrix) return { x: pt.x, y: pt.y };
-  return {
-    x: matrix.a * pt.x + matrix.c * pt.y + matrix.e,
-    y: matrix.b * pt.x + matrix.d * pt.y + matrix.f,
-  };
-}
-
-function getSvgViewBox(svgEl) {
-  const vb = svgEl.viewBox?.baseVal;
-  if (vb && vb.width > 0 && vb.height > 0) {
-    return { x: vb.x, y: vb.y, width: vb.width, height: vb.height };
-  }
-  const w = parseFloat(svgEl.getAttribute("width"));
-  const h = parseFloat(svgEl.getAttribute("height"));
-  if (w > 0 && h > 0) return { x: 0, y: 0, width: w, height: h };
-  return null;
-}
-
-function isFullCanvasBox(pts, vb) {
-  if (!vb || pts.length < 4) return false;
-  let minX = Infinity,
-    maxX = -Infinity,
-    minY = Infinity,
-    maxY = -Infinity;
-  for (const p of pts) {
-    if (p.x < minX) minX = p.x;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.y > maxY) maxY = p.y;
-  }
-  const w = maxX - minX;
-  const h = maxY - minY;
-  if (w < vb.width * 0.94 || h < vb.height * 0.94) return false;
-
-  const tol = Math.max(w, h) * 0.02;
-  for (const p of pts) {
-    const onX = Math.abs(p.x - minX) <= tol || Math.abs(p.x - maxX) <= tol;
-    const onY = Math.abs(p.y - minY) <= tol || Math.abs(p.y - maxY) <= tol;
-    if (!onX && !onY) return false;
-  }
-  return true;
-}
-
-function sampleSvgSubpaths(svgText) {
-  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
-  const svgEl = doc.querySelector("svg");
-  if (!svgEl) return [];
-
-  const host = document.createElement("div");
-  host.style.cssText =
-    "position:fixed;left:-99999px;top:-99999px;width:1024px;height:1024px;opacity:0;pointer-events:none;";
-  const imported = document.importNode(svgEl, true);
-  if (!imported.getAttribute("width")) imported.setAttribute("width", "1024");
-  if (!imported.getAttribute("height")) imported.setAttribute("height", "1024");
-  host.appendChild(imported);
-  document.body.appendChild(host);
-
-  const subpaths = [];
-  try {
-    const vb = getSvgViewBox(imported);
-    let rootInv = null;
-    try {
-      const rootCTM = imported.getScreenCTM?.();
-      if (rootCTM) rootInv = rootCTM.inverse();
-    } catch {
-      rootInv = null;
-    }
-
-    const elements = imported.querySelectorAll(
-      "path, circle, ellipse, rect, polygon, polyline, line"
-    );
-
-    const pushSegment = (pts, colorInfo) => {
-      if (pts.length < 4) return;
-      if (colorInfo.isWhite && isFullCanvasBox(pts, vb)) return;
-      subpaths.push({
-        pts,
-        color: colorInfo.color,
-        isWhite: colorInfo.isWhite,
-        useSchemeColor: colorInfo.useSchemeColor,
-      });
-    };
-
-    for (const el of elements) {
-      if (typeof el.getTotalLength !== "function" || typeof el.getPointAtLength !== "function") {
-        continue;
-      }
-
-      const colorInfo = extractElementColor(el);
-      if (colorInfo.skip) continue;
-
-      let total = 0;
-      try {
-        total = el.getTotalLength();
-      } catch {
-        continue;
-      }
-      if (!Number.isFinite(total) || total <= 0) continue;
-
-      let matrix = null;
-      try {
-        const elCTM = el.getScreenCTM?.();
-        if (rootInv && elCTM) {
-          matrix = rootInv.multiply(elCTM);
-        } else if (el.getCTM) {
-          matrix = el.getCTM();
-        }
-      } catch {
-        matrix = null;
-      }
-
-      let refSize = 1000;
-      try {
-        const bbox = el.getBBox();
-        refSize = Math.max(bbox.width, bbox.height, 1);
-      } catch {
-        refSize = Math.max(total / 4, 1);
-      }
-
-      const targetStep = Math.max(refSize / 220, total / 6000);
-      const count = Math.max(24, Math.min(6000, Math.ceil(total / targetStep)));
-      const actualStep = total / count;
-      const jumpThreshold = actualStep * 1.8 + 0.5;
-
-      let currentPts = [];
-      let prevLocal = null;
-
-      for (let i = 0; i <= count; i++) {
-        const localPt = el.getPointAtLength((i / count) * total);
-        if (!Number.isFinite(localPt.x) || !Number.isFinite(localPt.y)) continue;
-
-        if (prevLocal) {
-          const distLocal = Math.hypot(localPt.x - prevLocal.x, localPt.y - prevLocal.y);
-          if (distLocal > jumpThreshold) {
-            pushSegment(currentPts, colorInfo);
-            currentPts = [];
-          }
-        }
-
-        currentPts.push(applyMatrix(localPt, matrix));
-        prevLocal = localPt;
-      }
-
-      pushSegment(currentPts, colorInfo);
-    }
-  } finally {
-    host.remove();
-  }
-
-  return subpaths;
 }
 
 function getEffectiveColor(baseColor, isWhite, useSchemeColor, scheme, mode = "line") {
@@ -321,16 +115,14 @@ function getEffectiveColor(baseColor, isWhite, useSchemeColor, scheme, mode = "l
   return c;
 }
 
-// Déformation organique purement fonction de (rx, ry, t) :
-// deux tracés superposés (ex: bouche verte + langue rouge) restent 100 % verrouillés.
 const warpOut = { x: 0, y: 0, waveHit: 0 };
-function computeWarp(rx, ry, elapsed, waveOriginY, waveRadius, waveStrength) {
+function computeWarp(rx, ry, elapsed, waveOriginX, waveOriginY, waveRadius, waveStrength) {
   const breathe = Math.sin(elapsed * 1.35) * 0.011;
   const hornWeight = Math.max(0, ry + 0.25);
   const swayX = Math.sin(elapsed * 1.7 + ry * 2.1) * 0.007 * hornWeight;
   const swayY = Math.cos(elapsed * 1.2 + rx * 1.8) * 0.004;
 
-  const dx = rx;
+  const dx = rx - waveOriginX;
   const dy = ry - waveOriginY;
   const dist = Math.hypot(dx, dy);
   let waveHit = 0;
@@ -455,7 +247,15 @@ function recolorParticles(system, scheme) {
   system.geo.attributes.color.needsUpdate = true;
 }
 
-function updateOzoneParticles(system, dt, elapsed, waveOriginY, waveRadius, waveStrength) {
+function updateOzoneParticles(
+  system,
+  dt,
+  elapsed,
+  waveOriginX,
+  waveOriginY,
+  waveRadius,
+  waveStrength
+) {
   const pos = system.geo.attributes.position.array;
   const meta = system.meta;
 
@@ -475,7 +275,7 @@ function updateOzoneParticles(system, dt, elapsed, waveOriginY, waveRadius, wave
     let py = m.y;
 
     if (waveStrength > 0.001) {
-      const dx = px;
+      const dx = px - waveOriginX;
       const dy = py - waveOriginY;
       const dist = Math.hypot(dx, dy);
       const band = Math.abs(dist - waveRadius);
@@ -493,7 +293,7 @@ function updateOzoneParticles(system, dt, elapsed, waveOriginY, waveRadius, wave
   system.geo.attributes.position.needsUpdate = true;
 }
 
-function createPulseRing(waveOriginY, scheme) {
+function createPulseRing(waveOriginX, waveOriginY, scheme) {
   const segments = 72;
   const pts = [];
   for (let i = 0; i <= segments; i++) {
@@ -510,124 +310,48 @@ function createPulseRing(waveOriginY, scheme) {
     blending: THREE.NormalBlending,
   });
   const line = new THREE.Line(geo, mat);
-  line.position.set(0, waveOriginY, -0.08);
+  line.position.set(waveOriginX, waveOriginY, -0.08);
   line.renderOrder = 0;
   return line;
 }
 
-function buildSvgStage(svgText, scheme) {
+function buildStageFromJson(data, scheme) {
   const container = new THREE.Group();
   const auraGroup = new THREE.Group();
   auraGroup.position.z = -0.16;
   container.add(auraGroup);
 
-  const rawSubpaths = sampleSvgSubpaths(svgText);
-  if (!rawSubpaths.length) {
-    return {
-      container,
-      auraGroup,
-      lines: [],
-      auraLines: [],
-      pulses: [],
-      waveOriginY: 0.3,
-    };
-  }
-
-  let minX = Infinity,
-    maxX = -Infinity,
-    minY = Infinity,
-    maxY = -Infinity;
-  for (const sp of rawSubpaths) {
-    for (const p of sp.pts) {
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.y > maxY) maxY = p.y;
-    }
-  }
-
-  const cx = (minX + maxX) / 2;
-  const cy = (minY + maxY) / 2;
-  const scale = 2 / Math.max(maxX - minX, maxY - minY, 1);
-
-  const normalized = [];
-  let yellowYSum = 0;
-  let yellowYCount = 0;
-
-  for (const sp of rawSubpaths) {
-    const pts = sp.pts.map(
-      (p) => new THREE.Vector3((p.x - cx) * scale, -(p.y - cy) * scale, 0)
-    );
-
-    let worldLen = 0;
-    for (let i = 1; i < pts.length; i++) {
-      worldLen += pts[i].distanceTo(pts[i - 1]);
-    }
-    if (worldLen < 0.015) continue;
-
-    const avgSeg = worldLen / Math.max(pts.length - 1, 1);
-    const endGap = pts[0].distanceTo(pts[pts.length - 1]);
-    const closed = endGap <= Math.max(avgSeg * 3.5, 0.035);
-    if (closed && endGap > 0.0001) {
-      pts.push(pts[0].clone());
-    }
-
-    if (isYellowDominant(sp.color)) {
-      for (const p of pts) {
-        yellowYSum += p.y;
-        yellowYCount++;
-      }
-    }
-
-    normalized.push({
-      pts,
-      worldLen,
-      avgSeg,
-      closed,
-      baseColor: sp.color,
-      isWhite: sp.isWhite,
-      useSchemeColor: sp.useSchemeColor,
-      isRed: isRedDominant(sp.color),
-      isYellow: isYellowDominant(sp.color),
-      order: getColorRenderOrder(sp.color, sp.isWhite, sp.useSchemeColor),
-    });
-  }
-
-  normalized.sort((a, b) => b.worldLen - a.worldLen);
-
-  // Centre de l'onde calé sur l'anneau frontal doré s'il est détecté
-  const waveOriginY = yellowYCount > 0 ? yellowYSum / yellowYCount : 0.32;
+  const waveOriginX = data?.waveOrigin?.[0] ?? 0;
+  const waveOriginY = data?.waveOrigin?.[1] ?? -0.61;
+  const items = Array.isArray(data?.paths) ? data.paths : [];
 
   const lines = [];
   const auraLines = [];
   const pulses = [];
   const maxPulses = 56;
 
-  normalized.forEach((item, idx) => {
-    const {
-      pts,
-      worldLen,
-      avgSeg,
-      closed,
-      baseColor,
-      isWhite,
-      useSchemeColor,
-      isRed,
-      isYellow,
-      order,
-    } = item;
+  items.forEach((item, idx) => {
+    const restXY = new Float32Array(item.pts);
+    const n = restXY.length / 2;
+    if (n < 4) return;
 
-    const n = pts.length;
-    const restXY = new Float32Array(n * 2);
+    const baseColor = new THREE.Color(item.c);
+    const isWhite = isNearWhite(baseColor);
+    const useSchemeColor = isNearBlack(baseColor);
+    const isRed = isRedDominant(baseColor);
+    const isYellow = isYellowDominant(baseColor);
+    const order = getColorRenderOrder(baseColor, isWhite, useSchemeColor);
+    const worldLen = item.len || 0.1;
+    const avgSeg = worldLen / Math.max(n - 1, 1);
+    const closed = Boolean(item.closed);
+
     const positions = new Float32Array(n * 3);
     const colors = new Float32Array(n * 3);
     const drawColor = getEffectiveColor(baseColor, isWhite, useSchemeColor, scheme, "line");
 
     for (let i = 0; i < n; i++) {
-      restXY[i * 2] = pts[i].x;
-      restXY[i * 2 + 1] = pts[i].y;
-      positions[i * 3] = pts[i].x;
-      positions[i * 3 + 1] = pts[i].y;
+      positions[i * 3] = restXY[i * 2];
+      positions[i * 3 + 1] = restXY[i * 2 + 1];
       positions[i * 3 + 2] = 0;
       colors[i * 3] = drawColor.r;
       colors[i * 3 + 1] = drawColor.g;
@@ -666,9 +390,9 @@ function buildSvgStage(svgText, scheme) {
       introDuration: intro.duration,
     });
 
-    // Écho holographique sur les plus grands contours (cornes, tête, anneau)
     if (auraLines.length < 7 && worldLen > 0.35 && !isRed) {
-      const auraGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const auraGeo = new THREE.BufferGeometry();
+      auraGeo.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
       const auraMat = new THREE.LineBasicMaterial({
         color: scheme.auraColor,
         transparent: true,
@@ -683,7 +407,6 @@ function buildSvgStage(svgText, scheme) {
       auraLines.push({ line: auraLine, mat: auraMat });
     }
 
-    // Impulsions d'énergie le long de chaque élément (1 ou 2 sur les plus longs contours)
     if (pulses.length < maxPulses && worldLen >= 0.045 && n >= 8) {
       const pulseCountOnPath = worldLen > 1.8 && pulses.length + 2 <= maxPulses ? 2 : 1;
       const desiredTailWorld = Math.min(0.38, Math.max(0.045, worldLen * 0.26));
@@ -694,6 +417,13 @@ function buildSvgStage(svgText, scheme) {
       const baseWorldSpeed = Math.min(0.7, Math.max(0.11, worldLen * 0.28));
       const loopSpan = closed ? n - 1 : n;
       const cycleLen = closed ? loopSpan : n + tailLen;
+      const pulseColor = getEffectiveColor(
+        baseColor,
+        isWhite,
+        useSchemeColor,
+        scheme,
+        "pulse"
+      );
 
       for (let k = 0; k < pulseCountOnPath; k++) {
         const pPositions = new Float32Array(tailLen * 3);
@@ -728,6 +458,7 @@ function buildSvgStage(svgText, scheme) {
           baseColor,
           isWhite,
           useSchemeColor,
+          pulseColor,
           introReadyAt: intro.start + intro.duration * 0.85,
           progress: phaseOffset * cycleLen,
           speedPts,
@@ -736,7 +467,7 @@ function buildSvgStage(svgText, scheme) {
     }
   });
 
-  return { container, auraGroup, lines, auraLines, pulses, waveOriginY };
+  return { container, auraGroup, lines, auraLines, pulses, waveOriginX, waveOriginY };
 }
 
 const sampleOut = { x: 0, y: 0 };
@@ -776,6 +507,7 @@ function updateLinesAndPulses(
         rest[i * 2],
         rest[i * 2 + 1],
         elapsed,
+        stage.waveOriginX,
         stage.waveOriginY,
         waveRadius,
         waveStrength
@@ -800,13 +532,7 @@ function updateLinesAndPulses(
 
     const pos = p.geo.attributes.position.array;
     const col = p.geo.attributes.color.array;
-    const pulseColor = getEffectiveColor(
-      p.baseColor,
-      p.isWhite,
-      p.useSchemeColor,
-      scheme,
-      "pulse"
-    );
+    const pulseColor = p.pulseColor;
 
     for (let i = 0; i < p.tailLen; i++) {
       const samplePos = p.progress - i;
@@ -815,12 +541,12 @@ function updateLinesAndPulses(
         sampleOut.x,
         sampleOut.y,
         elapsed,
+        stage.waveOriginX,
         stage.waveOriginY,
         waveRadius,
         waveStrength
       );
 
-      // Profil d'impulsion effilé : tête très brillante qui s'étire en fondu net
       const ratio = i / p.tailLen;
       let alpha = Math.pow(1 - ratio, 2.0) * readyAlpha;
       const tipBoost = i < 3 && isSlate ? 1 + (1 - i / 3) * 0.45 : 1;
@@ -846,7 +572,7 @@ function updateLinesAndPulses(
 
 async function start(section) {
   const canvas = section.querySelector(".neon-hero__canvas");
-  const svgUrl = section.dataset.svg;
+  const dataUrl = section.dataset.json || section.dataset.svg;
   if (!canvas || canvas.dataset.started) return;
   canvas.dataset.started = "1";
 
@@ -885,26 +611,25 @@ async function start(section) {
     lines: [],
     auraLines: [],
     pulses: [],
-    waveOriginY: 0.3,
+    waveOriginX: 0,
+    waveOriginY: -0.61,
   };
 
-  if (svgUrl) {
+  if (dataUrl) {
     try {
-      const res = await fetch(svgUrl);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} sur ${svgUrl}`);
-      }
-      const svgText = await res.text();
-      stage = buildSvgStage(svgText, initialScheme);
+      const res = await fetch(dataUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status} sur ${dataUrl}`);
+      const json = await res.json();
+      stage = buildStageFromJson(json, initialScheme);
     } catch (err) {
-      console.error("[neon-hero] Échec chargement SVG :", svgUrl, err);
+      console.error("[neon-hero] Échec chargement JSON :", dataUrl, err);
     }
   } else {
-    console.warn("[neon-hero] Attribut data-svg manquant sur .neon-hero");
+    console.warn("[neon-hero] Attribut data-json ou data-svg manquant sur .neon-hero");
   }
 
   const particles = createOzoneParticles(initialScheme, 95);
-  const pulseRing = createPulseRing(stage.waveOriginY, initialScheme);
+  const pulseRing = createPulseRing(stage.waveOriginX, stage.waveOriginY, initialScheme);
   group.add(particles.points);
   group.add(pulseRing);
   group.add(stage.container);
@@ -912,7 +637,6 @@ async function start(section) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let introTime = reduced ? 10 : 0;
 
-  // État de l'onde énergétique (auto toutes les ~7.5s + au clic)
   const wave = {
     active: false,
     time: 0,
@@ -945,6 +669,15 @@ async function start(section) {
         item.useSchemeColor,
         scheme,
         "line"
+      );
+    }
+    for (const p of stage.pulses) {
+      p.pulseColor = getEffectiveColor(
+        p.baseColor,
+        p.isWhite,
+        p.useSchemeColor,
+        scheme,
+        "pulse"
       );
     }
     for (const a of stage.auraLines) {
@@ -1021,7 +754,6 @@ async function start(section) {
 
     const scheme = currentScheme();
 
-    // Gestion de l'onde radiale
     let waveRadius = 0;
     let waveStrength = 0;
     if (wave.active) {
@@ -1045,9 +777,16 @@ async function start(section) {
     }
 
     updateLinesAndPulses(stage, dt, elapsed, introTime, waveRadius, waveStrength, scheme);
-    updateOzoneParticles(particles, dt, elapsed, stage.waveOriginY, waveRadius, waveStrength);
+    updateOzoneParticles(
+      particles,
+      dt,
+      elapsed,
+      stage.waveOriginX,
+      stage.waveOriginY,
+      waveRadius,
+      waveStrength
+    );
 
-    // Parallaxe 3D fluide + léger décalage de l'écho holographique derrière la tête
     tilt.y += (pointer.x * 0.24 - tilt.y) * 0.05;
     tilt.x += (pointer.y * 0.15 - tilt.x) * 0.05;
     group.rotation.y = Math.sin(elapsed * 0.55) * 0.075 + tilt.y;
