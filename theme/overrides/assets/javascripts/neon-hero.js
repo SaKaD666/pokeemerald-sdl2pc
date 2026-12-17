@@ -4,6 +4,9 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
+// Distance max (repère [-1, 1]) pour considérer qu'un trait recouvre un autre tracé
+const OVERLAP_MASK_RADIUS = 0.01;
+
 const SCHEMES = {
   slate: {
     name: "slate",
@@ -115,6 +118,109 @@ function getEffectiveColor(baseColor, isWhite, useSchemeColor, scheme, mode = "l
   return c;
 }
 
+// Précalcule pour chaque sommet d'un tracé quel tracé de priorité supérieure le recouvre
+// et à quel index exact le recouvrement a lieu pendant l'animation d'intro.
+function computeOverlapMasks(lines, radius = OVERLAP_MASK_RADIUS) {
+  const radiusSq = radius * radius;
+  const boxes = lines.map((item) => {
+    const r = item.restXY;
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity;
+    for (let i = 0; i < item.pointCount; i++) {
+      const x = r[i * 2];
+      const y = r[i * 2 + 1];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    return { minX, maxX, minY, maxY };
+  });
+
+  for (let a = 0; a < lines.length; a++) {
+    const lineA = lines[a];
+    const boxA = boxes[a];
+    const coverLine = new Array(lineA.pointCount).fill(null);
+    const coverIdx = new Float32Array(lineA.pointCount);
+    const coverOrder = new Uint8Array(lineA.pointCount);
+
+    for (let b = 0; b < lines.length; b++) {
+      const lineB = lines[b];
+      if (lineB.order <= lineA.order) continue;
+      const boxB = boxes[b];
+      if (
+        boxA.maxX + radius < boxB.minX ||
+        boxA.minX - radius > boxB.maxX ||
+        boxA.maxY + radius < boxB.minY ||
+        boxA.minY - radius > boxB.maxY
+      ) {
+        continue;
+      }
+
+      const rA = lineA.restXY;
+      const rB = lineB.restXY;
+      const nB = lineB.pointCount;
+
+      for (let i = 0; i < lineA.pointCount; i++) {
+        // Garde le premier tracé supérieur dans l'ordre (ex: vert -> blanc -> rouge)
+        if (coverLine[i] && coverOrder[i] < lineB.order) continue;
+
+        const px = rA[i * 2];
+        const py = rA[i * 2 + 1];
+        if (
+          px < boxB.minX - radius ||
+          px > boxB.maxX + radius ||
+          py < boxB.minY - radius ||
+          py > boxB.maxY + radius
+        ) {
+          continue;
+        }
+
+        let bestDistSq = radiusSq;
+        let bestIdx = -1;
+
+        for (let j = 0; j < nB - 1; j++) {
+          const ax = rB[j * 2];
+          const ay = rB[j * 2 + 1];
+          const bx = rB[(j + 1) * 2];
+          const by = rB[(j + 1) * 2 + 1];
+          const vx = bx - ax;
+          const vy = by - ay;
+          const lenSq = vx * vx + vy * vy;
+          let t = 0;
+          if (lenSq > 1e-10) {
+            t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lenSq));
+          }
+          const dx = px - (ax + vx * t);
+          const dy = py - (ay + vy * t);
+          const dSq = dx * dx + dy * dy;
+          if (dSq <= bestDistSq) {
+            bestDistSq = dSq;
+            bestIdx = j + t;
+          }
+        }
+
+        if (bestIdx >= 0) {
+          coverLine[i] = lineB;
+          coverIdx[i] = bestIdx;
+          coverOrder[i] = lineB.order;
+        }
+      }
+    }
+
+    let coveredCount = 0;
+    for (let i = 0; i < lineA.pointCount; i++) {
+      if (coverLine[i]) coveredCount++;
+    }
+
+    lineA.coverLine = coverLine;
+    lineA.coverIdx = coverIdx;
+    lineA.coveredRatio = coveredCount / lineA.pointCount;
+  }
+}
+
 const warpOut = { x: 0, y: 0, waveHit: 0 };
 function computeWarp(rx, ry, elapsed, waveOriginX, waveOriginY, waveRadius, waveStrength) {
   const breathe = Math.sin(elapsed * 1.35) * 0.011;
@@ -153,6 +259,7 @@ function sampleRestPoint(restXY, pointCount, floatIdx, closed, out) {
     const f = wrapped - i0;
     out.x = restXY[i0 * 2] + (restXY[i1 * 2] - restXY[i0 * 2]) * f;
     out.y = restXY[i0 * 2 + 1] + (restXY[i1 * 2 + 1] - restXY[i0 * 2 + 1]) * f;
+    out.idx = i0;
     return out;
   }
   const clamped = Math.max(0, Math.min(pointCount - 1, floatIdx));
@@ -161,6 +268,7 @@ function sampleRestPoint(restXY, pointCount, floatIdx, closed, out) {
   const f = clamped - i0;
   out.x = restXY[i0 * 2] + (restXY[i1 * 2] - restXY[i0 * 2]) * f;
   out.y = restXY[i0 * 2 + 1] + (restXY[i1 * 2 + 1] - restXY[i0 * 2 + 1]) * f;
+  out.idx = i0;
   return out;
 }
 
@@ -346,25 +454,26 @@ function buildStageFromJson(data, scheme) {
     const closed = Boolean(item.closed);
 
     const positions = new Float32Array(n * 3);
-    const colors = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 4);
     const drawColor = getEffectiveColor(baseColor, isWhite, useSchemeColor, scheme, "line");
 
     for (let i = 0; i < n; i++) {
       positions[i * 3] = restXY[i * 2];
       positions[i * 3 + 1] = restXY[i * 2 + 1];
       positions[i * 3 + 2] = 0;
-      colors[i * 3] = drawColor.r;
-      colors[i * 3 + 1] = drawColor.g;
-      colors[i * 3 + 2] = drawColor.b;
+      colors[i * 4] = drawColor.r;
+      colors[i * 4 + 1] = drawColor.g;
+      colors[i * 4 + 2] = drawColor.b;
+      colors[i * 4 + 3] = 1;
     }
 
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    lineGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    lineGeo.setAttribute("color", new THREE.BufferAttribute(colors, 4));
 
     const lineMat = new THREE.LineBasicMaterial({
       vertexColors: true,
-      transparent: false,
+      transparent: true,
       depthTest: false,
       depthWrite: false,
       blending: THREE.NormalBlending,
@@ -376,10 +485,15 @@ function buildStageFromJson(data, scheme) {
     const intro = getIntroTiming(baseColor, isWhite, useSchemeColor, idx);
 
     lines.push({
+      idx,
       line,
       geo: lineGeo,
       restXY,
       pointCount: n,
+      worldLen,
+      avgSeg,
+      closed,
+      order,
       baseColor,
       isWhite,
       useSchemeColor,
@@ -388,11 +502,26 @@ function buildStageFromJson(data, scheme) {
       drawColor,
       introStart: intro.start,
       introDuration: intro.duration,
+      tIntro: 0,
+      drawFloat: 0,
+      drawCount: 0,
+      vertexAlphas: new Float32Array(n).fill(1),
+      coverLine: null,
+      coverIdx: null,
+      coveredRatio: 0,
     });
+  });
 
-    if (auraLines.length < 7 && worldLen > 0.35 && !isRed) {
+  computeOverlapMasks(lines);
+
+  for (const item of lines) {
+    // Pas d'écho ni d'impulsion fantôme sur un doublon entièrement recouvert
+    if (item.coveredRatio > 0.8) continue;
+
+    if (auraLines.length < 7 && item.worldLen > 0.35 && !item.isRed) {
       const auraGeo = new THREE.BufferGeometry();
-      auraGeo.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
+      const basePos = item.geo.attributes.position.array.slice();
+      auraGeo.setAttribute("position", new THREE.BufferAttribute(basePos, 3));
       const auraMat = new THREE.LineBasicMaterial({
         color: scheme.auraColor,
         transparent: true,
@@ -407,20 +536,21 @@ function buildStageFromJson(data, scheme) {
       auraLines.push({ line: auraLine, mat: auraMat });
     }
 
-    if (pulses.length < maxPulses && worldLen >= 0.045 && n >= 8) {
-      const pulseCountOnPath = worldLen > 1.8 && pulses.length + 2 <= maxPulses ? 2 : 1;
-      const desiredTailWorld = Math.min(0.38, Math.max(0.045, worldLen * 0.26));
+    if (pulses.length < maxPulses && item.worldLen >= 0.045 && item.pointCount >= 8) {
+      const n = item.pointCount;
+      const pulseCountOnPath = item.worldLen > 1.8 && pulses.length + 2 <= maxPulses ? 2 : 1;
+      const desiredTailWorld = Math.min(0.38, Math.max(0.045, item.worldLen * 0.26));
       const tailLen = Math.max(
         8,
-        Math.min(70, Math.floor(desiredTailWorld / Math.max(avgSeg, 0.0015)), n - 1)
+        Math.min(70, Math.floor(desiredTailWorld / Math.max(item.avgSeg, 0.0015)), n - 1)
       );
-      const baseWorldSpeed = Math.min(0.7, Math.max(0.11, worldLen * 0.28));
-      const loopSpan = closed ? n - 1 : n;
-      const cycleLen = closed ? loopSpan : n + tailLen;
+      const baseWorldSpeed = Math.min(0.7, Math.max(0.11, item.worldLen * 0.28));
+      const loopSpan = item.closed ? n - 1 : n;
+      const cycleLen = item.closed ? loopSpan : n + tailLen;
       const pulseColor = getEffectiveColor(
-        baseColor,
-        isWhite,
-        useSchemeColor,
+        item.baseColor,
+        item.isWhite,
+        item.useSchemeColor,
         scheme,
         "pulse"
       );
@@ -440,37 +570,38 @@ function buildStageFromJson(data, scheme) {
           blending: THREE.NormalBlending,
         });
         const pulseLine = new THREE.Line(pulseGeo, pulseMat);
-        pulseLine.renderOrder = 10 + order;
+        pulseLine.renderOrder = 10 + item.order;
         container.add(pulseLine);
 
-        const speedVariation = 0.85 + (((idx + k * 5) * 17) % 10) * 0.035;
-        const speedPts = (baseWorldSpeed * speedVariation) / Math.max(avgSeg, 0.0015);
-        const phaseOffset = (((idx * 0.6180339 + k * 0.5) % 1) + 1) % 1;
+        const speedVariation = 0.85 + (((item.idx + k * 5) * 17) % 10) * 0.035;
+        const speedPts = (baseWorldSpeed * speedVariation) / Math.max(item.avgSeg, 0.0015);
+        const phaseOffset = (((item.idx * 0.6180339 + k * 0.5) % 1) + 1) % 1;
 
         pulses.push({
-          restXY,
+          lineItem: item,
+          restXY: item.restXY,
           pointCount: n,
-          closed,
+          closed: item.closed,
           tailLen,
           cycleLen,
           geo: pulseGeo,
           mat: pulseMat,
-          baseColor,
-          isWhite,
-          useSchemeColor,
+          baseColor: item.baseColor,
+          isWhite: item.isWhite,
+          useSchemeColor: item.useSchemeColor,
           pulseColor,
-          introReadyAt: intro.start + intro.duration * 0.85,
+          introReadyAt: item.introStart + item.introDuration * 0.85,
           progress: phaseOffset * cycleLen,
           speedPts,
         });
       }
     }
-  });
+  }
 
   return { container, auraGroup, lines, auraLines, pulses, waveOriginX, waveOriginY };
 }
 
-const sampleOut = { x: 0, y: 0 };
+const sampleOut = { x: 0, y: 0, idx: 0 };
 
 function updateLinesAndPulses(
   stage,
@@ -485,9 +616,16 @@ function updateLinesAndPulses(
   const redBreath = 1 + Math.sin(elapsed * 2.8) * 0.14;
   const goldShimmer = 1 + Math.sin(elapsed * 2.1 + 1.2) * 0.12;
 
+  // Passe 1 : avancement d'intro de chaque tracé (pour synchroniser l'écrasement au sommet près)
   for (const item of stage.lines) {
-    const tIntro = easeOutCubic((introTime - item.introStart) / item.introDuration);
-    const drawCount = Math.max(0, Math.floor(item.pointCount * tIntro));
+    item.tIntro = easeOutCubic((introTime - item.introStart) / item.introDuration);
+    item.drawFloat = item.pointCount * item.tIntro;
+    item.drawCount = Math.max(0, Math.floor(item.drawFloat));
+  }
+
+  // Passe 2 : géométrie + couleurs + effacement progressif sous les tracés supérieurs
+  for (const item of stage.lines) {
+    const drawCount = item.drawCount;
     item.geo.setDrawRange(0, drawCount);
     if (drawCount < 2) continue;
 
@@ -495,6 +633,10 @@ function updateLinesAndPulses(
     const col = item.geo.attributes.color.array;
     const rest = item.restXY;
     const c = item.drawColor;
+    const coverLine = item.coverLine;
+    const coverIdx = item.coverIdx;
+    const vAlphas = item.vertexAlphas;
+    const isDrawing = item.tIntro < 1;
 
     let baseMult = 1;
     if (isSlate) {
@@ -503,6 +645,17 @@ function updateLinesAndPulses(
     }
 
     for (let i = 0; i < drawCount; i++) {
+      let alpha = 1;
+      const cl = coverLine ? coverLine[i] : null;
+      if (cl) {
+        if (cl.tIntro >= 1) {
+          alpha = 0;
+        } else if (cl.drawFloat > coverIdx[i]) {
+          alpha = Math.max(0, 1 - (cl.drawFloat - coverIdx[i]) / 3);
+        }
+      }
+      vAlphas[i] = alpha;
+
       const w = computeWarp(
         rest[i * 2],
         rest[i * 2 + 1],
@@ -516,16 +669,24 @@ function updateLinesAndPulses(
       pos[i * 3 + 1] = w.y;
       pos[i * 3 + 2] = 0;
 
-      const mult = isSlate ? baseMult + w.waveHit * 1.15 : 1;
-      col[i * 3] = c.r * mult;
-      col[i * 3 + 1] = c.g * mult;
-      col[i * 3 + 2] = c.b * mult;
+      // Léger éclat sur la pointe en train de repeindre un contour pendant l'intro
+      let tipBoost = 1;
+      if (isDrawing && isSlate && drawCount - i <= 5) {
+        tipBoost = 1 + (1 - (drawCount - i) / 5) * 0.75;
+      }
+
+      const mult = isSlate ? (baseMult + w.waveHit * 1.15) * tipBoost : 1;
+      col[i * 4] = c.r * mult;
+      col[i * 4 + 1] = c.g * mult;
+      col[i * 4 + 2] = c.b * mult;
+      col[i * 4 + 3] = alpha;
     }
 
     item.geo.attributes.position.needsUpdate = true;
     item.geo.attributes.color.needsUpdate = true;
   }
 
+  // Passe 3 : impulsions (masquées automatiquement derrière les tracés qui les recouvrent)
   for (const p of stage.pulses) {
     const readyAlpha = Math.max(0, Math.min(1, (introTime - p.introReadyAt) / 0.45));
     p.progress = (p.progress + p.speedPts * dt) % p.cycleLen;
@@ -533,6 +694,7 @@ function updateLinesAndPulses(
     const pos = p.geo.attributes.position.array;
     const col = p.geo.attributes.color.array;
     const pulseColor = p.pulseColor;
+    const parentAlphas = p.lineItem.vertexAlphas;
 
     for (let i = 0; i < p.tailLen; i++) {
       const samplePos = p.progress - i;
@@ -548,7 +710,7 @@ function updateLinesAndPulses(
       );
 
       const ratio = i / p.tailLen;
-      let alpha = Math.pow(1 - ratio, 2.0) * readyAlpha;
+      let alpha = Math.pow(1 - ratio, 2.0) * readyAlpha * parentAlphas[sampleOut.idx];
       const tipBoost = i < 3 && isSlate ? 1 + (1 - i / 3) * 0.45 : 1;
 
       if (!p.closed && (samplePos < 0 || samplePos > p.pointCount - 1)) {
