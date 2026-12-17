@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--resampler", action="append", choices=RESAMPLERS)
     parser.add_argument("--rom")
     parser.add_argument("--cgb-matrix", action="store_true")
+    parser.add_argument("--p0-priority", action="store_true")
     args = parser.parse_args()
 
     freqs = args.freq or list(PCM_FREQS)
@@ -59,6 +60,19 @@ def main():
     subprocess.run([str(ROOT / "deps/agbplay/build-lib.sh"), "linux64"], cwd=ROOT, check=True)
     build_runner()
     WAV_DIR.mkdir(parents=True, exist_ok=True)
+
+    if args.p0_priority:
+        proc = subprocess.run([
+            str(RUNNER_BIN), "--p0-priority", str(rom)
+        ], text=True, capture_output=True)
+        sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        if proc.returncode != 0:
+            print("FAIL P0 priority/start-or-change test")
+            return 1
+        print("PASS P0 priority/start-or-change test")
+        return 0
 
     rows = []
     for resampler in resamplers:

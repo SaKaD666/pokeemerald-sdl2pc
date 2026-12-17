@@ -43,6 +43,205 @@ static bool write_wav(const std::string &path, const std::vector<float> &samples
 
 int main(int argc, char **argv)
 {
+    if (argc == 3 && std::string(argv[1]) == "--p0-priority")
+    {
+        const char *romPath = argv[2];
+        std::ifstream romFile(romPath, std::ios::binary | std::ios::ate);
+        if (!romFile)
+            return 3;
+        const std::streamsize romSize = romFile.tellg();
+        romFile.seekg(0);
+        std::vector<uint8_t> rom(static_cast<size_t>(romSize));
+        romFile.read(reinterpret_cast<char *>(rom.data()), romSize);
+
+        AgbplayConfig cfg = {};
+        cfg.sample_rate = 48000;
+        cfg.song_table_pos = 0x6B49F0;
+        cfg.cry_table_pos = 0x69DCF4;
+        cfg.song_count = 600;
+        cfg.max_loops = -1;
+        cfg.reverb_level = 0;
+        cfg.pcm_vol = 15;
+        cfg.pcm_freq = 4;
+        cfg.resampler_type_normal = 1;
+        cfg.resampler_type_fixed = 1;
+        cfg.accurate_ch3_quantization = 1;
+        cfg.accurate_ch3_volume = 1;
+        cfg.emulate_cgb_sustain_bug = 1;
+        cfg.cgb_polyphony = 0;
+        if (agbplay_init(rom.data(), rom.size(), &cfg) != 0)
+            return 4;
+
+        auto agbPointer = [&](uint32_t pos) -> uint32_t {
+            if (pos + 4 > rom.size()) return 0;
+            uint32_t ptr = 0;
+            std::memcpy(&ptr, rom.data() + pos, 4);
+            if ((ptr & 0x08000000u) == 0) return 0;
+            return ptr - 0x08000000u;
+        };
+
+        bool ok = true;
+
+        for (uint32_t id = 1; id < cfg.song_count; ++id)
+        {
+            uint32_t tablePos = cfg.song_table_pos + id * 8;
+            if (tablePos + 5 >= rom.size()) break;
+            uint32_t header = agbPointer(tablePos);
+            if (header == 0 || header + 8 >= rom.size() || rom[header] == 0) continue;
+            uint32_t player = rom[tablePos + 4];
+            if (player < 4)
+                agbplay_play_song(static_cast<uint16_t>(id));
+        }
+
+        agbplay_stop_all();
+        for (uint32_t player = 0; player < 4; ++player)
+        {
+            int stopped = agbplay_mplay_is_playing(static_cast<int>(player));
+            std::cout << "p0 mplay_all_stop player=" << player << " after=" << stopped << "\n";
+            if (stopped != 0) ok = false;
+        }
+
+        agbplay_continue_all();
+        for (uint32_t player = 0; player < 4; ++player)
+        {
+            int continued = agbplay_mplay_is_playing(static_cast<int>(player));
+            std::cout << "p0 mplay_all_continue player=" << player << " after=" << continued << "\n";
+            if (continued != 1) ok = false;
+        }
+
+        for (uint32_t player = 0; player < 4; ++player)
+        {
+            agbplay_mplay_stop(static_cast<int>(player));
+            int low = -1, high = -1, sameBankOtherHeader = -1;
+            uint32_t lowPriority = 0, highPriority = 0, lowHeader = 0, lowBank = 0;
+            for (uint32_t id = 1; id < cfg.song_count; ++id)
+            {
+                uint32_t tablePos = cfg.song_table_pos + id * 8;
+                if (tablePos + 5 >= rom.size()) break;
+                if (rom[tablePos + 4] != player) continue;
+                uint32_t header = agbPointer(tablePos);
+                if (header == 0 || header + 8 >= rom.size() || rom[header] == 0) continue;
+                uint32_t priority = rom[header + 2];
+                if (low < 0 || priority < lowPriority) { low = static_cast<int>(id); lowPriority = priority; lowHeader = header; }
+                if (high < 0 || priority > highPriority) { high = static_cast<int>(id); highPriority = priority; }
+            }
+            if (low >= 0 && high >= 0)
+            {
+                int equalId = -1;
+                for (uint32_t id = 1; id < cfg.song_count; ++id)
+                {
+                    uint32_t tablePos = cfg.song_table_pos + id * 8;
+                    if (tablePos + 5 >= rom.size() || rom[tablePos + 4] != player) continue;
+                    uint32_t header = agbPointer(tablePos);
+                    if (header == 0 || header + 8 >= rom.size() || rom[header] == 0) continue;
+                    if (rom[header + 2] == lowPriority && static_cast<int>(id) != low)
+                    { equalId = static_cast<int>(id); break; }
+                }
+
+                uint32_t lowBankPtr = agbPointer(lowHeader + 4);
+                lowBank = lowBankPtr;
+                for (uint32_t id = 0; id < cfg.song_count; ++id)
+                {
+                    uint32_t tablePos = cfg.song_table_pos + id * 8;
+                    if (tablePos + 5 >= rom.size()) break;
+                    if (rom[tablePos + 4] != player) continue;
+                    uint32_t header = agbPointer(tablePos);
+                    if (header == 0 || header + 8 >= rom.size() || header == lowHeader) continue;
+                    if (agbPointer(header + 4) == lowBank)
+                    { sameBankOtherHeader = static_cast<int>(id); break; }
+                }
+
+                agbplay_play_song(static_cast<uint16_t>(low));
+                int afterLow = agbplay_mplay_priority(static_cast<int>(player));
+                uint32_t beforeSameHeader = agbplay_mplay_start_count(static_cast<int>(player));
+                agbplay_play_song_or_change(static_cast<uint16_t>(low));
+                uint32_t afterSameHeader = agbplay_mplay_start_count(static_cast<int>(player));
+                std::cout << "p0 start_or_change_same_header player=" << player
+                          << " before=" << beforeSameHeader << " after=" << afterSameHeader << "\n";
+                if (afterSameHeader != beforeSameHeader) ok = false;
+
+                agbplay_mplay_stop(static_cast<int>(player));
+                uint32_t beforeContinue = agbplay_mplay_start_count(static_cast<int>(player));
+                agbplay_play_song_or_continue(static_cast<uint16_t>(low));
+                uint32_t afterContinue = agbplay_mplay_start_count(static_cast<int>(player));
+                std::cout << "p0 start_or_continue player=" << player
+                          << " before=" << beforeContinue << " after=" << afterContinue << "\n";
+                if (afterContinue != beforeContinue) ok = false;
+
+                if (equalId >= 0)
+                {
+                    agbplay_mplay_stop(static_cast<int>(player));
+                    agbplay_play_song(static_cast<uint16_t>(low));
+                    uint32_t beforeEqual = agbplay_mplay_start_count(static_cast<int>(player));
+                    agbplay_play_song(static_cast<uint16_t>(equalId));
+                    uint32_t afterEqual = agbplay_mplay_start_count(static_cast<int>(player));
+                    std::cout << "p0 equal_priority player=" << player
+                              << " before=" << beforeEqual << " after=" << afterEqual << "\n";
+                    if (afterEqual != beforeEqual + 1) ok = false;
+                }
+
+                agbplay_play_song(static_cast<uint16_t>(low));
+                int beforeStop = agbplay_mplay_is_playing(static_cast<int>(player));
+                agbplay_mplay_stop(static_cast<int>(player));
+                int afterStop = agbplay_mplay_is_playing(static_cast<int>(player));
+                std::cout << "p0 mplay_stop player=" << player
+                          << " before=" << beforeStop << " after=" << afterStop << "\n";
+                if (beforeStop != 1 || afterStop != 0) ok = false;
+
+                agbplay_mplay_continue(static_cast<int>(player));
+                int afterContinueState = agbplay_mplay_is_playing(static_cast<int>(player));
+                std::cout << "p0 mplay_continue player=" << player
+                          << " after=" << afterContinueState << "\n";
+                if (afterContinueState != 1) ok = false;
+                if (player == 1 || player == 2)
+                {
+                    agbplay_play_song(static_cast<uint16_t>(high));
+                    int afterHigh = agbplay_mplay_priority(static_cast<int>(player));
+                    std::cout << "p0 player=" << player << " high=" << afterHigh
+                              << " highExpected=" << highPriority << "\n";
+                    if (afterHigh != static_cast<int>(highPriority)) ok = false;
+
+                    agbplay_play_song(static_cast<uint16_t>(low));
+                    int afterLowRefusal = agbplay_mplay_priority(static_cast<int>(player));
+                    if (afterLowRefusal != static_cast<int>(highPriority)) ok = false;
+                }
+                else
+                {
+                    agbplay_play_song(static_cast<uint16_t>(high));
+                    int afterHigh = agbplay_mplay_priority(static_cast<int>(player));
+                    std::cout << "p0 player=" << player << " high=" << afterHigh
+                              << " highExpected=" << highPriority << "\n";
+                    if (afterHigh != static_cast<int>(highPriority)) ok = false;
+                }
+
+                if (sameBankOtherHeader >= 0)
+                {
+                    agbplay_mplay_stop(static_cast<int>(player));
+                    agbplay_play_song(static_cast<uint16_t>(low));
+                    uint32_t beforeDifferentHeader = agbplay_mplay_start_count(static_cast<int>(player));
+                    uint32_t tablePos = cfg.song_table_pos + static_cast<uint32_t>(sameBankOtherHeader) * 8;
+                    uint32_t otherHeader = agbPointer(tablePos);
+                    int before = agbplay_mplay_priority(static_cast<int>(player));
+                    agbplay_play_song_or_change(static_cast<uint16_t>(sameBankOtherHeader));
+                    int after = agbplay_mplay_priority(static_cast<int>(player));
+                    uint32_t afterDifferentHeader = agbplay_mplay_start_count(static_cast<int>(player));
+                    if (afterDifferentHeader != beforeDifferentHeader + 1) ok = false;
+                    int expected = (otherHeader < rom.size()) ? rom[otherHeader + 2] : before;
+                    std::cout << "p0 start_or_change player=" << player
+                              << " before=" << before << " after=" << after
+                              << " expected=" << expected << "\n";
+                    if (after != expected) ok = false;
+                }
+            }
+            std::cout << "p0 player=" << player << " low=" << low << " high=" << high
+                      << " lowPriority=" << lowPriority << " highPriority=" << highPriority
+                      << "\n";
+        }
+        agbplay_shutdown();
+        std::cout << "p0_result=" << (ok ? "PASS" : "FAIL") << "\n";
+        return ok ? 0 : 1;
+    }
+
     if (argc != 13 && argc != 15)
     {
         std::cerr << "usage: audio_matrix_runner ROM SONG_ID PCM_FREQ RESAMPLER CGB_POLYPHONY CH3_VOLUME REPEAT_COUNT REPEAT_INTERVAL_FRAMES STOP_INTERVAL_FRAMES STOP_RESTART PROCESS_BLOCK OUTPUT_WAV [BGM_ID OUTPUT_BGM_WAV]" << std::endl;

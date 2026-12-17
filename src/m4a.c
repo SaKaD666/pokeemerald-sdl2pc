@@ -139,7 +139,7 @@ void m4aSongNumStartOrChange(u16 n)
 
 static void UNUSED m4aSongNumStartOrContinue(u16 n)
 {
-    agbplay_play_song_or_change(n);
+    agbplay_play_song_or_continue(n);
 }
 
 void m4aSongNumStop(u16 n)
