@@ -33,7 +33,11 @@ Diagnostiquer puis corriger les anomalies suivantes sans masquer les symptômes 
 - [x] Le problème principal des cris est résolu dans le parcours reproduit : aucun clip, pas de restauration globale à `256`, pic combiné observé `0.95171` sans dépassement.
 - [ ] Continuer l’enquête sur les sons courts : `SE_SELECT` a été confirmé comme redémarré volontairement par spamming.
 - [ ] Hypothèse à exclure : le redémarrage ne vient pas simplement de `m4aSongNumStart`; vérifier les samples PCM, resampler, stop des pistes, priorité MPlay, taille du buffer et son multi-frame.
-- [ ] Ne pas appliquer `StartOrChange` globalement aux SFX tant que la reproduction reste identique.
+- [x] Aucun autre ID du dernier log ne présente de répétitions anormales : seul `SE_SELECT` (50 démarrages, dont 39 `duplicate=1`).
+- [ ] `StartOrChange` retiré : cette modification ne corrige pas le problème réel.
+- [x] Test SFX global `StartOrChange` retiré après absence de correction démontrée.
+- [ ] Valider le spamming de `SE_SELECT` avec le nouveau pont audio.
+- [x] Build debug Linux 64 validé après synchronisation ImmInit/pitch/pan/volume/mod/LFO avec agbplay.
 - [ ] Mapper les redémarrages des sons courts `SE_*` à leur source C exacte.
 
 ## Zones à auditer
@@ -137,6 +141,9 @@ Il couvre actuellement :
 ### Logs à compléter
 
 - [ ] Empilement des appels `m4aSongNumStart/StartOrChange/Stop` avec source C.
+- [x] Empilement agbplay avec compteur `audio_event`, joueur, état avant démarrage et détection `duplicate` pour chaque chanson.
+- [x] Pic mix immédiat lors d’un seuil significatif (`combinedPeak>=0.5`, `cryPeak>=0.25`) ou d’un clip.
+- [ ] Ajouter la source C exacte à chaque appel; hors périmètre possible sans macro centralisée ou wrapper instrumenté.
 - [ ] Durée effective et état de chaque MPlay.
 - [ ] Volume réel avant ducking.
 - [ ] Volume réel après restauration.
@@ -146,12 +153,50 @@ Il couvre actuellement :
 - [ ] Identifiant/nom de test de la scène, map ou combat pour chaque reproduction.
 - [ ] Horodatage ou compteur monotone plus précis que les secondes.
 
+## Résultat du harnais hors jeu
+
+- Script : `tools/test_audio_matrix.py`.
+- Runner : `tools/audio_matrix_runner.cpp`.
+- Test : `SE_SELECT` (song 5), 5 resamplers × 12 fréquences PCM.
+- Résultat : les 60 WAV ont exactement le même SHA-256 (`16a1e428...d65`).
+- Métriques identiques : peak `0.167079`, RMS `0.020258`, 11136 frames actives, onset `800`, tail `11971`.
+- Conclusion : resampler normal/fixed et fréquence PCM ne modifient pas isolément ce test. Ils sont donc fortement exclus comme cause principale de `SE_SELECT`.
+- Test CGB/polyphonie hors jeu : poly0 = 0.167079 peak / 0.020258 RMS / 11136 frames; poly1 = 0.244109 / 0.021708 / 11132; poly2 = 0.379242 / 0.029402 / 12187.
+- La durée CH3 n’a pas changé entre `CH3_VOLUME=0` et `1` pour les mêmes modes polyphonie.
+- Suspect suivant : routes CGB/polyphonie, Stop/Kill/restart du channel, ou ordering du mix, plutôt que le resampler/PCM.
+- Test multi-SFX hors jeu : SE_SELECT, SE_WIN_OPEN, SE_WALL_HIT, SE_BALL_OPEN et SE_M_CUT donnent tous un signal valide avec une queue audible; aucun autre SFX court n’est silencieux.
+- Test hors jeu des blocs de génération : 512, 800 et 1024 frames donnent exactement le même SHA-256 et les mêmes métriques pour `SE_SELECT`; SDL ne coupe donc pas ce signal.
+- Test hors jeu BGM+SE : BGM seul RMS `0.0688206`, SE seul RMS `0.020258`, mix avec 20 répétitions RMS `0.0717189`; avec duck `85` puis restauration `256`, RMS `0.0717287`. Aucun clipping ni pic anormal.
+- Test répétitif hors jeu : avec 20 redémarrages, poly0 reste à peak `0.167079`/RMS `0.020258`; poly1 à `0.244109`/`0.021708`; poly2 à `0.379242`/`0.029402`.
+- Résultat notable : seul poly2 augmente fortement la durée/amplitude; mono strict et mono smooth ne permettent pas une accumulation durable.
+- Test Stop/Kill/restart hors jeu : stop puis restart à 800, 8000 ou 40000 frames produit les mêmes métriques que le démarrage unique.
+
+## Différence confirmée avant/après agbplay
+
+- Avant agbplay, les SFX étaient produits par le mélangeur M4A/MP2K GBA historique, par DMA PCM DirectSound et avec les routines assembleur `src/m4a_1.s`.
+- Après agbplay, `m4aSongNumStart()` ne démarre plus le mixeur C/GBA mais délègue à `deps/agbplay/src/agbplay/MP2KContext.cpp`.
+- Les PCM sont désormais résamplés vers un buffer logiciel float 48 kHz stéréo puis ajoutés à `SDL_QueueAudio` par `src/platform/sdl2.c:829`.
+- Le changement couvre donc le PCM, le pitch, le resampling, les envelopes, le pan et le Stop/Restart des channels simultanément.
+- L’hypothèse la plus probable n’est pas uniquement `SE_SELECT`: c’est une différence de resampler/Pitch/PCM ou de cycle Stop/Start dans agbplay.
+- Le redémarrage répété de `SE_SELECT` est réel dans le log, mais il n’est pas suffisant seul pour prouver qu’il casse les sons : un comportement de navigation identique existait aussi potentiellement côté M4A historique.
+- Ne pas continuer avec des corrections SFX globales avant d’avoir isolé le signal PCM et testé les modes resampler disponibles.
+
+## Oublis confirmés du pontage audio
+
+- `src/music_player.c::MP2KPlayerMain`, `TrackStop`, `MP2KClearChain` et `SoundMainBTM` sont des compatibilités no-op; le moteur réel est désormais agbplay.
+- `src/m4a.c::m4aMPlayImmInit` ne réinitialise que les structures M4A locales; aucune API agbplay équivalente n’est appelée.
+- Les wrappers tempo/pitch/pan/volume/mod/LFO mettent à jour les deux mondes, mais le chemin externe ne possède pas toujours le même état que les structs locales.
+- `AgbplayPlayerIdx` fait une correspondance linéaire locale; les Pokémon Cry hors `gMPlayTable` retournent `-1` et sont hors de cette conversion.
+- Ces écarts sont documentés comme première zone à corriger si une modification active de piste est impliquée.
+
 ## Correctifs proposés
 
 ### Priorité P0 — Restaurer correctement le BGM
 
 - [x] Ajouter un état partagé pour la quantité exacte de ducking active.
 - [x] Conserver l’ancien volume réel au lieu d’utiliser une restauration globale à `256`.
+- [x] Ajouter la synchronisation active des pitches/pans/volumes/mod/LFO externes via `agbplay_mplay_*`.
+- [x] Ajouter `agbplay_mplay_imm_init()` pour synchroniser `m4aMPlayImmInit()` avec les pistes externes.
 - [ ] Restaurer seulement après que tous les cris concernés sont terminés.
 - [ ] Eviter plusieurs `Task_DuckBGMForPokemonCry` concurrentes.
 - [ ] Ne pas écraser un autre ducking déjà demandé par une cinématique, combat ou fondu.

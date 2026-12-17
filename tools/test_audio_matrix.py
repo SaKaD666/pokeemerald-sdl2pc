@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+import argparse
+import pathlib
+import shlex
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+AGBPLAY_LIB = ROOT / "deps/agbplay/build-linux64/src/agbplay/libagbplay.a"
+RUNNER_CPP = ROOT / "tools/audio_matrix_runner.cpp"
+RUNNER_BIN = ROOT / "build/pc64/audio-matrix-runner"
+WAV_DIR = ROOT / "build/audio-matrix"
+
+RESAMPLERS = ("nearest", "linear", "sinc", "blep", "blamp")
+PCM_FREQS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+
+
+def build_runner():
+    RUNNER_BIN.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "g++", "-std=c++23", "-O2",
+        "-I", str(ROOT / "deps/agbplay/src/agbplay"),
+        str(RUNNER_CPP), str(AGBPLAY_LIB),
+        "-pthread", "-o", str(RUNNER_BIN),
+    ], check=True)
+
+
+def find_rom():
+    preferred = ROOT / "Pokemon - Emerald Version (USA, Europe).gba"
+    if preferred.exists():
+        return preferred
+    roms = sorted(ROOT.glob("*.gba"))
+    if not roms:
+        raise FileNotFoundError("Aucune ROM BPEE .gba trouvée à la racine")
+    return roms[0]
+
+
+def parse_metrics(text):
+    values = {}
+    for token in text.strip().split():
+        if "=" in token:
+            key, value = token.split("=", 1)
+            values[key] = float(value)
+    return values
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--freq", action="append", type=int)
+    parser.add_argument("--resampler", action="append", choices=RESAMPLERS)
+    parser.add_argument("--rom")
+    parser.add_argument("--cgb-matrix", action="store_true")
+    args = parser.parse_args()
+
+    freqs = args.freq or list(PCM_FREQS)
+    resamplers = args.resampler or list(RESAMPLERS)
+    rom = pathlib.Path(args.rom).resolve() if args.rom else find_rom()
+
+    subprocess.run([str(ROOT / "deps/agbplay/build-lib.sh"), "linux64"], cwd=ROOT, check=True)
+    build_runner()
+    WAV_DIR.mkdir(parents=True, exist_ok=True)
+
+    rows = []
+    for resampler in resamplers:
+        resampler_id = RESAMPLERS.index(resampler)
+        for freq in freqs:
+            if freq < 1 or freq > 12:
+                continue
+            wav = WAV_DIR / f"se_select_{resampler}_freq{freq}.wav"
+            proc = subprocess.run([
+                str(RUNNER_BIN), str(rom), str(freq), str(resampler_id),
+                "0", "1", "1", "1", "0", "0", "800", str(wav)
+            ], text=True, capture_output=True)
+            if proc.returncode != 0:
+                print(f"FAIL resampler={resampler} freq={freq} rc={proc.returncode} {proc.stderr.strip()}")
+                continue
+            metrics = parse_metrics(proc.stdout)
+            row = {"resampler": resampler, "freq": freq, "wav": wav.name, **metrics}
+            rows.append(row)
+
+    if args.cgb_matrix:
+        for polyphony in range(3):
+            for ch3_volume in (0, 1):
+                label = f"poly{polyphony}_ch3v{ch3_volume}"
+                wav = WAV_DIR / f"se_select_{label}.wav"
+                proc = subprocess.run([
+                    str(RUNNER_BIN), str(rom), "4", "1",
+                    str(polyphony), str(ch3_volume), "20", "1", "0", "0", "800", str(wav)
+                ], text=True, capture_output=True)
+                if proc.returncode != 0:
+                    print(f"FAIL cgb {label} rc={proc.returncode} {proc.stderr.strip()}")
+                    continue
+                metrics = parse_metrics(proc.stdout)
+                row = {"resampler": label, "freq": 4, "wav": wav.name, **metrics}
+                rows.append(row)
+
+    if args.cgb_matrix:
+        for stopInterval in (1, 10, 50):
+            wav = WAV_DIR / f"se_select_stop_restart_interval{stopInterval}.wav"
+            proc = subprocess.run([
+                str(RUNNER_BIN), str(rom), "4", "1",
+                "0", "1", "1", "1", str(stopInterval), "1", "800", str(wav)
+            ], text=True, capture_output=True)
+            if proc.returncode == 0:
+                metrics = parse_metrics(proc.stdout)
+                row = {"resampler": f"stop_restart_{stopInterval}", "freq": 4, "wav": wav.name, **metrics}
+                rows.append(row)
+
+    print("\nresampler freq peak rms activeFrames onsetFrame tailFrame wav")
+    for r in rows:
+        print(f"{r['resampler']:7} {r['freq']:4} {r['peak']:0.6f} {r['rms']:0.6f} "
+              f"{r['nonSilentFrames']:12.0f} {r['onsetFrame']:10.0f} {r['tailFrame']:9.0f} {r['wav']}")
+
+    report = WAV_DIR / "matrix.txt"
+    with report.open("w") as f:
+        f.write("resampler freq peak rms nonSilentFrames onsetFrame tailFrame wav\n")
+        for r in rows:
+            f.write(f"{r['resampler']} {r['freq']} {r['peak']} {r['rms']} "
+                    f"{r['nonSilentFrames']} {r['onsetFrame']} {r['tailFrame']} {r['wav']}\n")
+    print(f"\nWAV: {WAV_DIR}")
+    print(f"Report: {report}")
+
+
+if __name__ == "__main__":
+    main()
